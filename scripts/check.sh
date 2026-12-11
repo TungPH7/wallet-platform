@@ -24,4 +24,7 @@ bash scripts/check-public-safety.sh
 step "markdown lint"
 mise exec -- pnpm exec markdownlint-cli2 "**/*.md"
 
+step "nx: lint, typecheck, test"
+mise exec -- pnpm nx run-many -t lint typecheck test
+
 printf '== all checks passed\n'

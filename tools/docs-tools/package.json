@@ -1,0 +1,10 @@
+{
+  "name": "docs-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint src && prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}
