@@ -125,7 +125,7 @@ Mỗi tiêu chí ứng với một câu của thiết kế, ghi ở cột Nguồ
 
 ### Không thuộc tiêu chí của chuyển tiền nội bộ ở chặng 1
 
-Thiết kế mục 12.2 ghi rõ chặng 1 chưa làm: BFF, giới hạn tần suất và ngắt mạch ở cổng, hạn mức, giữ tiền, xác thực bổ sung khi chuyển tiền, ArgoCD, thông báo đẩy và email. Vì vậy không có tiêu chí nào về hạn mức, giữ tiền hay xác thực bổ sung; các tiêu chí đó viết khi chặng 2 bắt đầu (thiết kế mục 11.1). Các việc còn lại trong phạm vi chặng 1 mà không phải hành vi của tính năng (ảnh container, Helm chart, K8s trên máy, CI với Gitleaks và Trivy, Terraform, tài liệu) thuộc kế hoạch chặng 1, không thuộc trang này.
+Thiết kế mục 12.2 ghi rõ chặng 1 chưa làm: BFF, giới hạn tần suất và ngắt mạch ở cổng, hạn mức, giữ tiền, xác thực bổ sung khi chuyển tiền, ArgoCD, thông báo đẩy và email. Vì vậy không có tiêu chí nào về hạn mức, giữ tiền hay xác thực bổ sung. Xác thực bổ sung khi chuyển tiền thuộc chặng 2 (mục 11.1); hạn mức và giữ tiền là việc của service ví và sổ cái, xây ở chặng 1 và 2 (mục 6.1), nhưng thiết kế chưa ghi chặng nào làm chúng. Các việc còn lại trong phạm vi chặng 1 mà không phải hành vi của tính năng (ảnh container, Helm chart, K8s trên máy, CI với Gitleaks và Trivy, Terraform, tài liệu) thuộc kế hoạch chặng 1, không thuộc trang này.
 
 ## Ba nấc đưa vào dùng thật
 
@@ -185,6 +185,7 @@ Những điều một PRD thường có mà thiết kế chưa nói tới. Trang
 - Ngưỡng hiệu năng (độ trễ, thông lượng). Thiết kế chỉ nói số đo tải làm trên hạ tầng nhỏ và báo cáo đúng như đo được (mục 2.2).
 - Đơn vị tiền, số chữ số thập phân, số tiền nhỏ nhất và lớn nhất của một lệnh chuyển.
 - Phí của chuyển tiền nội bộ. Năng lực số 1 cấu hình phí cho tenant, nhưng thiết kế không nói chuyển tiền nội bộ có phí hay không; IT-04 viết theo phạm vi chặng 1, nơi phí không được nhắc tới.
+- Chặng nào làm hạn mức và giữ tiền (mục 6.1 ghi service ví và sổ cái ở chặng 1 và 2; mục 11.1 không nhắc hai việc này).
 - Giá trị hạn mức, và loại tài khoản nào được phép có số dư âm (mục 6.3 chỉ ghi "trừ khi tài khoản được phép").
 - Lệnh gửi lại lần hai (IT-16) nhận lại kết quả gì; lệnh thiếu khoá chống trùng (IT-15) được xử lý thế nào.
 - Có cho chuyển tiền tới chính ví của mình không.

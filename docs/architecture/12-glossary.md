@@ -33,7 +33,7 @@ Cách đọc:
 | hạn mức | `Limit` (đề xuất) | Giới hạn do tenant cấu hình (5.2 điểm 1) và sổ cái áp dụng (5.2 điểm 3); loại và giá trị hạn mức thiết kế chưa quyết, chặng 1 chưa làm (12.2). |
 | kết nối ngân hàng | `bank-connector` (đang dùng trong `feature.yaml`) | Service Go nói chuyện với bộ giả lập mạng chuyển mạch và ngân hàng qua TCP, là lớp chống nhiễm giữa hệ thống và mạng chuyển mạch (6.1, [bản đồ](context-map.md)). |
 | khoá chống trùng | `IdempotencyKey` (đề xuất) | Khoá do bên gọi cấp cho mỗi lệnh ghi tiền, để cùng một lệnh gửi lại nhiều lần chỉ được ghi một lần; khoá này gồm mã tenant (6.3, 6.4, 6.6). |
-| lát | `slice` (đề xuất) | Nhóm service chạy cùng nhau trên máy khi làm việc, nằm trong khoảng 8 GB RAM cho container và bật bằng một lệnh (3, 7.1, [0004](09-decisions/0004-local-slices-and-on-demand-aws.md)). |
+| lát | `slice` (đề xuất) | Nhóm service chạy cùng nhau trên máy khi làm việc, bật bằng một lệnh, với mức hướng dẫn khoảng 8 GB RAM cho container (3, 7.1, [0004](09-decisions/0004-local-slices-and-on-demand-aws.md)). |
 | lớp chống nhiễm | anticorruption layer (thuật ngữ DDD) | Lớp mà ngữ cảnh phía dưới dựng để dịch mô hình của hệ thống bên ngoài sang mô hình của mình, để mô hình bên ngoài không lan vào trong. |
 | mã trace | `traceId` (đề xuất) | Mã gắn với một yêu cầu, đi cùng yêu cầu qua mọi service kể cả qua Kafka, để ghép log và trace của yêu cầu đó (6.6). |
 | mạng chuyển mạch | `SwitchingNetwork` (đề xuất) | Mạng trung gian chuyển lệnh thanh toán giữa các ngân hàng, ngoài đời là Napas; dự án không kết nối thật, chỉ có bộ giả lập (2.2, 5.2). |

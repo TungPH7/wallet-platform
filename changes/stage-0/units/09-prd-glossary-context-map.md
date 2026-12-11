@@ -7,11 +7,12 @@ title: "Đơn vị 09: PRD, bảng thuật ngữ, bản đồ miền nghiệp v�
 - Số và tên: 09, PRD, bảng thuật ngữ, bản đồ miền nghiệp vụ.
 - Task trong kế hoạch: `changes/stage-0/plan.md`, Task 9, Step 1 đến Step 7.
 - Nhánh: `stage-0/09-prd-glossary-context-map`, tạo từ `main` ở commit `c9c09ca`.
-- Commit: docs: add PRD v1, glossary and context map.
+- Commit nội dung: `1ab914d` docs: add PRD v1, glossary and context map.
+- Commit sau: đổi hướng sơ đồ sau lần kiểm hiển thị đầu trên GitHub; rồi ghi đường dẫn pull request, CI và hai lần kiểm hiển thị vào bản ghi này.
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/9>
 
 ## What changed and why
 
@@ -73,11 +74,24 @@ Các mục một chữ số được trích (mục 1, 3, 5) cũng là tiêu đ�
 
 Bản Mermaid của GitHub: trang hiển thị sơ đồ của GitHub (`https://viewscreen.githubusercontent.com/markdown/mermaid`) nạp gói `static/assets/mermaidMarkdown-20b4b27cacbfaf2217dc.js`; trong gói có lời gọi `renderer.draw(e,t,"12.3.0",C)`, tức Mermaid 12.3.0, ngày 2026-12-12.
 
-Trước khi commit, sơ đồ được vẽ thử trong trình duyệt (Playwright) bằng `mermaid@12.3.0` tải từ jsDelivr: `mermaid.render` chạy không lỗi, đủ 10 nút và 5 nhãn cạnh (`Open Host Service: OAuth2, OIDC`, hai `Customer/Supplier`, `Published Language: sự kiện có lược đồ`, `Anticorruption Layer ở phía Kết nối ngân hàng`). Bản đầu dùng nhãn cạnh trong dấu nháy kép; tài liệu Mermaid không có ví dụ nào như vậy, nên bản commit dùng dạng `-->|text|` có trong tài liệu, và đã vẽ thử lại.
+Trước khi commit, sơ đồ được vẽ thử trong trình duyệt (Playwright) bằng `mermaid@12.3.0` tải từ jsDelivr: `mermaid.render` chạy không lỗi, đủ 10 nút và 5 nhãn cạnh (`Open Host Service: OAuth2, OIDC`, hai `Customer/Supplier`, `Published Language: sự kiện có lược đồ`, `Anticorruption Layer ở phía Kết nối ngân hàng`). Bản đầu dùng nhãn cạnh trong dấu nháy kép; tài liệu Mermaid không có ví dụ nào như vậy, nên commit `1ab914d` dùng dạng `-->|text|` có trong tài liệu, và đã vẽ thử lại. Bản vẽ thử này dùng hướng `flowchart LR`; hướng được đổi sau lần kiểm hiển thị đầu trên GitHub (mục dưới).
 
 ### Hiển thị trên GitHub
 
-Chưa kiểm; ghi ở bản cập nhật sau khi mở pull request.
+Lần 1, lúc `2026-12-11T20:51:18Z` (UTC, theo đồng hồ trình duyệt), commit `1ab914d`: mở <https://github.com/TungPH7/wallet-platform/blob/stage-0/09-prd-glossary-context-map/docs/architecture/context-map.md> bằng Playwright. Trang có khối `section[data-type="mermaid"]`, trong đó một khung `iframe` trỏ tới `https://viewscreen.githubusercontent.com/markdown/mermaid` (602 x 485 điểm ảnh); ảnh chụp khung cho thấy sơ đồ đã vẽ, đủ khung "Các ngữ cảnh dùng Định danh", 10 hộp và 5 nhãn cạnh, chữ tiếng Việt hiện đúng dấu; dưới sơ đồ là phần "Cách đọc" và 3 bảng. Thấy một lỗi đọc: với hướng `flowchart LR`, mũi tên Open Host Service dừng ở viền khung ngay cạnh hộp Kết nối ngân hàng, sát đầu mũi tên Anticorruption Layer vào hộp đó, nên dễ đọc nhầm là Định danh chỉ nối tới Kết nối ngân hàng.
+
+Sửa: đổi sang `flowchart TB`, Định danh và mạng chuyển mạch nằm trên khung. Vẽ thử bằng `mermaid@12.3.0`: mũi tên Open Host Service dừng ở viền trên của khung, mũi tên Anticorruption Layer đi vào trong khung tới hộp Kết nối ngân hàng. Phần "Cách đọc" ghi thêm điều này.
+
+Lần 2, lúc `2026-12-11T20:53:55Z` (UTC, theo đồng hồ trình duyệt), commit `8d5e5e0`, cùng đường dẫn trên: khối nguồn bắt đầu bằng `flowchart TB`; khung `iframe` của `viewscreen.githubusercontent.com` (602 x 385 điểm ảnh) cho thấy sơ đồ đã vẽ, đủ 10 hộp và 5 nhãn cạnh. Mạng chuyển mạch và Định danh nằm trên khung; mũi tên Open Host Service dừng ở viền trên của khung; mũi tên Anticorruption Layer đi vào trong khung tới hộp Kết nối ngân hàng; hai mũi tên Customer/Supplier từ Kết nối ngân hàng và từ Ví và sổ cái tới Điều phối thanh toán; mũi tên nét đứt Published Language từ Ví và sổ cái tới Thông báo. Trong ảnh chụp, các nút phóng to, thu nhỏ, di chuyển của GitHub nằm đè lên góc phải dưới của khung và che một phần hộp Thông báo; đó là giao diện xem sơ đồ của GitHub, không phải nội dung của sơ đồ.
+
+Ảnh chụp không đưa vào repo.
+
+### Tự soát sau khi mở pull request
+
+Đọc lại PRD, trang tính năng và bảng thuật ngữ, đối chiếu với thiết kế. Sửa hai chỗ trong commit ghi bản ghi này:
+
+- PRD và `internal-transfer/README.md` từng ghi tiêu chí về hạn mức và giữ tiền "viết khi chặng 2 bắt đầu". Thiết kế không nói vậy: mục 11.1 chỉ xếp xác thực bổ sung khi chuyển tiền vào chặng 2, còn hạn mức và giữ tiền chỉ có ở bảng service mục 6.1 (service ví và sổ cái, chặng 1 và 2). Đã bỏ câu đó và thêm "Chặng nào làm hạn mức và giữ tiền" vào mục "Thiết kế chưa quyết" của PRD.
+- Bảng thuật ngữ từng định nghĩa lát là nhóm service "nằm trong khoảng 8 GB RAM"; thiết kế mục 3 ghi 8 GB là mức hướng dẫn, không phải giới hạn cứng. Đã sửa câu định nghĩa.
 
 ### Không có thông tin về chủ dự án, không có đường dẫn máy
 
@@ -112,7 +126,11 @@ exit=0
 
 ### CI
 
-Chưa chạy; ghi ở bản cập nhật sau khi mở pull request.
+Commit nội dung `1ab914d`, workflow `ci`, lần chạy <https://github.com/TungPH7/wallet-platform/actions/runs/48872970115>: `gh pr checks 9 --watch` kết thúc với `check pass 26s` và `gitleaks pass 8s`; `gh run list` cho `"conclusion":"success"` với `headSha` `1ab914de66c55f0821664f8e75bc9e5d1dde8858`.
+
+Commit sửa sơ đồ `8d5e5e0`, lần chạy <https://github.com/TungPH7/wallet-platform/actions/runs/48873562068>: `check pass 26s`, `gitleaks pass 11s`; `"conclusion":"success"` với `headSha` `8d5e5e04c47575702fabab740feceee0ac6851c2`.
+
+Commit ghi bản ghi này chạy CI sau khi đẩy; kết quả xem ở trang pull request.
 
 ## Docs touched
 
