@@ -9,7 +9,8 @@ title: "Đơn vị 08: hướng dẫn cho agent, quy trình làm việc, và cá
 - Nhánh: `stage-0/08-agent-workflow-adrs`, tạo từ `main` ở commit `e11c5d9`.
 - Commit:
   - `041c81f` docs: add agent guide, workflow and decision records from the design
-  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này: docs: record unit 08 PR and CI evidence
+  - `0e80fe9` docs: record unit 08 PR and CI evidence
+  - commit sửa sau review: docs: align design merge rule and Material for MkDocs status with sources
 
 ## Pull request
 
@@ -23,7 +24,9 @@ title: "Đơn vị 08: hướng dẫn cho agent, quy trình làm việc, và cá
 - **Mười ba trang quyết định** 0001 đến 0008, 0010, 0011, 0013, 0015, 0016. Mỗi trang ghi lại một quyết định đã có trong thiết kế tổng, không đặt ra quyết định mới. Phần khai báo: `status: accepted`, `date: 2026-12-11` (ngày chủ dự án duyệt thiết kế), `decision-makers: chủ dự án`. Mục Context nói rõ quyết định do chủ dự án chốt hay là lựa chọn của người viết được duyệt cùng tài liệu. Các trang 0006, 0007, 0008, 0010, 0016 và phần chưa xây của 0004, 0005 viết là quyết định kèm chặng sẽ xây, không mô tả mã chưa có. Mục `### Confirmation` chỉ nêu kiểm tra có thật trong repo; chỗ chưa có thì ghi chặng sẽ kiểm lần đầu.
 - **Dòng "Chosen option".** Hai trang có sẵn (0009, 0017) viết "Chọn ... vì ..."; các trang mới viết `Chosen option: "...", because ...` như mẫu ở Step 1 của Task 8, giống cách repo giữ nguyên `Good, because` và `Bad, because`. Không sửa 0009 và 0017.
 - **Phương án do người viết trang nêu.** Khi thiết kế chỉ ghi phương án được chọn, trang thêm phương án mà chính câu chữ của thiết kế lập luận chống, và ghi rõ đó là cách trình bày của người viết trang. Trang 0010 không làm vậy cho phần đo tải: thiết kế không nhắc công cụ đo tải nào khác, nên trang ghi rõ là không có phương án bị loại cho k6, thay vì tự đặt ra một lý do.
-- **Đối chiếu nguồn.** Nguồn ở thiết kế mục 16 được chép vào trang liên quan; ngày 2026-12-12 đọc lại những trang mở được và ghi kết quả đối chiếu ngay trong trang (xem phần Evidence). Không có nguồn nào mâu thuẫn với thiết kế. Một câu của thiết kế chưa tìm được nguồn (ngưỡng của k6 không tính gộp khi chạy phân tán); trang 0010 giữ câu đó và ghi là chưa có nguồn.
+- **Đối chiếu nguồn.** Nguồn ở thiết kế mục 16 được chép vào trang liên quan; ngày 2026-12-12 đọc lại những trang mở được và ghi kết quả đối chiếu ngay trong trang (xem phần Evidence). Nguồn ở mục 16 không mâu thuẫn với thiết kế; một câu không có nguồn ở mục 16 thì sai (Material for MkDocs, dòng dưới). Một câu của thiết kế chưa tìm được nguồn (ngưỡng của k6 không tính gộp khi chạy phân tán); trang 0010 giữ câu đó và ghi là chưa có nguồn.
+- **Sửa thiết kế mục 10.3 (sau review).** Câu cũ "Agent merge pull request khi đủ hai điều kiện" lệch với quy tắc đang áp dụng ở phần Global Constraints của kế hoạch. Câu đó được viết lại theo đúng quy tắc: agent làm task không tự merge; phiên điều phối merge bằng merge commit khi vòng soát độc lập đạt và `check`, `gitleaks` qua trên commit mới nhất. `CLAUDE.md` và trang hướng dẫn đã nói đúng điều này, nên không phải sửa.
+- **Sửa thiết kế mục 9.2 điểm 12 (sau review).** Câu cũ "Material for MkDocs đã hết hạn bảo trì" sai. Thông báo chính thức (<https://squidfunk.github.io/mkdocs-material/blog/2025/11/05/zensical/>, đọc ngày 2026-12-12) ghi dự án ở chế độ bảo trì, đã ngừng phát triển tính năng, chỉ sửa lỗi nghiêm trọng và lỗ hổng bảo mật "through May 5, 2027". Câu mới trong thiết kế và trong 0011 ghi đúng như vậy. Lý do loại vẫn đứng, vì bảo trì kết thúc trước khi dự án xong.
 
 Bảng nguồn của từng trang:
 
@@ -102,6 +105,7 @@ Mọi file mới ở dạng Unicode NFC và dùng LF (kiểm bằng `node`, so `
 | Hai bài của JetBrains | Mã 403 với công cụ đọc tự động; chưa đối chiếu |
 | Trang schema evolution của Confluent | Không mở được; chưa đối chiếu |
 | MADR | Khớp với các mục của mẫu và giá trị `status` |
+| Thông báo của Material for MkDocs (không có ở mục 16; đọc sau review) | **Lệch**: thiết kế ghi "đã hết hạn bảo trì", trang ghi chế độ bảo trì, sửa lỗi nghiêm trọng tới 2027-05-05. Đã sửa thiết kế mục 9.2 điểm 12 và 0011 |
 | Tài liệu mise (`mise-lock`, `exec`, CI) | Dùng cho trang 0013, có trích dẫn |
 
 ### Toàn bộ kiểm tra (Step 5)
@@ -164,6 +168,7 @@ Thay đổi chỉ gồm file markdown, nên `nx affected` không chọn task nà
 - `docs/architecture/09-decisions/0000-template.md` và mười ba trang quyết định: mới.
 - `docs/architecture/09-decisions/README.md`, `docs/how-to/README.md`: sinh lại bằng `docs:gen`.
 - `changes/stage-0/units/08-agent-workflow-adrs.md`: mới, bản ghi này.
+- `changes/00-overall/design.md`: mục 10.3 (ai merge) và mục 9.2 điểm 12 (Material for MkDocs) viết lại sau review, như ở phần What changed and why.
 
 ## Self-check questions
 

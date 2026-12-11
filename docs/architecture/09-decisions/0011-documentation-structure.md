@@ -71,7 +71,7 @@ Quy tắc (thiết kế mục 9.2):
 9. Tài liệu trỏ tới đường dẫn code cụ thể; CI báo lỗi khi đường dẫn không còn.
 10. Sửa tài liệu trong cùng thay đổi với code.
 11. File làm việc (prompt, trao đổi, bản nháp) không nằm trong `docs/`.
-12. Một trang web tài liệu có thanh bên và tìm kiếm toàn văn dựng từ chính các file này. Công cụ chọn ở chặng 0. Material for MkDocs đã hết hạn bảo trì nên loại.
+12. Một trang web tài liệu có thanh bên và tìm kiếm toàn văn dựng từ chính các file này. Công cụ chọn ở chặng 0. Material for MkDocs đã ngừng phát triển tính năng và ở chế độ bảo trì: chỉ còn sửa lỗi nghiêm trọng và lỗ hổng bảo mật tới ngày 2027-05-05, khi bảo trì kết thúc, tức là trước khi dự án xong (thiết kế mục 11.4); vì vậy loại.
 
 Điểm 4 của thiết kế ghi "khoảng 12 nhóm"; repo hiện có 15 nhóm, liệt kê trong `GROUPS` của `tools/docs-tools/src/types.ts`.
 
@@ -111,6 +111,7 @@ Chưa có: kiểm tra đường dẫn code nhắc trong tài liệu ở dạng c
 
 ## More Information
 
-- Thiết kế tổng mục 9.1, 9.2, cùng mục 2.1, 2.3: [design.md](../../../changes/00-overall/design.md).
-- Thiết kế mục 16 không có nguồn ngoài cho quyết định này.
+- Thiết kế tổng mục 9.1, 9.2, cùng mục 2.1, 2.3, 11.4: [design.md](../../../changes/00-overall/design.md).
+- Thiết kế mục 16 không liệt kê nguồn nào cho mục 9. Điểm 12 (loại Material for MkDocs) là một điều về công cụ, nên được đối chiếu khi viết trang này.
+- Đối chiếu ngày 2026-12-12, thông báo của Material for MkDocs: <https://squidfunk.github.io/mkdocs-material/blog/2025/11/05/zensical/>. Trang ghi "Material for MkDocs is in maintenance mode", "Feature development has ended." và "We will continue fixing critical bugs and security vulnerabilities through May 5, 2027, when upstream maintenance ends." Câu cũ của thiết kế ("đã hết hạn bảo trì") sai với trang này: bảo trì chưa hết, chỉ còn sửa lỗi nghiêm trọng tới 2027-05-05. Thiết kế mục 9.2 điểm 12 và trang này đã được sửa theo đúng câu chữ của trang. Lý do loại vẫn đứng: bảo trì kết thúc trước khi dự án xong.
 - Quy ước ghi quyết định: [0001](0001-record-decisions-with-madr.md).
