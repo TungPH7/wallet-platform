@@ -301,6 +301,31 @@ Nguyên nhân: plugin `@nx/maven` suy ra đầu vào của task Maven chỉ từ
 
 Cache: chạy `pnpm nx run dev.walletplatform:build-smoke:test --output-style=static` hai lần cho cache ấm (`Cache: 36/37 hit`), thêm một dòng chú thích vào `mise.toml` mà không commit, chạy lại: `Cache: 0/37 hit (0%)`, tức `build-smoke:test` không lấy từ cache. Trả `mise.toml` về như cũ, chạy lại: `build-smoke:test [local cache]`, `Cache: 36/37 hit`.
 
+### Cache kho Maven trong CI
+
+Run <https://github.com/TungPH7/wallet-platform/actions/runs/48860272372>, commit `c2f79c6`. Lần 1 (attempt 1) là lần đầu có bước cache; lần 2 là `gh run rerun` của chính run đó. Trích log job `check`:
+
+```text
+# lần 1
+Cache not found for input keys: Linux-maven-5080354ce266ae25943dddaf45e23fb43cf6d743a2501129efde641d41ad3b02, Linux-maven-
+Sent 32850219 of 32850219 (100.0%), 36.6 MBs/sec
+Cache saved with key: Linux-maven-5080354ce266ae25943dddaf45e23fb43cf6d743a2501129efde641d41ad3b02
+# lần 2
+Received 32850219 of 32850219 (100.0%), 32.9 MBs/sec
+Cache restored from key: Linux-maven-5080354ce266ae25943dddaf45e23fb43cf6d743a2501129efde641d41ad3b02
+Cache hit occurred on the primary key Linux-maven-5080354ce266ae25943dddaf45e23fb43cf6d743a2501129efde641d41ad3b02, not saving cache.
+```
+
+Log không liệt kê file Maven tải về: `check.sh` gọi `mvn -q`, và bộ chạy theo lô của Nx không in dòng `Downloading`. Bằng chứng gián tiếp là thời gian, đo từ mốc giờ trong log:
+
+| Đoạn | Lần 1, kho trống | Lần 2, kho lấy từ cache |
+| --- | --- | --- |
+| Từ `== nx:` đến `Running 52 tasks` (dựng đồ thị dự án, Maven đọc POM) | 8,1 giây | 2,9 giây |
+| Cả bước Nx (từ `== nx:` đến `== java:`) | 23,5 giây | 13,0 giây |
+| Bước `spotless:check` (lần 1 phải tải Spotless và google-java-format) | 5,1 giây | 1,9 giây |
+
+Theo tài liệu của GitHub (<https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching>): một lần chạy khôi phục được cache tạo ở nhánh hiện tại hoặc nhánh mặc định, và với pull request thì cả nhánh đích ("Workflow runs can restore caches created in either the current branch or the default branch ... If a workflow run is triggered for a pull request, it can also restore caches created in the base branch"); vậy pull request dùng được cache do lần chạy trên `main` lưu. Cache do lần chạy pull request tạo gắn với `refs/pull/.../merge` và "can only be restored by re-runs of the pull request. It cannot be restored by the base branch or other pull requests targeting that base branch." Lần 2 ở trên là một lần chạy lại như vậy.
+
 ### CI trên Linux
 
 Pull request #5, run <https://github.com/TungPH7/wallet-platform/actions/runs/48853367315>. Lần chạy đầu của job `check` hỏng ở bước Nx, khi plugin chạy Maven để dựng đồ thị dự án:
