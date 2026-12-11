@@ -69,14 +69,14 @@ Mỗi tiêu chí ứng với một câu của thiết kế, ghi ở cột Nguồ
 
 | Số | Tiêu chí | Nguồn |
 | --- | --- | --- |
-| IT-01 | Có sẵn một tenant và hai người dùng ví của tenant đó, nạp bằng dữ liệu mẫu (Keycloak và migration); không có tenant hay tài khoản nào viết cứng trong code. | 12.2 "Keycloak với một tenant và hai người dùng nạp sẵn"; 6.1 "tenant và người dùng được nạp sẵn bằng dữ liệu mẫu qua migration, không viết cứng trong code"; 2.3 điểm 5 |
+| IT-01 | Có sẵn một tenant và hai người dùng ví của tenant đó, nạp bằng dữ liệu mẫu (Keycloak và migration); không có tenant hay tài khoản nào viết cứng trong code. Thiết kế không nói mỗi người dùng nạp sẵn có mấy ví và số dư ban đầu là bao nhiêu (mục Thiết kế chưa quyết). | 12.2 "Keycloak với một tenant và hai người dùng nạp sẵn"; 6.1 "tenant và người dùng được nạp sẵn bằng dữ liệu mẫu qua migration, không viết cứng trong code"; 2.3 điểm 5 |
 | IT-02 | Người dùng ví nạp sẵn đăng nhập được vào ứng dụng ví Next.js qua Keycloak. | 12.2 luồng "người dùng của một tenant đăng nhập"; 12.2 giao diện "đăng nhập" |
-| IT-03 | Sau khi đăng nhập, người dùng thấy số dư ví của chính mình. | 12.2 giao diện "xem số dư" |
-| IT-04 | Người dùng A chuyển một số tiền không lớn hơn số dư cho người dùng B cùng tenant: lệnh thành công, số dư ví gửi giảm và số dư ví nhận tăng đúng bằng số tiền chuyển. | 12.2 luồng "chuyển tiền cho một người dùng khác cùng tenant"; 5.2 điểm 4 |
+| IT-03 | Sau khi đăng nhập, người dùng thấy số dư ví của chính mình. Điều kiện trước: người dùng nạp sẵn có ví; ví mẫu và số dư ban đầu thuộc mục Thiết kế chưa quyết. | 12.2 giao diện "xem số dư" |
+| IT-04 | Người dùng A chuyển một số tiền không lớn hơn số dư cho người dùng B cùng tenant: lệnh thành công, số dư ví gửi giảm và số dư ví nhận tăng đúng bằng số tiền chuyển. Điều kiện trước: ví của A có số dư lớn hơn 0; số dư ban đầu thuộc mục Thiết kế chưa quyết. | 12.2 luồng "chuyển tiền cho một người dùng khác cùng tenant"; 5.2 điểm 4 |
 | IT-05 | Sau khi lệnh ở IT-04 thành công, service thông báo nghe sự kiện, lưu thông báo, và người nhận thấy thông báo đó trong ứng dụng ví. | 12.2 luồng "người nhận thấy thông báo"; 12.2 "Service thông báo: nghe sự kiện, lưu thông báo, đưa ra cho giao diện"; 12.2 giao diện "xem thông báo" |
 | IT-06 | Giao diện ứng dụng ví và thông báo lỗi của API hiển thị được bằng tiếng Việt và tiếng Anh. | 6.6 "Giao diện và thông báo lỗi của API hỗ trợ đa ngôn ngữ (tiếng Việt, tiếng Anh) ngay từ đầu"; 12.2 giao diện "tiếng Việt và tiếng Anh" |
 | IT-07 | Ứng dụng ví ghi rõ đây là môi trường thử nghiệm. | 2.3 điểm 4 "Mọi giao diện công khai ghi rõ đây là môi trường thử nghiệm" |
-| IT-08 | Ứng dụng ví không có chức năng tự đăng ký tài khoản; chỉ đăng nhập được bằng tài khoản tạo sẵn. | 2.3 điểm 2 "Bản demo công khai dùng tài khoản tạo sẵn, không mở đăng ký" |
+| IT-08 | Ở chặng 1, ứng dụng ví không có chức năng đăng ký; các tài khoản đăng nhập được là các tài khoản nạp sẵn. | 12.2 "Keycloak với một tenant và hai người dùng nạp sẵn"; 12.2 giao diện chỉ gồm "đăng nhập, xem số dư, chuyển tiền, xem thông báo"; 2.3 điểm 2 "Bản demo công khai dùng tài khoản tạo sẵn, không mở đăng ký". Mở tài khoản là năng lực số 2, ở chặng 5 (mục 11.1) |
 
 #### Xác thực và tenant
 
@@ -84,7 +84,7 @@ Mỗi tiêu chí ứng với một câu của thiết kế, ghi ở cột Nguồ
 | --- | --- | --- |
 | IT-09 | Lệnh chuyển tiền không có token hợp lệ bị cổng API từ chối và không tới service ví và sổ cái. | 12.2 "Cổng API: xác thực token"; 2.3 điểm 5 "bỏ qua xác thực" |
 | IT-10 | Cổng API xác định tenant từ tên miền của yêu cầu; nếu tenant đó không khớp tenant trong token thì yêu cầu bị từ chối. | 6.4 "Tenant được xác định từ tên miền của yêu cầu và phải khớp với thông tin tenant trong token; không khớp thì từ chối"; 12.2 "Cổng API: ... nhận diện tenant" |
-| IT-11 | Ví nhận phải thuộc cùng tenant với ví gửi; lệnh chuyển sang ví của tenant khác không ghi gì vào sổ cái. | 5.2 điểm 4 "giữa hai ví trong cùng tenant"; 6.4 "Danh tính người dùng độc lập giữa các tenant" |
+| IT-11 | Ví nhận phải thuộc cùng tenant với ví gửi; lệnh chuyển sang ví của tenant khác không ghi gì vào sổ cái. Điều kiện trước: có một tenant thứ hai có ví; tenant đó chỉ là dữ liệu của test hay được nạp sẵn thuộc mục Thiết kế chưa quyết. | 5.2 điểm 4 "giữa hai ví trong cùng tenant"; 6.4 "Danh tính người dùng độc lập giữa các tenant" |
 
 #### Sổ cái
 
@@ -95,7 +95,7 @@ Mỗi tiêu chí ứng với một câu của thiết kế, ghi ở cột Nguồ
 | IT-14 | Lệnh chuyển tiền là một thao tác của riêng service ví và sổ cái, trong một giao dịch cơ sở dữ liệu, không đi qua service điều phối thanh toán; lỗi xảy ra giữa chừng thì không còn bút toán nào của lệnh đó và số dư hai ví không đổi. | 6.1 "Chuyển tiền nội bộ luôn là một thao tác của riêng service ví và sổ cái, trong một giao dịch cơ sở dữ liệu"; 12.2 "giao dịch nguyên tử" |
 | IT-15 | Lệnh chuyển tiền mang một khoá chống trùng do bên gọi cấp. | 6.6 "Mọi lệnh ghi tiền nhận một khoá chống trùng do bên gọi cấp"; 12.2 "khoá chống trùng" |
 | IT-16 | Gửi cùng một lệnh chuyển tiền (cùng khoá chống trùng) hai lần thì ví gửi chỉ bị trừ tiền một lần và sổ cái chỉ có một bộ bút toán cho lệnh đó. | 12.2 tiêu chí xong "gửi lại cùng một lệnh chuyển tiền hai lần chỉ trừ tiền một lần"; 6.3 "cùng một yêu cầu gửi lại nhiều lần chỉ ghi một lần" |
-| IT-17 | Mọi khoá duy nhất trong sổ cái, kể cả khoá chống trùng, gồm mã tenant: cùng một giá trị khoá ở hai tenant khác nhau là hai lệnh độc lập. | 6.4 "Mọi khoá duy nhất trong sổ cái đều gồm mã tenant" |
+| IT-17 | Mọi khoá duy nhất trong sổ cái, kể cả khoá chống trùng, gồm mã tenant: cùng một giá trị khoá ở hai tenant khác nhau là hai lệnh độc lập. Điều kiện trước: có một tenant thứ hai, như ở IT-11. | 6.4 "Mọi khoá duy nhất trong sổ cái đều gồm mã tenant" |
 | IT-18 | Bút toán đã ghi không bị sửa hay xoá; sai thì sửa bằng bút toán đảo. | 12.2 "Các bút toán sổ cái là chỉ-ghi-thêm ngay từ chặng 1: không sửa, không xoá, sai thì ghi bút toán đảo" |
 
 #### Sự kiện và thông báo
@@ -104,7 +104,7 @@ Mỗi tiêu chí ứng với một câu của thiết kế, ghi ở cột Nguồ
 | --- | --- | --- |
 | IT-19 | Sự kiện của lệnh chuyển tiền được ghi theo mẫu outbox, nguyên tử với giao dịch cơ sở dữ liệu: lệnh đã ghi thì sự kiện tới Kafka; lệnh bị huỷ giữa chừng thì không có sự kiện. | 6.2 "Ghi sự kiện ra Kafka phải nguyên tử với giao dịch cơ sở dữ liệu sinh ra nó (mẫu outbox hoặc tương đương)"; 12.2 "ghi sự kiện theo mẫu outbox" |
 | IT-20 | Sự kiện chuyển tiền là một loại sự kiện có lược đồ; lược đồ nằm trong repo và có phiên bản. | 12.2 "Kafka với một loại sự kiện có lược đồ"; 6.2 "Hợp đồng giao tiếp (... lược đồ sự kiện ...) nằm trong repo, có phiên bản" |
-| IT-21 | CI báo lỗi khi một thay đổi lược đồ sự kiện phá tương thích. | 6.2 "CI kiểm tra thay đổi có phá tương thích không"; 7.6 dòng "Sự kiện Kafka" |
+| IT-21 | Có một contract test cho sự kiện chuyển tiền, CI chạy nó, và CI báo lỗi khi sự kiện không còn đúng hợp đồng mà service thông báo dựa vào. Kiểm tra tương thích bằng schema registry không thuộc tiêu chí này (mục Thiết kế chưa quyết). | 12.2 Test "một contract test cho sự kiện"; 12.2 "CI: build và test phần bị ảnh hưởng"; 7.6 dòng "Sự kiện Kafka" (Pact cho message) |
 | IT-22 | Tắt service thông báo giữa chừng rồi bật lại thì thông báo của lệnh chuyển tiền vẫn tới người nhận. | 12.2 tiêu chí xong "tắt service thông báo giữa chừng rồi bật lại thì thông báo vẫn tới" |
 
 #### Quan sát
@@ -183,6 +183,9 @@ Những điều một PRD thường có mà thiết kế chưa nói tới. Trang
 
 - Chỉ số thành công của sản phẩm (số tenant, số người dùng, số giao dịch). Thiết kế đo tiến độ bằng lượng việc đã được review (mục 1), không đặt chỉ số sản phẩm.
 - Ngưỡng hiệu năng (độ trễ, thông lượng). Thiết kế chỉ nói số đo tải làm trên hạ tầng nhỏ và báo cáo đúng như đo được (mục 2.2).
+- Ví mẫu và số dư ban đầu của hai người dùng nạp sẵn: mỗi người có mấy ví, và số dư đầu tiên đến từ đâu. Mục 12.2 nạp sẵn một tenant và hai người dùng nhưng không nhắc ví hay số dư; giao diện chặng 1 không có chức năng nạp tiền (mục 12.2), và mục 2.3 điểm 1 cấm nạp, rút với tài khoản ngân hàng thật. IT-01, IT-03 và IT-04 cần câu trả lời này.
+- Tenant thứ hai chỉ là dữ liệu của test (fixture) hay được nạp sẵn như tenant thứ nhất. Mục 12.2 chỉ nạp sẵn một tenant; IT-11 và IT-17 cần tenant thứ hai.
+- Kiểm tra tương thích của lược đồ sự kiện bằng schema registry và chế độ tương thích. Mục 6.2 đòi CI kiểm tra thay đổi hợp đồng có phá tương thích không; mục 7.6 ghi schema registry và chế độ tương thích chọn ở chặng 1; mục 14 để lại cho người xây "Định dạng lược đồ sự kiện và cách kiểm tra tương thích" và "Schema registry và chế độ tương thích cho sự kiện". Mục 12.2 không đưa việc này vào phạm vi chặng 1, nên nó không là tiêu chí của chặng 1; IT-21 chỉ đòi contract test.
 - Đơn vị tiền, số chữ số thập phân, số tiền nhỏ nhất và lớn nhất của một lệnh chuyển.
 - Phí của chuyển tiền nội bộ. Năng lực số 1 cấu hình phí cho tenant, nhưng thiết kế không nói chuyển tiền nội bộ có phí hay không; IT-04 viết theo phạm vi chặng 1, nơi phí không được nhắc tới.
 - Chặng nào làm hạn mức và giữ tiền (mục 6.1 ghi service ví và sổ cái ở chặng 1 và 2; mục 11.1 không nhắc hai việc này).

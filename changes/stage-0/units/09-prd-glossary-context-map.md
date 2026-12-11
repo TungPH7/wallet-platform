@@ -130,7 +130,9 @@ Commit nội dung `1ab914d`, workflow `ci`, lần chạy <https://github.com/Tun
 
 Commit sửa sơ đồ `8d5e5e0`, lần chạy <https://github.com/TungPH7/wallet-platform/actions/runs/48873562068>: `check pass 26s`, `gitleaks pass 11s`; `"conclusion":"success"` với `headSha` `8d5e5e04c47575702fabab740feceee0ac6851c2`.
 
-Commit ghi bản ghi này chạy CI sau khi đẩy; kết quả xem ở trang pull request.
+Commit `b11194e`, lần chạy <https://github.com/TungPH7/wallet-platform/actions/runs/48874005022>: `check pass 30s`, `gitleaks pass 9s`; `"conclusion":"success"` với `headSha` `b11194e8c7b9a12bf179ba83947eaf0e1a9262f9`.
+
+Sửa theo review (commit sau `b11194e`): IT-08 thu về phạm vi chặng 1; IT-01, IT-03, IT-04, IT-11, IT-17 ghi điều kiện trước còn chưa quyết (ví và số dư ban đầu, tenant thứ hai); IT-21 thu về contract test của chặng 1; ba điều tương ứng thêm vào mục "Thiết kế chưa quyết" của PRD. CI của commit sửa xem ở trang pull request.
 
 ## Docs touched
 
