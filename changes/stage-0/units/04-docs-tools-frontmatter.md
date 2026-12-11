@@ -7,11 +7,13 @@ title: "Đơn vị 04: docs-tools, đọc và kiểm tra phần khai báo đầu
 - Số và tên: 04, docs-tools, đọc và kiểm tra phần khai báo đầu file.
 - Task trong kế hoạch: `changes/stage-0/plan.md`, Task 4, Step 1 đến Step 10.
 - Nhánh: `stage-0/04-docs-tools-frontmatter`, tạo từ `stage-0/03-ci` ở commit `f591430`, vì pull request #1 chưa được merge.
-- Commit: chưa có (điền sau khi commit).
+- Commit:
+  - `95f1eb2` feat(docs-tools): parse and validate document front matter
+  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này: docs: record unit 04 PR and CI evidence
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/2>, đích là `stage-0/03-ci` vì #1 chưa được merge; sẽ đổi đích sang `main` sau khi #1 được merge.
 
 ## What changed and why
 
@@ -26,7 +28,7 @@ Ba chỗ khác với câu chữ của task, mỗi chỗ có lý do:
 
 1. **TypeScript ghim ở 6.0.3, không phải `latest` (7.0.2).** `pnpm add typescript@latest` cài 7.0.2. Với bản này `eslint src` thoát với mã 2 vì `typescript-eslint` từ chối nạp (log ở phần Evidence). `typescript-eslint@8.75.0` khai báo `typescript >=4.8.4 <6.1.0`, và Nx 24.1.1 khai báo `^5.8.0 || ^6.0.0`. Bản 6.0.3 là bản 6.x mới nhất, thoả cả hai, và `pnpm peers check` báo `No peer dependency issues found`. Hướng thay thế mà Microsoft mô tả là chạy song song: đặt `typescript` thành bí danh của `@typescript/typescript6` và cài thêm `@typescript/native` để có `tsc` 7. Chưa chọn hướng đó vì nó phức tạp hơn và bài viết chỉ nêu cú pháp npm. Khi `typescript-eslint` hỗ trợ TypeScript 7 (theo dõi ở issue 10940 của họ) thì nâng `typescript` lên.
 2. **Thêm `@eslint/js@10.0.1`** (ngoài danh sách của Step 1), vì cấu hình mẫu của `typescript-eslint` import `@eslint/js` và pnpm không cho import gói chỉ được cài gián tiếp.
-3. **`allowBuilds.esbuild: false` trong `pnpm-workspace.yaml`.** `tsx` kéo `esbuild`, và pnpm 11 dừng với `ERR_PNPM_IGNORED_BUILDS` rồi ghi mục giữ chỗ `esbuild: set this to true or false`. Script `postinstall` của esbuild chỉ là bước tối ưu (thay file shim JS bằng file nhị phân gốc trên hệ không phải Windows) và là đường lùi khi thiếu gói nền tảng `@esbuild/<nền tảng>`; gói đó được cài như phụ thuộc tuỳ chọn. Chọn `false` để không chạy mã cài đặt không cần thiết. Sau đó `pnpm install --frozen-lockfile` thoát 0 và test chạy bình thường trên Windows; Linux kiểm bằng CI (xem phần CI).
+3. **`allowBuilds.esbuild: false` trong `pnpm-workspace.yaml`.** `tsx` kéo `esbuild`, và pnpm 11 dừng với `ERR_PNPM_IGNORED_BUILDS` rồi ghi mục giữ chỗ `esbuild: set this to true or false`. Script `postinstall` của esbuild chỉ là bước tối ưu (thay file shim JS bằng file nhị phân gốc trên hệ không phải Windows) và là đường lùi khi thiếu gói nền tảng `@esbuild/<nền tảng>`; gói đó được cài như phụ thuộc tuỳ chọn. Chọn `false` để không chạy mã cài đặt không cần thiết. Sau đó `pnpm install --frozen-lockfile` thoát 0 và test chạy bình thường trên Windows; Linux kiểm bằng CI (xem phần CI trên Linux).
 
 Ngoài ra, các test trong task được dùng nguyên văn về nội dung; `prettier --write` chỉ đổi cách xuống dòng và dấu phẩy cuối (so sánh chuỗi ký tự sau khi bỏ khoảng trắng, dấu phẩy, dấu chấm phẩy và ngoặc: giống hệt). Thêm 16 test ngoài 15 test của task, nằm trong các khối `describe` riêng ở cuối mỗi file test (xem Evidence); vì vậy tổng là 31 thay vì 15.
 
@@ -247,7 +249,36 @@ Failed tasks:
 
 Nên trên CI lỗi hiện đủ trong log. Lệnh `nx run-many --help` mô tả: `static-failures-only` "is what Nx uses by default in CI and other non-interactive environments"; `summary` là mặc định khi Nx phát hiện nó được một công cụ tự động điều khiển.
 
-CI_EVIDENCE
+### CI trên Linux (commit `95f1eb2`)
+
+```text
+$ gh pr checks 2 --watch
+check     pass  22s  https://github.com/TungPH7/wallet-platform/actions/runs/48832985289/job/150152099799
+gitleaks  pass  6s   https://github.com/TungPH7/wallet-platform/actions/runs/48832985289/job/150152099001
+exit=0
+```
+
+Run: <https://github.com/TungPH7/wallet-platform/actions/runs/48832985289>. Đây là lần đầu `pnpm install` chạy trên Linux với các gói mới. Log job `check` (lược mã màu):
+
+```text
+== dependencies: pnpm install --frozen-lockfile
+Packages: +358
+.../node_modules/nx postinstall: Done
+.../lefthook@2.3.2/node_modules/lefthook postinstall: Done
+== markdown lint
+Linting: 9 files
+Summary: 0 issues in 0 files
+== nx: lint, typecheck, test
+ NX   Running targets lint, typecheck, test for project docs-tools:
+✔  nx run docs-tools:test
+✔  nx run docs-tools:lint
+✔  nx run docs-tools:typecheck
+ NX   Successfully ran targets lint, typecheck, test for project docs-tools
+  Run duration:      3.2s
+== all checks passed
+```
+
+Script cài đặt của `esbuild` không chạy trên Linux (log chỉ có `nx` và `lefthook`), đúng với `allowBuilds.esbuild: false`, và test vẫn đạt. Vitest không dùng `esbuild`; còn `tsx` (dùng cho Task 5) cần nó, nên kiểm thêm hai điều. Một: `esbuild@0.28.2/lib/main.js` tìm file nhị phân qua `require.resolve` gói `@esbuild/<nền tảng>`, không cần `install.js`. Hai: trên Windows, `pnpm exec tsx` chạy một file `.ts` nhỏ in `tsx ok 1` với `esbuild: false`. Trên Linux chưa chạy `tsx` ở CI; Task 5 sẽ là lần đầu.
 
 ### Nguồn đã tra
 
@@ -264,7 +295,7 @@ Mọi trang tài liệu đọc ngày 2026-12-11, trừ khi ghi khác.
 - pnpm, trang Build settings (<https://pnpm.io/settings/build>): `allowBuilds` là bản đồ từ tên gói sang `true` hoặc `false`; gói không có trong bản đồ bị coi là chưa duyệt và `strictDepBuilds: true` (mặc định) làm lệnh cài thoát khác 0 với `ERR_PNPM_IGNORED_BUILDS`; `false` nghĩa là script của gói không bao giờ chạy; pnpm ghi mục giữ chỗ vào `pnpm-workspace.yaml` để chủ dự án chọn `true` hoặc `false`. Đọc mã `esbuild@0.28.2/install.js` trong `node_modules`: `maybeOptimizePackage` chỉ thay file shim bằng file nhị phân gốc khi `os.platform() !== 'win32'`; bước tìm gói nền tảng chỉ cài lại bằng npm khi `require.resolve` không thấy gói.
 - Nx, trang Project Configuration (<https://nx.dev/docs/reference/project-configuration>): script trong `package.json` được coi là target, "merges `package.json` scripts with any targets defined in `project.json`", gọi được `nx test <dự án>` không cần cấu hình thêm. Kiểm bằng lệnh thật: `pnpm nx show project docs-tools --json` liệt kê ba target `lint`, `typecheck`, `test` với executor `nx:run-script` và không có khoá `cache`.
 - Nx, trang `nx.json` (<https://nx.dev/docs/reference/nx-json>): `cacheDirectory` mặc định là `~/.nx/<id>/cache`, dùng chung cho mọi bản checkout của workspace; nghĩa là bộ nhớ đệm của Nx nằm ngoài repo.
-- Nx daemon: `pnpm nx daemon` báo "Nx Daemon is currently running" sau các lần chạy. Không gặp lỗi nào do daemon trên Windows, nên không tắt; tiến trình do lệnh `nx` khởi động và được dừng bằng `pnpm nx daemon --stop` khi xong việc. Trang `nx.json` không nói gì về `useDaemonProcess` hay `NX_DAEMON`, nên nếu sau này CI gặp lỗi do daemon thì phải tra thêm trước khi tắt, không đoán.
+- Nx daemon: `pnpm nx daemon` báo "Nx Daemon is currently running" sau các lần chạy. Không gặp lỗi nào do daemon trên Windows, và CI trên Linux đạt, nên không tắt; tiến trình do lệnh `nx` khởi động và được dừng bằng `pnpm nx daemon --stop` khi xong việc. Trang `nx.json` không nói gì về `useDaemonProcess` hay `NX_DAEMON`, nên nếu sau này CI gặp lỗi do daemon thì phải tra thêm trước khi tắt, không đoán.
 
 ## Docs touched
 
