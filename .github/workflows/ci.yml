@@ -18,6 +18,17 @@ jobs:
           # nx affected compares commits, so it needs the full history.
           fetch-depth: 0
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5
+      # @nx/maven runs Maven on every run to build the project graph; keeping the local Maven
+      # repository between runs avoids downloading from Maven Central (which answers 429 when busy).
+      # The repo's own SNAPSHOT builds are left out: Nx installs them again when a task needs them.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/dev/walletplatform
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
       # Exports NX_BASE and NX_HEAD for the next steps: the merge base with the target branch on a
       # pull request, the last commit on main with a green run of this workflow on a push to main.
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
