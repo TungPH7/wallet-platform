@@ -1,0 +1,11 @@
+// markdownlint-cli2 settings: https://github.com/DavidAnson/markdownlint-cli2#markdownlint-cli2jsonc
+{
+  // Skip every path git ignores (node_modules/, .nx/, .superpowers/ and the rest),
+  // using all .gitignore files in the tree.
+  "gitignore": true,
+  "config": {
+    "default": true,
+    // Tables and links in the docs run past the default line length.
+    "MD013": false
+  }
+}

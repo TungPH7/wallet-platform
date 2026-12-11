@@ -1,0 +1,13 @@
+# Git hooks, installed by `mise exec -- pnpm exec lefthook install`.
+# Template {1} and the commands key: https://lefthook.dev/configuration/run/
+commit-msg:
+  commands:
+    commitlint:
+      run: mise exec -- pnpm exec commitlint --edit {1}
+pre-commit:
+  commands:
+    public-safety:
+      run: bash scripts/check-public-safety.sh
+    secrets:
+      # Same flags as gitleaks' own pre-commit hook (.pre-commit-hooks.yaml, v8.30.1).
+      run: mise exec -- gitleaks git --pre-commit --redact --staged --verbose

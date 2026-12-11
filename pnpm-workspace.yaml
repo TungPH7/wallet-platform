@@ -1,0 +1,8 @@
+packages:
+  - "tools/*"
+  - "apps/*"
+
+# pnpm 11 replaced onlyBuiltDependencies with allowBuilds (pnpm v11.0.0 release notes).
+allowBuilds:
+  lefthook: true
+  nx: true

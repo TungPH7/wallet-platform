@@ -1,0 +1,7 @@
+raw-expectiation.txt
+.claude/settings.local.json
+node_modules/
+.nx/
+dist/
+target/
+*.log
