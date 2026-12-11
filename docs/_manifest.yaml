@@ -1,0 +1,4 @@
+# Slug của mọi trang kiến thức và lab bắt buộc phải có. Chỉ ghi danh tính (slug);
+# trạng thái của trang nằm ở phần khai báo đầu chính trang đó.
+topics: []
+labs: []

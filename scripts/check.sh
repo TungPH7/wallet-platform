@@ -27,4 +27,7 @@ mise exec -- pnpm exec markdownlint-cli2 "**/*.md"
 step "nx: lint, typecheck, test"
 mise exec -- pnpm nx run-many -t lint typecheck test
 
+step "docs: generated files, manifest and links"
+mise exec -- pnpm docs:check
+
 printf '== all checks passed\n'
