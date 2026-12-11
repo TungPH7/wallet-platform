@@ -1,0 +1,107 @@
+---
+title: "0010. Công cụ đo tải (k6) và contract test (Pact, buf, schema registry, oasdiff)"
+status: accepted
+date: 2026-12-11
+decision-makers: chủ dự án
+---
+
+## Context and Problem Statement
+
+Hệ thống có năm ngôn ngữ, giao tiếp qua REST, gRPC và sự kiện Kafka (thiết kế mục 6.2). Hợp đồng giao tiếp nằm trong repo, có phiên bản, và CI phải bắt được thay đổi phá tương thích. Lõi Java phải có số đo tải (thiết kế mục 2.1), đo được trên cả REST, gRPC và Kafka, và xem được cạnh metric của hệ thống. Cần chọn công cụ đo tải và công cụ contract test cho từng loại hợp đồng.
+
+Đây là điều chủ dự án đã chốt ngày 2026-12-11 sau thảo luận (thiết kế mục 7.6 và mục 13 điểm 6). Các tầng test khác (unit, integration với cơ sở dữ liệu và Kafka thật trong container, E2E bằng Playwright; Cypress và Selenium là lab) nằm ở cùng mục 7.6 nhưng không phải nội dung của trang này.
+
+## Decision Drivers
+
+- Hệ thống có năm ngôn ngữ, nên công cụ contract test không được chỉ hợp với một stack.
+- Chặn triển khai khi chưa có kết quả xác minh hợp đồng.
+- Kiểm hợp đồng sự kiện mà không cần Kafka chạy.
+- Đo tải được REST, gRPC và Kafka; số đo xem được trên Grafana cạnh metric của hệ thống.
+- Chạy đo tải phân tán trên K8s.
+
+## Considered Options
+
+Contract test giữa các service (REST và sự kiện):
+
+- Pact, kèm Pact Broker tự chạy
+- Spring Cloud Contract
+
+Đo tải:
+
+- k6
+
+Thiết kế không ghi công cụ đo tải nào khác đã được xét, và không có câu nào lập luận chống một công cụ đo tải cụ thể. Trang này không tự đặt ra phương án bị loại cho phần đo tải; nếu cần so sánh, chủ dự án bổ sung khi review.
+
+## Decision Outcome
+
+Chosen option: "Pact, kèm Pact Broker tự chạy", because hệ thống có năm ngôn ngữ, còn tài liệu của Pact khuyên cân nhắc Spring Cloud Contract khi mọi service đều là Spring.
+
+Loại "Spring Cloud Contract", vì nó hợp khi mọi service đều là Spring, mà hệ thống này chỉ có lõi viết bằng Java.
+
+Mỗi loại hợp đồng một công cụ (thiết kế mục 7.6):
+
+| Hợp đồng | Công cụ | Kiểm gì |
+| --- | --- | --- |
+| REST giữa các service | Pact, kèm Pact Broker tự chạy và lệnh `can-i-deploy` trong pipeline | Điều bên gọi mong đợi có được bên cung cấp đáp ứng không; chặn triển khai nếu chưa có kết quả xác minh |
+| Sự kiện Kafka | Pact cho message, cộng chế độ tương thích của schema registry | Sự kiện mới có phá bên nghe không. Pact kiểm nội dung message mà không cần Kafka chạy |
+| gRPC | `buf breaking` và `buf lint` | Thay đổi protobuf có phá tương thích không. Bắt đầu với nhóm luật `FILE` |
+| REST công khai | oasdiff | Đặc tả OpenAPI có thay đổi phá vỡ không; `--fail-on ERR` làm CI báo lỗi |
+
+Schema registry nào (Confluent hay Apicurio) và chế độ tương thích nào chọn ở chặng 1 (thiết kế mục 7.6, mục 14).
+
+Đo tải bằng k6, vì: kịch bản viết bằng JS/TS; gRPC nằm trong mô-đun lõi `k6/net/grpc`; Kafka qua phần mở rộng `xk6-kafka`; số đo đẩy về Prometheus qua remote write nên xem được cạnh metric của hệ thống trên Grafana; chạy phân tán trên K8s bằng k6-operator.
+
+Hai điểm phải tính tới với k6: đầu ra remote write còn ở trạng thái thử nghiệm, và khi chạy phân tán thì ngưỡng không được tính gộp giữa các runner.
+
+Theo chặng: chặng 1 có một contract test cho sự kiện (thiết kế mục 12.2) và kiểm tra phá tương thích cho REST qua cổng API ([0006](0006-two-layer-api-gateway.md)); gRPC có từ chặng 3 (thiết kế mục 6.1); đo tải sổ cái ở chặng 2 (thiết kế mục 11.1).
+
+### Consequences
+
+- Good, because mỗi loại hợp đồng có công cụ chuyên cho nó, không gắn với stack của một service.
+- Good, because `can-i-deploy` chặn triển khai khi bên cung cấp chưa xác minh hợp đồng.
+- Good, because số đo tải nằm cùng Grafana với metric, log và trace của hệ thống.
+- Bad, because thêm Pact Broker là một thành phần phải tự chạy.
+- Bad, because bốn công cụ contract khác nhau, mỗi công cụ một cấu hình trong CI.
+- Bad, because đầu ra remote write của k6 còn thử nghiệm, và ngưỡng không tính gộp khi chạy phân tán.
+
+### Confirmation
+
+Chưa có kiểm tra nào trong repo; chưa có hợp đồng nào. Kiểm lần đầu ở chặng 1: contract test cho sự kiện chạy trong CI, và trang quyết định chọn schema registry có mặt. Đo tải kiểm lần đầu ở chặng 2, khi có báo cáo đo tải của sổ cái.
+
+## Pros and Cons of the Options
+
+### Pact, kèm Pact Broker tự chạy
+
+- Good, because không đòi mọi service cùng là Spring; có Pact cho message.
+- Good, because `can-i-deploy` chặn triển khai khi chưa có kết quả xác minh.
+- Bad, because phải tự chạy Pact Broker.
+
+### Spring Cloud Contract
+
+- Good, because tài liệu của Pact ghi nó có thể dễ tích hợp hơn khi gắn với JVM, nhất là Spring.
+- Bad, because hệ thống có năm ngôn ngữ, không phải mọi service đều là Spring.
+
+### k6
+
+- Good, because REST, gRPC (mô-đun lõi) và Kafka (`xk6-kafka`) trong một công cụ; số đo về Prometheus; chạy phân tán bằng k6-operator.
+- Bad, because remote write còn thử nghiệm; ngưỡng không tính gộp giữa các runner.
+
+## More Information
+
+Nguồn chép từ thiết kế mục 16:
+
+- Đo tải: <https://grafana.com/docs/k6/latest/using-k6/protocols/grpc/> (gRPC trong `k6/net/grpc`); <https://github.com/grafana/xk6-kafka> (Kafka); <https://grafana.com/docs/k6/latest/results-output/real-time/prometheus-remote-write/> (remote write); <https://github.com/grafana/k6-operator> (chạy phân tán trên K8s).
+- Contract test: <https://docs.pact.io/getting_started/comparisons> (so sánh với Spring Cloud Contract); <https://docs.pact.io/pact_broker/can_i_deploy> ; <https://docs.pact.io/university/message-pact-async/step2> (Pact cho message) ; <https://buf.build/docs/breaking/> ; <https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html> (chế độ tương thích) ; <https://github.com/Tufin/oasdiff>.
+
+Đối chiếu ngày 2026-12-12:
+
+- Trang gRPC của k6: "Starting on k6 v0.49.0, k6 supports unary gRPC requests and streaming as part of the `k6/net/grpc` core module." Khớp.
+- Trang remote write: "This is an experimental module." Khớp.
+- Câu "khi chạy phân tán thì ngưỡng không được tính gộp giữa các runner" không tìm thấy trên README của k6-operator hay trang remote write; trang "Running distributed tests" của k6 (<https://grafana.com/docs/k6/latest/testing-guides/running-distributed-tests/>) cũng không nói về ngưỡng. Chưa tìm được nguồn cho câu này; giữ nguyên như thiết kế và kiểm lại khi đo tải phân tán.
+- Trang so sánh của Pact: "if you're tied to the JVM, and especially Spring, Spring Cloud Contract might be easier for you to integrate into your tests". Khớp.
+- Trang `can-i-deploy`: lệnh trả mã 0 khi có kết quả xác minh thành công với các phiên bản đang chạy ở môi trường đích, mã 1 khi không. Khớp.
+- Trang `buf breaking`: bốn nhóm luật `FILE`, `PACKAGE`, `WIRE_JSON`, `WIRE`, chặt nhất là `FILE`, cũng là mặc định. Khớp.
+- oasdiff: `--fail-on ERR` "exits with return code 1 when there is an error" nằm ở <https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md>; địa chỉ `Tufin/oasdiff` của thiết kế chuyển hướng (301) sang `oasdiff/oasdiff`. Khớp.
+- Trang schema evolution của Confluent không mở được lúc đối chiếu; chưa đối chiếu lại.
+
+Thiết kế tổng mục 7.6, cùng mục 6.2, 11.1, 12.2, 14: [design.md](../../../changes/00-overall/design.md).

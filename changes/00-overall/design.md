@@ -411,7 +411,7 @@ Tên thư mục bằng tiếng Anh, nội dung bằng tiếng Việt.
 9. Tài liệu trỏ tới đường dẫn code cụ thể; CI báo lỗi khi đường dẫn không còn.
 10. Sửa tài liệu trong cùng thay đổi với code.
 11. File làm việc (prompt, trao đổi, bản nháp) không nằm trong `docs/`.
-12. Một trang web tài liệu có thanh bên và tìm kiếm toàn văn dựng từ chính các file này. Công cụ chọn ở chặng 0. Material for MkDocs đã hết hạn bảo trì nên loại.
+12. Một trang web tài liệu có thanh bên và tìm kiếm toàn văn dựng từ chính các file này. Công cụ chọn ở chặng 0. Material for MkDocs đã ngừng phát triển tính năng và ở chế độ bảo trì: chỉ còn sửa lỗi nghiêm trọng và lỗ hổng bảo mật tới ngày 2027-05-05, khi bảo trì kết thúc, tức là trước khi dự án xong (mục 11.4); vì vậy loại.
 
 ### 9.3 Sơ đồ
 
@@ -454,7 +454,7 @@ Mỗi chặng đi qua: trao đổi yêu cầu, thiết kế, kế hoạch, xây,
 Đã chốt:
 
 - Agent được làm khi chủ dự án không ngồi máy, nhưng không chạy trước quá lượng việc chủ dự án review kịp trong tuần đó. Việc chưa review không được tính là xong.
-- Agent được commit, đẩy nhánh và mở pull request. Agent merge pull request khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và các kiểm tra bắt buộc của CI qua trên commit mới nhất (chủ dự án quyết ngày 2026-12-11, thay cho quy tắc trước đó là chỉ chủ dự án merge). Chủ dự án review và tự kiểm sau khi merge, dựa trên bản ghi đơn vị review.
+- Agent được commit, đẩy nhánh và mở pull request. Agent làm task không tự merge. Phiên điều phối merge pull request bằng merge commit khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và hai kiểm tra bắt buộc `check`, `gitleaks` qua trên commit mới nhất (chủ dự án quyết ngày 2026-12-11, thay cho quy tắc trước đó là chỉ chủ dự án merge). Chủ dự án review và tự kiểm sau khi merge, dựa trên bản ghi đơn vị review.
 - Agent được cài công cụ phát triển (ví dụ Terraform, Helm, K8s trên máy) vào ổ không phải ổ hệ thống mà không hỏi từng lần, và báo lại đã cài gì.
 
 Giới hạn (lựa chọn của người viết):
