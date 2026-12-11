@@ -61,19 +61,21 @@ Tài liệu của Nx ghi: "The `@nx/maven` plugin is currently experimental. Fea
 - Bad, because chạy `pnpm nx ...` bằng tay trên Windows mà không đặt `MAVEN_HOME` thì mọi task Maven hỏng. `check.sh` đặt biến này; chạy tay thì đặt như dòng `MAVEN_HOME=` trong `check.sh`.
 - Bad, because ở chế độ theo lô, bộ chạy của plugin tự nạp Maven vào tiến trình của nó, nên không đọc biến `MAVEN_ARGS` và `.mvn/maven.config` (vấn đề mở nrwl/nx#38231). Muốn đổi kho Maven cục bộ cho task chạy qua Nx thì truyền `-Dmaven.repo.local=...` qua `JAVA_TOOL_OPTIONS`; lệnh `mvn` gọi thẳng vẫn đọc `MAVEN_ARGS`.
 - Bad, because pha nào của Maven cũng thành một task Nx: chạy `test` của `build-smoke` là 37 task.
+- Bad, because để dựng đồ thị dự án, plugin chạy Maven đọc mọi `pom.xml` ở mỗi lần chạy CI, kể cả khi chỉ sửa tài liệu, nên mỗi lần chạy đều tải POM cha của Spring Boot từ Maven Central (CI chưa lưu kho Maven giữa các lần chạy). Lần chạy CI đầu tiên của đơn vị 07 hỏng ở bước này vì Maven Central trả `429 Too Many Requests`; chạy lại thì qua.
+- Neutral, because bước `mvn spotless:check` của `check.sh` luôn chạy, kể cả khi chỉ sửa tài liệu. Nó không phải task Nx; tiêu chí 5 nói về task Nx.
 - Neutral, because `pom.xml` gốc cũng thành một dự án Nx (`dev.walletplatform:wallet-platform`). Đầu vào của các task của nó chỉ là các file `pom.xml`, nên thay đổi ở `docs/` không chọn task nào của nó.
 
 ### Confirmation
 
-Năm tiêu chí của Task 7, chạy với `@nx/maven` 24.1.1. Windows: Windows 10, Git Bash, mise, Java Corretto 25.0.5.1.2, Maven 3.9.16, chạy ngày 2026-12-12. Linux: job `check` của CI (`ubuntu-latest`). Lệnh và kết quả đầy đủ nằm trong bản ghi đơn vị `changes/stage-0/units/07-java-nx-trial.md`.
+Năm tiêu chí của Task 7, chạy với `@nx/maven` 24.1.1 ngày 2026-12-12. Windows: Windows 10, Git Bash, mise, Java Corretto 25.0.5.1.2, Maven 3.9.16. Linux: GitHub Actions `ubuntu-latest` (ảnh `ubuntu-26.04`), cùng các công cụ do mise cài; một job tạm chạy đúng năm lệnh của bảng, và job `check` của hai pull request tạm nhắm vào nhánh của đơn vị này: #6 chỉ sửa một file trong `docs/`, #7 chỉ sửa `BuildInfo.java` (cả hai đã đóng, không merge). Cả hai máy chạy với `MAVEN_HOME` đặt như `scripts/check.sh`. Lệnh và kết quả đầy đủ nằm trong bản ghi đơn vị `changes/stage-0/units/07-java-nx-trial.md`.
 
 | # | Lệnh | Kết quả phải thấy | Windows | Linux |
 | --- | --- | --- | --- | --- |
-| 1 | `pnpm nx show projects` | Có `build-smoke` và `platform-parent` cạnh `docs-tools` | Đạt: `dev.walletplatform:platform-parent`, `dev.walletplatform:build-smoke`, `docs-tools`, `dev.walletplatform:wallet-platform` | Chưa chạy |
-| 2 | `pnpm nx show project dev.walletplatform:build-smoke`, rồi `pnpm nx run dev.walletplatform:build-smoke:test` | Maven chạy, 1 test qua | Đạt khi có `MAVEN_HOME`: 37 task, `Tests run: 1, Failures: 0`, 4,6 giây. Không có `MAVEN_HOME`: hỏng, `Cannot run program "mvn"` | Chưa chạy |
-| 3 | Chạy lại lệnh ở dòng 2 | Kết quả lấy từ cache của Nx | Đạt: `build-smoke:test [existing outputs match the cache, left as is]`, `Cache: 36/37 hit`; task không cache là `platform-parent:install` | Chưa chạy |
-| 4 | Sửa `BuildInfo.java`, commit; `pnpm nx affected -t test --base=HEAD~1 --head=HEAD` | Test của `build-smoke` chạy; không có task nào của `docs-tools` | Đạt: chỉ `dev.walletplatform:build-smoke` bị ảnh hưởng, test chạy, `Tests run: 1`; không có task `docs-tools` | Chưa chạy |
-| 5 | Sửa một file trong `docs/`, commit; cùng lệnh ở dòng 4 | Không có task nào của `build-smoke` chạy | Đạt: `No tasks were run`; `--explain` in `Nothing affected` | Chưa chạy |
+| 1 | `pnpm nx show projects` | Có `build-smoke` và `platform-parent` cạnh `docs-tools` | Đạt: `dev.walletplatform:platform-parent`, `dev.walletplatform:build-smoke`, `docs-tools`, `dev.walletplatform:wallet-platform` | Đạt: cùng bốn dự án |
+| 2 | `pnpm nx show project dev.walletplatform:build-smoke`, rồi `pnpm nx run dev.walletplatform:build-smoke:test` | Maven chạy, 1 test qua | Đạt khi có `MAVEN_HOME`: 37 task, `Tests run: 1, Failures: 0`, 4,6 giây. Không có `MAVEN_HOME`: hỏng, `Cannot run program "mvn"` | Đạt: 37 task, `Tests run: 1, Failures: 0`, `Succeeded: 37` |
+| 3 | Chạy lại lệnh ở dòng 2 | Kết quả lấy từ cache của Nx | Đạt: `build-smoke:test [existing outputs match the cache, left as is]`, `Cache: 36/37 hit`; task không cache là `platform-parent:install` | Đạt: `build-smoke:test [local cache]`, `Cache: 36/37 hit` |
+| 4 | Sửa `BuildInfo.java`, commit; `pnpm nx affected -t test --base=HEAD~1 --head=HEAD` | Test của `build-smoke` chạy; không có task nào của `docs-tools` | Đạt: chỉ `dev.walletplatform:build-smoke` bị ảnh hưởng, test chạy, `Tests run: 1`; không có task `docs-tools` | Đạt: `1 out of 4 test tasks is affected` (`build-smoke:test`), `Tests run: 1`; pull request #7: chỉ chạy `build-smoke:test` và 36 task nó cần |
+| 5 | Sửa một file trong `docs/`, commit; cùng lệnh ở dòng 4 | Không có task nào của `build-smoke` chạy | Đạt: `No tasks were run`; `--explain` in `Nothing affected` | Đạt: `Nothing affected.`, `No tasks were run`; pull request #6: bước Nx in `No tasks were run` |
 
 Lỗi gặp ở dòng 2 trên Windows, khi chưa đặt `MAVEN_HOME`: bộ chạy theo lô không tìm được thư mục Maven, chuyển sang gọi `mvn` bằng `ProcessBuilder`; Java trên Windows không tự thêm đuôi `.cmd`, nên không khởi động được `mvn.cmd` mà mise cài. Log của bộ chạy:
 
@@ -83,7 +85,7 @@ Lỗi gặp ở dòng 2 trên Windows, khi chưa đặt `MAVEN_HOME`: bộ chạ
 [ERROR] Failed to execute Maven via ProcessBuilder: Cannot run program "mvn" (in directory "<repo>"): CreateProcess error=2, The system cannot find the file specified
 ```
 
-Mã nguồn `@nx/maven` 24.1.1 cho thấy nguyên nhân: `MavenCommandResolver.kt` trả về tên trần `mvn`, và `MavenHomeDiscovery.kt` tìm Maven theo thứ tự `./mvnw`, `maven.home`, `MAVEN_HOME`, Maven 4 trong `~/.m2/wrapper`, `which mvn`. Trên Linux `which mvn` tìm được Maven nên không gặp lỗi này. Hai cách tránh đã thử trên Windows: đặt `MAVEN_HOME` (bộ chạy nạp Maven vào tiến trình, 4,6 giây) và tắt chế độ theo lô bằng `NX_BATCH_MODE=false` (mỗi task một lệnh `mvn`, cũng đạt nhưng mất 2 phút 13 giây). Chọn `MAVEN_HOME`.
+Mã nguồn `@nx/maven` 24.1.1 cho thấy nguyên nhân: `MavenCommandResolver.kt` trả về tên trần `mvn`, và `MavenHomeDiscovery.kt` tìm Maven theo thứ tự `./mvnw`, `maven.home`, `MAVEN_HOME`, Maven 4 trong `~/.m2/wrapper`, `which mvn`. Theo mã nguồn, trên Linux `which mvn` tìm được Maven nên không gặp lỗi này; các lần chạy trên CI đều có `MAVEN_HOME` nên trường hợp không đặt biến chưa được chạy trên Linux. Hai cách tránh đã thử trên Windows: đặt `MAVEN_HOME` (bộ chạy nạp Maven vào tiến trình, 4,6 giây) và tắt chế độ theo lô bằng `NX_BATCH_MODE=false` (mỗi task một lệnh `mvn`, cũng đạt nhưng mất 2 phút 13 giây). Chọn `MAVEN_HOME`.
 
 Nâng Nx hoặc `@nx/maven` thì chạy lại năm tiêu chí trên cả hai máy.
 

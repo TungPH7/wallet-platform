@@ -8,12 +8,14 @@ title: "Đơn vị 07: quy ước Java và chạy thử Nx với Maven"
 - Task trong kế hoạch: `changes/stage-0/plan.md`, Task 7, Step 1 đến Step 8.
 - Nhánh: `stage-0/07-java-nx-trial`, tạo từ `main` ở commit `55eaf0f`.
 - Commit:
-  - commit chính: build: add Java parent POM and wire Maven into Nx
-  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này: docs: record unit 07 PR and CI evidence
+  - `743d36d` build: add Java parent POM and wire Maven into Nx
+  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này và vào cột Linux của 0009: docs: record unit 07 PR and CI evidence
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/5>, đích là `main`.
+
+Hai pull request tạm, nhắm vào nhánh `stage-0/07-java-nx-trial`, chỉ để lấy bằng chứng tiêu chí 4 và 5 trên Linux; cả hai đã đóng không merge và nhánh của chúng đã xoá: <https://github.com/TungPH7/wallet-platform/pull/6> (chỉ sửa `docs/how-to/run-checks.md`) và <https://github.com/TungPH7/wallet-platform/pull/7> (chỉ sửa `BuildInfo.java`, cộng một workflow tạm chạy đúng năm lệnh của bảng tiêu chí).
 
 ## What changed and why
 
@@ -32,6 +34,7 @@ Chỗ cần chủ dự án quyết:
 1. **Chấp nhận 0009 và 0017**, hay bác.
 2. **Điều kiện `MAVEN_HOME` trên Windows.** `@nx/maven` 24.1.1 với cấu hình mặc định hỏng trên Windows: bộ chạy theo lô không tìm thấy thư mục Maven và gọi `mvn` bằng `ProcessBuilder` của Java, mà Java trên Windows không khởi động được `mvn.cmd`. Đặt `MAVEN_HOME` thì đạt cả năm tiêu chí. Lỗi được chẩn đoán từ log và mã nguồn của plugin (dẫn trong 0009); chưa có vấn đề nào trên GitHub ghi lại lỗi này. Vì có cách tránh được ghi trong log của chính plugin và năm tiêu chí đạt, đơn vị này không chuyển sang `@nx/gradle`. Nếu chủ dự án coi điều kiện này là "không đạt", phương án tiếp theo theo thứ tự đã định là `@nx/gradle`.
 3. **Kho Maven cục bộ khi chạy qua Nx.** Ở chế độ theo lô, plugin nạp Maven vào tiến trình của nó nên không đọc biến `MAVEN_ARGS` (vấn đề mở nrwl/nx#38231). Trên máy này kho Maven được chuyển sang ổ D bằng `JAVA_TOOL_OPTIONS=-Dmaven.repo.local=...` đặt trong shell, không ghi vào file nào của repo.
+4. **Maven Central trả 429 trong CI.** Mỗi lần chạy CI, kể cả pull request chỉ sửa tài liệu, plugin chạy Maven để dựng đồ thị dự án và tải POM cha của Spring Boot. Lần chạy đầu của pull request này hỏng vì `429 Too Many Requests`; chạy lại thì qua. Đơn vị này không thêm bộ nhớ đệm kho Maven cho CI (ngoài phạm vi Task 7); nếu lỗi lặp lại, đó là việc nên làm tiếp.
 
 ## Evidence
 
@@ -224,11 +227,159 @@ exit=0
 
 Tổng 75 giây. Chạy lại ngay: 36 giây, bước Nx 17,9 giây với `Cache: 34/55 hit`; một lần `nx run-many -t lint typecheck test` nữa cho `Cache: 51/55 hit`, bốn task không cache là `platform-parent:install` và ba target của `docs-tools` (đã không cache từ trước đơn vị này, vì `nx.json` không khai cache cho script của `package.json`). Bước Spotless riêng mất khoảng 2,7 giây.
 
-Lần chạy có `NX_BASE`: chưa chạy.
+Sau commit `743d36d`, có `NX_BASE` (giống CI trên pull request):
+
+```text
+$ NX_BASE=$(git merge-base main HEAD) NX_HEAD=$(git rev-parse HEAD) bash scripts/check.sh; echo "exit=$?"
+== nx: lint, typecheck, test (affected since 55eaf0f5ad6774e529f73fa17dcc9aeffb25df7e)
+ NX   55 tasks: 55 succeeded, 51 cached
+== java: format check (spotless)
+== all checks passed
+exit=0
+$ NX_BASE=$(git rev-parse HEAD) NX_HEAD=$(git rev-parse HEAD) bash scripts/check.sh; echo "exit=$?"
+== nx: lint, typecheck, test (affected since 743d36d5f878540de25b26ba8ef1553c20239eb8)
+ NX   0 tasks: 0 succeeded
+== all checks passed
+exit=0
+```
+
+Lần đầu mọi task đều bị ảnh hưởng vì `pnpm-lock.yaml` đổi (Nx coi thay đổi lockfile chạm mọi task) và các `pom.xml` mới.
+
+### Spotless trên bản clone mới, không build trước
+
+Clone repo sang thư mục khác, dùng một kho Maven cục bộ trống:
+
+```text
+$ git clone --no-local <repo> fresh && cd fresh
+$ mise exec -- mvn -q -Dmaven.repo.local=<kho maven trống> spotless:check; echo "exit=$?"
+exit=0
+$ ls <kho maven trống>/dev
+equo
+```
+
+Thoát 0 sau 20 giây (gồm cả tải Spotless và google-java-format). Kho trống không có `dev/walletplatform`, tức POM cha không cần `install` trước: Maven tìm nó qua `relativePath` trong reactor. `dev/equo` là thư viện của Spotless. Thư mục clone và kho tạm đã xoá.
 
 ### CI trên Linux
 
-Chưa chạy.
+Pull request #5, run <https://github.com/TungPH7/wallet-platform/actions/runs/48853367315>. Lần chạy đầu của job `check` hỏng ở bước Nx, khi plugin chạy Maven để dựng đồ thị dự án:
+
+```text
+== nx: lint, typecheck, test (affected since 55eaf0f5ad6774e529f73fa17dcc9aeffb25df7e)
+Creating project graph nodes with @nx/maven
+[FATAL] Non-resolvable parent POM for dev.walletplatform:platform-parent:0.1.0-SNAPSHOT: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.2.0 (absent): Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.2.0 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)
+##[error]Process completed with exit code 1.
+```
+
+Maven Central giới hạn số yêu cầu; không phải lỗi của thay đổi. Chạy lại job (`gh run rerun 48853367315 --failed`) thì qua:
+
+```text
+$ gh pr checks 5
+check     pass  48s  https://github.com/TungPH7/wallet-platform/actions/runs/48853367315/job/150225433034
+gitleaks  pass  8s   https://github.com/TungPH7/wallet-platform/actions/runs/48853367315/job/150225438740
+```
+
+Log job `check` (lược mã màu và dấu thời gian):
+
+```text
+Image: ubuntu-26.04
+NX_BASE and NX_HEAD environment variables have been set for the current Job
+  NX_BASE: 55eaf0f5ad6774e529f73fa17dcc9aeffb25df7e
+  NX_HEAD: 3fc1c568a2df1f523d6241457ec431bc8c6fab7e
+== nx: lint, typecheck, test (affected since 55eaf0f5ad6774e529f73fa17dcc9aeffb25df7e)
+ NX   Running targets lint, typecheck, test for 4 projects and 49 tasks they depend on:
+✔  nx run dev.walletplatform:platform-parent:install
+✔  nx run dev.walletplatform:build-smoke:test
+✔  nx run dev.walletplatform:wallet-platform:test
+✔  nx run docs-tools:test
+✔  nx run docs-tools:lint
+✔  nx run docs-tools:typecheck
+ NX   Successfully ran targets lint, typecheck, test for 4 projects and 49 tasks they depend on
+  Run duration:      16.0s
+  Cache:             0/55 hit (0%)
+== java: format check (spotless)
+== docs: generated files, manifest and links
+docs-tools check: ok, 122 topic and lab pages, 11 features, 15 other pages, 25 generated files up to date
+== all checks passed
+```
+
+`NX_BASE` là `55eaf0f`, commit của `main` mà nhánh tách ra; `NX_HEAD` là commit gộp thử của pull request. Log job `gitleaks` cho thấy đúng bản:
+
+```text
+gitleaks version: 8.30.1
+Version to install: 8.30.1 (target directory: /tmp/gitleaks-8.30.1)
+gitleaks cmd: gitleaks detect --redact -v --exit-code=2 --report-format=sarif --report-path=results.sarif --log-level=debug --log-opts=--no-merges --first-parent 743d36d5f878540de25b26ba8ef1553c20239eb8^..743d36d5f878540de25b26ba8ef1553c20239eb8
+INF 1 commits scanned.
+INF no leaks found
+```
+
+Job `gitleaks` vẫn hỏng khi có rò rỉ: `GITLEAKS_VERSION` chỉ đổi bản được tải; lệnh quét giữ `--exit-code=2`, và `src/index.js` của action gọi `process.exit(1)` khi mã thoát là 2 (chưa thử bằng một bí mật thật).
+
+Pull request tạm #6 (chỉ sửa `docs/how-to/run-checks.md`), job `check` pass, <https://github.com/TungPH7/wallet-platform/actions/runs/48854010098>:
+
+```text
+  NX_BASE: 743d36d5f878540de25b26ba8ef1553c20239eb8
+  NX_HEAD: f9b11a5a96edea9d913ef4d32c07466575bf0cf1
+== nx: lint, typecheck, test (affected since 743d36d5f878540de25b26ba8ef1553c20239eb8)
+ NX   No tasks were run
+== java: format check (spotless)
+```
+
+`NX_BASE` là đầu nhánh `stage-0/07-java-nx-trial`, vì `nx-set-shas` lấy `merge-base` với nhánh đích của pull request. Không task Nx nào chạy; bước Spotless vẫn chạy vì nó không phụ thuộc `affected`.
+
+Pull request tạm #7 (chỉ sửa `BuildInfo.java`), job `check` pass, <https://github.com/TungPH7/wallet-platform/actions/runs/48854078089>:
+
+```text
+  NX_BASE: 743d36d5f878540de25b26ba8ef1553c20239eb8
+  NX_HEAD: c6379bfad81b706b29729131e70dd3dd61bc8ff0
+== nx: lint, typecheck, test (affected since 743d36d5f878540de25b26ba8ef1553c20239eb8)
+ NX   Running target test for project dev.walletplatform:build-smoke and 36 tasks it depends on:
+ NX   Running 37 tasks with @nx/maven:maven
+✔  nx run dev.walletplatform:build-smoke:test
+ NX   Successfully ran target test for project dev.walletplatform:build-smoke and 36 tasks it depends on
+  Run duration:      5.0s
+  Cache:             0/37 hit (0%)
+```
+
+Không có task `docs-tools`. Job tạm `criteria` của #7 chạy đúng năm lệnh của bảng trên Linux, với `MAVEN_HOME` đặt như `check.sh`; tiêu chí 4 và 5 dùng hai commit tạo ngay trong job. Run <https://github.com/TungPH7/wallet-platform/actions/runs/48854078721>, lược các dòng chi tiết của Maven, đường dẫn thư mục home của máy CI thay bằng `~`:
+
+```text
+== criterion 1
+dev.walletplatform:platform-parent
+dev.walletplatform:build-smoke
+docs-tools
+dev.walletplatform:wallet-platform
+== criterion 2
+{"executor":"@nx/maven:maven","options":{"phase":"test","goals":["surefire:test@default-test"],"project":"dev.walletplatform:build-smoke"},"dependsOn":[{"target":"install","dependencies":true,"params":"forward"},{"target":"process-test-classes","params":"forward"}]}
+ NX   Running 37 tasks with @nx/maven:maven
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] Installing <repo>/libs/java/platform-parent/pom.xml to ~/.m2/repository/dev/walletplatform/platform-parent/0.1.0-SNAPSHOT/platform-parent-0.1.0-SNAPSHOT.pom
+[ThreadedStreamConsumer] INFO org.apache.maven.plugin.surefire.SurefireMojo - Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.068 s -- in dev.walletplatform.smoke.BuildInfoTest
+[INFO] Nx Maven Summary
+[INFO]   Succeeded: 37
+[INFO]   Failed:    0
+== criterion 3
+> nx run dev.walletplatform:platform-parent:install
+> nx run dev.walletplatform:build-smoke:test  [local cache]
+Nx read the output from the cache instead of running the command for 36 out of 37 tasks.
+  Run duration:      1.7s
+  Cache:             36/37 hit (97%)
+== criterion 4
+ NX   1 out of 4 test tasks is affected
+  libs/java/build-smoke/src/main/java/dev/walletplatform/smoke/BuildInfo.java:
+    - dev.walletplatform:build-smoke:compile
+Touching those tasks changes outputs read by 1 test task and 7 tasks it depends on.
+  - dev.walletplatform:build-smoke:test
+ NX   Running 9 tasks with @nx/maven:maven
+[Thread-3] INFO org.apache.maven.plugin.surefire.SurefireMojo - Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+ NX   Successfully ran target test for project dev.walletplatform:build-smoke and 36 tasks it depends on
+  Cache:             27/37 hit (73%)
+== criterion 5
+docs: trial edit of a docs page
+ docs/how-to/run-checks.md | 5 +++--
+ NX   Nothing affected.
+ NX   No tasks were run
+```
 
 ### Nguồn đã tra
 
@@ -240,7 +391,7 @@ Mọi nguồn về phiên bản và công cụ nằm trong mục `## More Inform
 
 ## Docs touched
 
-- `docs/architecture/09-decisions/0009-monorepo-tooling-nx.md`: mới.
+- `docs/architecture/09-decisions/0009-monorepo-tooling-nx.md`: mới; cột Linux của bảng năm tiêu chí và hai hệ quả về CI được thêm ở commit ghi bằng chứng.
 - `docs/architecture/09-decisions/0017-java-25-spring-boot-4-maven.md`: mới.
 - `docs/architecture/09-decisions/README.md`: sinh lại bằng `pnpm docs:gen`.
 - `changes/stage-0/units/07-java-nx-trial.md`: mới, bản ghi này.
