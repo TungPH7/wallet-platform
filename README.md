@@ -22,7 +22,3 @@ Lệnh thoát mã 0 khi mọi kiểm tra đều qua.
 ## Giấy phép
 
 Mã nguồn và tài liệu phát hành theo [giấy phép MIT](LICENSE).
-
-## Giấy phép
-
-Tiêu đề lặp cố ý để thử CI.
