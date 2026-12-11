@@ -8,12 +8,12 @@ title: "Đơn vị 05: docs-tools, sinh mục lục và STATUS, kiểm tra lệc
 - Task trong kế hoạch: `changes/stage-0/plan.md`, Task 5, Step 1 đến Step 11.
 - Nhánh: `stage-0/05-docs-tools-generate`, tạo từ `main` ở commit `0c496eb`.
 - Commit:
-  - feat(docs-tools): generate indexes and status, check drift and links
-  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này
+  - `4f46cb7` feat(docs-tools): generate indexes and status, check drift and links
+  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này: docs: record unit 05 PR and CI evidence
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/3>, đích là `main`.
 
 ## What changed and why
 
@@ -235,7 +235,35 @@ exit=0
 
 ### CI trên Linux
 
-Chưa chạy (điền sau khi mở pull request).
+Commit `4f46cb7`:
+
+```text
+$ gh pr checks 3 --watch --interval 15
+check     pass  25s  https://github.com/TungPH7/wallet-platform/actions/runs/48837733368/job/150168944331
+gitleaks  pass  9s   https://github.com/TungPH7/wallet-platform/actions/runs/48837733368/job/150168943760
+exit=0
+```
+
+Run: <https://github.com/TungPH7/wallet-platform/actions/runs/48837733368>. Log job `check` (lược mã màu và dấu thời gian):
+
+```text
+Image: ubuntu-26.04
+== dependencies: pnpm install --frozen-lockfile
+Packages: +360
+.../lefthook@2.3.2/node_modules/lefthook postinstall: Done
+.../node_modules/nx postinstall: Done
+== markdown lint
+Linting: 35 files
+Summary: 0 issues in 0 files
+== nx: lint, typecheck, test
+ NX   Successfully ran targets lint, typecheck, test for project docs-tools
+== docs: generated files, manifest and links
+$ tsx tools/docs-tools/src/cli.ts check
+docs-tools check: ok, 0 topic and lab pages, 0 features, 1 other pages, 25 generated files up to date
+== all checks passed
+```
+
+Đây là lần đầu `tsx` chạy trên Linux, và nó chạy được dù script cài đặt của `esbuild` không chạy (log chỉ có `postinstall` của `lefthook` và `nx`, đúng với `allowBuilds.esbuild: false`). 25 file sinh trên Windows rồi commit được `check` trên Linux so từng byte và thấy khớp: đó là bằng chứng file sinh giống nhau giữa hai hệ.
 
 ### Nguồn đã tra
 
