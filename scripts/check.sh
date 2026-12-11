@@ -24,8 +24,23 @@ bash scripts/check-public-safety.sh
 step "markdown lint"
 mise exec -- pnpm exec markdownlint-cli2 "**/*.md"
 
-step "nx: lint, typecheck, test"
-mise exec -- pnpm nx run-many -t lint typecheck test
+# @nx/maven runs Maven inside its batch runner when it finds a Maven home. Without one it starts
+# `mvn` through Java's ProcessBuilder, which cannot start mvn.cmd on Windows, so every Maven task
+# fails there. Point it at the Maven that mise pins.
+MAVEN_HOME="$(mise exec -- mvn --version | sed -n 's/^Maven home: //p' | tr -d '\r')"
+export MAVEN_HOME
+
+# CI sets NX_BASE and NX_HEAD (nrwl/nx-set-shas); then only the tasks a change reaches run.
+if [ -n "${NX_BASE:-}" ]; then
+  step "nx: lint, typecheck, test (affected since ${NX_BASE})"
+  mise exec -- pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+else
+  step "nx: lint, typecheck, test (all projects)"
+  mise exec -- pnpm nx run-many -t lint typecheck test
+fi
+
+step "java: format check (spotless)"
+mise exec -- mvn -q spotless:check
 
 step "docs: generated files, manifest and links"
 mise exec -- pnpm docs:check

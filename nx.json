@@ -1,4 +1,24 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
-  "defaultBase": "main"
+  "defaultBase": "main",
+  "namedInputs": {
+    "toolchain": ["{workspaceRoot}/mise.toml", "{workspaceRoot}/mise.lock"],
+    "sharedGlobals": [
+      "toolchain",
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/eslint.config.mjs",
+      "{workspaceRoot}/.prettierrc.json",
+      "{workspaceRoot}/.editorconfig"
+    ],
+    "default": ["{projectRoot}/**/*", "sharedGlobals"]
+  },
+  "targetDefaults": {
+    "nx:run-script": {
+      "inputs": ["default", "^default"]
+    },
+    "@nx/maven:maven": {
+      "inputs": ["...", "toolchain"]
+    }
+  },
+  "plugins": ["@nx/maven"]
 }
