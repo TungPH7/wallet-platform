@@ -1,0 +1,44 @@
+# Temporary: runs the five Nx criteria of Task 7 on Linux. Never merged.
+name: trial-criteria
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  criteria:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.head_ref }}
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5
+      - name: criteria 1 to 5
+        run: |
+          set -euo pipefail
+          mise install --locked
+          mise exec -- pnpm install --frozen-lockfile
+          MAVEN_HOME="$(mise exec -- mvn --version | sed -n 's/^Maven home: //p' | tr -d '\r')"
+          export MAVEN_HOME
+          echo "== criterion 1"
+          mise exec -- pnpm nx show projects
+          echo "== criterion 2"
+          mise exec -- pnpm nx show project dev.walletplatform:build-smoke --json \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).targets.test;console.log(JSON.stringify({executor:t.executor,options:t.options,dependsOn:t.dependsOn}))})'
+          mise exec -- pnpm nx run dev.walletplatform:build-smoke:test --output-style=static
+          echo "== criterion 3"
+          mise exec -- pnpm nx run dev.walletplatform:build-smoke:test --output-style=static
+          git config user.name trial
+          git config user.email trial@example.invalid
+          echo "== criterion 4"
+          sed -i 's#test checks against#test can check against#' libs/java/build-smoke/src/main/java/dev/walletplatform/smoke/BuildInfo.java
+          git commit -qam "chore: trial edit of BuildInfo"
+          mise exec -- pnpm nx affected -t test --base=HEAD~1 --head=HEAD --explain
+          mise exec -- pnpm nx affected -t test --base=HEAD~1 --head=HEAD --output-style=static
+          echo "== criterion 5"
+          sed -i 's/của kho mã,/của repo,/; s/của repo,/của kho mã,/' docs/how-to/run-checks.md
+          echo "" >> docs/how-to/run-checks.md
+          git commit -qam "docs: trial edit of a docs page"
+          git show --stat --format=%s HEAD
+          mise exec -- pnpm nx affected -t test --base=HEAD~1 --head=HEAD --explain
+          mise exec -- pnpm nx affected -t test --base=HEAD~1 --head=HEAD --output-style=static
