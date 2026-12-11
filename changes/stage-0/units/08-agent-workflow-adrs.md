@@ -8,12 +8,12 @@ title: "Đơn vị 08: hướng dẫn cho agent, quy trình làm việc, và cá
 - Task trong kế hoạch: `changes/stage-0/plan.md`, Task 8, Step 1 đến Step 6.
 - Nhánh: `stage-0/08-agent-workflow-adrs`, tạo từ `main` ở commit `e11c5d9`.
 - Commit:
-  - docs: add agent guide, workflow and decision records from the design
-  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này
+  - `041c81f` docs: add agent guide, workflow and decision records from the design
+  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này: docs: record unit 08 PR and CI evidence
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/8>, đích là `main`.
 
 ## What changed and why
 
@@ -132,9 +132,30 @@ docs-tools check: ok, 122 topic and lab pages, 11 features, 30 other pages, 25 g
 exit=0
 ```
 
-### CI trên Linux
+### CI trên Linux (commit `041c81f`)
 
-Chưa chạy.
+```text
+$ gh pr checks 8 --watch
+check     pass  27s  https://github.com/TungPH7/wallet-platform/actions/runs/48866263475/job/150270280622
+gitleaks  pass  7s   https://github.com/TungPH7/wallet-platform/actions/runs/48866263475/job/150270281240
+exit=0
+```
+
+Run: <https://github.com/TungPH7/wallet-platform/actions/runs/48866263475>. Log job `check` (lược mã màu và dòng thời gian):
+
+```text
+== markdown lint
+Linting: 190 files
+Summary: 0 issues in 0 files
+== nx: lint, typecheck, test (affected since e11c5d90f55b9895cec53e2e8e4ba5f79a0e63a9)
+ NX   No tasks were run
+== java: format check (spotless)
+== docs: generated files, manifest and links
+docs-tools check: ok, 122 topic and lab pages, 11 features, 30 other pages, 25 generated files up to date
+== all checks passed
+```
+
+Thay đổi chỉ gồm file markdown, nên `nx affected` không chọn task nào.
 
 ## Docs touched
 
