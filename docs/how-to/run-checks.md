@@ -2,7 +2,7 @@
 title: "Chạy kiểm tra và đọc lỗi"
 ---
 
-Trang này nói cách chạy bộ kiểm tra của repo, mỗi bước kiểm gì, và làm gì khi một bước báo lỗi. Cài máy lần đầu xem [Cài máy để chạy kiểm tra](setup-machine.md). Mọi lệnh dưới đây chạy trong Git Bash hoặc shell Linux; công cụ luôn gọi qua `mise exec --` để dùng đúng phiên bản ghim trong `mise.toml` và `mise.lock`.
+Trang này nói cách chạy bộ kiểm tra của kho mã, mỗi bước kiểm gì, và làm gì khi một bước báo lỗi. Cài máy lần đầu xem [Cài máy để chạy kiểm tra](setup-machine.md). Mọi lệnh dưới đây chạy trong Git Bash hoặc shell Linux; công cụ luôn gọi qua `mise exec --` để dùng đúng phiên bản ghim trong `mise.toml` và `mise.lock`.
 
 ## Chạy toàn bộ kiểm tra
 
