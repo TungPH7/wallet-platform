@@ -2,7 +2,7 @@
 title: "Đơn vị 01: cổng chỗ trống ổ đĩa và Docker"
 ---
 
-Ngày đo: 2026-12-11. Kết quả: chỗ trống **đạt** theo ngưỡng đã sửa; phần kiểm tra Docker **chưa chạy được** vì Docker chưa bật.
+Ngày đo: 2026-12-11 (chỗ trống) và 2026-12-12 (Docker, đo lại chỗ trống). Kết quả: **đạt** cả bốn điều kiện, theo ngưỡng đã sửa.
 
 ## Ngưỡng (thiết kế mục 3)
 
@@ -44,11 +44,33 @@ File dữ liệu của Docker Desktop (`ext4.vhdx` trong thư mục dữ liệu 
 | --- | --- | --- |
 | Ổ C trống từ 15 GB | 38,7 GB | Đạt |
 | Ổ chứa dữ liệu Docker (hiện là ổ C) trống từ 35 GB | 38,7 GB | Đạt theo ngưỡng đã sửa; thiếu 1,3 GB so với ngưỡng 40 GB lúc đo |
-| Docker chạy và trả lời `docker info` | Daemon chưa chạy | Chưa kiểm được |
-| `docker system df` | Chưa chạy vì daemon chưa chạy | Chưa kiểm được |
+| Docker chạy và trả lời `docker info` | Ngày 2026-12-11 daemon chưa chạy; ngày 2026-12-12 trả lời, bản server 24.0.7 | Đạt |
+| `docker system df` | Ngày 2026-12-12 chạy được, xem mục dưới | Đạt |
 
-## Việc còn mở cho chủ dự án
+## Đo lần hai, ngày 2026-12-12
 
-1. Bật Docker Desktop để chạy được hai lệnh kiểm tra còn lại. Việc này cần xong trước Task 10.
+Docker Desktop được bật bằng lệnh rồi kiểm tra. Lần đo ngày 2026-12-11 dừng ở lỗi "daemon is not running" mà không thử bật; đó là thiếu sót của lần đo đó, không phải Docker hỏng.
 
-Docker chỉ được dùng từ Task 10 của chặng 0 (kiểm tra sơ đồ C4) và trong cả chặng 1. Task 2 đến Task 9 không dùng Docker.
+```text
+docker info --format 'server={{.ServerVersion}} root={{.DockerRootDir}}'
+
+server=24.0.7 root=/var/lib/docker
+```
+
+```text
+docker system df
+
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          22        6         8.614GB   6.221GB (72%)
+Containers      17        0         104.9kB   104.9kB (100%)
+Local Volumes   27        20        16.45GB   12.46GB (75%)
+Build Cache     48        0         1.87GB    1.87GB
+```
+
+Chỗ trống đo lại bằng cùng lệnh `Get-PSDrive`: ổ C 37,6 GB, ổ D 45,2 GB. Cả hai vẫn trên ngưỡng (35 GB cho ổ chứa dữ liệu Docker, 15 GB cho ổ C). Ổ C còn cách ngưỡng 2,6 GB.
+
+Docker có khoảng 20 GB thu hồi được. Việc dọn do chủ dự án tự làm; agent không dọn và không chuyển dữ liệu Docker.
+
+## Việc còn mở
+
+Không còn. Docker được dùng từ Task 10 của chặng 0 (kiểm tra sơ đồ C4) và trong cả chặng 1; nếu lúc đó Docker đang tắt thì agent tự bật rồi kiểm tra.
