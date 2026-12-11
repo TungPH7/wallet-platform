@@ -25,25 +25,25 @@ Mục đích: mọi service Java từ chặng 1 kế thừa một bộ quy ướ
 - **POM cha `libs/java/platform-parent/pom.xml`** (`dev.walletplatform:platform-parent:0.1.0-SNAPSHOT`, `packaging` là `pom`). Kế thừa `spring-boot-starter-parent` 4.2.0; đặt `java.version` là `25`; bật `maven-enforcer-plugin` (bản 3.6.3 do Spring Boot quản lý) đòi Java từ 25 và Maven từ 3.9; khai `spotless-maven-plugin` 3.12.0 với google-java-format 2.0.0. Lý do chọn từng phiên bản và nguồn: [0017](../../../docs/architecture/09-decisions/0017-java-25-spring-boot-4-maven.md).
 - **Module tạm `libs/java/build-smoke`.** Một jar thường, không phải ứng dụng Spring Boot. `BuildInfo.requiredJavaFeatureVersion()` trả về 25; `BuildInfoTest` kiểm giá trị đó và kiểm JVM đang chạy test là Java 25. JUnit và AssertJ lấy phiên bản từ Spring Boot, phạm vi `test`. Module bị xoá khi service Java đầu tiên vào repo.
 - **`pom.xml` gốc.** Gom hai module. Khác bản kế hoạch ở một điểm: nó cũng kế thừa POM cha. Lý do: chạy `mvn spotless:apply` từ gốc khi `pom.xml` gốc không khai Spotless thì hai module qua, nhưng chính dự án gốc báo `No plugin found for prefix 'spotless'` và lệnh thoát 1 (lần chạy hỏng đầu tiên của Step 4 dừng ở `build-smoke` nên che mất lỗi này). Kế thừa POM cha thì số phiên bản Spotless chỉ ghi một chỗ. `nx add @nx/maven` thêm khối `dev.nx.maven:nx-maven-plugin` 0.0.21 vào file này.
-- **`nx.json`.** Thêm `"plugins": ["@nx/maven"]` (do `nx add` ghi). `@nx/maven` 24.1.1 vào `package.json`, ghim đúng số.
+- **`nx.json`.** Thêm `"plugins": ["@nx/maven"]` (do `nx add` ghi). `@nx/maven` 24.1.1 vào `package.json`, ghim đúng số. Sau vòng soát đầu, thêm đầu vào cho task: named input `toolchain` (`mise.toml`, `mise.lock`) gắn vào mọi task Maven qua `targetDefaults` theo executor `@nx/maven:maven` với `"..."` để giữ đầu vào plugin suy ra; `sharedGlobals` (`toolchain` cùng `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc.json`, `.editorconfig`) nằm trong `default`, và task chạy script của `package.json` (`nx:run-script`) nhận `default` và `^default`. Trước đó, sửa riêng `mise.toml`, `tsconfig.base.json` hay `eslint.config.mjs` thì `affected` không chọn task nào (xem Evidence, "Đầu vào của task").
 - **`scripts/check.sh`.** (1) Đặt `MAVEN_HOME` từ dòng `Maven home:` của `mvn --version`: thiếu biến này thì trên Windows mọi task Maven qua Nx hỏng (xem Evidence, tiêu chí 2). (2) Bước Nx: khi `NX_BASE` có giá trị thì chạy `pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"`, ngược lại `pnpm nx run-many -t lint typecheck test`. Target test của Maven tên là `test`, nên không phải thêm tên nào. (3) Bước mới `== java: format check (spotless)` chạy `mvn -q spotless:check`.
-- **`.github/workflows/ci.yml`.** Job `check`: thêm `nrwl/nx-set-shas` v5.1.0, ghim bằng commit `e602fada7ad5987b0f7b1905e7a99ea1c661514c`, trước bước chạy script; thêm quyền `actions: read` cho job này (README của action đòi quyền đó để đọc các lần chạy trước); `fetch-depth: 0` đã có từ Task 3. Job `gitleaks`: thêm `GITLEAKS_VERSION: 8.30.1`, cùng bản với `mise.toml` mà hook pre-commit dùng; bản mặc định của `gitleaks-action` v3 là 8.24.3. Tên hai job giữ nguyên.
+- **`.github/workflows/ci.yml`.** Job `check`: thêm `nrwl/nx-set-shas` v5.1.0, ghim bằng commit `e602fada7ad5987b0f7b1905e7a99ea1c661514c`, trước bước chạy script; thêm quyền `actions: read` cho job này (README của action đòi quyền đó để đọc các lần chạy trước); `fetch-depth: 0` đã có từ Task 3. Job `gitleaks`: thêm `GITLEAKS_VERSION: 8.30.1`, cùng bản với `mise.toml` mà hook pre-commit dùng; bản mặc định của `gitleaks-action` v3 là 8.24.3. Tên hai job giữ nguyên. Sau vòng soát đầu, job `check` thêm `actions/cache@v6` lưu `~/.m2/repository` (trừ `dev/walletplatform`, bản SNAPSHOT của chính repo), khoá `${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}`, `restore-keys` là `${{ runner.os }}-maven-`, theo ví dụ Maven của action.
 - **Hai trang quyết định** theo MADR 4.0.0: [0009](../../../docs/architecture/09-decisions/0009-monorepo-tooling-nx.md) (Nx, `@nx/maven`, nghĩa của "thử nghiệm" với repo này, đường lui) và [0017](../../../docs/architecture/09-decisions/0017-java-25-spring-boot-4-maven.md) (Java 25, Spring Boot 4.2.0, Maven). Cả hai ở trạng thái `proposed`.
 
 Chỗ cần chủ dự án quyết:
 
 1. **Chấp nhận 0009 và 0017**, hay bác.
 2. **Điều kiện `MAVEN_HOME` trên Windows.** `@nx/maven` 24.1.1 với cấu hình mặc định hỏng trên Windows: bộ chạy theo lô không tìm thấy thư mục Maven và gọi `mvn` bằng `ProcessBuilder` của Java, mà Java trên Windows không khởi động được `mvn.cmd`. Đặt `MAVEN_HOME` thì đạt cả năm tiêu chí. Lỗi được chẩn đoán từ log và mã nguồn của plugin (dẫn trong 0009); chưa có vấn đề nào trên GitHub ghi lại lỗi này. Vì có cách tránh được ghi trong log của chính plugin và năm tiêu chí đạt, đơn vị này không chuyển sang `@nx/gradle`. Nếu chủ dự án coi điều kiện này là "không đạt", phương án tiếp theo theo thứ tự đã định là `@nx/gradle`.
-3. **Kho Maven cục bộ khi chạy qua Nx.** Ở chế độ theo lô, plugin nạp Maven vào tiến trình của nó nên không đọc biến `MAVEN_ARGS` (vấn đề mở nrwl/nx#38231). Trên máy này kho Maven được chuyển sang ổ D bằng `JAVA_TOOL_OPTIONS=-Dmaven.repo.local=...` đặt trong shell, không ghi vào file nào của repo.
-4. **Maven Central trả 429 trong CI.** Mỗi lần chạy CI, kể cả pull request chỉ sửa tài liệu, plugin chạy Maven để dựng đồ thị dự án và tải POM cha của Spring Boot. Lần chạy đầu của pull request này hỏng vì `429 Too Many Requests`; chạy lại thì qua. Đơn vị này không thêm bộ nhớ đệm kho Maven cho CI (ngoài phạm vi Task 7); nếu lỗi lặp lại, đó là việc nên làm tiếp.
+3. **Kho Maven cục bộ khi chạy qua Nx.** Ở chế độ theo lô, plugin nạp Maven vào tiến trình của nó nên không đọc biến `MAVEN_ARGS` (vấn đề mở nrwl/nx#38231). Muốn đổi kho Maven cục bộ cho task chạy qua Nx thì truyền `-Dmaven.repo.local=...` qua `JAVA_TOOL_OPTIONS`; repo không đặt biến này.
+4. **Maven Central trả 429 trong CI.** Mỗi lần chạy CI, kể cả pull request chỉ sửa tài liệu, plugin chạy Maven để dựng đồ thị dự án và tải POM cha của Spring Boot. Lần chạy đầu của pull request này hỏng vì `429 Too Many Requests`; chạy lại thì qua. Sau vòng soát đầu, job `check` lưu kho Maven bằng `actions/cache` (xem Evidence, "Cache kho Maven trong CI"). Cache giảm số lần tải nhưng không bỏ hẳn: lần chạy đầu khi chưa có cache nào dùng được vẫn tải đủ.
 
 ## Evidence
 
-Ngày chạy: 2026-12-12. Máy cục bộ: Windows 10, Git Bash; mọi lệnh công cụ qua `mise exec --`. Đường dẫn của repo và của máy trong log được thay bằng `<repo>` và `<kho maven>`.
+Ngày chạy: 2026-12-12. Windows, Git Bash; mọi lệnh công cụ qua `mise exec --`. Đường dẫn của repo trong log được thay bằng `<repo>`.
 
 ### Step 2: test thất bại vì chưa có `BuildInfo`
 
-Lần build Maven đầu tiên trên máy, kho Maven cục bộ còn trống (28 giây, gồm cả tải thư viện):
+Lần build Maven đầu tiên, kho Maven cục bộ còn trống (28 giây, gồm cả tải thư viện):
 
 ```text
 $ mise exec -- mvn -q -pl libs/java/build-smoke -am test
@@ -106,6 +106,16 @@ Chỉ đúng `BuildInfo.java` bị báo. Lần chạy `spotless:apply` đầu ti
 
 `mise exec -- pnpm nx add @nx/maven` cài `@nx/maven` 24.1.1, ghi `"plugins": ["@nx/maven"]` vào `nx.json` và khối `nx-maven-plugin` 0.0.21 vào `pom.xml` gốc (`Added nx-maven-analyzer plugin to root pom.xml`, thoát 0).
 
+Bảng tóm tắt năm tiêu chí; các khối lệnh bên dưới và mục "CI trên Linux" là bằng chứng chi tiết. Mọi lệnh chạy qua `mise exec --`. Cột Linux lấy từ job tạm `criteria` (run [48854078721](https://github.com/TungPH7/wallet-platform/actions/runs/48854078721)) và job `check` của hai pull request tạm.
+
+| # | Lệnh | Kết quả phải thấy | Windows | Linux |
+| --- | --- | --- | --- | --- |
+| 1 | `pnpm nx show projects` | Có `build-smoke` và `platform-parent` cạnh `docs-tools` | Đạt: `dev.walletplatform:platform-parent`, `dev.walletplatform:build-smoke`, `docs-tools`, `dev.walletplatform:wallet-platform` | Đạt: cùng bốn dự án, [run 48854078721](https://github.com/TungPH7/wallet-platform/actions/runs/48854078721) |
+| 2 | `pnpm nx run dev.walletplatform:build-smoke:test` | Maven chạy, 1 test qua | Đạt khi đặt `MAVEN_HOME` (như `check.sh`): 37 task, `Tests run: 1, Failures: 0`, 4,6 giây. Không đặt `MAVEN_HOME` thì hỏng: `Cannot run program "mvn"` | Đạt: `Tests run: 1, Failures: 0`, `Succeeded: 37`, [run 48854078721](https://github.com/TungPH7/wallet-platform/actions/runs/48854078721) |
+| 3 | Chạy lại lệnh ở dòng 2 | Kết quả lấy từ cache của Nx | Đạt: `Cache: 36/37 hit`; task không cache là `platform-parent:install` | Đạt: `build-smoke:test [local cache]`, `Cache: 36/37 hit`, [run 48854078721](https://github.com/TungPH7/wallet-platform/actions/runs/48854078721) |
+| 4 | Sửa `BuildInfo.java`, commit; `pnpm nx affected -t test --base=HEAD~1 --head=HEAD` | Test của `build-smoke` chạy; không có task `docs-tools` | Đạt: chỉ `build-smoke:test` và các task nó cần, `Tests run: 1`; không có task `docs-tools` | Đạt: `1 out of 4 test tasks is affected`, [run 48854078721](https://github.com/TungPH7/wallet-platform/actions/runs/48854078721); pull request tạm #7, [run 48854078089](https://github.com/TungPH7/wallet-platform/actions/runs/48854078089) |
+| 5 | Sửa một file trong `docs/`, commit; cùng lệnh ở dòng 4 | Không có task nào của `build-smoke` chạy | Đạt: `No tasks were run`; `--explain` in `Nothing affected` | Đạt: `Nothing affected.`, `No tasks were run`, [run 48854078721](https://github.com/TungPH7/wallet-platform/actions/runs/48854078721); pull request tạm #6, [run 48854010098](https://github.com/TungPH7/wallet-platform/actions/runs/48854010098) |
+
 Tiêu chí 1:
 
 ```text
@@ -163,7 +173,7 @@ $ mise exec -- pnpm nx run dev.walletplatform:build-smoke:test --output-style=st
 
 Task duy nhất chạy lại là `dev.walletplatform:platform-parent:install`, vì plugin đặt `cache: false` cho mọi target `install`.
 
-Tiêu chí 4 và 5 dùng commit tạm trên máy: một commit gồm mọi thay đổi của đơn vị làm gốc, một commit sửa chú thích của `BuildInfo.java`, một commit sửa một câu trong `docs/how-to/run-checks.md`. Sau khi chạy, cả ba commit được bỏ bằng `git reset`; nhánh đẩy lên không chứa chúng.
+Tiêu chí 4 và 5 dùng commit tạm cục bộ: một commit gồm mọi thay đổi của đơn vị làm gốc, một commit sửa chú thích của `BuildInfo.java`, một commit sửa một câu trong `docs/how-to/run-checks.md`. Sau khi chạy, cả ba commit được bỏ bằng `git reset`; nhánh đẩy lên không chứa chúng.
 
 ```text
 $ git log --oneline -1
@@ -259,6 +269,37 @@ equo
 ```
 
 Thoát 0 sau 20 giây (gồm cả tải Spotless và google-java-format). Kho trống không có `dev/walletplatform`, tức POM cha không cần `install` trước: Maven tìm nó qua `relativePath` trong reactor. `dev/equo` là thư viện của Spotless. Thư mục clone và kho tạm đã xoá.
+
+### Đầu vào của task: file công cụ và cấu hình gốc
+
+Vòng soát đầu hỏi `affected` có bỏ sót thay đổi ở file công cụ và cấu hình gốc không. Mỗi trường hợp là một commit tạm cục bộ chỉ sửa một file (thêm một dòng chú thích hoặc dòng trống), chạy `mise exec -- pnpm nx affected -t lint typecheck test --base=HEAD~1 --head=HEAD --explain`, rồi xoá commit. Có sáu task đích: `test` của ba dự án Maven, `lint`, `typecheck`, `test` của `docs-tools`.
+
+| File sửa | Trước khi sửa `nx.json` | Sau khi sửa `nx.json` |
+| --- | --- | --- |
+| `mise.toml` | `Nothing affected.` (sai: bản Java, Maven, Node đổi mà không chạy lại gì) | `6 out of 6 lint, typecheck and test tasks are affected` |
+| `tsconfig.base.json` | `Nothing affected.` (sai) | `3 out of 6 ...`: `docs-tools:lint`, `docs-tools:test`, `docs-tools:typecheck` |
+| `eslint.config.mjs` | `Nothing affected.` (sai) | `3 out of 6 ...`: `docs-tools:lint`, `docs-tools:test`, `docs-tools:typecheck` |
+| `libs/java/platform-parent/pom.xml` | `3 out of 6 ...`: `test` của ba dự án Maven (đúng, không cần sửa) | Như trước |
+| `docs/how-to/run-checks.md` | `Nothing affected.` | `Nothing affected.` (không chọn task Maven nào) |
+| `BuildInfo.java` | `1 out of 6 ...`: `build-smoke:compile` rồi `build-smoke:test` | Như trước (không chọn task `docs-tools` nào) |
+
+Trích `--explain` sau khi sửa, trường hợp `mise.toml`:
+
+```text
+ NX   6 out of 6 lint, typecheck and test tasks are affected
+Changing 1 file touches 3 test tasks and 49 tasks they depend on. Pass --verbose to list each with its reasons.
+  mise.toml:
+    - dev.walletplatform:build-smoke:test
+    - dev.walletplatform:platform-parent:test
+    - dev.walletplatform:wallet-platform:test
+    - docs-tools:lint
+    - docs-tools:test
+    - and 1 more typecheck task and 49 tasks it depends on
+```
+
+Nguyên nhân: plugin `@nx/maven` suy ra đầu vào của task Maven chỉ từ các `pom.xml` và thư mục mã của dự án; dự án `docs-tools` không khai `inputs`, nên Nx dùng mặc định là mọi file trong `tools/docs-tools`. `mise.toml` và cấu hình gốc không thuộc dự án nào. Cách sửa và nguồn ghi ở 0009. Đầu vào sau khi sửa, theo `pnpm nx show project dev.walletplatform:build-smoke --json`: target `test` có `"toolchain"` sau các đầu vào plugin suy ra; `docs-tools` có `lint` với `["default","^default"]`.
+
+Cache: chạy `pnpm nx run dev.walletplatform:build-smoke:test --output-style=static` hai lần cho cache ấm (`Cache: 36/37 hit`), thêm một dòng chú thích vào `mise.toml` mà không commit, chạy lại: `Cache: 0/37 hit (0%)`, tức `build-smoke:test` không lấy từ cache. Trả `mise.toml` về như cũ, chạy lại: `build-smoke:test [local cache]`, `Cache: 36/37 hit`.
 
 ### CI trên Linux
 
