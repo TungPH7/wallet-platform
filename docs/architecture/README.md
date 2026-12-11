@@ -4,6 +4,11 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
+## Trang
+
+- [Bảng thuật ngữ](12-glossary.md)
+- [Bản đồ miền nghiệp vụ (context map)](context-map.md)
+
 ## Thư mục con
 
 - [Quyết định kiến trúc](09-decisions/)

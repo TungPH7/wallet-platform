@@ -83,6 +83,9 @@ docs/                               tài liệu mô tả hệ thống như nó �
   README.md, STATUS.md              sinh tự động
   _manifest.yaml                    slug bắt buộc của trang kiến thức và lab
   architecture/09-decisions/        trang quyết định theo MADR, mẫu 0000-template.md
+  architecture/12-glossary.md       bảng thuật ngữ
+  architecture/context-map.md       bản đồ miền nghiệp vụ
+  features/prd.md                   PRD: năng lực, tiêu chí chấp nhận của chuyển tiền nội bộ
   features/<id>/                    feature.yaml và README.md của từng tính năng
   topics/<nhóm>/                    trang kiến thức
   labs/                             so sánh công cụ trùng vai
@@ -93,7 +96,7 @@ changes/                            lịch sử theo chặng, không thuộc doc
   stage-0/plan.md, stage-0/units/   kế hoạch và bản ghi đơn vị của chặng 0
 ```
 
-Dự kiến, chưa có: `docs/architecture/12-glossary.md` (Task 9 chặng 0), `scripts/c4.sh` (Task 10), `apps/docs-site/` (Task 11), `docs/architecture/06-runtime-view/` và `services/<tên>/` (chặng 1).
+Dự kiến, chưa có: `scripts/c4.sh` (Task 10), `apps/docs-site/` (Task 11), `docs/architecture/06-runtime-view/` và `services/<tên>/` (chặng 1).
 
 ## Quy trình một đơn vị review
 

@@ -4,6 +4,10 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
+## Trang
+
+- [PRD phiên bản 1: nền tảng ví điện tử trắng nhãn](prd.md)
+
 ## Thư mục con
 
 - [Chuyển tiền liên ngân hàng](interbank-transfer/)
