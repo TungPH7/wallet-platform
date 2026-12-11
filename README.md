@@ -17,6 +17,7 @@ Lệnh thoát mã 0 khi mọi kiểm tra đều qua.
 ## Tài liệu
 
 - [Thiết kế tổng](changes/00-overall/design.md): mục tiêu, phạm vi, kiến trúc, lộ trình.
+- [Tài liệu kiến trúc](docs/architecture/README.md): arc42 mục 1 đến 4, sơ đồ C4 sinh từ mô hình Structurizr, trang quyết định.
 - [Kế hoạch chặng 0](changes/stage-0/plan.md).
 
 ## Giấy phép
