@@ -7,11 +7,13 @@ title: "Đơn vị 06: cây tài liệu và đăng ký mọi mục của yêu c�
 - Số và tên: 06, cây tài liệu và đăng ký mọi mục của yêu cầu gốc.
 - Task trong kế hoạch: `changes/stage-0/plan.md`, Task 6, Step 1 đến Step 7.
 - Nhánh: `stage-0/06-register-topics`, tạo từ `main` ở commit `b9eb9c0`.
-- Commit: docs: register every requirement item as a topic, lab or feature
+- Commit:
+  - `0082a91` docs: register every requirement item as a topic, lab or feature
+  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này: docs: record unit 06 PR and CI evidence
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/4>, đích là `main`.
 
 ## What changed and why
 
@@ -360,7 +362,30 @@ Phần thêm vào của mọi file đã stage được dò bằng `grep` tìm t�
 
 ### CI trên Linux
 
-Chưa chạy.
+Commit `0082a91`:
+
+```text
+$ gh pr checks 4 --watch --interval 15
+check     pass  23s  https://github.com/TungPH7/wallet-platform/actions/runs/48842946949/job/150187543777
+gitleaks  pass  7s   https://github.com/TungPH7/wallet-platform/actions/runs/48842946949/job/150187544751
+```
+
+Run: <https://github.com/TungPH7/wallet-platform/actions/runs/48842946949>. Log job `check` (lược mã màu và dấu thời gian):
+
+```text
+Image: ubuntu-26.04
+== public safety: tracked files
+public-safety: no violations
+== markdown lint
+Linting: 170 files
+Summary: 0 issues in 0 files
+== nx: lint, typecheck, test
+== docs: generated files, manifest and links
+docs-tools check: ok, 122 topic and lab pages, 11 features, 13 other pages, 25 generated files up to date
+== all checks passed
+```
+
+25 file sinh trên Windows được `check` trên Linux so từng byte và thấy khớp.
 
 ### Nguồn đã tra
 
