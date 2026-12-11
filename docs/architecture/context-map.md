@@ -7,7 +7,9 @@ Bản đồ này chia hệ thống thành chín ngữ cảnh giới hạn (bound
 ## Sơ đồ
 
 ```mermaid
-flowchart LR
+flowchart TB
+    ctxIdentity["Định danh: Keycloak<br/>dùng sẵn"]
+    extSwitch[["Mạng chuyển mạch và ngân hàng<br/>bên ngoài, ở đây là bộ giả lập"]]
     subgraph ctxAll["Các ngữ cảnh dùng Định danh"]
         ctxEdge["Cổng và biên<br/>hỗ trợ"]
         ctxLedger["Ví và sổ cái<br/>lõi"]
@@ -18,8 +20,6 @@ flowchart LR
         ctxTenant["Quản trị tenant, merchant và đối soát<br/>hỗ trợ"]
         ctxOnboard["Mở tài khoản, eKYC và rủi ro<br/>hỗ trợ"]
     end
-    ctxIdentity["Định danh: Keycloak<br/>dùng sẵn"]
-    extSwitch[["Mạng chuyển mạch và ngân hàng<br/>bên ngoài, ở đây là bộ giả lập"]]
 
     ctxIdentity -->|Open Host Service: OAuth2, OIDC| ctxAll
     ctxLedger -->|Customer/Supplier| ctxPayment
@@ -33,7 +33,7 @@ Cách đọc:
 - Mỗi hộp chữ nhật là một ngữ cảnh, kèm loại của nó (lõi, hỗ trợ, dùng sẵn; xem bảng bên dưới). Hộp có viền đôi là hệ thống bên ngoài, không phải một ngữ cảnh của dự án.
 - Mũi tên đi từ phía trên (upstream, U) xuống phía dưới (downstream, D): phía trên ảnh hưởng tới phía dưới, phía dưới không ảnh hưởng ngược lại.
 - Nét liền là lời gọi đồng bộ (gRPC, TCP, giao thức của OAuth2 và OIDC); nét đứt là sự kiện bất đồng bộ qua Kafka (thiết kế mục 6.2).
-- Mũi tên từ Định danh trỏ vào khung bao: quan hệ áp cho mọi ngữ cảnh trong khung.
+- Mũi tên từ Định danh dừng ở viền khung bao: quan hệ áp cho mọi ngữ cảnh trong khung. Mũi tên từ mạng chuyển mạch đi vào trong khung, tới riêng hộp Kết nối ngân hàng.
 
 ## Từ vựng của quan hệ
 
