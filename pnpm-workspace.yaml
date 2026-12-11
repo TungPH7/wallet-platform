@@ -3,6 +3,11 @@ packages:
   - "apps/*"
 
 # pnpm 11 replaced onlyBuiltDependencies with allowBuilds (pnpm v11.0.0 release notes).
+# A value of false keeps the package's install script from running and silences ERR_PNPM_IGNORED_BUILDS
+# (https://pnpm.io/settings/build#allowbuilds).
 allowBuilds:
+  # esbuild (pulled in by tsx): its postinstall only swaps the JS shim for the native binary as an
+  # optimisation, and falls back to the @esbuild/<platform> optional package otherwise.
+  esbuild: false
   lefthook: true
   nx: true
