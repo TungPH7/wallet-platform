@@ -18,7 +18,7 @@ Người dùng hệ thống, theo các vai ở thiết kế mục 5.1:
 | Merchant | Cửa hàng nhận thanh toán, thuộc một tenant | Cổng merchant (Vue) |
 | Bên thứ ba | Ứng dụng ngoài truy cập dữ liệu theo sự đồng ý của người dùng | API mở, REST qua cổng API (6.2), từ chặng 7 (11.1) |
 
-Giao diện người dùng gọi cổng API bằng REST, và từ khi có BFF thì gọi GraphQL qua cổng API tới BFF (6.1, 6.2). Đăng nhập một lần qua Keycloak (6.4, 6.5).
+Giao diện người dùng gọi cổng API bằng REST, và từ khi có BFF thì gọi GraphQL qua cổng API tới BFF (6.1, 6.2). Keycloak lo đăng nhập, SSO, OAuth2 và OIDC, và các giao diện dùng chung một lần đăng nhập (6.4, 6.5). Giao diện gọi thẳng Keycloak hay đăng nhập qua cổng API thì thiết kế chưa quyết; việc đó chọn ở chặng 1, cùng mô hình tenant trong Keycloak (6.4), nên sơ đồ chỉ vẽ quan hệ giữa cổng API và Keycloak như thiết kế mục 6.1.
 
 ## Giao diện với hệ thống ngoài
 

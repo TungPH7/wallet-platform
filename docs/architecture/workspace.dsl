@@ -140,26 +140,25 @@ workspace "wallet-platform" "Nền tảng ví điện tử trắng nhãn đa ten
         platformOperator -> operatorWeb "Dùng"
         thirdParty -> apiGateway "Truy cập dữ liệu qua API mở" "REST"
 
-        // User interfaces: REST from outside into the gateway, GraphQL to the BFF through it (6.1, 6.2);
-        // single sign-on through Keycloak (6.4, 6.5).
+        // User interfaces: REST from outside into the gateway, GraphQL to the BFF through it (6.1, 6.2).
+        // Whether a user interface talks to Keycloak directly or the gateway mediates the login is not
+        // decided by the design (6.4 leaves the Keycloak tenant model to stage 1), so no such edge is drawn.
         walletWeb -> apiGateway "Gọi API" "REST, GraphQL"
         tenantAdminWeb -> apiGateway "Gọi API" "REST, GraphQL"
         merchantWeb -> apiGateway "Gọi API" "REST, GraphQL"
         operatorWeb -> apiGateway "Gọi API" "REST, GraphQL"
-        walletWeb -> keycloak "Đăng nhập" "OIDC"
-        tenantAdminWeb -> keycloak "Đăng nhập" "OIDC"
-        merchantWeb -> keycloak "Đăng nhập" "OIDC"
-        operatorWeb -> keycloak "Đăng nhập" "OIDC"
 
-        // Gateway (6.1): token check with Keycloak, data in Redis, REST straight to the services, GraphQL to the BFF.
+        // Gateway (6.1): the link to Keycloak and Redis as the design draws them, GraphQL to the BFF, and
+        // REST straight to a service only where the design says so: the core services (2.1, 6.1 "REST qua
+        // cổng API là hợp đồng công khai lâu dài của các service lõi") and the notification service, which
+        // serves notifications to the user interface from stage 1 (12.2), before stage 6 over REST (6.1).
+        // Which other services the gateway forwards REST to is left open by the design.
         apiGateway -> keycloak "Xác thực token"
         apiGateway -> redis "Đọc, ghi"
         apiGateway -> bff "Chuyển tiếp" "GraphQL"
         apiGateway -> ledger "Chuyển tiếp" "REST"
         apiGateway -> paymentOrchestration "Chuyển tiếp" "REST"
-        apiGateway -> lending "Chuyển tiếp" "REST"
-        apiGateway -> tenantAdmin "Chuyển tiếp" "REST"
-        apiGateway -> onboarding "Chuyển tiếp" "REST"
+        apiGateway -> notification "Chuyển tiếp" "REST"
 
         // Synchronous calls between internal services (6.1 map, 6.2).
         bff -> ledger "Gọi" "gRPC"
