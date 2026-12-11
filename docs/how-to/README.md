@@ -8,3 +8,4 @@ Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không 
 
 - [Chạy kiểm tra và đọc lỗi](run-checks.md)
 - [Cài máy để chạy kiểm tra](setup-machine.md)
+- [Làm việc cùng agent: chặng, đơn vị review, pull request, số giờ](work-with-the-agent.md)

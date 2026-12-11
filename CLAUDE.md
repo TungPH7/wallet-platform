@@ -1,0 +1,119 @@
+# Hướng dẫn cho agent làm việc trong repo `wallet-platform`
+
+Đọc file này ở đầu mỗi phiên. Chi tiết nằm ở các trang liệt kê ở mục cuối.
+
+## Sản phẩm
+
+`wallet-platform` là nền tảng ví điện tử trắng nhãn đa tenant: mỗi tenant là một công ty fintech vận hành thương hiệu ví riêng trên cùng một hệ thống ví, sổ cái và điều phối thanh toán. Dự án là chỗ học và dự án mẫu về backend, hệ phân tán, hạ tầng và vận hành, với lõi Java đạt mức production và các service vệ tinh mỏng viết bằng NestJS, Go, .NET và Python. Toàn bộ code do agent viết; chủ dự án review và kiểm chứng, và đây là môi trường thử nghiệm, không có tiền thật và dữ liệu cá nhân thật.
+
+## Ràng buộc chung
+
+- Tài liệu và trao đổi bằng tiếng Việt có dấu; code, comment, tên file, tên thư mục, thông điệp commit bằng tiếng Anh.
+- Mọi script chạy được cả trong Git Bash trên Windows 10 lẫn trên Linux của CI. Không dùng lệnh chỉ có ở một bên.
+- Mọi lệnh công cụ chạy qua `mise exec -- <lệnh>`. Không phụ thuộc vào công cụ cài sẵn trên máy.
+- Phiên bản chỉ ghi ở một nơi cho mỗi loại: công cụ dòng lệnh trong `mise.toml` và `mise.lock`, gói npm trong `package.json` (và `pnpm-lock.yaml`), Java, Spring Boot và plugin Maven trong các `pom.xml` (`libs/java/platform-parent/pom.xml` là POM cha). Đọc phiên bản ở đó, không chép số vào tài liệu. Gói npm khác cài bằng `pnpm add -D -E <gói>@latest` để khoá đúng phiên bản vào `package.json`.
+- Action của bên thứ ba trong workflow ghi bằng mã commit đầy đủ, kèm comment tên phiên bản.
+- Thông điệp commit theo Conventional Commits.
+- Thông điệp commit không có dòng `Co-Authored-By` hay `Claude-Session`, và mô tả pull request không nhắc tới công cụ AI nào (chủ dự án quyết ngày 2026-12-11).
+- Tài liệu và mọi file trong repo không chứa thông tin về chủ dự án: kinh nghiệm, mục tiêu cá nhân, lịch làm việc, cấu hình máy, tài khoản.
+- Agent commit, đẩy nhánh và mở pull request. Agent làm task không tự merge. Phiên điều phối merge pull request bằng merge commit khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và hai kiểm tra bắt buộc `check`, `gitleaks` qua trên commit mới nhất (chủ dự án quyết ngày 2026-12-11, thay cho quy tắc trước đó là chỉ chủ dự án merge).
+- Không có bí mật trong repo. `raw-expectiation.txt` và `.claude/settings.local.json` nằm trong `.gitignore`. Không file nào được theo dõi chứa đường dẫn thư mục người dùng trên máy.
+- Agent không dọn, không chuyển dữ liệu Docker, không cài MCP server, không sửa repo khác.
+- Trước khi nêu một điều về công cụ (lệnh, cờ, phiên bản), tra tài liệu chính thức hoặc chạy `--help`, và ghi nguồn vào trang quyết định liên quan.
+- Nói một bước là đạt thì dán lệnh đã chạy và kết quả của nó vào bản ghi đơn vị review. Chưa chạy thì ghi là chưa chạy.
+- Khi một bước kiểm tra không cho kết quả mong đợi: dừng, ghi lại kết quả thật, báo chủ dự án. Không tự đổi sang công cụ khác.
+- Trang quyết định theo mẫu MADR 4.0.0. Trạng thái của mỗi trang kiến thức chỉ ghi ở phần khai báo đầu file của chính nó.
+
+## Bốn điều cấm của sản phẩm
+
+Thiết kế tổng mục 2.3. Vi phạm một điều là dự án thất bại dù về kỹ thuật nó vẫn chạy.
+
+1. **Tiền thật.** Số dư ví chỉ là số liệu thử. Không nạp, rút với tài khoản ngân hàng thật.
+2. **Dữ liệu cá nhân thật.** eKYC chỉ chạy trên dữ liệu giả. Bản demo công khai dùng tài khoản tạo sẵn, không mở đăng ký.
+3. **Mạo danh.** Bộ giả lập không dùng tên, logo hay giao diện của ngân hàng và Napas thật trên bản công khai.
+4. **Tự nhận là dịch vụ được cấp phép.** Mọi giao diện công khai ghi rõ đây là môi trường thử nghiệm.
+
+Các điều khác ở mục 2.3 (không đi tắt kiểu demo, không có code chủ dự án không giải thích được, tài liệu không lệch với code, không có hoá đơn AWS bất ngờ, không cắt phạm vi, không chép quyết định chưa kiểm chứng) cũng áp dụng.
+
+## Quyền và giới hạn của agent
+
+Thiết kế tổng mục 10.3.
+
+- Agent được làm khi chủ dự án không ngồi máy, nhưng không chạy trước quá lượng việc chủ dự án review kịp trong tuần đó. Việc chưa review không được tính là xong.
+- Agent được commit, đẩy nhánh và mở pull request. Pull request được merge khi vòng soát độc lập kết luận đạt và các kiểm tra bắt buộc của CI (`check`, `gitleaks`) qua trên commit mới nhất; người merge là phiên điều phối, không phải agent làm task. Chủ dự án review và tự kiểm sau khi merge, dựa trên bản ghi đơn vị review.
+- Agent được cài công cụ phát triển vào ổ không phải ổ hệ thống mà không hỏi từng lần, và báo lại đã cài gì.
+
+Ba giới hạn:
+
+1. Nhánh `main` được bảo vệ: không đẩy thẳng, phải qua pull request và CI.
+2. Không đụng tới thứ nằm ngoài dự án khi chưa hỏi: dữ liệu Docker, repo khác, cấu hình hệ thống, MCP server.
+3. Trên AWS, chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo (thiết kế mục 7.2).
+
+Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra để được kết quả xanh.
+
+## Lệnh
+
+| Lệnh | Làm gì |
+| --- | --- |
+| `bash scripts/check.sh` | Mọi kiểm tra, theo thứ tự, dừng ở lỗi đầu tiên; CI chạy đúng lệnh này. Phải thoát 0 trước khi commit |
+| `mise exec -- pnpm docs:gen` | Sinh lại `docs/STATUS.md` và các `README.md` mục lục trong `docs/` từ phần khai báo đầu file |
+| `mise exec -- pnpm docs:check` | Kiểm phần khai báo, manifest, liên kết tương đối và file sinh; không ghi gì |
+| `mise exec -- mvn -q spotless:apply` | Sửa định dạng mã Java |
+| `gh pr checks <số> --watch` | Chờ và xem kết quả CI của pull request |
+
+File sinh có dòng đầu `<!-- GENERATED by docs-tools. Do not edit. -->`: không sửa tay, chạy `docs:gen`. Mỗi `.md` trong `docs/` cần phần khai báo có `title`. Chạy `pnpm nx` bằng tay trên Windows thì đặt `MAVEN_HOME` như dòng `MAVEN_HOME=` trong `scripts/check.sh`. Móc git: `pre-commit` chạy `scripts/check-public-safety.sh` và gitleaks, `commit-msg` chạy commitlint.
+
+## Bản đồ thư mục
+
+```text
+CLAUDE.md, README.md, LICENSE       file này; lối vào của repo; giấy phép MIT
+mise.toml, mise.lock                phiên bản công cụ dòng lệnh
+package.json, pnpm-lock.yaml        gói npm và script docs:gen, docs:check
+pnpm-workspace.yaml, nx.json        workspace pnpm; cấu hình Nx
+pom.xml                             POM gốc, gom các module Maven
+lefthook.yml, commitlint.config.js  móc git
+tsconfig.base.json, eslint.config.mjs, .prettierrc.json, .markdownlint-cli2.jsonc
+                                    cấu hình TypeScript, ESLint, Prettier, markdownlint
+.github/workflows/                  ci.yml (job check, gitleaks), links.yml (kiểm liên kết ngoài hằng tuần)
+scripts/                            check.sh, check-public-safety.sh
+tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh mục lục và STATUS.md
+libs/java/platform-parent/          POM cha cho mọi service Java
+libs/java/build-smoke/              module tạm, xoá khi service Java đầu tiên vào repo
+docs/                               tài liệu mô tả hệ thống như nó đang là
+  README.md, STATUS.md              sinh tự động
+  _manifest.yaml                    slug bắt buộc của trang kiến thức và lab
+  architecture/09-decisions/        trang quyết định theo MADR, mẫu 0000-template.md
+  features/<id>/                    feature.yaml và README.md của từng tính năng
+  topics/<nhóm>/                    trang kiến thức
+  labs/                             so sánh công cụ trùng vai
+  how-to/, reference/, interview/   hướng dẫn; tra cứu; câu hỏi phỏng vấn
+changes/                            lịch sử theo chặng, không thuộc docs/
+  00-overall/design.md              thiết kế tổng đã duyệt
+  _templates/review-unit.md         mẫu bản ghi đơn vị review
+  stage-0/plan.md, stage-0/units/   kế hoạch và bản ghi đơn vị của chặng 0
+```
+
+Dự kiến, chưa có: `docs/architecture/12-glossary.md` (Task 9 chặng 0), `scripts/c4.sh` (Task 10), `apps/docs-site/` (Task 11), `docs/architecture/06-runtime-view/` và `services/<tên>/` (chặng 1).
+
+## Quy trình một đơn vị review
+
+Mỗi task của kế hoạch là một đơn vị review, đủ nhỏ để chủ dự án review trong không quá 2 giờ.
+
+1. Tạo nhánh từ `main`: `stage-<n>/<NN>-<tên-ngắn>`.
+2. Làm theo các bước của task, luôn kèm test. Lựa chọn đáng kể ghi thành trang quyết định từ mẫu `docs/architecture/09-decisions/0000-template.md`, với số tiếp theo chưa dùng.
+3. Cập nhật mọi trang tài liệu mà thay đổi chạm tới; chạy `mise exec -- pnpm docs:gen`.
+4. Chạy `bash scripts/check.sh`, thoát 0.
+5. Viết bản ghi `changes/<chặng>/units/<NN>-<tên-ngắn>.md` từ `changes/_templates/review-unit.md`: lệnh và kết quả thật; vài câu hỏi tự kiểm kiểu phỏng vấn; `Owner result` và `Review hours` ghi "Chưa có", vì đó là phần của chủ dự án.
+6. Commit (móc git phải qua), đẩy nhánh, mở pull request đích `main` với mô tả tiếng Việt: thay đổi gì, bằng chứng, điều chủ dự án cần xem trước.
+7. Chờ `check` và `gitleaks` qua; hỏng thì đọc log, sửa nguyên nhân. Thêm liên kết pull request và kết quả CI vào bản ghi.
+
+Một đơn vị xong khi qua mọi cổng chất lượng, bằng chứng có đủ, tài liệu đã cập nhật, và chủ dự án tự trả lời được các câu hỏi (thiết kế mục 10.1).
+
+## Đọc tiếp
+
+- `docs/how-to/work-with-the-agent.md`: vòng đời chặng, đơn vị review, cách chủ dự án review, cách ghi số giờ.
+- `docs/how-to/run-checks.md`: từng bước của `check.sh` và cách đọc lỗi.
+- `docs/how-to/setup-machine.md`: cài mise và chạy kiểm tra trên máy mới.
+- `docs/architecture/09-decisions/README.md`: mục lục các trang quyết định.
+- `docs/STATUS.md`: trạng thái mọi trang kiến thức, lab và tính năng.
+- `changes/00-overall/design.md`: thiết kế tổng; kế hoạch của chặng đang làm trong `changes/<chặng>/plan.md`.

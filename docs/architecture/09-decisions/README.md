@@ -6,5 +6,19 @@ Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không 
 
 ## Trang
 
+- [0000. Mẫu trang quyết định (không phải một quyết định)](0000-template.md)
+- [0001. Ghi quyết định đáng kể thành trang riêng theo mẫu MADR](0001-record-decisions-with-madr.md)
+- [0002. Miền nghiệp vụ: ví điện tử trắng nhãn, tenant là công ty fintech](0002-domain-white-label-wallet.md)
+- [0003. Độ sâu: lõi Java đạt mức production, service vệ tinh mỏng](0003-deep-java-core-thin-satellites.md)
+- [0004. Nơi chạy: từng lát trên máy, AWS dựng theo đợt rồi huỷ trong 20 USD mỗi tháng](0004-local-slices-and-on-demand-aws.md)
+- [0005. Thứ tự xây: một luồng tiền xuyên suốt trước, rồi mở rộng](0005-one-money-flow-first.md)
+- [0006. Cổng API hai lớp: Spring Cloud Gateway và Gateway API ở biên cụm](0006-two-layer-api-gateway.md)
+- [0007. K8s trên AWS hai bước: bản phân phối gọn nhẹ trên EC2, rồi EKS từ chặng 4](0007-kubernetes-on-ec2-then-eks.md)
+- [0008. CI/CD: GitHub Actions là đường chính, Jenkins là pipeline đầy đủ thứ hai từ chặng 4](0008-github-actions-with-jenkins-second-pipeline.md)
 - [0009. Công cụ monorepo: Nx, nối Maven bằng @nx/maven](0009-monorepo-tooling-nx.md)
+- [0010. Công cụ đo tải (k6) và contract test (Pact, buf, schema registry, oasdiff)](0010-load-and-contract-testing-tools.md)
+- [0011. Cấu trúc tài liệu: docs/ mô tả hệ thống hiện tại, trạng thái ở một nơi, mục lục sinh tự động](0011-documentation-structure.md)
+- [0013. Khoá phiên bản công cụ bằng mise và mise.lock](0013-pin-toolchain-with-mise.md)
+- [0015. Khi trễ: không cắt phạm vi, các mốc lùi theo](0015-no-scope-cuts-when-late.md)
+- [0016. Tenant xác định theo tên miền con; danh tính người dùng độc lập giữa các tenant](0016-tenant-by-subdomain-independent-identities.md)
 - [0017. Java 25, Spring Boot 4.2.0 và Maven cho các service Java](0017-java-25-spring-boot-4-maven.md)
