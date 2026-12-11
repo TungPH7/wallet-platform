@@ -1,0 +1,9 @@
+---
+title: "Ví và sổ cái"
+---
+
+Ví và sổ cái: số dư, bút toán kép, giữ tiền, hạn mức. Đây là năng lực số 3 trong danh sách năng lực nghiệp vụ của thiết kế tổng (mục 5.2). Service phụ trách: `wallet-ledger`. Tính năng được xây từ chặng 1.
+
+## Tiêu chí hoàn thành
+
+Tiêu chí hoàn thành được viết khi chặng 1 bắt đầu.

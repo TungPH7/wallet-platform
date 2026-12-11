@@ -1,0 +1,11 @@
+id: lending
+title: "Cho vay"
+status: planned
+stage: 7
+services:
+  - lending
+topics:
+  - digital-lending
+  - java-spring-boot
+  - oracle
+  - acid-transactions

@@ -1,0 +1,13 @@
+id: reconciliation
+title: "Đối soát cuối ngày và báo cáo"
+status: planned
+stage: 3
+services:
+  - tenant-admin
+  - payment-orchestration
+topics:
+  - payment-platform
+  - interbank-transfer-napas
+  - event-sourcing-cqrs
+  - eventual-consistency
+  - kafka

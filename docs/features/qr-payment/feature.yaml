@@ -1,0 +1,13 @@
+id: qr-payment
+title: "Thanh toán QR cho merchant"
+status: planned
+stage: 6
+services:
+  - payment-orchestration
+  - tenant-admin
+topics:
+  - qr-payment
+  - payment-platform
+  - saga
+  - axon-framework
+  - dotnet

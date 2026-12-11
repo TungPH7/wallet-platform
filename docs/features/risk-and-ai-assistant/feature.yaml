@@ -1,0 +1,10 @@
+id: risk-and-ai-assistant
+title: "Chấm điểm rủi ro và trợ lý AI"
+status: planned
+stage: 5
+services:
+  - onboarding-risk
+topics:
+  - python
+  - llm-integration
+  - kafka

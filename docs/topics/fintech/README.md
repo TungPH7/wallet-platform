@@ -4,4 +4,14 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [CITAD](citad.md)
+- [Cho vay số (digital lending)](digital-lending.md)
+- [Ví điện tử (e-wallet)](e-wallet.md)
+- [eKYC](ekyc.md)
+- [Chuyển tiền liên ngân hàng qua NAPAS](interbank-transfer-napas.md)
+- [Open banking](open-banking.md)
+- [Payment platform](payment-platform.md)
+- [Push notification](push-notification.md)
+- [Thanh toán QR](qr-payment.md)

@@ -6,4 +6,5 @@ Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không 
 
 ## Trang
 
+- [Chạy kiểm tra và đọc lỗi](run-checks.md)
 - [Cài máy để chạy kiểm tra](setup-machine.md)

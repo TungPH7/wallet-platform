@@ -1,0 +1,13 @@
+id: notifications
+title: "Thông báo"
+status: planned
+stage: 1
+services:
+  - notification
+topics:
+  - push-notification
+  - nestjs
+  - kafkajs
+  - rabbitmq
+  - mongodb
+  - aws-ses

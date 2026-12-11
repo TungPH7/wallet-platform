@@ -4,4 +4,11 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [Contract test](contract-testing.md)
+- [E2E test với Playwright](e2e-testing-playwright.md)
+- [Integration test](integration-testing.md)
+- [Đo tải với k6](load-testing-k6.md)
+- [Test-Driven Development (TDD)](tdd.md)
+- [Unit test](unit-testing.md)

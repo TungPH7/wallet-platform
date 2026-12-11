@@ -1,0 +1,16 @@
+id: interbank-transfer
+title: "Chuyển tiền liên ngân hàng"
+status: planned
+stage: 3
+services:
+  - payment-orchestration
+  - bank-connector
+  - wallet-ledger
+topics:
+  - interbank-transfer-napas
+  - saga
+  - event-sourcing-cqrs
+  - axon-framework
+  - grpc
+  - tcp
+  - circuit-breaker-retry-timeout

@@ -4,4 +4,11 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [CI/CD pipeline](cicd-pipelines.md)
+- [GitHub Actions](github-actions.md)
+- [Gitleaks](gitleaks.md)
+- [Jenkins](jenkins.md)
+- [SonarQube](sonarqube.md)
+- [Trivy](trivy.md)

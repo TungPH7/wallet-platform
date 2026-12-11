@@ -6,27 +6,199 @@ Trang này được sinh từ phần khai báo đầu mỗi trang kiến thức,
 
 ## Số trang theo trạng thái
 
-Tổng cộng 0 trang: 0 trang kiến thức và 0 lab.
+Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 0 |
+| `planned` | 122 |
 | `in-progress` | 0 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
 | --- | --- |
-| `not-started` | 0 |
+| `not-started` | 122 |
 | `learning` | 0 |
 | `can-explain` | 0 |
 
 ## Theo chặng
 
-Chưa có trang nào.
+### Chặng 0
+
+| Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
+| --- | --- | --- | --- | --- | --- |
+| `agentic-workflow` | [Agentic development workflow](topics/process/agentic-workflow.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `cicd-pipelines` | [CI/CD pipeline](topics/cicd/cicd-pipelines.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `code-review` | [Code review](topics/process/code-review.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `ddd` | [Domain-Driven Design (DDD)](topics/architecture/ddd.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `github-actions` | [GitHub Actions](topics/cicd/github-actions.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `gitleaks` | [Gitleaks](topics/cicd/gitleaks.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `microservices-vs-monolith` | [Monolith và microservices: đánh đổi](topics/architecture/microservices-vs-monolith.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `monorepo-nx` | [Monorepo với Nx](topics/process/monorepo-nx.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `sdlc` | [SDLC (vòng đời phát triển phần mềm)](topics/process/sdlc.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `system-design` | [System design](topics/architecture/system-design.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `tdd` | [Test-Driven Development (TDD)](topics/testing/tdd.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `technical-specs-and-decision-records` | [Đặc tả kỹ thuật và bản ghi quyết định](topics/process/technical-specs-and-decision-records.md) | `core` | `planned` | `not-started` | chưa ôn |
+
+### Chặng 1
+
+| Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
+| --- | --- | --- | --- | --- | --- |
+| `acid-transactions` | [ACID transactions](topics/data/acid-transactions.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `api-gateway` | [API gateway](topics/architecture/api-gateway.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `aws-cost-management` | [Quản lý chi phí AWS](topics/aws-iac/aws-cost-management.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `aws-ec2-ebs-elastic-ip` | [Amazon EC2, EBS và Elastic IP](topics/aws-iac/aws-ec2-ebs-elastic-ip.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `aws-ecr` | [Amazon ECR](topics/aws-iac/aws-ecr.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `aws-lambda` | [AWS Lambda](topics/aws-iac/aws-lambda.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `aws-route53` | [Amazon Route 53](topics/aws-iac/aws-route53.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `aws-systems-manager` | [AWS Systems Manager](topics/aws-iac/aws-systems-manager.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `aws-vpc-security-group` | [Amazon VPC và security group](topics/aws-iac/aws-vpc-security-group.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `contract-testing` | [Contract test](topics/testing/contract-testing.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `distributed-systems` | [Hệ phân tán (distributed systems)](topics/distributed-systems/distributed-systems.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `e-wallet` | [Ví điện tử (e-wallet)](topics/fintech/e-wallet.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `e2e-testing-playwright` | [E2E test với Playwright](topics/testing/e2e-testing-playwright.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `event-driven-design` | [Event-driven design](topics/messaging/event-driven-design.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `eventual-consistency` | [Eventual consistency (nhất quán cuối)](topics/distributed-systems/eventual-consistency.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `grafana` | [Grafana](topics/observability/grafana.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `helm` | [Helm](topics/platform/helm.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `integration-testing` | [Integration test](topics/testing/integration-testing.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `java-spring-boot` | [Java và Spring Boot](topics/backend-java/java-spring-boot.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `kafka` | [Apache Kafka](topics/messaging/kafka.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `kafkajs` | [KafkaJS](topics/backend-polyglot/kafkajs.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `keycloak` | [Keycloak](topics/identity-security/keycloak.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `kubernetes` | [Kubernetes (K8s)](topics/platform/kubernetes.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `linux-server` | [Linux server](topics/platform/linux-server.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `log-shipping-alloy` | [Đẩy log bằng Grafana Alloy (thay Promtail)](topics/observability/log-shipping-alloy.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `loki` | [Loki](topics/observability/loki.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `mongodb` | [MongoDB](topics/data/mongodb.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `multi-tenant` | [Multi-tenant (đa tenant)](topics/architecture/multi-tenant.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `nestjs` | [NestJS](topics/backend-polyglot/nestjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `nextjs` | [Next.js](topics/frontend/nextjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `nginx` | [Nginx](topics/platform/nginx.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `oauth2-oidc` | [OAuth 2.0 và OpenID Connect](topics/identity-security/oauth2-oidc.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `observability-three-pillars` | [Observability: log, metric và trace](topics/observability/observability-three-pillars.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `opentelemetry` | [OpenTelemetry](topics/observability/opentelemetry.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `opentelemetry-node-sdk` | [OpenTelemetry cho Node.js](topics/observability/opentelemetry-node-sdk.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `postgresql` | [PostgreSQL](topics/data/postgresql.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `production-ready-architecture` | [Production-ready architecture](topics/architecture/production-ready-architecture.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `prometheus` | [Prometheus](topics/observability/prometheus.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `rest-api` | [REST API](topics/architecture/rest-api.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `tempo` | [Tempo](topics/observability/tempo.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `terraform` | [Terraform](topics/aws-iac/terraform.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `trivy` | [Trivy](topics/cicd/trivy.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `unit-testing` | [Unit test](topics/testing/unit-testing.md) | `core` | `planned` | `not-started` | chưa ôn |
+
+### Chặng 2
+
+| Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
+| --- | --- | --- | --- | --- | --- |
+| `cap-theorem` | [CAP theorem](topics/distributed-systems/cap-theorem.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `concurrency-control` | [Concurrency control (kiểm soát truy cập đồng thời)](topics/data/concurrency-control.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `consistent-hashing` | [Consistent hashing](topics/distributed-systems/consistent-hashing.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `indexing` | [Indexing (chỉ mục)](topics/data/indexing.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `load-testing-k6` | [Đo tải với k6](topics/testing/load-testing-k6.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `performance-and-troubleshooting` | [Performance tuning và production troubleshooting](topics/backend-java/performance-and-troubleshooting.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `query-optimization` | [Query optimization (tối ưu truy vấn)](topics/data/query-optimization.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `redis` | [Redis](topics/data/redis.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `replication` | [Replication (sao chép dữ liệu)](topics/distributed-systems/replication.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `roles-and-permissions` | [Vai trò và quyền (roles and permissions)](topics/identity-security/roles-and-permissions.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `sharding` | [Sharding (phân mảnh dữ liệu)](topics/distributed-systems/sharding.md) | `reference` | `planned` | `not-started` | chưa ôn |
+
+### Chặng 3
+
+| Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
+| --- | --- | --- | --- | --- | --- |
+| `axon-framework` | [Axon Framework](topics/backend-java/axon-framework.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `axon-server` | [Axon Server](topics/backend-java/axon-server.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `circuit-breaker-retry-timeout` | [Circuit breaker, retry và timeout](topics/distributed-systems/circuit-breaker-retry-timeout.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `citad` | [CITAD](topics/fintech/citad.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `communication-protocols` | [Giao thức giao tiếp giữa các service](topics/architecture/communication-protocols.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `consensus` | [Consensus (đồng thuận)](topics/distributed-systems/consensus.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `event-sourcing-cqrs` | [Event sourcing và CQRS](topics/architecture/event-sourcing-cqrs.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `go` | [Go](topics/backend-polyglot/go.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `grpc` | [gRPC](topics/backend-polyglot/grpc.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `high-availability-fault-tolerance` | [High availability và fault tolerance](topics/distributed-systems/high-availability-fault-tolerance.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `interbank-transfer-napas` | [Chuyển tiền liên ngân hàng qua NAPAS](topics/fintech/interbank-transfer-napas.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `payment-platform` | [Payment platform](topics/fintech/payment-platform.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `saga` | [Saga](topics/architecture/saga.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `tcp` | [TCP giữa các service](topics/backend-polyglot/tcp.md) | `reference` | `planned` | `not-started` | chưa ôn |
+
+### Chặng 4
+
+| Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
+| --- | --- | --- | --- | --- | --- |
+| `argocd` | [Argo CD](topics/platform/argocd.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `aws-alb` | [Application Load Balancer (ALB)](topics/aws-iac/aws-alb.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `aws-cloudwatch` | [Amazon CloudWatch](topics/aws-iac/aws-cloudwatch.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `aws-s3-cloudfront` | [Amazon S3 và CloudFront](topics/aws-iac/aws-s3-cloudfront.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `circleci` | [CircleCI](labs/circleci.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `cloudformation` | [AWS CloudFormation](labs/cloudformation.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `datadog` | [Datadog](labs/datadog.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `eks` | [Amazon EKS](topics/platform/eks.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `elk` | [ELK stack](labs/elk.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `horizontal-scaling` | [Horizontal scaling (co giãn ngang)](topics/distributed-systems/horizontal-scaling.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `jenkins` | [Jenkins](topics/cicd/jenkins.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `load-balancing` | [Load balancing (cân bằng tải)](topics/distributed-systems/load-balancing.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `openshift` | [OpenShift](labs/openshift.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `podman` | [Podman](labs/podman.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `red-hat-ubi` | [Red Hat Universal Base Image (UBI)](labs/red-hat-ubi.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `security-best-practices` | [Security best practices và DevSecOps](topics/identity-security/security-best-practices.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `sonarqube` | [SonarQube](topics/cicd/sonarqube.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `terragrunt` | [Terragrunt](topics/aws-iac/terragrunt.md) | `reference` | `planned` | `not-started` | chưa ôn |
+
+### Chặng 5
+
+| Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
+| --- | --- | --- | --- | --- | --- |
+| `aws-ses` | [Amazon SES (gửi email)](topics/aws-iac/aws-ses.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `ekyc` | [eKYC](topics/fintech/ekyc.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `llm-integration` | [Tích hợp LLM vào sản phẩm](topics/backend-polyglot/llm-integration.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `push-notification` | [Push notification](topics/fintech/push-notification.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `python` | [Python](topics/backend-polyglot/python.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `rabbitmq` | [RabbitMQ](topics/messaging/rabbitmq.md) | `reference` | `planned` | `not-started` | chưa ôn |
+
+### Chặng 6
+
+| Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
+| --- | --- | --- | --- | --- | --- |
+| `angular` | [Angular](topics/frontend/angular.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `cypress` | [Cypress](labs/cypress.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `dotnet` | [.NET](topics/backend-polyglot/dotnet.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `graphql` | [GraphQL](topics/backend-polyglot/graphql.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `grpc-js` | [gRPC cho Node.js (grpc-js)](topics/backend-polyglot/grpc-js.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `micro-frontend` | [Micro frontend](topics/frontend/micro-frontend.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `mysql` | [MySQL](topics/data/mysql.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `qr-payment` | [Thanh toán QR](topics/fintech/qr-payment.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `react` | [React](topics/frontend/react.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `saas` | [SaaS](topics/architecture/saas.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `selenium` | [Selenium](labs/selenium.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `sso` | [Single sign-on (SSO)](topics/identity-security/sso.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `turborepo` | [Turborepo](labs/turborepo.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `vue` | [Vue](topics/frontend/vue.md) | `reference` | `planned` | `not-started` | chưa ôn |
+
+### Chặng 7
+
+| Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
+| --- | --- | --- | --- | --- | --- |
+| `apisix` | [Apache APISIX](labs/apisix.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `digital-lending` | [Cho vay số (digital lending)](topics/fintech/digital-lending.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `open-banking` | [Open banking](topics/fintech/open-banking.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `oracle` | [Oracle Database](topics/data/oracle.md) | `reference` | `planned` | `not-started` | chưa ôn |
 
 ## Tính năng
 
-Chưa có tính năng nào.
+| Id | Tiêu đề | Chặng | Trạng thái | Service | Kiến thức liên quan |
+| --- | --- | --- | --- | --- | --- |
+| `interbank-transfer` | [Chuyển tiền liên ngân hàng](features/interbank-transfer/) | 3 | `planned` | `payment-orchestration`, `bank-connector`, `wallet-ledger` | `interbank-transfer-napas`, `saga`, `event-sourcing-cqrs`, `axon-framework`, `grpc`, `tcp`, `circuit-breaker-retry-timeout` |
+| `internal-transfer` | [Chuyển tiền nội bộ](features/internal-transfer/) | 1 | `planned` | `api-gateway`, `wallet-ledger`, `notification` | `rest-api`, `api-gateway`, `keycloak`, `acid-transactions`, `kafka`, `event-driven-design` |
+| `lending` | [Cho vay](features/lending/) | 7 | `planned` | `lending` | `digital-lending`, `java-spring-boot`, `oracle`, `acid-transactions` |
+| `notifications` | [Thông báo](features/notifications/) | 1 | `planned` | `notification` | `push-notification`, `nestjs`, `kafkajs`, `rabbitmq`, `mongodb`, `aws-ses` |
+| `open-api` | [API mở cho bên thứ ba](features/open-api/) | 7 | `planned` | `api-gateway` | `open-banking`, `rest-api`, `api-gateway`, `oauth2-oidc`, `apisix` |
+| `qr-payment` | [Thanh toán QR cho merchant](features/qr-payment/) | 6 | `planned` | `payment-orchestration`, `tenant-admin` | `qr-payment`, `payment-platform`, `saga`, `axon-framework`, `dotnet` |
+| `reconciliation` | [Đối soát cuối ngày và báo cáo](features/reconciliation/) | 3 | `planned` | `tenant-admin`, `payment-orchestration` | `payment-platform`, `interbank-transfer-napas`, `event-sourcing-cqrs`, `eventual-consistency`, `kafka` |
+| `risk-and-ai-assistant` | [Chấm điểm rủi ro và trợ lý AI](features/risk-and-ai-assistant/) | 5 | `planned` | `onboarding-risk` | `python`, `llm-integration`, `kafka` |
+| `tenant-onboarding` | [Mở tenant và cấu hình tenant](features/tenant-onboarding/) | 6 | `planned` | `tenant-admin` | `multi-tenant`, `saas`, `keycloak`, `roles-and-permissions`, `dotnet`, `mysql` |
+| `user-onboarding-ekyc` | [Mở tài khoản người dùng và eKYC](features/user-onboarding-ekyc/) | 5 | `planned` | `onboarding-risk` | `ekyc`, `python`, `keycloak`, `multi-tenant`, `circuit-breaker-retry-timeout` |
+| `wallet-ledger` | [Ví và sổ cái](features/wallet-ledger/) | 1 | `planned` | `wallet-ledger` | `e-wallet`, `java-spring-boot`, `postgresql`, `acid-transactions`, `concurrency-control`, `ddd` |
 
 ## Cần ôn
 

@@ -1,0 +1,12 @@
+id: open-api
+title: "API mở cho bên thứ ba"
+status: planned
+stage: 7
+services:
+  - api-gateway
+topics:
+  - open-banking
+  - rest-api
+  - api-gateway
+  - oauth2-oidc
+  - apisix
