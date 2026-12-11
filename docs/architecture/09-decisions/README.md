@@ -18,6 +18,7 @@ Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không 
 - [0009. Công cụ monorepo: Nx, nối Maven bằng @nx/maven](0009-monorepo-tooling-nx.md)
 - [0010. Công cụ đo tải (k6) và contract test (Pact, buf, schema registry, oasdiff)](0010-load-and-contract-testing-tools.md)
 - [0011. Cấu trúc tài liệu: docs/ mô tả hệ thống hiện tại, trạng thái ở một nơi, mục lục sinh tự động](0011-documentation-structure.md)
+- [0012. Công cụ vẽ bản đồ miền nghiệp vụ: sơ đồ luồng Mermaid có nhãn quan hệ](0012-diagram-tooling.md)
 - [0013. Khoá phiên bản công cụ bằng mise và mise.lock](0013-pin-toolchain-with-mise.md)
 - [0015. Khi trễ: không cắt phạm vi, các mốc lùi theo](0015-no-scope-cuts-when-late.md)
 - [0016. Tenant xác định theo tên miền con; danh tính người dùng độc lập giữa các tenant](0016-tenant-by-subdomain-independent-identities.md)
