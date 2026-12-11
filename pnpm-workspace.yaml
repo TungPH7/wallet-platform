@@ -6,6 +6,9 @@ packages:
 # A value of false keeps the package's install script from running and silences ERR_PNPM_IGNORED_BUILDS
 # (https://pnpm.io/settings/build#allowbuilds).
 allowBuilds:
+  # core-js (pulled in by Docusaurus in apps/docs-site): its postinstall only prints a funding banner
+  # (core-js/postinstall.js); the polyfills work without it.
+  core-js: false
   # esbuild (pulled in by tsx): its postinstall only swaps the JS shim for the native binary as an
   # optimisation, and falls back to the @esbuild/<platform> optional package otherwise.
   esbuild: false

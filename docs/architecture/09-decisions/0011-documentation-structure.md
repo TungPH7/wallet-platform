@@ -90,7 +90,9 @@ Quy tắc (thiết kế mục 9.2):
 - `mise exec -- pnpm docs:gen` sinh `README.md` của từng thư mục chính trong `docs/` và `docs/STATUS.md` từ phần khai báo đầu file.
 - `mise exec -- pnpm docs:check` (bước cuối của `bash scripts/check.sh`, chạy trong job `check` của CI) kiểm phần khai báo của trang kiến thức, lab, tính năng và trang thường; trang kiến thức nằm đúng thư mục nhóm; mục cấp hai đầu tiên của trang kiến thức là `## Câu hỏi tự kiểm`; liên kết tương đối trỏ tới file có thật; file sinh giống từng byte với thứ `docs:gen` sẽ ghi. Chi tiết ở [Chạy kiểm tra và đọc lỗi](../../how-to/run-checks.md).
 
-Chưa có: kiểm tra đường dẫn code nhắc trong tài liệu ở dạng chữ trong dấu nháy ngược (điểm 9; hiện chỉ liên kết tương đối được kiểm); `docs/architecture/06-runtime-view/` (chặng 1); `services/` (chặng 1); trang web tài liệu (Task 11 của chặng 0, trang quyết định 0014).
+- Trang web tài liệu (điểm 12) dựng từ `docs/` bằng Docusaurus trong `apps/docs-site/`; bước `docs site: build` của `bash scripts/check.sh` build nó. Lựa chọn công cụ và kết quả chạy thử ở [0014](0014-docs-site-tool.md). Trang chưa được đăng lên mạng (chặng 4).
+
+Chưa có: kiểm tra đường dẫn code nhắc trong tài liệu ở dạng chữ trong dấu nháy ngược (điểm 9; hiện chỉ liên kết tương đối được kiểm); `docs/architecture/06-runtime-view/` (chặng 1); `services/` (chặng 1).
 
 ## Pros and Cons of the Options
 

@@ -20,6 +20,7 @@ Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không 
 - [0011. Cấu trúc tài liệu: docs/ mô tả hệ thống hiện tại, trạng thái ở một nơi, mục lục sinh tự động](0011-documentation-structure.md)
 - [0012. Công cụ vẽ bản đồ miền nghiệp vụ: sơ đồ luồng Mermaid có nhãn quan hệ](0012-diagram-tooling.md)
 - [0013. Khoá phiên bản công cụ bằng mise và mise.lock](0013-pin-toolchain-with-mise.md)
+- [0014. Trang web tài liệu: Docusaurus, dựng từ thư mục docs/](0014-docs-site-tool.md)
 - [0015. Khi trễ: không cắt phạm vi, các mốc lùi theo](0015-no-scope-cuts-when-late.md)
 - [0016. Tenant xác định theo tên miền con; danh tính người dùng độc lập giữa các tenant](0016-tenant-by-subdomain-independent-identities.md)
 - [0017. Java 25, Spring Boot 4.2.0 và Maven cho các service Java](0017-java-25-spring-boot-4-maven.md)

@@ -5,3 +5,6 @@ node_modules/
 dist/
 target/
 *.log
+# Docusaurus build output and generated sources
+apps/docs-site/build/
+apps/docs-site/.docusaurus/

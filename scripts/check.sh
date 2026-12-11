@@ -49,4 +49,16 @@ mise exec -- pnpm docs:check
 step "c4: diagrams match the Structurizr model"
 bash scripts/c4.sh check
 
+# The documentation site (apps/docs-site) reads docs/; its Nx build target lists docs/ among its
+# inputs, so the cache and nx affected see a change to any page. Docusaurus checks npm for a newer
+# version on each local run (update-notifier); NO_UPDATE_NOTIFIER turns that request off.
+export NO_UPDATE_NOTIFIER=1
+if [ -n "${NX_BASE:-}" ]; then
+  step "docs site: build (if affected since ${NX_BASE})"
+  mise exec -- pnpm nx affected -t build --exclude='*,!docs-site' --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+else
+  step "docs site: build"
+  mise exec -- pnpm nx build docs-site
+fi
+
 printf '== all checks passed\n'

@@ -32,4 +32,5 @@ Mục 4 của tài liệu kiến trúc theo arc42: các quyết định nền đ
 | Đo tải bằng k6; contract test bằng Pact, buf, schema registry và oasdiff | [0010](09-decisions/0010-load-and-contract-testing-tools.md) |
 | Khoá phiên bản công cụ dòng lệnh bằng mise và `mise.lock` | [0013](09-decisions/0013-pin-toolchain-with-mise.md) |
 | `docs/` mô tả hệ thống như nó đang là; trạng thái ghi ở một nơi; mục lục sinh tự động | [0011](09-decisions/0011-documentation-structure.md) |
+| Trang web tài liệu dựng từ `docs/` bằng Docusaurus | [0014](09-decisions/0014-docs-site-tool.md) |
 | Mỗi quyết định đáng kể một trang theo mẫu MADR | [0001](09-decisions/0001-record-decisions-with-madr.md) |
