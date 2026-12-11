@@ -17,7 +17,7 @@ title: "Đơn vị 11: trang web tài liệu"
 
 ## What changed and why
 
-- **Chạy thử hai ứng viên, chọn Docusaurus.** Docusaurus 3.10.2 và VitePress 1.6.4 được dựng trong hai thư mục thử ngoài repo, mỗi cái trỏ vào `docs/` của repo bằng đường dẫn, và kiểm trên năm tiêu chí của kế hoạch. Docusaurus đạt cả năm; VitePress không đạt tiêu chí 3 (tìm kiếm). Theo luật của kế hoạch, chọn Docusaurus. Kết quả mười ô, cấu hình cần cho mỗi ứng viên và nguồn ở trang quyết định [0014](../../../docs/architecture/09-decisions/0014-docs-site-tool.md); lệnh và kết quả thật ở mục Evidence dưới đây. Các thư mục thử đã xoá sau khi xong.
+- **Chạy thử hai ứng viên, chọn Docusaurus.** Docusaurus 3.10.2 và VitePress 1.6.4 được dựng trong hai thư mục thử ngoài repo, mỗi cái trỏ vào `docs/` của repo bằng đường dẫn, và kiểm trên năm tiêu chí của kế hoạch. Docusaurus đạt cả năm; VitePress không đạt tiêu chí 3 (tìm kiếm). Theo luật của kế hoạch, chọn Docusaurus. Kết quả này dựa trên ba luật đọc kết quả do phiên điều phối đặt sau khi thấy kết quả (mục [Luật đọc kết quả](#luật-đọc-kết-quả)). Theo cách đọc chặt của tiêu chí 3, cả hai công cụ đều không đạt, và kế hoạch coi trường hợp đó là dừng và báo. Kết quả mười ô, cấu hình cần cho mỗi ứng viên và nguồn ở trang quyết định [0014](../../../docs/architecture/09-decisions/0014-docs-site-tool.md); lệnh và kết quả thật ở mục Evidence dưới đây. Các thư mục thử đã xoá sau khi xong.
 - **`apps/docs-site/`, trang web tài liệu.** Hai file: `package.json` (riêng tư, tên `docs-site`, script `build`, `dev`, `preview`, phụ thuộc ghim đúng phiên bản bằng `pnpm add -D -E`) và `docusaurus.config.js`. Cấu hình đọc `../../docs`, ngôn ngữ `vi`, đọc `.md` theo CommonMark, thanh bên tự sinh, Mermaid bằng plugin chính thức, tìm kiếm tại chỗ bằng `@easyops-cn/docusaurus-search-local`, không có blog, trang riêng hay sitemap. Tiêu đề trang, thanh điều hướng, một dải thông báo không đóng được và chân trang đều ghi: "Môi trường thử nghiệm để học: không có tiền thật, không có dữ liệu cá nhân thật, không phải dịch vụ tài chính được cấp phép." (thiết kế mục 2.3 điều 4). Liên kết hỏng, neo hỏng và hai trang trùng đường dẫn đều làm build thất bại.
 - **Nx.** Target `build` khai trong trường `nx` của `package.json`: `cache: true` (target `nx:run-script` của repo này không được cache nếu không khai), đầu vào `default`, `^default` (gồm `sharedGlobals` của `nx.json`) và `{workspaceRoot}/docs/**/*`, đầu ra `{projectRoot}/build`.
 - **`scripts/check.sh`.** Thêm bước `== docs site: build` sau bước `c4`. Có `NX_BASE` (CI đặt biến này bằng `nrwl/nx-set-shas`) thì bước dùng `nx affected -t build --exclude='*,!docs-site'`, giống bước `nx` đã có: thay đổi không chạm `docs/`, `apps/docs-site/` hay file cấu hình chung thì không build lại, tiết kiệm khoảng 50 giây trên CI. Không có `NX_BASE` thì `nx build docs-site`; cache của Nx làm lần chạy lại khi không có gì đổi mất khoảng 2 giây. Đúng hay sai của cách này dựa trên đầu vào đã khai, nên đầu vào được kiểm bằng bốn lần thử (mục [Nx](#nx-cache-và-affected)). Script đặt `NO_UPDATE_NOTIFIER=1` để Docusaurus không hỏi npm bản mới.
@@ -32,6 +32,7 @@ Lựa chọn của người viết trong đơn vị này, chủ dự án cần x
 3. **Plugin tìm kiếm cộng đồng** thay cho DocSearch, vì DocSearch là dịch vụ ngoài và cần trang đăng công khai.
 4. **`@mermaid-js/layout-elk` 1.0.2** cài theo Mermaid 12 mà pnpm chọn, dù `@docusaurus/theme-mermaid` khai `^0.1.9`; `pnpm peers check` báo không khớp. Ghi ở trang 0014, mục Consequences.
 5. **Bước `docs site` theo logic affected khi có `NX_BASE`**, như lý do ở trên.
+6. **Chấp nhận ba luật đọc kết quả** ở mục [Luật đọc kết quả](#luật-đọc-kết-quả), nhất là luật 2 của tiêu chí 3. Lựa chọn Docusaurus dựa trên luật đó. Nếu không chấp nhận, kế hoạch đòi dừng và báo, và trang 0014 phải mở lại.
 
 ## Evidence
 
@@ -80,6 +81,43 @@ docs/features/reconciliation/README.md
 ```
 
 Trong `c4-views.md` hai cụm từ chỉ nằm trong mã nguồn Mermaid (nhãn của nút), không nằm trong chữ của trang.
+
+### Luật đọc kết quả
+
+Lần chạy thử đầu không đặt trước ngưỡng đạt cho tiêu chí 3 và 4. Vòng soát đầu chỉ ra điều đó. Phiên điều phối đặt ba luật dưới đây ngày 2026-12-12, sau khi đã thấy kết quả. Mỗi luật áp như nhau cho cả hai công cụ, và con số theo cách đọc chặt luôn ghi cạnh kết luận.
+
+1. **Cấu hình (tiêu chí 1, 4, 5).** Cấu hình là đặt một tuỳ chọn mà tài liệu của công cụ mô tả, kể cả tuỳ chọn nhận một hàm do repo viết, miễn hàm đó nằm trong file cấu hình và được liệt kê.
+   - Docusaurus: `parseFrontMatter`, `markdown.hooks.onBrokenMarkdownLinks`, `sidebarItemsGenerator`.
+   - VitePress: `markdown.config`, `vite.plugins`, `rewrites`, `themeConfig.sidebar`, `search.options._render`.
+   - Không phải cấu hình: sửa trang trong `docs/`, hoặc thay hay chép component nội bộ của công cụ.
+2. **Tập trang mong đợi của tiêu chí 3** là các trang mà chữ hiện trên trang có cụm từ.
+   - Trang chỉ có cụm từ trong mã nguồn khối Mermaid bị loại cho cả hai công cụ: sơ đồ vẽ trong trình duyệt, nên chỉ mục dựng lúc build không thấy nhãn sơ đồ.
+   - Chỉ `c4-views.md` bị loại. `sổ cái` còn 14 trang, `đối soát` còn 6.
+3. **Tiêu chí 4 xét trên trang thật của `docs/`.** Trang thử tự tạo chỉ cho quan sát, ghi theo cùng một cách cho cả hai công cụ.
+
+Tiêu chí 3 xét trên hai kiểu màn hình khác nhau:
+
+- Docusaurus: trang kết quả đầy đủ `/search`, tối đa 100 kết quả.
+- VitePress: ô tìm kiếm, tối đa 16 kết quả. VitePress không có trang kết quả.
+- Ô tìm nhanh trên thanh điều hướng của Docusaurus hiện mặc định 8 kết quả (`searchResultLimits`, README của plugin). Nếu chỉ xét ô đó, Docusaurus cũng bị giới hạn và cũng không đạt.
+
+Có trang kết quả đầy đủ hay không là khác biệt thật giữa hai công cụ, nên cách xét được giữ, và được ghi ra ở đây.
+
+### Mười ô
+
+| # | Tiêu chí | Docusaurus 3.10.2 | VitePress 1.6.4 |
+| --- | --- | --- | --- |
+| 1 | Build từ `docs/`, không sửa file nào | Đạt (với cấu hình) | Đạt (với cấu hình) |
+| 2 | `c4-views.md` hiện hai sơ đồ | Đạt | Đạt |
+| 3 | Tìm `sổ cái`, `đối soát` | Đạt theo luật 2: 14 trong 14, 6 trong 6 (đọc chặt: 14 trong 15, 6 trong 7, không đạt) | Không đạt: 11 trong 14, 6 trong 6 (đọc chặt: 11 trong 15, 6 trong 7, không đạt) |
+| 4 | Trường riêng; `<`, `{` | Đạt trên trang thật | Đạt trên trang thật, với cấu hình (luật markdown-it qua `markdown.config`); ở mặc định trang 0009 hiện trắng mà build thoát 0 |
+| 5 | Thanh bên theo thư mục, `title` | Đạt (tự sinh) | Đạt với cấu hình (hàm đặt `themeConfig.sidebar`); công cụ không tự sinh |
+
+Tổng: Docusaurus 5 trên 5, VitePress 4 trên 5. Theo luật chọn, chọn Docusaurus.
+
+Theo cách đọc chặt của tiêu chí 3, cả hai đạt 4 trên 5, không ứng viên nào đạt cả năm, và kế hoạch đòi dừng và báo.
+
+Chi tiết từng ô ở các mục dưới đây và ở trang 0014, mục Confirmation.
 
 ### `<` và `{` thật trong `docs/`, ngoài khối mã
 
@@ -131,16 +169,18 @@ Không kiểm tra nào bị tắt: `onBrokenLinks: 'throw'`, hàm `onBrokenMarkd
 
 Tiêu chí 2, trình duyệt trên `docusaurus serve`, trang `/architecture/c4-views`: hai `svg` của Mermaid; sơ đồ Containers 31 nút và 41 nhãn quan hệ, SystemContext 11 nút và 10 nhãn, bằng số nút và quan hệ trong khối `mermaid`; tên in đậm hiện như chữ, không còn thẻ `<div` thô. Lỗi duy nhất ở console: thiếu `favicon.ico` (404).
 
-Tiêu chí 3, trang `/search`:
+Tiêu chí 3, trang `/search`. Đạt theo luật 2; theo cách đọc chặt thì không đạt.
 
-- `sổ cái`: "Có 100 kết quả được tìm thấy", gồm 35 trang; 14 trong 15 trang mong đợi; thiếu `c4-views.md`. Trang đầu là "Ví và sổ cái" (`features/wallet-ledger/`). Ô tìm nhanh trên thanh điều hướng cũng cho "Ví và sổ cái" đầu tiên.
-- `đối soát`: 21 kết quả, 13 trang; 6 trong 7; thiếu `c4-views.md`. Trang đầu là "Đối soát cuối ngày và báo cáo" (`features/reconciliation/`).
+- `sổ cái`: "Có 100 kết quả được tìm thấy", gồm 35 trang. Ra 14 trong 14 trang theo luật 2 (đọc chặt: 14 trong 15); trang thiếu là `c4-views.md`. Trang đầu là "Ví và sổ cái" (`features/wallet-ledger/`). Ô tìm nhanh trên thanh điều hướng cũng cho "Ví và sổ cái" đầu tiên, nhưng chỉ hiện 8 dòng.
+- `đối soát`: 21 kết quả, 13 trang. Ra 6 trong 6 theo luật 2 (đọc chặt: 6 trong 7); trang thiếu là `c4-views.md`. Trang đầu là "Đối soát cuối ngày và báo cáo" (`features/reconciliation/`).
 - Kết quả hợp theo từng chữ (có `sổ` hoặc `cái`), nên có trang thừa, ví dụ `setup-machine` có "cửa sổ".
 - Quan sát, không tính vào tiêu chí: `doi soat` (không dấu) ra 3 kết quả, không có trang đối soát; `so cai` ra 100 kết quả gần đúng, phần lớn không liên quan.
 
-Tiêu chí 4: build ở tiêu chí 1 gồm cả 122 trang kiến thức và lab có trường `tier`, `build_status`... Trang 0009 hiện `${{ runner.os }}-maven-...` nguyên văn; liên kết `<https://...>` hiện thành liên kết; comment không hiện. Trang thử được đưa vào bằng một bản thứ hai của plugin tài liệu trỏ tới `<trial>/synthetic`: A, B, C, E hiện nguyên văn; D hiện `List`, phần `<String>` bị đọc là thẻ HTML theo CommonMark và không hiện, build không báo gì.
+Tiêu chí 4, đạt trên trang thật. Build ở tiêu chí 1 gồm cả 122 trang kiến thức và lab có trường `tier`, `build_status`... Trang 0009 hiện `${{ runner.os }}-maven-...` nguyên văn; liên kết `<https://...>` hiện thành liên kết; comment không hiện.
 
-Tiêu chí 5: thanh bên tự sinh theo thư mục, nhãn trang là `title`. Mỗi thư mục là một mục, bấm vào mở `README.md` của nó. Hai file do docs-tools sinh không có phần khai báo nên lấy nhãn từ dòng `#` đầu ("Tài liệu", "Trạng thái tài liệu", "Kiến trúc", "Quyết định kiến trúc"...); thiếu hàm `parseFrontMatter` thì mọi thư mục hiện chữ "README". Thứ tự theo tên file và tên thư mục, nên `01-` đến `12-` và `0001-` đến `0017-` theo đúng số; trong `topics/` thứ tự theo tên file tiếng Anh, không theo tiêu đề tiếng Việt.
+Quan sát trên trang thử, được đưa vào bằng một bản thứ hai của plugin tài liệu trỏ tới `<trial>/synthetic`. A, B, C, E hiện nguyên văn. D hiện `List`: phần `<String>` là HTML thô theo CommonMark nên không hiện, và build không báo gì.
+
+Tiêu chí 5, đạt: thanh bên tự sinh theo thư mục, nhãn trang là `title`. Mỗi thư mục là một mục, bấm vào mở `README.md` của nó. Hai file do docs-tools sinh không có phần khai báo nên lấy nhãn từ dòng `#` đầu ("Tài liệu", "Trạng thái tài liệu", "Kiến trúc", "Quyết định kiến trúc"...); thiếu hàm `parseFrontMatter` thì mọi thư mục hiện chữ "README". Thứ tự theo tên file và tên thư mục, nên `01-` đến `12-` và `0001-` đến `0017-` theo đúng số; trong `topics/` thứ tự theo tên file tiếng Anh, không theo tiêu đề tiếng Việt.
 
 ### VitePress 1.6.4
 
@@ -170,14 +210,16 @@ $ git -C <repo> status --short docs/
 
 Tiêu chí 2, trình duyệt trên `vitepress preview`: hai `svg`, 31 nút và 41 nhãn; 11 nút và 10 nhãn; nhãn HTML hiện đúng.
 
-Tiêu chí 3, ô tìm kiếm có sẵn:
+Tiêu chí 3, ô tìm kiếm có sẵn (VitePress không có trang kết quả). Không đạt, theo luật 2 cũng như theo cách đọc chặt.
 
-- `sổ cái`: 16 kết quả (giới hạn `.slice(0, 16)` viết cứng ở `VPLocalSearchBox.vue`), gồm 12 trang, 11 trong 15 mong đợi; thiếu `01-introduction-and-goals`, `0005`, `STATUS.md`, `c4-views.md`. Đây là sau khi đã thêm hàm `_render` chèn tiêu đề trang vào chỉ mục; không có hàm đó, VitePress bỏ phần chữ trước tiêu đề đầu tiên của trang (`splitPageIntoSections`), và "Ví và sổ cái" không có trong kết quả.
-- `đối soát`: 16 kết quả, 11 trang, 6 trong 7; thiếu `c4-views.md`.
+- `sổ cái`: 16 kết quả, gồm 12 trang. Ra 11 trong 14 trang theo luật 2 (đọc chặt: 11 trong 15); thiếu `01-introduction-and-goals`, `0005`, `STATUS.md` (và `c4-views.md`, trang bị loại theo luật 2). Đây là sau khi đã thêm hàm `_render` chèn tiêu đề trang vào chỉ mục. Không có hàm đó, VitePress bỏ phần chữ trước tiêu đề đầu tiên của trang (`splitPageIntoSections`), và "Ví và sổ cái" không có trong kết quả.
+- `đối soát`: 16 kết quả, 11 trang. Ra 6 trong 6 theo luật 2 (đọc chặt: 6 trong 7).
 - Quan sát: `doi soat` ra trang đối soát đầu tiên.
-- Không đạt: 4 trang có cụm từ không thể tìm thấy bằng ô tìm kiếm, và giới hạn 16 không cấu hình được qua tuỳ chọn tài liệu nào.
+- Ba trang có cụm từ trong chữ của trang không tìm thấy được bằng ô tìm kiếm. Giới hạn 16 không đổi được qua tuỳ chọn nào trong tài liệu; dòng mã và nguồn ở mục [Sửa theo vòng soát](#sửa-theo-vòng-soát). Gỡ giới hạn bằng cách thay component nội bộ qua alias của Vite thì không thử (lý do ở trang 0014, mục VitePress).
 
-Tiêu chí 4, cấu hình mặc định: build thoát 0, nhưng log có `TypeError: Cannot read properties of undefined (reading 'os')`, và trang 0009 hiện trắng trong trình duyệt (kèm lỗi hydration ở console): Vue đọc `${{ runner.os }}` trong dấu nháy ngược như biểu thức. Thêm luật markdown-it thoát `{` và `}` ở chữ thường và mã trong dòng thì trang 0009 hiện đúng; trang thử hiện A, B, C, E nguyên văn. Dòng D làm build hỏng:
+Tiêu chí 4, đạt trên trang thật, với cấu hình. Ở cấu hình mặc định, build thoát 0, nhưng log có `TypeError: Cannot read properties of undefined (reading 'os')`, và trang 0009 hiện trắng trong trình duyệt (kèm lỗi hydration ở console): Vue đọc `${{ runner.os }}` trong dấu nháy ngược như biểu thức. Thêm luật markdown-it thoát `{` và `}` ở chữ thường và mã trong dòng thì trang 0009 hiện đúng. Luật đó gắn qua tuỳ chọn `markdown.config` có trong tài liệu, nên là cấu hình theo luật 1, cùng chuẩn với các hàm hook của Docusaurus.
+
+Quan sát trên trang thử: A, B, C, E hiện nguyên văn; dòng D làm build hỏng:
 
 ```text
 $ mise exec -- pnpm exec vitepress build
@@ -185,9 +227,9 @@ $ mise exec -- pnpm exec vitepress build
 exit=1
 ```
 
-Tiêu chí 5: VitePress không tự sinh thanh bên. Trang thử dùng một hàm trong cấu hình đọc thư mục và `title`; với hàm đó thanh bên đạt, nhưng đó là mã của repo, không phải tính năng của công cụ.
+Tiêu chí 5, đạt với cấu hình. VitePress không tự sinh thanh bên. Trang thử dùng một hàm trong file cấu hình đọc thư mục và `title`, rồi đặt kết quả vào tuỳ chọn `themeConfig.sidebar` có trong tài liệu. Theo luật 1, đây là cấu hình. Thanh bên hiện theo thư mục, nhãn là `title`.
 
-Ảnh chụp mười ô nằm ngoài repo và đã xoá cùng thư mục thử.
+Ảnh chụp của lần chạy đầu bị xoá cùng thư mục thử. Ảnh chụp chụp lại cho các ô kiểm bằng trình duyệt (tiêu chí 2, 3 với cả hai cụm từ, và 5, cho cả hai công cụ, cộng ô tìm nhanh của Docusaurus) nằm ngoài repo và không đính vào pull request; danh sách file ở mục [Sửa theo vòng soát](#sửa-theo-vòng-soát).
 
 ### Trang web trong repo
 
@@ -334,6 +376,144 @@ Các dòng của bước `docs site` trong log job `check` (`gh run view 4889427
 
 Trên CI bước này mất khoảng 49 giây. CI không giữ cache của Nx giữa các lần chạy, nên mỗi pull request chạm `docs/` hoặc `apps/docs-site/` build lại từ đầu. Job `check` mất 1 phút 45 giây; ba lần chạy của đơn vị 10 mất 39 đến 44 giây. Pull request không chạm hai thư mục đó thì `nx affected` không chọn `docs-site`; trường hợp này chưa chạy trên CI, chỉ chạy trên máy (mục [Nx](#nx-cache-và-affected), commit chỉ sửa `libs/java`).
 
+### Sửa theo vòng soát
+
+Vòng soát độc lập trên `424371e` nêu hai phát hiện.
+
+- **Phát hiện 1.** Ngưỡng đạt của tiêu chí 3 và 4 không được đặt trước, và lựa chọn phụ thuộc vào chúng. Hai ô của VitePress còn mang hai kết luận.
+- **Phát hiện 2.** Ảnh chụp đã bị xoá.
+
+Phiên điều phối đặt luật đọc kết quả (mục [Luật đọc kết quả](#luật-đọc-kết-quả)) và yêu cầu chạy lại các ô kiểm bằng trình duyệt, có chụp ảnh. Theo các luật đó, tổng không đổi: Docusaurus 5 trên 5, VitePress 4 trên 5; lựa chọn giữ nguyên. Trang 0014 và bản ghi này giờ ghi rõ:
+
+- luật do ai đặt và đặt khi nào;
+- con số theo cách đọc chặt;
+- mỗi ô một kết luận;
+- màn hình nào được xét ở tiêu chí 3.
+
+Thư mục thử VitePress được dựng lại ngoài repo, cùng cấu hình như lần đầu, các gói lấy từ kho của pnpm, không tải gì mới:
+
+```text
+$ mise exec node@24.17.0 pnpm@11.8.0 -- pnpm install --prefer-offline
+Progress: resolved 289, reused 242, downloaded 0, added 242, done
++ mermaid 11.17.2
++ vitepress 1.6.4
++ vitepress-plugin-mermaid 2.0.17
+$ REPO_DOCS=<repo>/docs mise exec node@24.17.0 pnpm@11.8.0 -- pnpm exec vitepress build
+build complete in 39.96s.
+exit=0
+$ find .vitepress/dist -name "*.html" | wc -l
+189
+$ git -C <repo> status --short docs/
+(không in gì)
+```
+
+Số trang là 189 thay vì 188, vì `docs/` nay có trang 0014.
+
+Giới hạn 16 kết quả trong gói đã cài:
+
+```text
+$ grep -n '"version"' node_modules/vitepress/package.json
+3:  "version": "1.6.4",
+$ grep -n "slice(0, 16)" node_modules/vitepress/dist/client/theme-default/components/VPLocalSearchBox.vue
+165:      .slice(0, 16) as (SearchResult & Result)[]
+$ sed -n 162,165p node_modules/vitepress/dist/client/theme-default/components/VPLocalSearchBox.vue
+    // Search
+    results.value = index
+      .search(filterTextValue)
+      .slice(0, 16) as (SearchResult & Result)[]
+```
+
+Tuỳ chọn trong tài liệu:
+
+- Trang tìm kiếm tại chỗ của VitePress bản 1 (<https://vuejs.github.io/vitepress/v1/reference/default-theme-search>) có `locales`, `miniSearch.options`, `miniSearch.searchOptions`, `_render` và `search: false`. Không có tuỳ chọn hay câu nào về số kết quả.
+- `miniSearch.searchOptions` chuyển cho MiniSearch (bản 7.2.0 đã cài). `SearchOptions` của MiniSearch (<https://lucaong.github.io/minisearch/types/MiniSearch.SearchOptions.html>) không có giới hạn số kết quả.
+- Tài liệu có mô tả cách thay component nội bộ bằng alias của Vite (<https://vuejs.github.io/vitepress/v1/guide/extending-default-theme>). Cách này không được thử, theo yêu cầu của phiên điều phối.
+
+Giới hạn của Docusaurus, trong gói `@easyops-cn/docusaurus-search-local` 0.55.3 đã cài ở `apps/docs-site`:
+
+```text
+$ grep -n "searchResultLimits" dist/server/server/utils/validateOptions.js
+23:    searchResultLimits: utils_validation_1.Joi.number().default(8),
+$ grep -n "searchByWorker" dist/client/client/theme/SearchPage/SearchPage.jsx
+49:                const results = await searchByWorker(versionUrl, searchContext, searchQuery, 100);
+```
+
+Chạy lại tìm kiếm trên bản build chạy tại máy: Docusaurus từ `apps/docs-site` (`pnpm run preview`), VitePress từ thư mục thử dựng lại (`vitepress preview`). `docs/` nay có thêm trang 0014, trang này cũng có hai cụm từ. Trang đó nằm ngoài danh sách grep ban đầu, nên không tính vào con số "trong 14" hay "trong 15".
+
+| Công cụ, màn hình | Cụm từ | Kết quả, số trang | Theo luật 2 | Đọc chặt | Trang đầu |
+| --- | --- | --- | --- | --- | --- |
+| Docusaurus, `/search` | `sổ cái` | 100, 35 trang | 14 trong 14 | 14 trong 15 | `features/wallet-ledger/` |
+| Docusaurus, `/search` | `đối soát` | 25, 14 trang | 6 trong 6 | 6 trong 7 | `features/reconciliation/` |
+| Docusaurus, ô tìm nhanh | `sổ cái` | 8 dòng, kèm "Xem tất cả kết quả được tìm thấy" | | | "Ví và sổ cái" |
+| VitePress, ô tìm kiếm | `sổ cái` | 16, 13 trang | 11 trong 14 | 11 trong 15 | `features/prd` |
+| VitePress, ô tìm kiếm | `đối soát` | 16, 9 trang | 6 trong 6 | 6 trong 7 | `features/reconciliation/` |
+
+Trang VitePress thiếu với `sổ cái` vẫn là `STATUS.md`, `01-introduction-and-goals`, `0005` (và `c4-views.md`), như lần đầu. Chạy lại cũng cho:
+
+- tiêu chí 2: hai `svg` (31 nút, 41 nhãn; 11 nút, 10 nhãn) ở cả hai công cụ;
+- tiêu chí 5: ở trang `topics/distributed-systems/cap-theorem`, thanh bên của cả hai mở "Kiến thức", "Nhóm kiến thức distributed-systems", "CAP theorem".
+
+Ảnh chụp, nằm ngoài repo, không đính vào pull request:
+
+```text
+docusaurus-c2-c4-views.png
+docusaurus-c3-search-page-so-cai.png
+docusaurus-c3-search-page-doi-soat.png
+docusaurus-c3-navbar-box-so-cai.png
+docusaurus-c5-sidebar.png
+vitepress-c2-c4-views.png
+vitepress-c3-search-box-so-cai.png
+vitepress-c3-search-box-doi-soat.png
+vitepress-c5-sidebar.png
+```
+
+Ảnh của ô tìm kiếm VitePress chỉ thấy phần đầu danh sách 16 dòng (danh sách cuộn được). Số trang trong bảng trên đếm từ DOM của ô, không đếm từ ảnh.
+
+`List<String>` trần, ngoài dấu nháy ngược. Kiểm GitHub hiện gì, qua API hiển thị Markdown của GitHub:
+
+```text
+$ gh api markdown -f text='Kiểu trả về là List<String> trong Java. So sánh a < b và x<5.' -f mode=gfm
+<p>Kiểu trả về là List trong Java. So sánh a &lt; b và x&lt;5.</p>
+```
+
+GitHub cũng bỏ `<String>`, giống Docusaurus. Kiểm bước markdownlint của repo có chặn không, trên một file mẫu để ngoài repo:
+
+```text
+$ cat <trial>/mdl/sample.md
+---
+title: "Mẫu thử"
+---
+
+Kiểu trả về là List<String> trong Java.
+
+So sánh a < b và x<5.
+$ mise exec -- pnpm exec markdownlint-cli2 --config .markdownlint-cli2.jsonc <trial>/mdl/sample.md
+markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)
+Linting: 1 file
+Summary: 1 issue in 1 file
+<trial>/mdl/sample.md:5:20 error MD033/no-inline-html Inline HTML [Element: String]
+exit=1
+```
+
+Bước `markdown lint` của `check.sh` chạy `markdownlint-cli2 "**/*.md"` với cấu hình này, trên mọi `.md` không bị git bỏ qua, gồm cả `docs/`. Như vậy chốt chặn đã có: một trang trong `docs/` có `<String>` trần sẽ làm `check.sh` thất bại trước bước build trang web. `a < b` và `x<5` không bị báo.
+
+Kiểm tra trên máy sau khi sửa (trang 0014 đổi, nên trang web build lại):
+
+```text
+$ mise exec -- pnpm docs:check
+docs-tools check: ok, 122 topic and lab pages, 11 features, 41 other pages, 25 generated files up to date
+$ bash scripts/check.sh
+== markdown lint
+Summary: 0 issues in 0 files
+...
+== docs site: build
+  Cache:             0/1 hit (0%)
+== all checks passed
+exit=0 total=198s
+```
+
+CI của commit sửa: chưa chạy.
+
 ## Docs touched
 
 - `docs/architecture/09-decisions/0014-docs-site-tool.md`: trang quyết định mới, `status: proposed`.
@@ -346,14 +526,15 @@ Trên CI bước này mất khoảng 49 giây. CI không giữ cache của Nx gi
 ## Self-check questions
 
 1. Vì sao chọn Docusaurus? Nêu luật chọn của kế hoạch, và nói nếu VitePress cũng đạt cả năm tiêu chí thì kết quả có khác không.
-2. VitePress không đạt tiêu chí nào, vì điều gì trong mã của nó? Tiêu chí nào nó chỉ đạt nhờ mã repo tự viết?
-3. Vì sao Docusaurus mặc định không build được `docs/`? `<https://example.com>` khác nhau thế nào khi đọc theo CommonMark và theo MDX? Chế độ CommonMark của Docusaurus đang ở trạng thái gì, và điều đó buộc làm gì mỗi khi nâng Docusaurus?
-4. Trong VitePress, vì sao `${{ runner.os }}` nằm trong dấu nháy ngược vẫn làm trang trắng, mà lệnh build vẫn thoát 0? Vì sao lỗi im lặng kiểu này nguy hiểm hơn một build hỏng?
-5. Tìm `sổ cái` trên trang web không ra `c4-views.md`, dù grep ra. Vì sao? Có phải lỗi của công cụ không?
-6. Một trang trong `docs/` liên kết tới `../../changes/00-overall/design.md`. Trên trang web, liên kết đó dẫn đi đâu, và khi nào nó sai?
-7. Target `build` của `docs-site` có những đầu vào nào? Nếu bỏ `{workspaceRoot}/docs/**/*` thì điều gì xảy ra với cache và với bước `docs site` trên CI? Vì sao phải khai `cache: true`?
-8. Bước `docs site` của `check.sh` chọn `nx affected` khi có `NX_BASE`. Lợi gì, và rủi ro gì nếu đầu vào khai thiếu? Bốn lần thử nào chứng minh đầu vào đúng?
-9. Trang web có gửi gì ra ngoài máy không, lúc build và lúc người đọc mở trang? `NO_UPDATE_NOTIFIER` tắt cái gì?
+2. VitePress không đạt tiêu chí nào, vì điều gì trong mã của nó? Ở tiêu chí 4 và 5, nó đạt nhờ hàm repo tự viết; theo chuẩn "cấu hình" của bản ghi này, vì sao đó vẫn là cấu hình, còn thay `VPLocalSearchBox.vue` qua alias của Vite thì không?
+3. Luật đếm của tiêu chí 3 loại `c4-views.md` khỏi tập trang mong đợi. Luật đó được đặt khi nào và bởi ai? Theo cách đọc chặt thì kết quả của kế hoạch là gì? Vì sao một luật đặt sau khi thấy kết quả cần được chủ dự án chấp nhận riêng?
+4. Vì sao Docusaurus mặc định không build được `docs/`? `<https://example.com>` khác nhau thế nào khi đọc theo CommonMark và theo MDX? Chế độ CommonMark của Docusaurus đang ở trạng thái gì, và điều đó buộc làm gì mỗi khi nâng Docusaurus?
+5. Trong VitePress, vì sao `${{ runner.os }}` nằm trong dấu nháy ngược vẫn làm trang trắng, mà lệnh build vẫn thoát 0? Vì sao lỗi im lặng kiểu này nguy hiểm hơn một build hỏng?
+6. Tìm `sổ cái` trên trang web không ra `c4-views.md`, dù grep ra. Vì sao? Có phải lỗi của công cụ không?
+7. Một trang trong `docs/` liên kết tới `../../changes/00-overall/design.md`. Trên trang web, liên kết đó dẫn đi đâu, và khi nào nó sai?
+8. Target `build` của `docs-site` có những đầu vào nào? Nếu bỏ `{workspaceRoot}/docs/**/*` thì điều gì xảy ra với cache và với bước `docs site` trên CI? Vì sao phải khai `cache: true`?
+9. Bước `docs site` của `check.sh` chọn `nx affected` khi có `NX_BASE`. Lợi gì, và rủi ro gì nếu đầu vào khai thiếu? Bốn lần thử nào chứng minh đầu vào đúng?
+10. Trang web có gửi gì ra ngoài máy không, lúc build và lúc người đọc mở trang? `NO_UPDATE_NOTIFIER` tắt cái gì?
 
 ## Owner result
 
