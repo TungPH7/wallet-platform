@@ -5,12 +5,15 @@
   "type": "module",
   "packageManager": "pnpm@11.8.0",
   "scripts": {
-    "check": "bash scripts/check.sh"
+    "check": "bash scripts/check.sh",
+    "docs:gen": "tsx tools/docs-tools/src/cli.ts gen",
+    "docs:check": "tsx tools/docs-tools/src/cli.ts check"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
     "eslint": "10.16.0",
     "lefthook": "2.3.2",
     "markdownlint-cli2": "0.24.2",
