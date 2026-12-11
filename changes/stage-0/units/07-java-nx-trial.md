@@ -9,7 +9,8 @@ title: "Đơn vị 07: quy ước Java và chạy thử Nx với Maven"
 - Nhánh: `stage-0/07-java-nx-trial`, tạo từ `main` ở commit `55eaf0f`.
 - Commit:
   - `743d36d` build: add Java parent POM and wire Maven into Nx
-  - commit thêm liên kết pull request và bằng chứng CI vào bản ghi này và vào cột Linux của 0009: docs: record unit 07 PR and CI evidence
+  - `c757783` docs: record unit 07 PR and CI evidence (liên kết pull request, bằng chứng CI, cột Linux của 0009)
+  - commit cập nhật trang hướng dẫn chạy kiểm tra: docs: describe the Nx and Spotless steps of the check script
 
 ## Pull request
 
@@ -394,6 +395,7 @@ Mọi nguồn về phiên bản và công cụ nằm trong mục `## More Inform
 - `docs/architecture/09-decisions/0009-monorepo-tooling-nx.md`: mới; cột Linux của bảng năm tiêu chí và hai hệ quả về CI được thêm ở commit ghi bằng chứng.
 - `docs/architecture/09-decisions/0017-java-25-spring-boot-4-maven.md`: mới.
 - `docs/architecture/09-decisions/README.md`: sinh lại bằng `pnpm docs:gen`.
+- `docs/how-to/run-checks.md`: bảng "Mỗi bước kiểm gì" ghi hai nhánh của bước Nx, `MAVEN_HOME`, và bước Spotless mới (thêm khi tự soát, sau commit ghi bằng chứng).
 - `changes/stage-0/units/07-java-nx-trial.md`: mới, bản ghi này.
 
 ## Self-check questions
