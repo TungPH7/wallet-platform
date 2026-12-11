@@ -203,7 +203,7 @@ Kết quả:
 
 - Mọi dòng có nội dung kỹ thuật đều có ít nhất một slug.
 - Một mục không có trang: "lead code reviews" (dòng 134), cũng xuất hiện ở dòng 142 ("code review") và 148 ("architecture review"). Đã thêm `code-review`: nhóm `process`, mức `deep`, chặng 0. Lý do: mọi đơn vị review từ chặng 0 đều qua review mã trên pull request (thiết kế mục 10.1 và 10.2), cùng mức với `agentic-workflow`. Tổng mới: 122 trang (111 trang kiến thức, 11 lab).
-- Phần không phải yêu cầu kỹ thuật, không đăng ký trang: tinh thần ownership và chủ động (dòng 144), mentoring và technical leadership (dòng 148).
+- Phần không phải yêu cầu kỹ thuật, không đăng ký trang: một phần của dòng 144 và một phần của dòng 148 trong file yêu cầu gốc.
 - Chiều ngược lại: bốn slug của Phụ lục A không có mục nào trong yêu cầu gốc nêu tên, đều do thiết kế thêm: `eks` (thiết kế 7.2), `github-actions` (7.3), `load-testing-k6` (7.6), `apisix` (6.1). Ba slug đầu vẫn được dùng trong bảng trên làm slug phủ thêm cho các mục rộng (AWS, CI/CD, hiệu năng). Mọi slug còn lại khớp ít nhất một dòng của yêu cầu gốc.
 
 ## Evidence
