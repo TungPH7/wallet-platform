@@ -4,4 +4,16 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [API gateway](api-gateway.md)
+- [Giao thức giao tiếp giữa các service](communication-protocols.md)
+- [Domain-Driven Design (DDD)](ddd.md)
+- [Event sourcing và CQRS](event-sourcing-cqrs.md)
+- [Monolith và microservices: đánh đổi](microservices-vs-monolith.md)
+- [Multi-tenant (đa tenant)](multi-tenant.md)
+- [Production-ready architecture](production-ready-architecture.md)
+- [REST API](rest-api.md)
+- [SaaS](saas.md)
+- [Saga](saga.md)
+- [System design](system-design.md)

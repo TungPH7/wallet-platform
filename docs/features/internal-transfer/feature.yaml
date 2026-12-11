@@ -1,0 +1,15 @@
+id: internal-transfer
+title: "Chuyển tiền nội bộ"
+status: planned
+stage: 1
+services:
+  - api-gateway
+  - wallet-ledger
+  - notification
+topics:
+  - rest-api
+  - api-gateway
+  - keycloak
+  - acid-transactions
+  - kafka
+  - event-driven-design

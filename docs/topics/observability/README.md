@@ -4,4 +4,13 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [Grafana](grafana.md)
+- [Đẩy log bằng Grafana Alloy (thay Promtail)](log-shipping-alloy.md)
+- [Loki](loki.md)
+- [Observability: log, metric và trace](observability-three-pillars.md)
+- [OpenTelemetry cho Node.js](opentelemetry-node-sdk.md)
+- [OpenTelemetry](opentelemetry.md)
+- [Prometheus](prometheus.md)
+- [Tempo](tempo.md)

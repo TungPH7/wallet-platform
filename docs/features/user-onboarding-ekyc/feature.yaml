@@ -1,0 +1,12 @@
+id: user-onboarding-ekyc
+title: "Mở tài khoản người dùng và eKYC"
+status: planned
+stage: 5
+services:
+  - onboarding-risk
+topics:
+  - ekyc
+  - python
+  - keycloak
+  - multi-tenant
+  - circuit-breaker-retry-timeout

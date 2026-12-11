@@ -4,4 +4,16 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [CAP theorem](cap-theorem.md)
+- [Circuit breaker, retry và timeout](circuit-breaker-retry-timeout.md)
+- [Consensus (đồng thuận)](consensus.md)
+- [Consistent hashing](consistent-hashing.md)
+- [Hệ phân tán (distributed systems)](distributed-systems.md)
+- [Eventual consistency (nhất quán cuối)](eventual-consistency.md)
+- [High availability và fault tolerance](high-availability-fault-tolerance.md)
+- [Horizontal scaling (co giãn ngang)](horizontal-scaling.md)
+- [Load balancing (cân bằng tải)](load-balancing.md)
+- [Replication (sao chép dữ liệu)](replication.md)
+- [Sharding (phân mảnh dữ liệu)](sharding.md)

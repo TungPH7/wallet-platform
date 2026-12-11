@@ -1,0 +1,13 @@
+id: wallet-ledger
+title: "Ví và sổ cái"
+status: planned
+stage: 1
+services:
+  - wallet-ledger
+topics:
+  - e-wallet
+  - java-spring-boot
+  - postgresql
+  - acid-transactions
+  - concurrency-control
+  - ddd

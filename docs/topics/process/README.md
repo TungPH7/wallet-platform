@@ -4,4 +4,10 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [Agentic development workflow](agentic-workflow.md)
+- [Code review](code-review.md)
+- [Monorepo với Nx](monorepo-nx.md)
+- [SDLC (vòng đời phát triển phần mềm)](sdlc.md)
+- [Đặc tả kỹ thuật và bản ghi quyết định](technical-specs-and-decision-records.md)

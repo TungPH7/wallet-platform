@@ -4,4 +4,16 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Thư mục con
+
+- [Chuyển tiền liên ngân hàng](interbank-transfer/)
+- [Chuyển tiền nội bộ](internal-transfer/)
+- [Cho vay](lending/)
+- [Thông báo](notifications/)
+- [API mở cho bên thứ ba](open-api/)
+- [Thanh toán QR cho merchant](qr-payment/)
+- [Đối soát cuối ngày và báo cáo](reconciliation/)
+- [Chấm điểm rủi ro và trợ lý AI](risk-and-ai-assistant/)
+- [Mở tenant và cấu hình tenant](tenant-onboarding/)
+- [Mở tài khoản người dùng và eKYC](user-onboarding-ekyc/)
+- [Ví và sổ cái](wallet-ledger/)

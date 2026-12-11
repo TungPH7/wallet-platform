@@ -1,0 +1,13 @@
+id: tenant-onboarding
+title: "Mở tenant và cấu hình tenant"
+status: planned
+stage: 6
+services:
+  - tenant-admin
+topics:
+  - multi-tenant
+  - saas
+  - keycloak
+  - roles-and-permissions
+  - dotnet
+  - mysql

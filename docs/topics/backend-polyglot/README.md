@@ -4,4 +4,15 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [.NET](dotnet.md)
+- [Go](go.md)
+- [GraphQL](graphql.md)
+- [gRPC cho Node.js (grpc-js)](grpc-js.md)
+- [gRPC](grpc.md)
+- [KafkaJS](kafkajs.md)
+- [Tích hợp LLM vào sản phẩm](llm-integration.md)
+- [NestJS](nestjs.md)
+- [Python](python.md)
+- [TCP giữa các service](tcp.md)

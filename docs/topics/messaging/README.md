@@ -4,4 +4,8 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [Event-driven design](event-driven-design.md)
+- [Apache Kafka](kafka.md)
+- [RabbitMQ](rabbitmq.md)
