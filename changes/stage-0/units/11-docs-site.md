@@ -9,7 +9,9 @@ title: "Đơn vị 11: trang web tài liệu"
 - Nhánh: `stage-0/11-docs-site`, tạo từ `main` ở commit `2baef2c`.
 - Các commit, theo thứ tự:
   - `89abfbd` docs: add documentation site built from the docs folder (nội dung).
-  - Commit kế tiếp, docs: record PR and CI for unit 11 (bản ghi này: pull request, các commit, CI).
+  - `424371e` docs: record PR and CI for unit 11 (bản ghi này: pull request, các commit, CI).
+  - `3c6e06f` docs: state the reading rules behind the docs site tool choice (sửa theo vòng soát: luật đọc kết quả, mỗi ô một kết luận, chạy lại và chụp ảnh; trang 0014 và bản ghi này).
+  - Commit kế tiếp, docs: record CI of the review fix for unit 11 (bản ghi này: CI của `3c6e06f`).
 
 ## Pull request
 
@@ -512,7 +514,15 @@ Summary: 0 issues in 0 files
 exit=0 total=198s
 ```
 
-CI của commit sửa: chưa chạy.
+Commit sửa: `3c6e06f`. CI ở run <https://github.com/TungPH7/wallet-platform/actions/runs/48898753530>:
+
+```text
+$ gh pr checks 11 --watch
+check     pass  2m1s  https://github.com/TungPH7/wallet-platform/actions/runs/48898753530/job/150384027387
+gitleaks  pass  7s    https://github.com/TungPH7/wallet-platform/actions/runs/48898753530/job/150384027761
+```
+
+Commit `424371e` cũng qua cả hai kiểm tra: run <https://github.com/TungPH7/wallet-platform/actions/runs/48894976160> (`check` 2 phút 17 giây, `gitleaks` 9 giây).
 
 ## Docs touched
 
