@@ -1,0 +1,126 @@
+---
+title: "0009. Công cụ monorepo: Nx, nối Maven bằng @nx/maven"
+status: proposed
+date: 2026-12-12
+decision-makers: chủ dự án
+---
+
+Trang theo mẫu MADR 4.0.0. Trạng thái `proposed`: chủ dự án chấp nhận hoặc bác khi review đơn vị 07.
+
+## Context and Problem Statement
+
+Repo chứa service viết bằng năm ngôn ngữ (Java, TypeScript, .NET, Go, Python) và các hợp đồng dùng chung (protobuf, OpenAPI, sự kiện) sinh code cho cả năm. Sửa một hợp đồng phải build và test lại mọi service dùng nó, còn sửa một trang tài liệu thì không được kéo theo build nào. Cần một công cụ biết đồ thị phụ thuộc giữa các dự án, chỉ chạy việc mà một thay đổi chạm tới, và lưu kết quả để không chạy lại việc đã chạy.
+
+Thiết kế tổng mục 7.3.1 đã chọn Nx (chốt ngày 2026-12-11) với điều kiện: chặng 0 phải chạy thử plugin Maven hoặc Gradle của Nx trên Windows với Git Bash trước khi dựng repo, vì tài liệu của Nx không nói gì về Windows. Trang này ghi kết quả lần chạy thử đó (Task 7 của chặng 0) và cách nối Maven vào Nx.
+
+Phạm vi: công cụ điều phối task của cả repo, và cách Nx nhìn thấy các module Maven. Phiên bản Java, Spring Boot và việc chọn Maven hay Gradle nằm ở [0017](0017-java-25-spring-boot-4-maven.md).
+
+## Decision Drivers
+
+- Tự đọc file build của từng ngôn ngữ để dựng đồ thị phụ thuộc, không khai tay rồi giữ đồng bộ tay.
+- Chỉ chạy task mà thay đổi chạm tới (`affected`), cả trên máy và trong CI.
+- Lưu và dùng lại kết quả task (cache).
+- Chạy được trên Windows 10 với Git Bash và trên Linux của CI, cùng một lệnh `bash scripts/check.sh`.
+- Có đường lui rõ ràng nếu plugin thay đổi hoặc hỏng.
+
+## Considered Options
+
+- Nx, nối Maven bằng plugin `@nx/maven`
+- Turborepo
+- Không dùng công cụ monorepo: script gọi thẳng `mvn`, `pnpm` và công cụ của từng ngôn ngữ
+
+Trong phương án Nx, thứ tự thử cho phần Java đã định trước: `@nx/maven`, rồi `@nx/gradle`, rồi `project.json` viết tay gọi `mvn` qua `nx:run-commands`, khai phụ thuộc bằng `implicitDependencies`. Chỉ chuyển sang phương án sau khi phương án trước không đạt năm tiêu chí ở mục Confirmation.
+
+## Decision Outcome
+
+Chọn "Nx, nối Maven bằng plugin `@nx/maven`" (Nx 24.1.1, `@nx/maven` 24.1.1), vì đây là phương án duy nhất tự đọc file build của nhiều ngôn ngữ, và `@nx/maven` đạt cả năm tiêu chí trên Windows và Linux. Đạt trên Windows có một điều kiện: biến `MAVEN_HOME` phải trỏ tới Maven mà mise ghim; `scripts/check.sh` tự đặt biến này. Không cần thử `@nx/gradle` hay `project.json` viết tay.
+
+Bác "Turborepo", vì nó chạy ngôn ngữ khác qua script trong `package.json`, không đọc tham chiếu `.csproj`, và phụ thuộc giữa các dự án không phải JavaScript phải khai tay rồi giữ đồng bộ tay. Turborepo vẫn là lab trên phần JS/TS ở chặng 6.
+
+Bác "Không dùng công cụ monorepo", vì khi đó mỗi script phải tự biết dự án nào phụ thuộc dự án nào và tự lưu kết quả; đó chính là việc của công cụ monorepo.
+
+### Plugin "thử nghiệm" nghĩa là gì với repo này
+
+Tài liệu của Nx ghi: "The `@nx/maven` plugin is currently experimental. Features and APIs may change." Với repo này, những chỗ sau phụ thuộc vào cách plugin làm việc hôm nay; một bản `@nx/maven` mới có thể đổi bất kỳ chỗ nào:
+
+- **Tên dự án.** Plugin đặt tên theo `groupId:artifactId`, ví dụ `dev.walletplatform:build-smoke`. Lệnh nào gọi tên dự án sẽ hỏng nếu cách đặt tên đổi.
+- **Tên target.** `scripts/check.sh` chạy target `test` mà plugin suy ra từ pha `test` của Maven. Nếu plugin đổi tên target (hoặc ta bật `targetNamePrefix`), bước Nx của `check.sh` vẫn thoát 0 nhưng không chạy test Java nào. Đây là chỗ nguy hiểm nhất, vì nó hỏng một cách im lặng.
+- **Đầu vào của task.** `nx affected` của Nx 24 chọn task theo đầu vào (inputs) của nó. Đầu vào của task Maven do plugin suy ra (file `pom.xml`, `src/main`, `src/test`, thư mục `target` của dự án phụ thuộc). Plugin suy ra thiếu thì `affected` bỏ sót test; suy ra thừa thì chạy thừa.
+- **Bản `nx-maven-plugin` trong `pom.xml` gốc.** `nx add @nx/maven` thêm `dev.nx.maven:nx-maven-plugin` 0.0.21 vào `pom.xml` gốc; số này phải khớp `@nx/maven` đang cài (`nx migrate` sửa cả hai).
+- **Bộ chạy theo lô (batch runner).** Mặc định plugin gom các task Maven vào một tiến trình Java. Trên Windows, khi bộ chạy không tìm thấy thư mục Maven, nó gọi `mvn` bằng `ProcessBuilder` của Java và hỏng (xem mục Confirmation). `check.sh` tránh lỗi này bằng `MAVEN_HOME`.
+- **Phụ thuộc vào `install`.** Target `test` của một module phụ thuộc target `install` của các module nó cần, nên chạy test qua Nx ghi bản SNAPSHOT của module đó vào kho Maven cục bộ. Task `install` không được cache (`cache: false`).
+
+Đường lui, theo đúng thứ tự đã định: (1) ghim lại `@nx/maven` ở bản cuối còn chạy, (2) chuyển sang `@nx/gradle` (Nx không ghi plugin này là thử nghiệm), (3) bỏ plugin, viết `project.json` cho từng module với target gọi `mvn -pl <module>` qua `nx:run-commands`, khai phụ thuộc bằng `implicitDependencies`, tự khai `inputs` và `outputs`. Gỡ `@nx/maven` gồm: bỏ mục `plugins` trong `nx.json`, bỏ khối `nx-maven-plugin` trong `pom.xml` gốc, bỏ `@nx/maven` khỏi `package.json`, bỏ dòng `MAVEN_HOME` trong `check.sh`. POM cha và mã Java không đổi.
+
+### Consequences
+
+- Good, because Nx tự dựng đồ thị từ `pom.xml`: `build-smoke` phụ thuộc `platform-parent` mà không ai phải khai.
+- Good, because một thay đổi chỉ ở `docs/` không chạy task Maven nào, còn thay đổi mã Java chạy đúng test của module đó (tiêu chí 4 và 5).
+- Good, because test Java dùng chung cache của Nx với các dự án TypeScript.
+- Bad, because plugin còn thử nghiệm; mỗi lần nâng Nx phải chạy lại năm tiêu chí.
+- Bad, because chạy `pnpm nx ...` bằng tay trên Windows mà không đặt `MAVEN_HOME` thì mọi task Maven hỏng. `check.sh` đặt biến này; chạy tay thì đặt như dòng `MAVEN_HOME=` trong `check.sh`.
+- Bad, because ở chế độ theo lô, bộ chạy của plugin tự nạp Maven vào tiến trình của nó, nên không đọc biến `MAVEN_ARGS` và `.mvn/maven.config` (vấn đề mở nrwl/nx#38231). Muốn đổi kho Maven cục bộ cho task chạy qua Nx thì truyền `-Dmaven.repo.local=...` qua `JAVA_TOOL_OPTIONS`; lệnh `mvn` gọi thẳng vẫn đọc `MAVEN_ARGS`.
+- Bad, because pha nào của Maven cũng thành một task Nx: chạy `test` của `build-smoke` là 37 task.
+- Neutral, because `pom.xml` gốc cũng thành một dự án Nx (`dev.walletplatform:wallet-platform`). Đầu vào của các task của nó chỉ là các file `pom.xml`, nên thay đổi ở `docs/` không chọn task nào của nó.
+
+### Confirmation
+
+Năm tiêu chí của Task 7, chạy với `@nx/maven` 24.1.1. Windows: Windows 10, Git Bash, mise, Java Corretto 25.0.5.1.2, Maven 3.9.16, chạy ngày 2026-12-12. Linux: job `check` của CI (`ubuntu-latest`). Lệnh và kết quả đầy đủ nằm trong bản ghi đơn vị `changes/stage-0/units/07-java-nx-trial.md`.
+
+| # | Lệnh | Kết quả phải thấy | Windows | Linux |
+| --- | --- | --- | --- | --- |
+| 1 | `pnpm nx show projects` | Có `build-smoke` và `platform-parent` cạnh `docs-tools` | Đạt: `dev.walletplatform:platform-parent`, `dev.walletplatform:build-smoke`, `docs-tools`, `dev.walletplatform:wallet-platform` | Chưa chạy |
+| 2 | `pnpm nx show project dev.walletplatform:build-smoke`, rồi `pnpm nx run dev.walletplatform:build-smoke:test` | Maven chạy, 1 test qua | Đạt khi có `MAVEN_HOME`: 37 task, `Tests run: 1, Failures: 0`, 4,6 giây. Không có `MAVEN_HOME`: hỏng, `Cannot run program "mvn"` | Chưa chạy |
+| 3 | Chạy lại lệnh ở dòng 2 | Kết quả lấy từ cache của Nx | Đạt: `build-smoke:test [existing outputs match the cache, left as is]`, `Cache: 36/37 hit`; task không cache là `platform-parent:install` | Chưa chạy |
+| 4 | Sửa `BuildInfo.java`, commit; `pnpm nx affected -t test --base=HEAD~1 --head=HEAD` | Test của `build-smoke` chạy; không có task nào của `docs-tools` | Đạt: chỉ `dev.walletplatform:build-smoke` bị ảnh hưởng, test chạy, `Tests run: 1`; không có task `docs-tools` | Chưa chạy |
+| 5 | Sửa một file trong `docs/`, commit; cùng lệnh ở dòng 4 | Không có task nào của `build-smoke` chạy | Đạt: `No tasks were run`; `--explain` in `Nothing affected` | Chưa chạy |
+
+Lỗi gặp ở dòng 2 trên Windows, khi chưa đặt `MAVEN_HOME`: bộ chạy theo lô không tìm được thư mục Maven, chuyển sang gọi `mvn` bằng `ProcessBuilder`; Java trên Windows không tự thêm đuôi `.cmd`, nên không khởi động được `mvn.cmd` mà mise cài. Log của bộ chạy:
+
+```text
+[WARN] Could not determine Maven home directory. Set MAVEN_HOME environment variable, maven.home system property, ensure 'mvn' is in PATH, or install Maven wrapper in ~/.m2/wrapper/
+[WARN] MAVEN_HOME not found - using slower subprocess execution
+[ERROR] Failed to execute Maven via ProcessBuilder: Cannot run program "mvn" (in directory "<repo>"): CreateProcess error=2, The system cannot find the file specified
+```
+
+Mã nguồn `@nx/maven` 24.1.1 cho thấy nguyên nhân: `MavenCommandResolver.kt` trả về tên trần `mvn`, và `MavenHomeDiscovery.kt` tìm Maven theo thứ tự `./mvnw`, `maven.home`, `MAVEN_HOME`, Maven 4 trong `~/.m2/wrapper`, `which mvn`. Trên Linux `which mvn` tìm được Maven nên không gặp lỗi này. Hai cách tránh đã thử trên Windows: đặt `MAVEN_HOME` (bộ chạy nạp Maven vào tiến trình, 4,6 giây) và tắt chế độ theo lô bằng `NX_BATCH_MODE=false` (mỗi task một lệnh `mvn`, cũng đạt nhưng mất 2 phút 13 giây). Chọn `MAVEN_HOME`.
+
+Nâng Nx hoặc `@nx/maven` thì chạy lại năm tiêu chí trên cả hai máy.
+
+## Pros and Cons of the Options
+
+### Nx, nối Maven bằng plugin `@nx/maven`
+
+- Good, because có plugin chính thức cho Maven, Gradle và .NET, tự đọc file build để dựng đồ thị.
+- Good, because `nx affected` của Nx 24 chọn từng task theo đầu vào của nó, không chọn cả dự án.
+- Good, because chung một cơ chế cache cho mọi ngôn ngữ.
+- Bad, because `@nx/maven` còn thử nghiệm và có lỗi trên Windows (mục Confirmation).
+- Bad, because Go và Python chỉ có plugin cộng đồng (`@nx-go/nx-go`, `@nxlv/python`) hoặc khai lệnh tay.
+
+### Turborepo
+
+- Good, because cấu hình gọn cho phần JS/TS.
+- Bad, because chạy ngôn ngữ khác qua script trong `package.json`; không đọc tham chiếu `.csproj`; phụ thuộc giữa các dự án không phải JavaScript phải khai tay và giữ đồng bộ tay.
+- Neutral, because hỗ trợ workspace gốc của Rust, Python, Go còn ở mức thử nghiệm.
+
+### Không dùng công cụ monorepo
+
+- Good, because không thêm công cụ nào.
+- Bad, because không có `affected` và cache; mỗi CI chạy lại toàn bộ, hoặc script phải tự tính dự án nào bị ảnh hưởng.
+
+## More Information
+
+Nguồn, đọc ngày 2026-12-12:
+
+- Mẫu MADR 4.0.0: <https://adr.github.io/madr/>, bản phát hành mới nhất <https://github.com/adr/madr/releases> (4.0.0, ngày 2024-09-17).
+- Thiết kế tổng mục 7.3.1 (`changes/00-overall/design.md`): lý do chọn Nx, giới hạn với Go và Python, yêu cầu chạy thử trên Windows.
+- Nx với Maven: <https://nx.dev/docs/technologies/java/maven/introduction>. Câu "The `@nx/maven` plugin is currently experimental. Features and APIs may change."; yêu cầu Java từ 17, Maven từ 3.6.0; "By default, the target names are the Maven phase names"; "A root `pom.xml` at the workspace root is required". Mã nguồn trang: <https://github.com/nrwl/nx/blob/master/astro-docs/src/content/docs/technologies/java/maven/introduction.mdoc>.
+- Nx với Java: <https://nx.dev/docs/technologies/java/introduction>. Liệt kê `@nx/gradle` không kèm chữ thử nghiệm, và `@nx/maven` "(experimental, requires Nx 22+)".
+- `nx affected` chọn task theo đầu vào: <https://nx.dev/docs/features/ci-features/affected> ("Nx selects a task when your change touches one of its inputs"; Nx 23 trở về trước chọn theo dự án, `affected.legacy` giữ cách cũ).
+- Cache của Nx tính hash từ đầu vào của task: <https://nx.dev/docs/features/cache-task-results>.
+- Biến `NX_BASE`, `NX_HEAD`, `NX_BATCH_MODE`: <https://nx.dev/docs/reference/environment-variables>. Cờ `--batch` và `--explain`: `pnpm nx affected --help` của Nx 24.1.1.
+- `@nx/maven` 24.1.1 trên npm: <https://www.npmjs.com/package/@nx/maven/v/24.1.1>; bản `nx-maven-plugin` nó ghi vào `pom.xml` là `mavenPluginVersion = '0.0.21'` trong `dist/utils/versions.js` của gói.
+- Mã nguồn bộ chạy theo lô ở thẻ 24.1.1: <https://github.com/nrwl/nx/blob/24.1.1/packages/maven/batch-runner/src/main/kotlin/dev/nx/maven/runner/MavenHomeDiscovery.kt>, <https://github.com/nrwl/nx/blob/24.1.1/packages/maven/batch-runner/src/main/kotlin/dev/nx/maven/runner/ProcessBasedMavenExecutor.kt>, <https://github.com/nrwl/nx/blob/24.1.1/packages/maven/shared/src/main/kotlin/dev/nx/maven/shared/MavenCommandResolver.kt>.
+- Vấn đề còn mở của `@nx/maven` liên quan: nrwl/nx#38231 (bộ chạy theo lô bỏ qua `.mvn/maven.config` với Maven 3; `JAVA_TOOL_OPTIONS` có tác dụng), nrwl/nx#37863 (`mvnw.cmd` không chạy trên Windows khi đặt `NoDefaultCurrentDirectoryInExePath`), nrwl/nx#38232 và nrwl/nx#36949 (task `package` phát lại từ cache làm hỏng `install`). Lỗi `ProcessBuilder` gọi `mvn` trên Windows chưa thấy vấn đề nào trên GitHub ghi lại.
+- Turborepo với ngôn ngữ khác: <https://turborepo.dev/docs/guides/multi-language> ("Turborepo can run other language toolchains through scripts in `package.json`", "Turborepo does not read `.csproj` references or manage NuGet dependencies", "Keep the `package.json` dependency in sync with the `ProjectReference`").
+- `nrwl/nx-set-shas` v5.1.0, commit `e602fada7ad5987b0f7b1905e7a99ea1c661514c`: <https://github.com/nrwl/nx-set-shas/blob/v5.1.0/README.md> (cần `fetch-depth: 0`, quyền `actions: read`, đặt `NX_BASE` và `NX_HEAD` cho các bước sau trong job).

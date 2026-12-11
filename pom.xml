@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Aggregator of every Maven module in the repository. Build conventions live in libs/java/platform-parent.
+  It inherits that parent too, so goals called by prefix from the root (mvn spotless:check)
+  resolve here as well, with the plugin version written in one place.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>dev.walletplatform</groupId>
+    <artifactId>platform-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>libs/java/platform-parent/pom.xml</relativePath>
+  </parent>
+
+  <artifactId>wallet-platform</artifactId>
+  <packaging>pom</packaging>
+  <name>wallet-platform</name>
+
+  <modules>
+    <module>libs/java/platform-parent</module>
+    <module>libs/java/build-smoke</module>
+  </modules>
+
+  <build>
+    <plugins>
+      <plugin>
+        <!--
+          Added by `nx add @nx/maven`: the goals Nx wraps around every Maven task to restore and
+          record build state. Keep its version equal to mavenPluginVersion of the installed @nx/maven
+          (nx migrate updates both).
+        -->
+        <groupId>dev.nx.maven</groupId>
+        <artifactId>nx-maven-plugin</artifactId>
+        <version>0.0.21</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

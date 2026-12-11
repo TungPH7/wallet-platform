@@ -4,4 +4,7 @@
 
 Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.
 
-Chưa có trang nào.
+## Trang
+
+- [0009. Công cụ monorepo: Nx, nối Maven bằng @nx/maven](0009-monorepo-tooling-nx.md)
+- [0017. Java 25, Spring Boot 4.2.0 và Maven cho các service Java](0017-java-25-spring-boot-4-maven.md)
