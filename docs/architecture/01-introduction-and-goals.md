@@ -41,9 +41,9 @@ Ngoài phạm vi (2.2): ứng dụng mobile; kết nối thật tới Napas, Cit
 
 ## Mục tiêu chất lượng
 
-Ba mục tiêu chất lượng hàng đầu, theo thứ tự ưu tiên. Mỗi mục ghi câu của thiết kế làm nguồn.
+Ba mục tiêu chất lượng hàng đầu. Thiết kế không xếp hạng giữa ba mục này; số thứ tự chỉ để gọi tên. Mỗi mục ghi mục thiết kế làm nguồn.
 
-| Thứ tự | Mục tiêu | Nghĩa là | Nguồn |
+| # | Mục tiêu | Nghĩa là | Nguồn |
 | --- | --- | --- | --- |
 | 1 | Đúng đắn của tiền | Tiền không được mất hay nhân đôi, kể cả khi có lỗi giữa chừng. Trong mỗi giao dịch tổng nợ bằng tổng có; số dư không âm trừ khi tài khoản được phép; cùng một yêu cầu gửi lại nhiều lần chỉ ghi một lần; mọi lệnh ghi tiền nhận một khoá chống trùng do bên gọi cấp | 2.1, 4.2, 6.3, 6.6 |
 | 2 | Cô lập tenant | Dữ liệu của tenant này không lộ sang tenant khác. Tenant xác định từ tên miền của yêu cầu và phải khớp với token; mọi khoá duy nhất trong sổ cái gồm mã tenant; không có tenant viết cứng trong code | 2.3, 5.3, 6.3, 6.4 |
