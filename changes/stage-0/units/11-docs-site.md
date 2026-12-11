@@ -7,18 +7,20 @@ title: "Đơn vị 11: trang web tài liệu"
 - Số và tên: 11, trang web tài liệu.
 - Task trong kế hoạch: `changes/stage-0/plan.md`, Task 11, Step 1 đến Step 6.
 - Nhánh: `stage-0/11-docs-site`, tạo từ `main` ở commit `2baef2c`.
-- Commit: chưa có.
+- Các commit, theo thứ tự:
+  - `89abfbd` docs: add documentation site built from the docs folder (nội dung).
+  - Commit kế tiếp, docs: record PR and CI for unit 11 (bản ghi này: pull request, các commit, CI).
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/11>
 
 ## What changed and why
 
 - **Chạy thử hai ứng viên, chọn Docusaurus.** Docusaurus 3.10.2 và VitePress 1.6.4 được dựng trong hai thư mục thử ngoài repo, mỗi cái trỏ vào `docs/` của repo bằng đường dẫn, và kiểm trên năm tiêu chí của kế hoạch. Docusaurus đạt cả năm; VitePress không đạt tiêu chí 3 (tìm kiếm). Theo luật của kế hoạch, chọn Docusaurus. Kết quả mười ô, cấu hình cần cho mỗi ứng viên và nguồn ở trang quyết định [0014](../../../docs/architecture/09-decisions/0014-docs-site-tool.md); lệnh và kết quả thật ở mục Evidence dưới đây. Các thư mục thử đã xoá sau khi xong.
 - **`apps/docs-site/`, trang web tài liệu.** Hai file: `package.json` (riêng tư, tên `docs-site`, script `build`, `dev`, `preview`, phụ thuộc ghim đúng phiên bản bằng `pnpm add -D -E`) và `docusaurus.config.js`. Cấu hình đọc `../../docs`, ngôn ngữ `vi`, đọc `.md` theo CommonMark, thanh bên tự sinh, Mermaid bằng plugin chính thức, tìm kiếm tại chỗ bằng `@easyops-cn/docusaurus-search-local`, không có blog, trang riêng hay sitemap. Tiêu đề trang, thanh điều hướng, một dải thông báo không đóng được và chân trang đều ghi: "Môi trường thử nghiệm để học: không có tiền thật, không có dữ liệu cá nhân thật, không phải dịch vụ tài chính được cấp phép." (thiết kế mục 2.3 điều 4). Liên kết hỏng, neo hỏng và hai trang trùng đường dẫn đều làm build thất bại.
 - **Nx.** Target `build` khai trong trường `nx` của `package.json`: `cache: true` (target `nx:run-script` của repo này không được cache nếu không khai), đầu vào `default`, `^default` (gồm `sharedGlobals` của `nx.json`) và `{workspaceRoot}/docs/**/*`, đầu ra `{projectRoot}/build`.
-- **`scripts/check.sh`.** Thêm bước `== docs site: build` sau bước `c4`. Có `NX_BASE` (CI đặt biến này bằng `nrwl/nx-set-shas`) thì bước dùng `nx affected -t build --exclude='*,!docs-site'`, giống bước `nx` đã có: thay đổi không chạm `docs/`, `apps/docs-site/` hay file cấu hình chung thì không build lại, tiết kiệm khoảng 2 phút. Không có `NX_BASE` thì `nx build docs-site`; cache của Nx làm lần chạy lại khi không có gì đổi mất khoảng 2 giây. Đúng hay sai của cách này dựa trên đầu vào đã khai, nên đầu vào được kiểm bằng bốn lần thử (mục [Nx](#nx-cache-và-affected)). Script đặt `NO_UPDATE_NOTIFIER=1` để Docusaurus không hỏi npm bản mới.
+- **`scripts/check.sh`.** Thêm bước `== docs site: build` sau bước `c4`. Có `NX_BASE` (CI đặt biến này bằng `nrwl/nx-set-shas`) thì bước dùng `nx affected -t build --exclude='*,!docs-site'`, giống bước `nx` đã có: thay đổi không chạm `docs/`, `apps/docs-site/` hay file cấu hình chung thì không build lại, tiết kiệm khoảng 50 giây trên CI. Không có `NX_BASE` thì `nx build docs-site`; cache của Nx làm lần chạy lại khi không có gì đổi mất khoảng 2 giây. Đúng hay sai của cách này dựa trên đầu vào đã khai, nên đầu vào được kiểm bằng bốn lần thử (mục [Nx](#nx-cache-và-affected)). Script đặt `NO_UPDATE_NOTIFIER=1` để Docusaurus không hỏi npm bản mới.
 - **`.gitignore`**: `apps/docs-site/build/` và `apps/docs-site/.docusaurus/`. `node_modules/` đã bị bỏ qua từ trước.
 - **`pnpm-workspace.yaml`**: `allowBuilds` thêm `core-js: false`. pnpm 11 dừng cài khi một gói có script cài đặt chưa được quyết (`ERR_PNPM_IGNORED_BUILDS`); script `postinstall` của `core-js` chỉ in lời kêu gọi tài trợ.
 - **`pnpm-lock.yaml`**: thêm các gói của Docusaurus. Không gói nào đã khoá trước đó bị gỡ; vite và vitest chỉ đổi hậu tố peer vì có thêm `terser`.
@@ -294,13 +296,43 @@ $ NX_BASE=main bash scripts/check.sh
 exit=0 total=29s
 ```
 
-Lần chạy với `NX_BASE` sau khi commit: chưa chạy.
+Sau commit `89abfbd`, `--head=HEAD` khác `main`, và commit sửa `docs/` lẫn `apps/docs-site/`, nên bước chọn `docs-site:build`; kết quả lấy từ cache của lần chạy trước:
+
+```text
+$ NX_BASE=main bash scripts/check.sh
++33s == docs site: build (if affected since main)
++35s  NX   1 task: 1 succeeded, 1 cached
++35s   Cache:             1/1 hit (100%)
++36s == all checks passed
+exit=0 total=36s
+```
 
 `markdownlint` và `docs:check` là hai bước của `check.sh` ở trên; `docs:check` in `docs-tools check: ok, 122 topic and lab pages, 11 features, 41 other pages, 25 generated files up to date` (trang thường tăng từ 40 lên 41 vì có trang 0014).
 
 ### CI trên Linux
 
-Chưa chạy.
+Commit `89abfbd`, run <https://github.com/TungPH7/wallet-platform/actions/runs/48894272345>:
+
+```text
+$ gh pr checks 11 --watch
+check     pass  1m45s  https://github.com/TungPH7/wallet-platform/actions/runs/48894272345/job/150368579998
+gitleaks  pass  10s    https://github.com/TungPH7/wallet-platform/actions/runs/48894272345/job/150368580787
+```
+
+Các dòng của bước `docs site` trong log job `check` (`gh run view 48894272345 --job 150368579998 --log`, bỏ mã màu):
+
+```text
+2026-12-11T23:01:52.1643916Z   NX_BASE: 2baef2cedec8b6a441fcdab08d3145240d886449
+2026-12-11T23:02:34.9319374Z == docs site: build (if affected since 2baef2cedec8b6a441fcdab08d3145240d886449)
+2026-12-11T23:02:35.8845053Z  NX   Running target build for project docs-site:
+2026-12-11T23:03:24.0926501Z ✔  nx run docs-site:build
+2026-12-11T23:03:24.1205948Z  NX   Successfully ran target build for project docs-site
+2026-12-11T23:03:24.1229617Z   Cache:             0/1 hit (0%)
+2026-12-11T23:03:24.1233413Z         docs-site:build    48.2s
+2026-12-11T23:03:24.1544776Z == all checks passed
+```
+
+Trên CI bước này mất khoảng 49 giây. CI không giữ cache của Nx giữa các lần chạy, nên mỗi pull request chạm `docs/` hoặc `apps/docs-site/` build lại từ đầu. Job `check` mất 1 phút 45 giây; ba lần chạy của đơn vị 10 mất 39 đến 44 giây. Pull request không chạm hai thư mục đó thì `nx affected` không chọn `docs-site`; trường hợp này chưa chạy trên CI, chỉ chạy trên máy (mục [Nx](#nx-cache-và-affected), commit chỉ sửa `libs/java`).
 
 ## Docs touched
 
