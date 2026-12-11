@@ -2,7 +2,7 @@
 title: "Cài máy để chạy kiểm tra"
 ---
 
-Trang này hướng dẫn cài một máy mới (Windows 10 với Git Bash, hoặc Linux) để chạy `bash scripts/check.sh`. Mọi công cụ của dự án (Node, pnpm, Java, Maven, gitleaks, lychee) do mise cài theo đúng phiên bản trong `mise.toml` và `mise.lock`; không dùng bản đã cài sẵn trên máy.
+Trang này hướng dẫn cài một máy mới (Windows 10 với Git Bash, hoặc Linux) để chạy `bash scripts/check.sh`. Mọi công cụ của dự án (Node, pnpm, Java, Maven, gitleaks, lychee) trừ Docker do mise cài theo đúng phiên bản trong `mise.toml` và `mise.lock`; không dùng bản đã cài sẵn trên máy.
 
 ## 1. Cài mise
 
@@ -40,6 +40,8 @@ mise doctor
 Ở phần `dirs`, dòng `data` phải là `D:\dev-tools\mise` và dòng `cache` phải là `D:\dev-tools\mise-cache`.
 
 ## 3. Chạy kiểm tra
+
+Bước `c4` của `check.sh` chạy Structurizr trong Docker, nên Docker phải đang chạy: Docker Desktop trên Windows, Docker Engine trên Linux. Docker không do mise cài. Lần chạy đầu, bước này tải image Structurizr ghim trong `scripts/c4.sh`; trên máy phát triển `docker image ls` báo image chiếm 550 MB (đo ngày 2026-12-12). Thiếu Docker thì bước này báo lỗi và dừng, không bỏ qua; xem [Chạy kiểm tra và đọc lỗi](run-checks.md#sơ-đồ-c4).
 
 Ở thư mục gốc của repo:
 

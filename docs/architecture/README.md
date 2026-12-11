@@ -6,9 +6,15 @@ Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không 
 
 ## Trang
 
+- [1. Giới thiệu và mục tiêu](01-introduction-and-goals.md)
+- [2. Ràng buộc kiến trúc](02-architecture-constraints.md)
+- [3. Bối cảnh và phạm vi](03-context-and-scope.md)
+- [4. Chiến lược giải pháp](04-solution-strategy.md)
 - [Bảng thuật ngữ](12-glossary.md)
+- [Sơ đồ C4](c4-views.md)
 - [Bản đồ miền nghiệp vụ (context map)](context-map.md)
 
 ## Thư mục con
 
+- [6. Góc nhìn khi chạy](06-runtime-view/)
 - [Quyết định kiến trúc](09-decisions/)

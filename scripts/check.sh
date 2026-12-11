@@ -45,4 +45,8 @@ mise exec -- mvn -q spotless:check
 step "docs: generated files, manifest and links"
 mise exec -- pnpm docs:check
 
+# Docker is not managed by mise; the Structurizr CLI runs in its pinned image.
+step "c4: diagrams match the Structurizr model"
+bash scripts/c4.sh check
+
 printf '== all checks passed\n'
