@@ -454,7 +454,7 @@ Mỗi chặng đi qua: trao đổi yêu cầu, thiết kế, kế hoạch, xây,
 Đã chốt:
 
 - Agent được làm khi chủ dự án không ngồi máy, nhưng không chạy trước quá lượng việc chủ dự án review kịp trong tuần đó. Việc chưa review không được tính là xong.
-- Agent được commit, đẩy nhánh và mở pull request. Chỉ chủ dự án merge.
+- Agent được commit, đẩy nhánh và mở pull request. Agent merge pull request khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và các kiểm tra bắt buộc của CI qua trên commit mới nhất (chủ dự án quyết ngày 2026-12-11, thay cho quy tắc trước đó là chỉ chủ dự án merge). Chủ dự án review và tự kiểm sau khi merge, dựa trên bản ghi đơn vị review.
 - Agent được cài công cụ phát triển (ví dụ Terraform, Helm, K8s trên máy) vào ổ không phải ổ hệ thống mà không hỏi từng lần, và báo lại đã cài gì.
 
 Giới hạn (lựa chọn của người viết):

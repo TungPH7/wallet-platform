@@ -24,9 +24,9 @@ Mỗi task là một đơn vị review: một nhánh, một pull request, một 
 - Phiên bản đã tra và phải dùng đúng: Node `24.17.0`, pnpm `11.8.0`, Nx `24.1.1`, Spring Boot `4.2.0`, Java `corretto-25`, image `structurizr/structurizr:2026.09.19-noble`, `actions/checkout@v7`, `jdx/mise-action@v5`, `gitleaks/gitleaks-action@v3`, `lycheeverse/lychee-action@v2`, `nrwl/nx-set-shas@v5`. Gói npm khác cài bằng `pnpm add -D -E <gói>@latest` để khoá đúng phiên bản vào `package.json`.
 - Action của bên thứ ba trong workflow ghi bằng mã commit đầy đủ, kèm comment tên phiên bản.
 - Thông điệp commit theo Conventional Commits.
-- Thông điệp commit không có dòng `Co-Authored-By` hay `Claude-Session` (chủ dự án quyết ngày 2026-12-11).
+- Thông điệp commit không có dòng `Co-Authored-By` hay `Claude-Session`, và mô tả pull request không nhắc tới công cụ AI nào (chủ dự án quyết ngày 2026-12-11).
 - Tài liệu và mọi file trong repo không chứa thông tin về chủ dự án: kinh nghiệm, mục tiêu cá nhân, lịch làm việc, cấu hình máy, tài khoản.
-- Agent commit, đẩy nhánh và mở pull request. Agent không bao giờ chạy `gh pr merge`; chỉ chủ dự án merge. Agent dùng chung thông tin đăng nhập GitHub với chủ dự án, nên đây là quy tắc làm việc, GitHub không tự chặn được.
+- Agent commit, đẩy nhánh và mở pull request. Agent làm task không tự merge. Phiên điều phối merge pull request bằng merge commit khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và hai kiểm tra bắt buộc `check`, `gitleaks` qua trên commit mới nhất (chủ dự án quyết ngày 2026-12-11, thay cho quy tắc trước đó là chỉ chủ dự án merge).
 - Không có bí mật trong repo. `raw-expectiation.txt` và `.claude/settings.local.json` nằm trong `.gitignore`. Không file nào được theo dõi chứa đường dẫn thư mục người dùng trên máy.
 - Agent không dọn, không chuyển dữ liệu Docker, không cài MCP server, không sửa repo khác.
 - Trước khi nêu một điều về công cụ (lệnh, cờ, phiên bản), tra tài liệu chính thức hoặc chạy `--help`, và ghi nguồn vào trang quyết định liên quan.
