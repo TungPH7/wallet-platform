@@ -15,7 +15,7 @@ Vòng soát cuối chặng 0 thấy hai chỗ hở. Thứ nhất, luật `unix-h
 
 ## Decision Drivers
 
-- Không đường dẫn thật nào của một người mà script bắt được trước khi sửa lại lọt qua sau khi sửa.
+- Mọi dòng mà luật cũ chặn vì có một đường dẫn cá nhân vẫn bị chặn: việc cho qua chỉ được bỏ đi chính đường dẫn của tài khoản được phép, không được làm mất đường dẫn đứng cạnh nó.
 - Nội dung bình thường của chặng 1 (Dockerfile, log CI) không bị chặn chỉ vì nhắc tới tài khoản của image hay máy chạy CI.
 - Mỗi trường hợp được cho qua và mỗi trường hợp bị chặn có một ca tự kiểm.
 - Chạy được trong Git Bash trên Windows và trên Linux của CI, không cần `git grep -P` (PCRE chỉ có khi git được build kèm thư viện đó).
@@ -31,7 +31,7 @@ Vòng soát cuối chặng 0 thấy hai chỗ hở. Thứ nhất, luật `unix-h
 Chọn "Danh sách ngắn tên tài khoản", vì nó cho qua đúng ba tài khoản chặng 1 sẽ gặp mà không mở thêm lối nào cho tên người.
 
 - Cả ba luật bỏ qua chữ hoa chữ thường (`git grep -i`): Windows và hệ tệp mặc định của macOS coi chữ hoa và chữ thường là cùng một thư mục.
-- `allowed_home_accounts` trong script giữ ba tên: `node` (người dùng không phải root của image Node.js chính thức), `nonroot` (người dùng không phải root của image distroless gắn thẻ `nonroot`), `runner` (người dùng của máy chạy Linux do GitHub cấp; thư mục làm việc của job nằm trong home của nó). Một chỗ khớp của `unix-home-path` chỉ được cho qua khi thư mục cha đúng là `home` chữ thường của Linux và thư mục người dùng đúng bằng một trong ba tên, chỉ bỏ dấu câu ở cuối (dấu chấm, phẩy, hai chấm, chấm phẩy, ngoặc đóng, dấu backtick của đoạn mã). Viết hoa khác, tên dài hơn, tên nối thêm bằng dấu chấm, hay cùng tên nhưng dưới thư mục người dùng của macOS: vẫn bị chặn. Mỗi chỗ khớp được xét riêng, nên một đường dẫn cá nhân nằm cùng dòng với một đường dẫn được cho qua vẫn bị chặn.
+- `allowed_home_accounts` trong script giữ ba tên: `node` (người dùng không phải root của image Node.js chính thức), `nonroot` (người dùng không phải root của image distroless gắn thẻ `nonroot`), `runner` (người dùng của máy chạy Linux do GitHub cấp; thư mục làm việc của job nằm trong home của nó). Script xét từng dòng: dòng nào có chỗ khớp với `unix-home-path` thì mọi đường dẫn được cho qua trên dòng bị thay bằng dấu cách, rồi luật chạy lại trên phần còn lại của dòng (vẫn bỏ qua chữ hoa chữ thường). Một đường dẫn được cho qua là thư mục `home` viết thường của Linux rồi đúng một trong ba tên, phân biệt hoa thường, khi ký tự đứng trước là đầu dòng hoặc không phải chữ, số, dấu chấm, gạch dưới, gạch ngang (như luật), và ký tự đứng sau tên là một trong các trường hợp: hết dòng; dấu cách hoặc dấu nháy; dấu `/` mà không mở đầu một đoạn `..`; hoặc một chuỗi dấu câu (backtick, chấm, phẩy, hai chấm, chấm phẩy, ngoặc đóng) mà sau nó là hết dòng, dấu cách, dấu nháy hoặc `/`, khi đó chuỗi dấu câu cũng bị thay bằng dấu cách. Mọi dạng khác (viết hoa khác, tên dài hơn, tên nối tiếp bằng dấu câu rồi chữ, đoạn `..` ngay sau tên, cùng tên dưới thư mục người dùng của macOS) giữ nguyên trên dòng nên luật vẫn bắt. Vì chỉ đường dẫn được phép bị xoá, một đường dẫn cá nhân nối với nó bằng dấu hai chấm, phẩy, chấm phẩy, ngoặc đóng hay backtick vẫn bị chặn.
 - Đường dẫn URL bắt đầu bằng cùng tên thư mục (ví dụ thuộc tính liên kết của HTML) vẫn bị chặn: chỉ nhìn chữ thì không tách được nó khỏi một đường dẫn tệp, vì một thuộc tính HTML và một phép gán biến shell trông giống nhau. Viết các liên kết đó dạng tương đối.
 - Luật `windows-home-path` và `git-bash-home-path` không có danh sách cho qua.
 
@@ -48,7 +48,7 @@ Bác "Đánh dấu cho qua ngay trên dòng", vì dấu đó đặt được c�
 
 ### Confirmation
 
-`bash scripts/check-public-safety.sh --self-test` là một bước của `scripts/check.sh` và chạy trong job `check` của CI. Tự kiểm có 25 ca: 9 ca vi phạm có từ trước vẫn phải thoát 1, repo sạch thoát 0, 5 ca biến thể chữ hoa chữ thường thoát 1, 4 ca tài khoản được cho qua thoát 0, 6 ca tên trông như tên người đứng cạnh, chứa, hoặc viết khác hoa thường của tài khoản được cho qua thoát 1. Trước khi sửa luật, chính bộ tự kiểm này hỏng 8 trên 25 ca (bản ghi `changes/stage-0/units/13-final-review-fixes.md`).
+`bash scripts/check-public-safety.sh --self-test` là một bước của `scripts/check.sh` và chạy trong job `check` của CI. Tự kiểm có 44 ca: 9 ca vi phạm có từ trước vẫn phải thoát 1, repo sạch thoát 0, 5 ca biến thể chữ hoa chữ thường thoát 1, 7 ca tài khoản được cho qua thoát 0 (ca 16 đến 19, 42 đến 44), 6 ca tên trông như tên người đứng cạnh, chứa, hoặc viết khác hoa thường của tài khoản được cho qua thoát 1, 8 ca đường dẫn cá nhân nối với đường dẫn được cho qua bằng một dấu phân cách hoặc đoạn `..` thoát 1 (ca 26 đến 33), 8 ca đã bị chặn từ trước vẫn thoát 1 (ca 34 đến 41). Lần sửa đầu (trước vòng soát lại) cắt dấu câu khỏi tên được cho qua theo từng chỗ khớp, nên 8 ca 26 đến 33 lọt qua dù script ở commit `b9fb9df` chặn cả 8; bản ghi `changes/stage-0/units/13-final-review-fixes.md` có đầu ra của cả hai lần.
 
 ## Pros and Cons of the Options
 
@@ -74,5 +74,5 @@ Nguồn, đọc ngày 2026-12-12:
 - Image Node.js chính thức: <https://github.com/nodejs/docker-node/blob/main/docs/BestPractices.md> ("The node images provide the `node` user with uid 1000 for such purpose."; ví dụ dùng thư mục làm việc `app` trong home của `node`).
 - Image distroless: <https://github.com/GoogleContainerTools/distroless/blob/main/common/variables.bzl> (`USERS = ["root", "nonroot"]`, `NONROOT = 65532`) và <https://github.com/GoogleContainerTools/distroless/blob/main/common/BUILD.bazel> (dòng passwd của `nonroot` có `"home"` là thư mục `nonroot` trong home của Linux).
 - Máy chạy GitHub: <https://docs.github.com/en/actions/reference/workflows-and-actions/variables> (`GITHUB_WORKSPACE`: "For example, `/home/runner/work/my-repo-name/my-repo-name`.").
-- Cờ của `git grep` (`-i`, `-o`, `-z`, `--cached`, `-I`): phần hướng dẫn mà git 2.52.0 in ra khi gọi `git grep` không kèm mẫu tìm.
+- Cờ của `git grep` (`-i`, `-z`, `--cached`, `-I`): phần hướng dẫn mà git 2.52.0 in ra khi gọi `git grep` không kèm mẫu tìm.
 - Hướng dẫn chạy kiểm tra: [Chạy kiểm tra và đọc lỗi](../../how-to/run-checks.md).

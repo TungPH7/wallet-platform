@@ -26,11 +26,10 @@ content_rules=(
 )
 
 # The only user folders that unix-home-path lets through: accounts that
-# conventional container images and CI runners create, not people. A match
-# passes only when the folder above it is the lower-case Linux home folder
-# and the user folder is exactly one of these names (trailing punctuation of
-# a sentence or a code span ignored). Any other spelling, case or neighbour
-# stays a violation. Reasons and sources: decision record 0026.
+# conventional container images and CI runners create, not people. The check
+# works per line: each allowed path on the line is blanked out (see
+# blank_allowed), then the rule runs on what is left, so a personal path next
+# to an allowed one is still caught. Reasons and sources: decision record 0026.
 #   node     unprivileged user of the official Node.js images
 #   nonroot  non-root user of the distroless images tagged nonroot
 #   runner   user of the GitHub-hosted Linux runners (workspace in its home)
@@ -46,21 +45,66 @@ flag() {
   violations=$((violations + 1))
 }
 
-# allowed_match <rule> <matched text>: succeeds when the match is an allowed
-# account in the Linux home folder. The text is what git grep -o printed: an
-# optional character before the path, then the path up to the user folder.
-allowed_match() {
-  local rest folder name account
-  [ "$1" = unix-home-path ] || return 1
-  rest="${2#*/}"
-  folder="${rest%%/*}"
-  name="${rest#*/}"
-  [ "$folder" = home ] || return 1
-  while [[ "$name" == *[\`.,:\;\)] ]]; do name="${name%?}"; done
-  for account in "${allowed_home_accounts[@]}"; do
-    [ "$name" = "$account" ] && return 0
+# blank_allowed <line>: prints <line> with every allowed path replaced by
+# spaces. An allowed path is the lower-case home folder, then exactly one
+# allowed account name (case-sensitive), where
+#   - the character before it is the start of the line or not a name
+#     character (letter, digit, dot, underscore, hyphen), as in the rule;
+#   - the character after the name is the end of the line, a space, a quote,
+#     or a slash that does not start a parent segment ("/.."); or a run of
+#     sentence or code-span punctuation (backtick . , : ; and closing
+#     parenthesis) followed by one of those. That punctuation is blanked too.
+# Anything else (a longer name, a parent segment, another case) is left as
+# it is, so the rule still sees it.
+blank_allowed() {
+  local rest="$1" out="" pre m after punct next before blank keep
+  local pattern
+  pattern="/hom[e]/($(IFS='|'; printf '%s' "${allowed_home_accounts[*]}"))"
+  while [[ "$rest" =~ $pattern ]]; do
+    m="${BASH_REMATCH[0]}"
+    pre="${rest%%"$m"*}"
+    after="${rest:$((${#pre} + ${#m}))}"
+    before="$out$pre"
+    keep=yes
+    punct=""
+    if [ -z "$before" ] || [[ "${before: -1}" != [A-Za-z0-9._-] ]]; then
+      if [ -z "$after" ] || [[ "${after:0:1}" == [[:space:]\"\'] ]]; then
+        keep=no
+      elif [[ "${after:0:1}" == / ]]; then
+        [[ "$after" == /..* ]] || keep=no
+      else
+        punct="${after%%[!\`.,:\;\)]*}"
+        if [ -n "$punct" ]; then
+          next="${after:${#punct}}"
+          if [ -z "$next" ] || [[ "${next:0:1}" == [[:space:]\"\'/] ]]; then
+            keep=no
+          else
+            punct=""
+          fi
+        fi
+      fi
+    fi
+    if [ "$keep" = yes ]; then
+      out="$before$m"
+    else
+      printf -v blank '%*s' $((${#m} + ${#punct})) ''
+      out="$before$blank"
+      after="${after:${#punct}}"
+    fi
+    rest="$after"
   done
-  return 1
+  printf '%s' "$out$rest"
+}
+
+# line_violates <rule> <regex> <line>: succeeds when <line> breaks the rule
+# (ignoring case), after allowed paths are blanked for unix-home-path.
+line_violates() {
+  local text="$3" rc=1
+  [ "$1" = unix-home-path ] && text="$(blank_allowed "$text")"
+  shopt -s nocasematch
+  [[ "$text" =~ $2 ]] && rc=0
+  shopt -u nocasematch
+  return "$rc"
 }
 
 run_check() {
@@ -83,10 +127,11 @@ run_check() {
     flags="${entry#*|}"; flags="${flags%%|*}"
     regex="${entry#*|*|}"
     rc=0
-    # One line per match: the file name, NUL (turned into \001, which bash
-    # can hold), then the matched text. Each file is flagged once per rule.
+    # git grep finds the candidate lines; each is then checked as a whole by
+    # line_violates. One line per hit: the file name, NUL (turned into \001,
+    # which bash can hold), then the line. Each file is flagged once per rule.
     # shellcheck disable=SC2086
-    matches="$(git -c core.quotePath=false grep --cached -I -o -z -E $flags -e "$regex" -- | tr '\000' '\001')" || rc=$?
+    matches="$(git -c core.quotePath=false grep --cached -I -z -E $flags -e "$regex" -- | tr '\000' '\001')" || rc=$?
     if [ "$rc" -gt 1 ]; then
       printf 'error: git grep failed for rule %s (exit %d)\n' "$rule" "$rc" >&2
       return 2
@@ -95,8 +140,8 @@ run_check() {
     if [ -n "$matches" ]; then
       while IFS= read -r match; do
         path="${match%%$'\001'*}"
-        allowed_match "$rule" "${match#*$'\001'}" && continue
         [ -n "${flagged[$path]:-}" ] && continue
+        line_violates "$rule" "$regex" "${match#*$'\001'}" || continue
         flagged[$path]=1
         flag "$path" "$rule"
       done <<<"$matches"
@@ -247,6 +292,33 @@ self_test() {
   content_case 23 "allowed account name in another case" "path: $(home_of Node)/app"
   content_case 24 "allowed account name under an upper-case home folder" "path: $(printf '/%s/%s/' 'HOME' node)"
   content_case 25 "allowed account name under the macOS users folder" "path: $(printf '/%s/%s/' "$users" runner)"
+
+  # A personal home path joined to an allowed one by a separator stays caught.
+  local bq='`' alice
+  alice="$(home_of alice)"
+  content_case 26 "allowed path, colon, personal path" "$(home_of node):$alice"
+  content_case 27 "bind mount from an allowed path to a personal one" "-v $(home_of runner):$alice/data"
+  content_case 28 "PATH list with an allowed and a personal entry" "PATH=$(home_of node):$alice"
+  content_case 29 "list of an allowed and a personal path" "[$(home_of node),$alice]"
+  content_case 30 "allowed path, semicolon, personal path" "$(home_of node);$alice"
+  content_case 31 "allowed path, closing parenthesis, personal path" "$(home_of node))$alice"
+  content_case 32 "allowed path, backtick, personal path" "$(home_of node)$bq$alice"
+  content_case 33 "allowed path that climbs out with a parent segment" "$(home_of node)/../alice"
+
+  # Forms that were caught before this fix and stay caught.
+  content_case 34 "allowed account name with a digit appended" "$(home_of runner2)"
+  content_case 35 "allowed account name as a prefix of a longer name" "$(home_of nodejs-user)"
+  content_case 36 "allowed account name under the macOS users folder, no slash after" "$(printf '/%s/%s' "$users" node)"
+  content_case 37 "allowed account name with an upper-case first letter" "$(home_of Runner)"
+  content_case 38 "allowed account name under an upper-case home folder, no slash after" "$(printf '/%s/%s' 'HOME' node)"
+  content_case 39 "allowed path, semicolon, assignment of a personal path" "x=$(home_of node);y=$alice"
+  content_case 40 "Git Bash home path in lower case with a capitalised name" "$(printf '/%s/%s/%s' 'c' 'users' 'Alice')"
+  content_case 41 "Windows home path whose user folder is an allowed account name" "$(printf '%s:%s%s%s%s' 'C' "$sep_win" "$users" "$sep_win" node)"
+
+  # Allowed forms with a separator after the allowed path.
+  text_case 42 "PATH list of an allowed path and a system path" 0 "PATH=$(home_of node)/bin:/usr/bin"
+  text_case 43 "bind mount from an allowed path to a system path" 0 "-v $(home_of runner)/work:/work"
+  text_case 44 "allowed path in a code span at the end of a sentence" 0 "The image runs as $bq$(home_of nonroot)$bq."
 
   if [ "$failures" -ne 0 ]; then
     printf 'self-test FAILED: %d of %d cases\n' "$failures" "$case_no"
