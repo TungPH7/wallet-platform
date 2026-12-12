@@ -1,7 +1,7 @@
 // Turns a DocsModel into the generated markdown: one README.md index per listed docs folder, and docs/STATUS.md.
 // Output depends only on the model: lists are sorted here, lines end in LF, and there are no dates or absolute paths.
 import { posix } from 'node:path';
-import { byCodePoint, GENERATED_MARKER, type DocsModel, type TopicDoc } from './scan';
+import { byCodePoint, DECISIONS_DIR, GENERATED_MARKER, type DocsModel, type TopicDoc } from './scan';
 import { BUILD_STATUSES, GROUPS, LEARN_STATUSES } from './types';
 
 export const STATUS_PATH = 'docs/STATUS.md';
@@ -24,6 +24,8 @@ export const INDEX_DIRS: readonly string[] = [...Object.keys(FOLDER_TITLES), ...
 
 const INDEX_NOTE =
   'Mục lục này được sinh từ phần khai báo đầu mỗi trang. Không sửa tay; chạy `pnpm docs:gen` để sinh lại.';
+const DECISIONS_NOTE =
+  'Cột trạng thái lấy từ trường `status` trong phần khai báo đầu mỗi trang. Trang `proposed` là đề xuất chờ chủ dự án chấp nhận hoặc bác; chỉ trang `accepted` là quyết định đã chốt.';
 const STATUS_NOTE =
   'Trang này được sinh từ phần khai báo đầu mỗi trang kiến thức, lab và từng `feature.yaml`. Không sửa tay; sửa trang nguồn rồi chạy `pnpm docs:gen`.';
 
@@ -74,7 +76,11 @@ export function renderDirIndex(dir: string, model: DocsModel): string {
 
   const own = [...model.topics, ...model.pages]
     .filter((doc) => inDir(doc.path))
-    .map((doc) => ({ target: posix.relative(dir, doc.path), title: 'meta' in doc ? doc.meta.title : doc.title }))
+    .map((doc) => ({
+      target: posix.relative(dir, doc.path),
+      title: 'meta' in doc ? doc.meta.title : doc.title,
+      status: 'status' in doc ? doc.status : undefined,
+    }))
     .sort(byTarget);
   const borrowed = model.topics
     .filter((t) => group !== undefined && !inDir(t.path) && (t.meta.also_in as string[]).includes(group))
@@ -98,7 +104,16 @@ export function renderDirIndex(dir: string, model: DocsModel): string {
   const blocks = [`# ${text(folderTitle(dir, model))}`, INDEX_NOTE];
   if (dir === 'docs')
     blocks.push(`Trạng thái của từng trang kiến thức và tính năng: ${link('STATUS.md', 'STATUS.md')}.`);
-  if (own.length > 0) blocks.push('## Trang', own.map((p) => `- ${link(p.title, p.target)}`).join('\n'));
+  if (own.length > 0 && dir === DECISIONS_DIR)
+    blocks.push(
+      '## Trang',
+      DECISIONS_NOTE,
+      table(
+        ['Trang', 'Trạng thái'],
+        own.map((p) => [link(p.title, p.target), p.status === undefined ? 'không có' : code(p.status)]),
+      ),
+    );
+  else if (own.length > 0) blocks.push('## Trang', own.map((p) => `- ${link(p.title, p.target)}`).join('\n'));
   if (borrowed.length > 0)
     blocks.push(
       '## Trang của nhóm khác',

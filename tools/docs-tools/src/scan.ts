@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { FrontMatterError, readFrontMatter } from './frontmatter';
 import type { FeatureMeta, Issue, TopicMeta } from './types';
-import { validateFeatureMeta, validatePageMeta, validateTopicMeta } from './validate';
+import { validateDecisionMeta, validateFeatureMeta, validatePageMeta, validateTopicMeta } from './validate';
 
 /** Paths are POSIX and relative to the repository root. */
 export interface TopicDoc {
@@ -19,6 +19,8 @@ export interface FeatureDoc {
 export interface PageDoc {
   path: string;
   title: string;
+  /** Set for decision records only: the MADR status from the front matter. */
+  status?: string;
 }
 export interface DocsModel {
   topics: TopicDoc[];
@@ -34,6 +36,8 @@ export const MANIFEST_PATH = 'docs/_manifest.yaml';
 const TOPIC_PATH = /^docs\/topics\/([^/]+)\/([^/]+)\.md$/;
 const LAB_PATH = /^docs\/labs\/([^/]+)\.md$/;
 const FEATURE_PATH = /^docs\/features\/[^/]+\/feature\.yaml$/;
+export const DECISIONS_DIR = 'docs/architecture/09-decisions';
+const DECISION_PATH = /^docs\/architecture\/09-decisions\/\d{4}-[^/]+\.md$/;
 
 /**
  * Plain `<` comparison: UTF-16 code unit order, which equals code point order outside the astral planes
@@ -94,6 +98,13 @@ export function scanDocs(repoRoot: string): DocsModel {
     }
     if (TOPIC_PATH.test(path) || LAB_PATH.test(path)) {
       topicSources.push({ path, ...parsed });
+      continue;
+    }
+    if (DECISION_PATH.test(path)) {
+      const issues = validateDecisionMeta(parsed.data, path);
+      model.issues.push(...issues);
+      if (issues.length === 0)
+        model.pages.push({ path, title: parsed.data.title as string, status: parsed.data.status as string });
       continue;
     }
     const issues = validatePageMeta(parsed.data, path);

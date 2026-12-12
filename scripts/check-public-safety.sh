@@ -11,17 +11,33 @@ set -euo pipefail
 script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
 # Rules on tracked file contents: name, extra git-grep flags, extended regex.
-# A match needs only the first character of the user name after the home
-# directory, so names with spaces and paths with no trailing separator are
-# caught. This also flags placeholders such as a user-name placeholder in
-# angle brackets: docs must describe such paths in words.
+# The user folder is matched up to the next separator, quote or space; one
+# character is enough, so names with spaces and paths with no trailing
+# separator are caught. This also flags placeholders such as a user-name
+# placeholder in angle brackets: docs must describe such paths in words.
+# All three rules ignore case: Windows and the default macOS file system do,
+# so a lower-case users folder is the same folder.
 # Each regex spells one letter as a bracket class (User[s], hom[e]) so the
 # regex text itself never matches the rule it implements.
 content_rules=(
-  'windows-home-path|-i|[A-Za-z]:[\\/]+User[s][\\/]+[^\\/"'\''[:space:]]'
-  'git-bash-home-path||/[A-Za-z]/User[s]/[^/"'\''[:space:]]'
-  'unix-home-path||(^|[^A-Za-z0-9._-])/(hom[e]|User[s])/[^/"'\''[:space:]]'
+  'windows-home-path|-i|[A-Za-z]:[\\/]+User[s][\\/]+[^\\/"'\''[:space:]]+'
+  'git-bash-home-path|-i|/[A-Za-z]/User[s]/[^/"'\''[:space:]]+'
+  'unix-home-path|-i|(^|[^A-Za-z0-9._-])/(hom[e]|User[s])/[^/"'\''[:space:]]+'
 )
+
+# The only user folders that unix-home-path lets through: accounts that
+# conventional container images and CI runners create, not people. A match
+# passes only when the folder above it is the lower-case Linux home folder
+# and the user folder is exactly one of these names (trailing punctuation of
+# a sentence or a code span ignored). Any other spelling, case or neighbour
+# stays a violation. Reasons and sources: decision record 0026.
+#   node     unprivileged user of the official Node.js images
+#   nonroot  non-root user of the distroless images tagged nonroot
+#   runner   user of the GitHub-hosted Linux runners (workspace in its home)
+# A URL path that starts with the same folder cannot be told apart from a
+# file path by its text (an HTML attribute and a shell assignment look the
+# same), so such URL paths stay blocked: write those links relative.
+allowed_home_accounts=(node nonroot runner)
 
 violations=0
 
@@ -30,8 +46,25 @@ flag() {
   violations=$((violations + 1))
 }
 
+# allowed_match <rule> <matched text>: succeeds when the match is an allowed
+# account in the Linux home folder. The text is what git grep -o printed: an
+# optional character before the path, then the path up to the user folder.
+allowed_match() {
+  local rest folder name account
+  [ "$1" = unix-home-path ] || return 1
+  rest="${2#*/}"
+  folder="${rest%%/*}"
+  name="${rest#*/}"
+  [ "$folder" = home ] || return 1
+  while [[ "$name" == *[\`.,:\;\)] ]]; do name="${name%?}"; done
+  for account in "${allowed_home_accounts[@]}"; do
+    [ "$name" = "$account" ] && return 0
+  done
+  return 1
+}
+
 run_check() {
-  local top path rule flags regex matches rc
+  local top path rule flags regex matches rc match
   top="$(git rev-parse --show-toplevel)"
   cd "$top"
 
@@ -50,17 +83,25 @@ run_check() {
     flags="${entry#*|}"; flags="${flags%%|*}"
     regex="${entry#*|*|}"
     rc=0
+    # One line per match: the file name, NUL (turned into \001, which bash
+    # can hold), then the matched text. Each file is flagged once per rule.
     # shellcheck disable=SC2086
-    matches="$(git -c core.quotePath=false grep --cached -I -l -E $flags -e "$regex" --)" || rc=$?
+    matches="$(git -c core.quotePath=false grep --cached -I -o -z -E $flags -e "$regex" -- | tr '\000' '\001')" || rc=$?
     if [ "$rc" -gt 1 ]; then
       printf 'error: git grep failed for rule %s (exit %d)\n' "$rule" "$rc" >&2
       return 2
     fi
+    local -A flagged=()
     if [ -n "$matches" ]; then
-      while IFS= read -r path; do
+      while IFS= read -r match; do
+        path="${match%%$'\001'*}"
+        allowed_match "$rule" "${match#*$'\001'}" && continue
+        [ -n "${flagged[$path]:-}" ] && continue
+        flagged[$path]=1
         flag "$path" "$rule"
       done <<<"$matches"
     fi
+    unset flagged
   done
 
   if [ "$violations" -ne 0 ]; then
@@ -124,15 +165,17 @@ self_test() {
     fi
   }
 
-  # content_case <n> <description> <text>: stage a file holding <text>, expect exit 1.
-  content_case() {
+  # text_case <n> <description> <expected exit> <text>: stage a file holding <text>.
+  text_case() {
     local d ok=no
     d="$(new_repo "$1")"
-    printf '%s\n' "$3" >"$d/notes.md"
+    printf '%s\n' "$4" >"$d/notes.md"
     git -C "$d" add notes.md
-    expect_exit 1 "$d" && ok=yes
-    report "$ok" "$2" 1
+    expect_exit "$3" "$d" && ok=yes
+    report "$ok" "$2" "$3"
   }
+  # content_case <n> <description> <text>: a violation, expect exit 1.
+  content_case() { text_case "$1" "$2" 1 "$3"; }
 
   local dir ok
 
@@ -182,6 +225,28 @@ self_test() {
   dir="$(new_repo 10)"
   ok=no; expect_exit 0 "$dir" && ok=yes
   report "$ok" "clean repo" 0
+
+  # Case variants: the home-path rules ignore case, as Windows and macOS file systems do.
+  content_case 11 "Git Bash home path with a lower-case users folder" "path: $(printf '/%s/%s/%s/' 'c' 'users' "$who")"
+  content_case 12 "Git Bash home path with an upper-case drive letter" "path: $(printf '/%s/%s/%s/' 'C' "$users" "$who")"
+  content_case 13 "macOS home path with a lower-case users folder" "path: $(printf '/%s/%s/' 'users' "$who")"
+  content_case 14 "Linux home path with an upper-case home folder" "path: $(printf '/%s/%s/' 'HOME' "$who")"
+  content_case 15 "Windows home path in lower case" "path: $(printf '%s:%s%s%s%s' 'c' "$sep_win" 'users' "$sep_win" "$who")"
+
+  # Accounts of container images and CI runners (allowed_home_accounts) are not personal.
+  home_of() { printf '/%s/%s' 'home' "$1"; }
+  text_case 16 "Node image user in a Dockerfile WORKDIR" 0 "WORKDIR $(home_of node)/app"
+  text_case 17 "distroless non-root user as HOME" 0 "ENV HOME=$(home_of nonroot)"
+  text_case 18 "GitHub runner workspace in pasted CI output" 0 "Run $(home_of runner)/work/repo/repo/scripts/check.sh"
+  text_case 19 "allowed account in a code span, then punctuation" 0 "Use \`$(home_of node)\`, or $(home_of runner)."
+
+  # A personal-looking name stays caught next to, inside or in the case of an allowed account.
+  content_case 20 "personal home path on the same line as an allowed one" "$(home_of node)/app and $(home_of "$who")/app"
+  content_case 21 "user folder that starts with an allowed account name" "path: $(home_of "node$who")/"
+  content_case 22 "user folder that joins an allowed account name with punctuation" "path: $(home_of "node.$who")/"
+  content_case 23 "allowed account name in another case" "path: $(home_of Node)/app"
+  content_case 24 "allowed account name under an upper-case home folder" "path: $(printf '/%s/%s/' 'HOME' node)"
+  content_case 25 "allowed account name under the macOS users folder" "path: $(printf '/%s/%s/' "$users" runner)"
 
   if [ "$failures" -ne 0 ]; then
     printf 'self-test FAILED: %d of %d cases\n' "$failures" "$case_no"
