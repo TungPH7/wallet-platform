@@ -21,9 +21,9 @@ Mỗi dòng là một phát hiện của vòng soát cuối và cách sửa.
 - **F1b, cache của Nx nằm trong thư mục người dùng và dùng chung giữa các bản clone.** `nx.json` thêm `"cacheDirectory": ".nx/cache"`; theo mã của Nx 24.1.1 (`dist/src/utils/cache-directory.js`) đường dẫn này tính từ gốc workspace, và `.nx/` đã nằm trong `.gitignore`. Hai lần chạy `check.sh` ở mục Evidence cho thấy cache được ghi vào `.nx/cache` của repo và cache cũ trong thư mục người dùng không đổi. Cache cũ không bị xoá; xem mục "Chủ dự án cần biết".
 - **F2, lối vào của docs-tools phụ thuộc vào một phép so đường dẫn.** `cli.ts` chỉ chạy `runCli` khi đường dẫn của chính nó bằng `process.argv[1]`; gọi bằng đường dẫn khác (ví dụ không có đuôi `.ts`) thì lệnh thoát 0 mà không làm gì. Lối vào mới `tools/docs-tools/src/main.ts` luôn gọi `runCli`; `cli.ts` chỉ còn hàm. `package.json` đổi `docs:gen`, `docs:check` sang `main.ts`. Test mới `main.test.ts` chạy tiến trình thật qua `tsx` và được viết trước: với lối vào cũ ba test hỏng vì đầu ra rỗng.
 - **F3, Nx bỏ qua im lặng một dự án đã mất target.** Script mới `scripts/check-nx-projects.sh`, một bước của `check.sh` trước các bước Nx: mỗi module của reactor Maven (đọc đệ quy từ `pom.xml` gốc, toạ độ `groupId:artifactId`, `groupId` lấy từ `parent` khi không ghi) phải là dự án Nx có target `test`; mỗi gói của workspace có script `lint`, `typecheck`, `test` hoặc `build` phải là dự án Nx có target cùng tên. `check.sh` thêm kiểm `MAVEN_HOME`: đọc không được thư mục Maven thì dừng và nói cách kiểm, thay vì để mọi task Maven hỏng về sau. Bốn lần thử với thay đổi bỏ đi ở mục Evidence cho thấy mỗi kiểm tra hỏng đúng chỗ.
-- **F4, kiểm tra an toàn công khai phân biệt hoa thường và bắt nhầm tài khoản dịch vụ.** Ba luật đường dẫn thư mục người dùng nay không phân biệt hoa thường. Luật `unix-home-path` cho qua đúng ba tài khoản không phải người (`node`, `nonroot`, `runner`) khi chúng nằm ngay dưới thư mục `home` viết thường; mọi tên khác, kể cả tên bắt đầu bằng một tài khoản được phép, vẫn bị bắt. Mỗi file bị nêu một lần cho mỗi luật. Phần tự kiểm có 25 trường hợp (15 trường hợp mới: năm biến thể hoa thường, bốn dạng được phép, sáu dạng phải bị bắt). Quyết định và nguồn ở trang mới [0026](../../../docs/architecture/09-decisions/0026-public-safety-check.md), trạng thái `proposed`; quy tắc ghi ở [run-checks.md](../../../docs/how-to/run-checks.md#kiểm-tra-an-toàn-công-khai). Trang mang số 0026 vì kế hoạch chặng 1 giữ số 0025 cho Task 1.
+- **F4, kiểm tra an toàn công khai phân biệt hoa thường và bắt nhầm tài khoản dịch vụ.** Ba luật đường dẫn thư mục người dùng nay không phân biệt hoa thường. Luật `unix-home-path` cho qua đúng ba tài khoản không phải người (`node`, `nonroot`, `runner`) khi chúng nằm ngay dưới thư mục `home` viết thường; mọi tên khác, kể cả tên bắt đầu bằng một tài khoản được phép, vẫn bị bắt. Mỗi file bị nêu một lần cho mỗi luật. Phần tự kiểm có 25 trường hợp (15 trường hợp mới: năm biến thể hoa thường, bốn dạng được phép, sáu dạng phải bị bắt). Cách cho qua của vòng này để lọt đường dẫn cá nhân nối liền sau đường dẫn được phép; vòng hai sửa và nâng phần tự kiểm lên 44 trường hợp (mục [Vòng soát lại](#vòng-soát-lại-vòng-hai)). Quyết định và nguồn ở trang mới [0026](../../../docs/architecture/09-decisions/0026-public-safety-check.md), trạng thái `proposed`; quy tắc ghi ở [run-checks.md](../../../docs/how-to/run-checks.md#kiểm-tra-an-toàn-công-khai). Trang mang số 0026 vì kế hoạch chặng 1 giữ số 0025 cho Task 1.
 - **F5a, giá trị `source_item` mang văn phong của một tin tuyển dụng.** 13 trang đổi `source_item` sang nhãn trung tính ngắn (danh sách ở mục Evidence). Bản ghi đơn vị 06 bỏ các câu mô tả cấu trúc file ghi chú riêng (số dòng, cách chia mục) và cột "Dòng" của bảng đối chiếu. Lịch sử git vẫn giữ văn bản cũ; xem mục "Chủ dự án cần biết".
-- **F5b, thêm chỗ có thông tin về máy và chủ dự án.** Mục "Chủ dự án cần quyết", điều 9 của [bản ghi chặng](../stage-record.md#chủ-dự-án-cần-quyết) liệt kê thêm các chỗ vòng soát tìm được, mỗi chỗ đã đối chiếu số dòng ở commit `b9fb9df`. Hai số dòng của vòng soát không khớp và đã được ghi lại đúng: thông tin máy ở bản ghi đơn vị 02 nằm ở dòng 27 và 257 (không phải dòng 9); đường dẫn thư mục công cụ ở dòng 110 của kế hoạch chặng 0 (không phải chặng 1). Đơn vị này không sửa các chỗ đó và không thêm con số nào của máy.
+- **F5b, thêm chỗ có thông tin về máy và chủ dự án.** Mục "Chủ dự án cần quyết", điều 9 của [bản ghi chặng](../stage-record.md#chủ-dự-án-cần-quyết) liệt kê thêm các chỗ vòng soát tìm được, mỗi chỗ đã đối chiếu số dòng ở commit `b9fb9df`. Một chỗ vòng soát dẫn sai dòng và đã được ghi lại đúng: thông tin máy ở bản ghi đơn vị 02 nằm ở dòng 27 và 257 (không phải dòng 9). Đơn vị này không sửa các chỗ đó và không thêm con số nào của máy.
 - **F6, bản ghi lệch với sự thật.**
   - Bản ghi đơn vị 07: khối đầu ra `--explain` ở mục Evidence có một dòng ("touches 3 test tasks ...") không khớp với đầu khối và danh sách bên dưới; thay cả khối bằng đầu ra của lần chạy lại ngày 2026-12-12 trên một worktree tạm ở đúng commit đó, kèm cách chạy.
   - Bản ghi chặng: dòng của đơn vị 12 ghi đã merge (`1a1ccad`, merge commit `b9fb9df`, lần chạy 48914714591); thêm lần chạy trên `main` sau merge #12 (48916176246); mốc merge cuối và danh sách giờ merge có #12; thêm dòng của đơn vị 13; chỗ trống ổ đĩa dẫn đúng thiết kế mục 12.1, gạch đầu dòng đầu (điều kiện kết thúc chặng 0 chưa đạt, đồng thời chặn chặng 1); điều 1 của "Chủ dự án cần quyết" dùng câu chữ của đơn vị 07 về lỗi 429 (cache giảm số lần tải nhưng không bỏ hẳn); câu về cache của Nx giữ phát hiện cũ và ghi thay đổi sang `.nx/cache`.
@@ -198,8 +198,8 @@ Các trường hợp 1 đến 10, 12, 15, 20 đến 23, 25 đạt ngay cả vớ
 Kích thước đo bằng `du -sk` và số file bằng `find -type f | wc -l`; chỉ ghi kích thước, không ghi gì khác về máy. Trước hai lần chạy, cache trong repo đã có 179 KB (117 file) từ các lần thử của đơn vị này.
 
 ```text
-trước lần 1:  HOME/.nx/7fd5671a16fc9931/cache 94286KB 3256files
-              HOME/.nx/a4f165bcbc52ada2/cache 0KB 0files
+trước lần 1:  HOME/.nx/<workspace-id-1>/cache 94286KB 3256files
+              HOME/.nx/<workspace-id-2>/cache 0KB 0files
               repo .nx/cache 179KB 117files
 $ bash scripts/check.sh            (lần 1)
 == tools: mise install --locked
@@ -224,8 +224,8 @@ c4.sh: docs/architecture/c4-views.md matches the model
   Cache:             0/1 hit (0%)
 == all checks passed
 exit 0 (243 s)
-sau lần 1:    HOME/.nx/7fd5671a16fc9931/cache 94286KB 3256files
-              HOME/.nx/a4f165bcbc52ada2/cache 0KB 0files
+sau lần 1:    HOME/.nx/<workspace-id-1>/cache 94286KB 3256files
+              HOME/.nx/<workspace-id-2>/cache 0KB 0files
               repo .nx/cache 16814KB 615files
 $ bash scripts/check.sh            (lần 2)
 == nx: lint, typecheck, test (all projects)
@@ -235,9 +235,9 @@ $ bash scripts/check.sh            (lần 2)
   Cache:             1/1 hit (100%)
 == all checks passed
 exit 0 (74 s)
-sau lần 2:    HOME/.nx/7fd5671a16fc9931/cache 94286KB 3256files
-              HOME/.nx/a4f165bcbc52ada2/cache 0KB 0files
-              HOME/.nx: chỉ có 7fd5671a16fc9931, a4f165bcbc52ada2, tmp như trước
+sau lần 2:    HOME/.nx/<workspace-id-1>/cache 94286KB 3256files
+              HOME/.nx/<workspace-id-2>/cache 0KB 0files
+              HOME/.nx: chỉ có <workspace-id-1>, <workspace-id-2>, tmp như trước
               repo .nx/cache 16814KB 615files
 ```
 
@@ -255,6 +255,107 @@ $ mise exec -- pnpm --filter docs-tools exec vitest run
 
 Đầu ra thật nằm trong [bản ghi đơn vị 07](07-java-nx-trial.md), mục Evidence, kèm cách chạy.
 
+## Vòng soát lại (vòng hai)
+
+Vòng soát lại pull request #13 ở commit `b1c58de` tìm hai lỗi quan trọng trong script và sáu chỗ cần sửa trong bản ghi.
+
+- **Lỗi 1, kiểm tra an toàn công khai để lọt đường dẫn cá nhân mà luật cũ bắt.** Phần tên thư mục người dùng của luật nuốt luôn dấu `:`, `,`, `;`, `)` hay backtick đứng sau, rồi hàm cho qua cắt dấu đó đi; dấu đó không còn làm ký tự đứng trước của đường dẫn kế tiếp, nên đường dẫn cá nhân nối liền sau một đường dẫn được cho qua không bao giờ khớp. Sửa (`cd212ba`): script xét từng dòng, thay mọi đường dẫn được cho qua bằng dấu cách rồi chạy luật trên phần còn lại; quy tắc đầy đủ ở [0026](../../../docs/architecture/09-decisions/0026-public-safety-check.md) và [run-checks.md](../../../docs/how-to/run-checks.md#kiểm-tra-an-toàn-công-khai). Phần tự kiểm thêm 19 ca (26 đến 44).
+- **Lỗi 2, `check-nx-projects.sh` qua khi không đọc được danh sách gói.** Danh sách gói đi qua một here-string có command substitution; lệnh hỏng ở đó không làm script dừng, nên khi `pnpm -r ls` hỏng hay đổi dạng JSON, script in `ok, 3 project targets present` và thoát 0. Sửa (`f9f9619`): gán vào biến bằng một phép gán có kiểm, kiểm dạng JSON, đòi ít nhất một gói có script `test`; bước đọc POM bằng awk và bước `nx show projects` cũng kiểm trạng thái như vậy.
+- **Bản ghi:** bỏ câu nói vòng soát dẫn sai dòng 110 của kế hoạch chặng 1 (vòng soát dẫn đúng kế hoạch chặng 0); thay mã workspace của Nx trong thư mục người dùng bằng chỗ giữ; ghi lệnh thật và đầu ra thật của lần tìm `cloud.nx.app`; thêm hai việc nhỏ còn mở vào bản ghi chặng (trang mẫu 0000 hiện `accepted` trong mục lục; `DOCS_TOOLS_ROOT` của `main.ts`); ghi kết quả CI của `b1c58de`.
+
+### Bằng chứng của lỗi 1
+
+Các ca mới chạy với script ở `b1c58de`, trước khi sửa:
+
+```text
+$ bash scripts/check-public-safety.sh --self-test
+FAIL case 26: allowed path, colon, personal path (expected exit 1)
+FAIL case 27: bind mount from an allowed path to a personal one (expected exit 1)
+FAIL case 28: PATH list with an allowed and a personal entry (expected exit 1)
+FAIL case 29: list of an allowed and a personal path (expected exit 1)
+FAIL case 30: allowed path, semicolon, personal path (expected exit 1)
+FAIL case 31: allowed path, closing parenthesis, personal path (expected exit 1)
+FAIL case 32: allowed path, backtick, personal path (expected exit 1)
+FAIL case 33: allowed path that climbs out with a parent segment (expected exit 1)
+self-test FAILED: 8 of 44 cases
+```
+
+Ca 1 đến 25 và 34 đến 44 đạt (dòng PASS lược đi). So với script ở `b9fb9df` (trước đơn vị 13), chép ra một thư mục tạm ngoài repo bằng `git show b9fb9df:scripts/check-public-safety.sh`, trên tám chuỗi của ca 26 đến 33, mỗi chuỗi một repo tạm; thư mục tạm đã xoá sau khi chạy:
+
+```text
+trước khi sửa                          sau khi sửa
+string 1: old.sh=1 new-before-fix.sh=0   string 1: old.sh=1 new.sh=1
+string 2: old.sh=1 new-before-fix.sh=0   string 2: old.sh=1 new.sh=1
+string 3: old.sh=1 new-before-fix.sh=0   string 3: old.sh=1 new.sh=1
+string 4: old.sh=1 new-before-fix.sh=0   string 4: old.sh=1 new.sh=1
+string 5: old.sh=1 new-before-fix.sh=0   string 5: old.sh=1 new.sh=1
+string 6: old.sh=1 new-before-fix.sh=0   string 6: old.sh=1 new.sh=1
+string 7: old.sh=1 new-before-fix.sh=0   string 7: old.sh=1 new.sh=1
+string 8: old.sh=1 new-before-fix.sh=0   string 8: old.sh=1 new.sh=1
+```
+
+Sau khi sửa:
+
+```text
+$ bash scripts/check-public-safety.sh --self-test
+PASS case 26: allowed path, colon, personal path (exit 1)
+...
+PASS case 33: allowed path that climbs out with a parent segment (exit 1)
+PASS case 34: allowed account name with a digit appended (exit 1)
+...
+PASS case 41: Windows home path whose user folder is an allowed account name (exit 1)
+PASS case 42: PATH list of an allowed path and a system path (exit 0)
+PASS case 43: bind mount from an allowed path to a system path (exit 0)
+PASS case 44: allowed path in a code span at the end of a sentence (exit 0)
+self-test passed: 44 cases
+$ bash scripts/check-public-safety.sh
+public-safety: no violations
+```
+
+### Bằng chứng của lỗi 2
+
+Không commit gì để thử: một script `mise` giả đặt đầu `PATH` trong một thư mục tạm, chỉ đổi kết quả của `mise exec -- pnpm -r ls` theo biến `FAKE_LS` (hỏng; in một object thay cho mảng; in mảng rỗng) và chuyển mọi lệnh khác cho `mise` thật. Biến này chỉ có trong script giả, không có trong `check-nx-projects.sh`. Thư mục tạm đã xoá.
+
+Script ở `b1c58de`, trước khi sửa (chép tạm vào `scripts/` để nó tìm đúng gốc repo, xoá ngay sau đó):
+
+```text
+### pnpm -r ls simulated: fail
+ERR simulated listing failure
+check-nx-projects: ok, 3 project targets present (3 Maven modules)
+exit 0
+### pnpm -r ls simulated: object
+check-nx-projects: ok, 3 project targets present (3 Maven modules)
+exit 0
+### pnpm -r ls simulated: empty
+check-nx-projects: ok, 3 project targets present (3 Maven modules)
+exit 0
+```
+
+Sau khi sửa:
+
+```text
+$ PATH="<stub>:$PATH" FAKE_LS=fail bash scripts/check-nx-projects.sh
+ERR simulated listing failure
+check-nx-projects: "pnpm -r ls --depth -1 --json" failed
+check-nx-projects: could not list the workspace packages
+exit 1
+$ PATH="<stub>:$PATH" FAKE_LS=object bash scripts/check-nx-projects.sh
+Error: pnpm -r ls --json did not print an array
+check-nx-projects: could not read the workspace packages from the output of pnpm -r ls
+check-nx-projects: could not list the workspace packages
+exit 1
+$ PATH="<stub>:$PATH" FAKE_LS=empty bash scripts/check-nx-projects.sh
+check-nx-projects: found no workspace package with a test script; the package list is empty or unreadable
+exit 1
+$ bash scripts/check-nx-projects.sh
+check-nx-projects: ok, 7 project targets present (3 Maven modules)
+exit 0
+```
+
+Ở trường hợp `object`, Node in thêm dấu vết ngăn xếp của lỗi; lược đi, giữ dòng `Error:`.
+
+Thứ tự ở lỗi 2: bản sửa được viết trước lần chạy "trước khi sửa"; lần chạy đó dùng đúng script ở `b1c58de` nên vẫn cho thấy lỗi có thật.
+
 ## Commit và CI
 
 Pull request: <https://github.com/TungPH7/wallet-platform/pull/13>.
@@ -265,23 +366,28 @@ Các commit, theo thứ tự:
 - `38964ad` build: guard nx project targets and MAVEN_HOME in check.sh (F3).
 - `c0c5a95` build: turn off nx cloud and analytics and keep the cache in the repo (F1, F1b, trang 0009).
 - `62fe57a` docs: record the final stage 0 review fixes (bản ghi này, bản ghi chặng, các bản ghi đơn vị, thiết kế, kế hoạch chặng 1, tài liệu).
-- Commit kế tiếp, docs: record PR and CI for unit 13 (mục này).
+- `b1c58de` docs: record PR and CI for unit 13 (mục này).
+- Vòng hai: các commit ghi ở mục [Vòng soát lại](#vòng-soát-lại-vòng-hai).
 
 `bash scripts/check.sh` trên cây của `62fe57a` trước khi đẩy: thoát 0, mọi bước `==` như lần 1 ở trên, `55 tasks: 55 succeeded, 51 cached`, dòng cuối `== all checks passed`.
 
 | Commit | Lần chạy CI | `check` | `gitleaks` |
 | --- | --- | --- | --- |
 | `62fe57a` | [48923816125](https://github.com/TungPH7/wallet-platform/actions/runs/48923816125) | đạt, 2 phút 4 giây | đạt, 15 giây |
+| `b1c58de` | [48924246682](https://github.com/TungPH7/wallet-platform/actions/runs/48924246682) | đạt, 2 phút 25 giây | đạt, 6 giây |
 
-F1, tìm Nx Cloud trong log của job `check`:
+F1, tìm Nx Cloud trong log của từng lần chạy (chạy lại ngày 2026-12-12 sau vòng soát lại):
 
 ```text
-$ gh run view 48923816125 --log --job 150469264903 > ci13-check.log
-$ grep -c 'cloud.nx.app' ci13-check.log
+$ gh run view 48924246682 --log | grep -c cloud.nx.app
 0
-$ gh run view 48914714591 --log --job <job check> | grep -c 'cloud.nx.app'    (đơn vị 12, trước khi sửa)
+$ gh run view 48923816125 --log | grep -c cloud.nx.app
+0
+$ gh run view 48914714591 --log | grep -c cloud.nx.app
 1
 ```
+
+Lần chạy 48914714591 là của đơn vị 12, trước khi sửa.
 
 Log của job `check` trên CI cũng có dòng `check-nx-projects: ok, 7 project targets present (3 Maven modules)`.
 
