@@ -21,7 +21,7 @@ Cột CI là kết quả của hai kiểm tra bắt buộc `check` và `gitleaks
 | [09](units/09-prd-glossary-context-map.md) | [#9](https://github.com/TungPH7/wallet-platform/pull/9) | PRD của chuyển tiền nội bộ, bảng thuật ngữ, bản đồ miền nghiệp vụ | `0e4dc29`: đạt, [run 48876391429](https://github.com/TungPH7/wallet-platform/actions/runs/48876391429) | Chưa có | Chưa có |
 | [10](units/10-arc42-c4.md) | [#10](https://github.com/TungPH7/wallet-platform/pull/10) | arc42 mục 1 đến 4, mô hình C4 và `scripts/c4.sh` | `a821756`: đạt, [run 48883723612](https://github.com/TungPH7/wallet-platform/actions/runs/48883723612) | Chưa có | Chưa có |
 | [11](units/11-docs-site.md) | [#11](https://github.com/TungPH7/wallet-platform/pull/11) | Trang web tài liệu bằng Docusaurus | `2df8235`: đạt, [run 48899142513](https://github.com/TungPH7/wallet-platform/actions/runs/48899142513) | Chưa có | Chưa có |
-| [12](units/12-close-stage.md) | Ghi trong bản ghi đơn vị 12 | Kiểm tiêu chí xong trên bản clone mới, bản ghi chặng này, trang quyết định 0018 đến 0024 | Ghi trong bản ghi đơn vị 12 | Chưa có | Chưa có |
+| [12](units/12-close-stage.md) | [#12](https://github.com/TungPH7/wallet-platform/pull/12) | Kiểm tiêu chí xong trên bản clone mới, bản ghi chặng này, trang quyết định 0018 đến 0024 | Chưa merge; `18cd892`: đạt, [run 48905820059](https://github.com/TungPH7/wallet-platform/actions/runs/48905820059) | Chưa có | Chưa có |
 
 Lần chạy CI trên `main` sau khi merge đơn vị 11 (commit `4909813`): đạt, [run 48900230444](https://github.com/TungPH7/wallet-platform/actions/runs/48900230444).
 

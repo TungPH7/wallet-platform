@@ -7,11 +7,23 @@ title: "Đơn vị 12: đóng chặng 0 và trang quyết định cho chặng 1"
 - Số và tên: 12, đóng chặng 0.
 - Task trong kế hoạch: `changes/stage-0/plan.md`, Task 12, Step 1 đến Step 4. Step 5 (kế hoạch chặng 1) không thuộc phần việc này: phiên điều phối thêm kế hoạch chặng 1 vào cùng pull request sau.
 - Nhánh: `stage-0/12-close-stage`, tạo từ `main` ở commit `4909813`.
-- Các commit: ghi ở mục Pull request.
+- Các commit, theo thứ tự:
+  - `18cd892` docs: add stage 0 record and stage 1 decision records (nội dung).
+  - Commit kế tiếp, docs: record PR and CI for unit 12 (bản ghi này và bản ghi chặng: pull request, CI).
 
 ## Pull request
 
-Chưa có; ghi sau khi mở.
+<https://github.com/TungPH7/wallet-platform/pull/12>
+
+CI trên commit `18cd892`: `check` đạt (2 phút 0 giây), `gitleaks` đạt (11 giây), [run 48905820059](https://github.com/TungPH7/wallet-platform/actions/runs/48905820059).
+
+```text
+$ gh pr checks 12 --watch --interval 15
+check	pass	2m0s	https://github.com/TungPH7/wallet-platform/actions/runs/48905820059/job/150408332767
+gitleaks	pass	11s	https://github.com/TungPH7/wallet-platform/actions/runs/48905820059/job/150408333040
+```
+
+Kế hoạch chặng 1 được phiên điều phối thêm vào cùng pull request này sau.
 
 ## What changed and why
 
