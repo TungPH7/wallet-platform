@@ -403,7 +403,7 @@ Tên thư mục bằng tiếng Anh, nội dung bằng tiếng Việt.
 1. Tài liệu trong `docs/` mô tả hệ thống như nó đang là. Thứ tự xây chỉ là lịch sử, nằm trong `changes/`.
 2. Tính năng và kiến thức là hai danh mục riêng, liên kết chéo.
 3. Mỗi thư mục trong `docs/` có `README.md` làm mục lục, sinh tự động từ phần khai báo ở đầu mỗi file.
-4. `topics/` chia thư mục con theo nhóm chính, khoảng 12 nhóm. Chủ đề thuộc nhiều nhóm thì khai nhóm phụ và mục lục liệt kê ở cả các nhóm đó.
+4. `topics/` chia thư mục con theo nhóm chính, 15 nhóm. Chủ đề thuộc nhiều nhóm thì khai nhóm phụ và mục lục liệt kê ở cả các nhóm đó.
 5. Mỗi trang kiến thức khai ở đầu file: nhóm, mức (cốt lõi hay tham khảo), trạng thái xây, trạng thái học, ngày ôn gần nhất. Trạng thái xây và trạng thái học tách riêng.
 6. Trạng thái chỉ ghi ở một nơi. `STATUS.md` và các mục lục do script gom, và CI báo lỗi nếu chúng lệch với nguồn.
 7. Trang kiến thức mở đầu bằng câu hỏi tự kiểm, lời giải thích nằm sau.
@@ -419,7 +419,7 @@ Nguồn sơ đồ là text trong repo. Sơ đồ sinh được từ thứ thật
 
 | Loại | Chuẩn | Công cụ | Từ chặng |
 | --- | --- | --- | --- |
-| Kiến trúc hệ thống | C4 | Structurizr DSL, qua MCP server chính thức | 0 |
+| Kiến trúc hệ thống | C4 | Structurizr DSL, kiểm và xuất bằng Structurizr CLI chạy trong Docker qua `scripts/c4.sh` | 0 |
 | Luồng gọi giữa service | UML sequence | Mermaid | 0 |
 | Vòng đời giao dịch, khoản vay | UML state | Mermaid | 1 |
 | Lược đồ cơ sở dữ liệu | ER | tbls sinh từ cơ sở dữ liệu thật trong CI | 1 |
