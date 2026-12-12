@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "defaultBase": "main",
+  "neverConnectToCloud": true,
+  "analytics": false,
+  "cacheDirectory": ".nx/cache",
   "namedInputs": {
     "toolchain": ["{workspaceRoot}/mise.toml", "{workspaceRoot}/mise.lock"],
     "sharedGlobals": [
