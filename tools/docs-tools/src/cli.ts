@@ -1,8 +1,7 @@
 // Command line: `gen` writes the generated docs files, `check` exits 1 when sources, manifest, links or
-// generated files have a problem. Run through tsx: `tsx tools/docs-tools/src/cli.ts <gen|check>`.
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// generated files have a problem. This module only exports runCli; the entry that runs it is main.ts.
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { checkLinks } from './links';
 import { generatedFiles } from './render';
@@ -146,13 +145,4 @@ function manifestIssues(repoRoot: string, model: DocsModel): Issue[] {
     slugs.push(...(list as string[]));
   }
   return checkManifest(model, slugs);
-}
-
-// Entry point when run as a script (tsx tools/docs-tools/src/cli.ts ...), not when imported by the tests.
-const self = fileURLToPath(import.meta.url);
-const entry = process.argv[1];
-if (entry !== undefined && existsSync(entry) && realpathSync(entry) === realpathSync(self)) {
-  const result = runCli(process.argv.slice(2), resolve(dirname(self), '../../..'));
-  process.stdout.write(result.stdout);
-  process.exitCode = result.code;
 }

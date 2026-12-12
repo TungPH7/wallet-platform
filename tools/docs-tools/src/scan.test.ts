@@ -97,4 +97,23 @@ describe('scanDocs edge cases', () => {
   it('accepts a manifest that matches the pages exactly', () => {
     expect(checkManifest(scanDocs(root), ['kafka', 'postgresql', 'vi-dien-tu'])).toEqual([]);
   });
+  it('reads the status of a decision record and reports one that is missing or not a MADR status', () => {
+    const d = 'docs/architecture/09-decisions';
+    const m = scanDocs(
+      makeRepo({
+        [`${d}/0001-a.md`]: '---\ntitle: "0001. A"\nstatus: accepted\n---\n\nA.\n',
+        [`${d}/0002-b.md`]: '---\ntitle: "0002. B"\n---\n\nB.\n',
+        [`${d}/0003-c.md`]: '---\ntitle: "0003. C"\nstatus: draft\n---\n\nC.\n',
+        'docs/how-to/setup.md': page('Cài đặt.'),
+      }),
+    );
+    expect(m.issues.map((i) => [i.file, i.rule])).toEqual([
+      [`${d}/0002-b.md`, 'status'],
+      [`${d}/0003-c.md`, 'status'],
+    ]);
+    expect(m.pages.map((p) => [p.path, p.status])).toEqual([
+      [`${d}/0001-a.md`, 'accepted'],
+      ['docs/how-to/setup.md', undefined],
+    ]);
+  });
 });

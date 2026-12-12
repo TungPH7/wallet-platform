@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateFeatureMeta, validatePageMeta, validateTopicMeta } from './validate';
+import { validateDecisionMeta, validateFeatureMeta, validatePageMeta, validateTopicMeta } from './validate';
 
 const ok = {
   title: 'Kafka',
@@ -113,4 +113,18 @@ describe('validatePageMeta edge cases', () => {
   it('accepts a page with a title', () => expect(validatePageMeta({ title: 'Kafka' }, 'p.md')).toEqual([]));
   it('rejects a title that is not NFC-normalized', () =>
     expect(rules(validatePageMeta({ title: 'Ví điện tử'.normalize('NFD') }, 'p.md'))).toEqual(['unicode-nfc']));
+});
+
+describe('validateDecisionMeta', () => {
+  it('accepts every MADR status, including a supersession that names the new record', () => {
+    for (const status of ['proposed', 'accepted', 'rejected', 'deprecated', 'superseded by 0025'])
+      expect(validateDecisionMeta({ title: '0001. A', status }, 'd.md')).toEqual([]);
+  });
+  it('requires a status', () => expect(rules(validateDecisionMeta({ title: '0001. A' }, 'd.md'))).toEqual(['status']));
+  it('rejects a status outside the MADR list', () => {
+    for (const status of ['draft', 'Accepted', 'superseded', 'superseded by 25', 3])
+      expect(rules(validateDecisionMeta({ title: '0001. A', status }, 'd.md'))).toEqual(['status']);
+  });
+  it('still requires a title', () =>
+    expect(rules(validateDecisionMeta({ status: 'accepted' }, 'd.md'))).toEqual(['title']));
 });

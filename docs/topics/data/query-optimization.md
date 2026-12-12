@@ -9,7 +9,7 @@ stage: 2
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "hiểu về Transaction, indexing, concurrency và tối ưu truy vấn"
+source_item: "Query optimization"
 ---
 
 ## Câu hỏi tự kiểm

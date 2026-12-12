@@ -283,11 +283,13 @@ Vòng soát đầu hỏi `affected` có bỏ sót thay đổi ở file công c�
 | `docs/how-to/run-checks.md` | `Nothing affected.` | `Nothing affected.` (không chọn task Maven nào) |
 | `BuildInfo.java` | `1 out of 6 ...`: `build-smoke:compile` rồi `build-smoke:test` | Như trước (không chọn task `docs-tools` nào) |
 
-Trích `--explain` sau khi sửa, trường hợp `mise.toml`:
+Trích `--explain` sau khi sửa, trường hợp `mise.toml`. Khối này được thay ngày 2026-12-12 ở [đơn vị 13](13-final-review-fixes.md): khối cũ có dòng "touches 3 test tasks and 49 tasks", không khớp với đầu khối (6 trên 6) và danh sách bên dưới, nên không thể là đầu ra của một lần chạy. Lần chạy lại làm đúng cách ở trên, trên một worktree tạm của `main` ở `b9fb9df` (`nx.json` đã có `toolchain`), một commit tạm thêm một dòng chú thích vào `mise.toml`, rồi xoá worktree. Khác lệnh ở trên một chỗ: Nx được gọi bằng `mise exec -- node node_modules/nx/dist/bin/nx.js` thay cho `pnpm nx`, vì worktree mượn `node_modules` của repo và pnpm đòi cài lại; đồ thị và đầu vào không đổi. `NX_DAEMON=false`. Một dòng cảnh báo `DEP0190` của Node ở đầu được lược.
 
 ```text
  NX   6 out of 6 lint, typecheck and test tasks are affected
-Changing 1 file touches 3 test tasks and 49 tasks they depend on. Pass --verbose to list each with its reasons.
+
+Changing 1 file touches 1 lint task, 1 typecheck task, 4 test tasks and 49 tasks they depend on. Pass --verbose to list each with its reasons.
+
   mise.toml:
     - dev.walletplatform:build-smoke:test
     - dev.walletplatform:platform-parent:test
@@ -295,7 +297,17 @@ Changing 1 file touches 3 test tasks and 49 tasks they depend on. Pass --verbose
     - docs-tools:lint
     - docs-tools:test
     - and 1 more typecheck task and 49 tasks it depends on
+
+Touching those tasks changes outputs read by 3 test tasks and 46 tasks they depend on. Pass --verbose to list each with its reasons.
+  - dev.walletplatform:build-smoke:test
+  - dev.walletplatform:platform-parent:test
+  - dev.walletplatform:wallet-platform:test
+  - dev.walletplatform:build-smoke:compile
+  - dev.walletplatform:build-smoke:generate-resources
+  - and 44 more tasks the lint, typecheck and test tasks depend on
 ```
+
+Dòng "3 test tasks" của khối cũ có lẽ ghép từ đoạn thứ hai ("changes outputs read by 3 test tasks"); điều đó không kiểm lại được.
 
 Nguyên nhân: plugin `@nx/maven` suy ra đầu vào của task Maven chỉ từ các `pom.xml` và thư mục mã của dự án; dự án `docs-tools` không khai `inputs`, nên Nx dùng mặc định là mọi file trong `tools/docs-tools`. `mise.toml` và cấu hình gốc không thuộc dự án nào. Cách sửa và nguồn ghi ở 0009. Đầu vào sau khi sửa, theo `pnpm nx show project dev.walletplatform:build-smoke --json`: target `test` có `"toolchain"` sau các đầu vào plugin suy ra; `docs-tools` có `lint` với `["default","^default"]`.
 

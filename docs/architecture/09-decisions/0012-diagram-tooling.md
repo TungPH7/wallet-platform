@@ -9,11 +9,11 @@ Trang theo mẫu MADR 4.0.0. Trạng thái `proposed`: chủ dự án chấp nh�
 
 ## Context and Problem Statement
 
-Thiết kế tổng mục 9.3 quy định sơ đồ của dự án: nguồn sơ đồ là text trong repo; sơ đồ sinh được từ thứ thật thì sinh, không vẽ tay; mỗi loại kiến thức dùng chuẩn ký hiệu của nó. Bảng của mục 9.3:
+Thiết kế tổng mục 9.3 quy định sơ đồ của dự án: nguồn sơ đồ là text trong repo; sơ đồ sinh được từ thứ thật thì sinh, không vẽ tay; mỗi loại kiến thức dùng chuẩn ký hiệu của nó. Bảng của mục 9.3 như hiện nay:
 
 | Loại | Chuẩn | Công cụ | Từ chặng |
 | --- | --- | --- | --- |
-| Kiến trúc hệ thống | C4 | Structurizr DSL, qua MCP server chính thức | 0 |
+| Kiến trúc hệ thống | C4 | Structurizr DSL, kiểm và xuất bằng Structurizr CLI chạy trong Docker qua `scripts/c4.sh` | 0 |
 | Luồng gọi giữa service | UML sequence | Mermaid | 0 |
 | Vòng đời giao dịch, khoản vay | UML state | Mermaid | 1 |
 | Lược đồ cơ sở dữ liệu | ER | tbls sinh từ cơ sở dữ liệu thật trong CI | 1 |
@@ -21,6 +21,8 @@ Thiết kế tổng mục 9.3 quy định sơ đồ của dự án: nguồn sơ 
 | Hạ tầng AWS | Icon chính thức của AWS | draw.io, qua MCP server chính thức | 4 |
 | Quy trình nghiệp vụ | BPMN | Chưa chọn | 5 |
 | Bản đồ miền nghiệp vụ | Context map | Chưa chọn | 0 |
+
+Lúc trang này được viết, dòng "Kiến trúc hệ thống" ghi công cụ là Structurizr DSL qua MCP server chính thức; dòng đó được sửa ngày 2026-12-12 ở đơn vị 12 (danh sách "Sửa sau khi duyệt" ở đầu thiết kế). Bảng trên chép lại ngày 2026-12-12 ở đơn vị 13. Quyết định của trang này không phụ thuộc dòng đó.
 
 Mục 9.3 còn ghi: "Ba chặng đầu chỉ dùng Mermaid, Structurizr và tbls. Chưa cài MCP server nào; việc cài cần chủ dự án đồng ý."
 
@@ -58,7 +60,7 @@ Loại "Structurizr DSL", vì Structurizr mô tả mô hình kiến trúc theo C
 - Bad, because Mermaid không biết gì về context mapping: kiểu quan hệ chỉ là chữ trên cạnh, không có gì kiểm nó đúng cú pháp hay đúng nghĩa. Người review phải đọc bảng quan hệ đi kèm sơ đồ.
 - Bad, because bố cục do Mermaid tự xếp, không chỉnh tay được nhiều; và GitHub tự nâng bản Mermaid, nên một cú pháp mới có thể vỡ hay đổi cách vẽ mà repo không hay biết. Sơ đồ chỉ dùng cú pháp không kèm ghi chú phiên bản trong tài liệu Mermaid (sơ đồ luồng, nút viền đôi, khung con, cạnh tới khung con, nhãn cạnh, cạnh nét đứt).
 - Bad, because sơ đồ vẽ tay, không sinh từ code (mục 9.3 muốn sinh khi sinh được). Hôm nay chưa có code nào để sinh; khi các service có hợp đồng thật, bản đồ phải được đối chiếu với chúng.
-- Neutral, because Context Mapper có thể được xét lại khi thiết kế không còn giới hạn ba công cụ, tức là từ chặng 4; khi đó cần một trang quyết định mới.
+- Neutral, because Context Mapper có thể được xét lại khi thiết kế không còn giới hạn ba công cụ: giới hạn áp cho ba chặng đầu (chặng 0, 1 và 2), nên từ chặng 3; khi đó cần một trang quyết định mới.
 
 ### Confirmation
 

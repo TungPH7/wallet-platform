@@ -119,6 +119,30 @@ describe('render edge cases', () => {
     expect(status).toContain('`internal-transfer`');
     expect(status).toContain('`wallet-ledger`, `notification`');
   });
+  it('shows the status of each decision record, read from its front matter, in the decisions index', () => {
+    const d = 'docs/architecture/09-decisions';
+    const decision = (title: string, status: string) => `---\ntitle: "${title}"\nstatus: ${status}\n---\n\nX.\n`;
+    const m = scanDocs(
+      makeRepo({
+        [`${d}/0002-b.md`]: decision('0002. B', 'proposed'),
+        [`${d}/0001-a.md`]: decision('0001. A', 'accepted'),
+        [`${d}/0003-c.md`]: decision('0003. C', 'superseded by 0004'),
+      }),
+    );
+    const index = renderDirIndex(d, m);
+    expect(index).toContain(
+      [
+        '| Trang | Trạng thái |',
+        '| --- | --- |',
+        '| [0001. A](0001-a.md) | `accepted` |',
+        '| [0002. B](0002-b.md) | `proposed` |',
+        '| [0003. C](0003-c.md) | `superseded by 0004` |',
+      ].join('\n'),
+    );
+    expect(index).toContain('`proposed`');
+    expect(index).not.toContain('- [0001. A]');
+    expect(renderDirIndex(d, { ...m, pages: [...m.pages].reverse() })).toBe(index);
+  });
   it('escapes characters in titles that would break a table or a link', () => {
     const r = makeRepo({ 'docs/topics/data/x.md': topicFile({ title: 'A | B [C]', group: 'data' }) });
     const status = renderStatus(scanDocs(r));

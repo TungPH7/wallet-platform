@@ -9,7 +9,7 @@ stage: 1
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "Manage and optimize AWS cloud infrastructure, ensuring performance, scalability, security, and cost efficiency"
+source_item: "AWS cost management"
 ---
 
 ## Câu hỏi tự kiểm

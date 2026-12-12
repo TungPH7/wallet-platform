@@ -9,7 +9,7 @@ stage: 3
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "Thiết kế resilient systems với Circuit Breaker, Retry, Timeout"
+source_item: "Circuit Breaker, Retry, Timeout"
 ---
 
 ## Câu hỏi tự kiểm

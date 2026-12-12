@@ -1,9 +1,11 @@
 import {
   BUILD_STATUSES,
+  DECISION_STATUSES,
   GROUPS,
   LEARN_STATUSES,
   LEVELS,
   STAGES,
+  SUPERSEDED_STATUS,
   TIERS,
   TOPIC_TYPES,
   type FeatureMeta,
@@ -78,6 +80,13 @@ const FEATURE_CHECKS: Record<keyof FeatureMeta, Check> = {
 
 const PAGE_CHECKS: Record<string, Check> = { title: nonEmptyString };
 
+const decisionStatus: Check = (v) =>
+  (DECISION_STATUSES as readonly unknown[]).includes(v) || (typeof v === 'string' && SUPERSEDED_STATUS.test(v))
+    ? undefined
+    : `must be one of ${DECISION_STATUSES.join(', ')} or "superseded by NNNN", got ${show(v)}`;
+
+const DECISION_CHECKS: Record<string, Check> = { title: nonEmptyString, status: decisionStatus };
+
 const asFields = (data: unknown): Fields =>
   typeof data === 'object' && data !== null && !Array.isArray(data) ? (data as Fields) : {};
 
@@ -146,4 +155,10 @@ export function validateFeatureMeta(data: unknown, file: string, knownTopicSlugs
 export function validatePageMeta(data: unknown, file: string): Issue[] {
   const fields = asFields(data);
   return [...checkFields(fields, PAGE_CHECKS, file), ...checkTitleNfc(fields, file)];
+}
+
+/** A decision record under docs/architecture/09-decisions/: a page whose status the decisions index shows. */
+export function validateDecisionMeta(data: unknown, file: string): Issue[] {
+  const fields = asFields(data);
+  return [...checkFields(fields, DECISION_CHECKS, file), ...checkTitleNfc(fields, file)];
 }

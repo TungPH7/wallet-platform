@@ -21,15 +21,16 @@ Cột CI là kết quả của hai kiểm tra bắt buộc `check` và `gitleaks
 | [09](units/09-prd-glossary-context-map.md) | [#9](https://github.com/TungPH7/wallet-platform/pull/9) | PRD của chuyển tiền nội bộ, bảng thuật ngữ, bản đồ miền nghiệp vụ | `0e4dc29`: đạt, [run 48876391429](https://github.com/TungPH7/wallet-platform/actions/runs/48876391429) | Chưa có | Chưa có |
 | [10](units/10-arc42-c4.md) | [#10](https://github.com/TungPH7/wallet-platform/pull/10) | arc42 mục 1 đến 4, mô hình C4 và `scripts/c4.sh` | `a821756`: đạt, [run 48883723612](https://github.com/TungPH7/wallet-platform/actions/runs/48883723612) | Chưa có | Chưa có |
 | [11](units/11-docs-site.md) | [#11](https://github.com/TungPH7/wallet-platform/pull/11) | Trang web tài liệu bằng Docusaurus | `2df8235`: đạt, [run 48899142513](https://github.com/TungPH7/wallet-platform/actions/runs/48899142513) | Chưa có | Chưa có |
-| [12](units/12-close-stage.md) | [#12](https://github.com/TungPH7/wallet-platform/pull/12) | Kiểm tiêu chí xong trên bản clone mới, bản ghi chặng này, trang quyết định 0018 đến 0024 | Chưa merge; `18cd892`: đạt, [run 48905820059](https://github.com/TungPH7/wallet-platform/actions/runs/48905820059) | Chưa có | Chưa có |
+| [12](units/12-close-stage.md) | [#12](https://github.com/TungPH7/wallet-platform/pull/12) | Kiểm tiêu chí xong trên bản clone mới, bản ghi chặng này, trang quyết định 0018 đến 0024 | `1a1ccad`: đạt, [run 48914714591](https://github.com/TungPH7/wallet-platform/actions/runs/48914714591); merge commit `b9fb9df` | Chưa có | Chưa có |
+| [13](units/13-final-review-fixes.md) | [#13](https://github.com/TungPH7/wallet-platform/pull/13) | Sửa các phát hiện của vòng soát cuối chặng: thiết lập Nx (Cloud, analytics, cache trong repo), lối vào của docs-tools, hai kiểm tra mới trong `check.sh`, kiểm tra an toàn công khai không phân biệt hoa thường, không có danh sách cho qua (trang quyết định 0026), cột trạng thái của mục lục trang quyết định, sửa bản ghi và kế hoạch chặng 1 | Chưa merge; `81fb8f9`: đạt, [run 48926487877](https://github.com/TungPH7/wallet-platform/actions/runs/48926487877); commit sau ghi ở bản ghi đơn vị | Chưa có | Chưa có |
 
-Lần chạy CI trên `main` sau khi merge đơn vị 11 (commit `4909813`): đạt, [run 48900230444](https://github.com/TungPH7/wallet-platform/actions/runs/48900230444).
+Lần chạy CI trên `main` sau khi merge đơn vị 11 (commit `4909813`): đạt, [run 48900230444](https://github.com/TungPH7/wallet-platform/actions/runs/48900230444). Sau khi merge đơn vị 12 (commit `b9fb9df`): đạt, [run 48916176246](https://github.com/TungPH7/wallet-platform/actions/runs/48916176246).
 
 ## Thời gian theo git
 
 - Commit đầu tiên: `0da6b4f`, 2026-12-11T16:36:44Z.
-- Merge cuối cùng trước đơn vị 12: `4909813` (pull request #11), 2026-12-11T23:43:36Z.
-- Thời điểm merge của từng pull request (UTC, ngày 2026-12-11): #1 16:55:45, #2 17:17:07, #3 17:45:41, #4 18:23:05, #5 19:54:31, #8 20:30:35, #9 21:14:04, #10 21:57:34, #11 23:43:37.
+- Merge cuối cùng trước đơn vị 13: `b9fb9df` (pull request #12), 2026-12-12T01:57:44Z. Dòng này lúc viết ở đơn vị 12 ghi merge cuối trước đơn vị 12 là `4909813` (pull request #11), 2026-12-11T23:43:36Z; đơn vị 13 cập nhật.
+- Thời điểm merge của từng pull request (UTC): ngày 2026-12-11: #1 16:55:45, #2 17:17:07, #3 17:45:41, #4 18:23:05, #5 19:54:31, #8 20:30:35, #9 21:14:04, #10 21:57:34, #11 23:43:37; ngày 2026-12-12: #12 01:57:44.
 
 Các mốc này là lúc agent làm, không phải lúc chủ dự án review. Chúng không cho biết số giờ review.
 
@@ -43,9 +44,9 @@ Các mốc này là lúc agent làm, không phải lúc chủ dự án review. C
 
 ## Chặng 0 chưa đóng
 
-- **Chủ dự án chưa review đơn vị 04 đến 12.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
-- **Các trang quyết định chờ chủ dự án:** 0009, 0012, 0014, 0017 và 0018 đến 0024 ở trạng thái `proposed` (danh sách ở mục "Chủ dự án cần quyết").
-- **Cổng chỗ trống ổ đĩa của chặng 1 chưa đạt** (mục dưới).
+- **Chủ dự án chưa review đơn vị 04 đến 13.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
+- **Các trang quyết định chờ chủ dự án:** 0009, 0012, 0014, 0017, 0018 đến 0024 và 0026 ở trạng thái `proposed` (danh sách ở mục "Chủ dự án cần quyết").
+- **Điều kiện "Docker lưu dữ liệu ở ổ có đủ chỗ trống" chưa đạt** (mục dưới). Đây là gạch đầu dòng đầu tiên trong danh sách "Phải có khi kết thúc" của thiết kế mục 12.1, nên chặng 0 chưa đóng được; nó cũng chặn chặng 1 (kế hoạch chặng 1, Task 1 Step 2).
 - **Kế hoạch chặng 1** ở [changes/stage-1/plan.md](../stage-1/plan.md) chờ chủ dự án duyệt. Nó viết theo phương án đề xuất của các trang 0018 đến 0024 và tự chọn một số điều thiết kế để mở (mục "Lựa chọn của người viết kế hoạch, cần chủ dự án soát" của kế hoạch).
 
 ## Chỗ trống ổ đĩa
@@ -67,7 +68,7 @@ D        43
 | Đơn vị 01, lần hai (2026-12-12) | 37,6 GB | 45,2 GB | [01-disk-gate.md](units/01-disk-gate.md) |
 | Bản ghi này (2026-12-12) | 9,1 GB | 43,0 GB | lệnh ở trên |
 
-Ngưỡng của thiết kế mục 3: ổ chứa dữ liệu Docker trống từ 35 GB, ổ C trống từ 15 GB. Theo bản ghi đơn vị 01, dữ liệu Docker nằm trên ổ C. Ổ C còn 9,1 GB, dưới cả hai ngưỡng: **cổng chỗ trống ổ đĩa cho chặng 1 không đạt**. Theo mục 11.4, tuần làm việc của chặng 1 chưa bắt đầu được cho tới khi ổ C đạt lại ngưỡng.
+Ngưỡng của thiết kế mục 3: ổ chứa dữ liệu Docker trống từ 35 GB, ổ C trống từ 15 GB. Theo bản ghi đơn vị 01, dữ liệu Docker nằm trên ổ C. Ổ C còn 9,1 GB, dưới cả hai ngưỡng: **điều kiện "Docker lưu dữ liệu ở ổ có đủ chỗ trống" không đạt**. Điều kiện này là gạch đầu dòng đầu tiên của thiết kế mục 12.1 ("Phải có khi kết thúc" chặng 0), nên chặng 0 chưa đóng; kế hoạch chặng 1 đo lại ổ đĩa ở Task 1 Step 2 và dừng khi dưới ngưỡng, nên nó cũng chặn chặng 1. Bản ghi này lúc viết ở đơn vị 12 gọi nó là cổng chỗ trống của chặng 1 và dẫn mục 11.4; đơn vị 13 sửa cách dẫn, con số giữ nguyên.
 
 Để chủ dự án xem khi dọn (agent không dọn, không chuyển dữ liệu Docker), `docker system df` cùng lúc:
 
@@ -85,9 +86,9 @@ Thiết kế mục 3 còn ghi "Chặng 0 đo dung lượng thật sau khi kéo �
 
 ## Chủ dự án cần quyết
 
-Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 12 và PRD để lại cho chủ dự án. Mỗi mục trỏ tới chỗ ghi đầy đủ; danh sách không thêm quyết định mới. Bản ghi đơn vị 01 đến 03 không còn điều chờ quyết (đơn vị 01 đã có quyết định về ngưỡng ổ đĩa; đơn vị 02 và 03 đã có kết quả của chủ dự án, phần tự kiểm chưa làm). Bản ghi đơn vị 04, 06 và 08 không có danh sách gửi chủ dự án.
+Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 13 và PRD để lại cho chủ dự án. Mỗi mục trỏ tới chỗ ghi đầy đủ; danh sách không thêm quyết định mới. Bản ghi đơn vị 01 đến 03 không còn điều chờ quyết (đơn vị 01 đã có quyết định về ngưỡng ổ đĩa; đơn vị 02 và 03 đã có kết quả của chủ dự án, phần tự kiểm chưa làm). Bản ghi đơn vị 04, 06 và 08 không có danh sách gửi chủ dự án.
 
-1. Chấp nhận hoặc bác [0009](../../docs/architecture/09-decisions/0009-monorepo-tooling-nx.md) (Nx với `@nx/maven`), cùng ba chỗ khác mà [đơn vị 07](units/07-java-nx-trial.md#what-changed-and-why) đưa ra trong mục "Chỗ cần chủ dự án quyết": điều kiện đặt `MAVEN_HOME` trên Windows (nếu coi là không đạt thì phương án tiếp theo là `@nx/gradle`); đổi kho Maven cục bộ cho task chạy qua Nx phải đi qua `JAVA_TOOL_OPTIONS` vì plugin không đọc `MAVEN_ARGS`; Maven Central trả 429 trong CI, đã xử lý bằng cách lưu kho Maven trong CI.
+1. Chấp nhận hoặc bác [0009](../../docs/architecture/09-decisions/0009-monorepo-tooling-nx.md) (Nx với `@nx/maven`), cùng ba chỗ khác mà [đơn vị 07](units/07-java-nx-trial.md#what-changed-and-why) đưa ra trong mục "Chỗ cần chủ dự án quyết": điều kiện đặt `MAVEN_HOME` trên Windows (nếu coi là không đạt thì phương án tiếp theo là `@nx/gradle`); đổi kho Maven cục bộ cho task chạy qua Nx phải đi qua `JAVA_TOOL_OPTIONS` vì plugin không đọc `MAVEN_ARGS`; Maven Central trả 429 trong CI; job `check` lưu kho Maven bằng `actions/cache`, cache giảm số lần tải nhưng không bỏ hẳn: lần chạy đầu khi chưa có cache nào dùng được vẫn tải đủ (câu chữ của đơn vị 07).
 2. Chấp nhận hoặc bác [0012](../../docs/architecture/09-decisions/0012-diagram-tooling.md) (công cụ vẽ bản đồ miền nghiệp vụ), cùng bốn lựa chọn của người viết ở [đơn vị 09](units/09-prd-glossary-context-map.md#what-changed-and-why): BFF xếp vào ngữ cảnh Cổng và biên; Cổng và biên là ngữ cảnh hỗ trợ; quan hệ Kết nối ngân hàng và Điều phối thanh toán gọi là Customer/Supplier; các tên tiếng Anh ghi "đề xuất" trong bảng thuật ngữ.
 3. Chấp nhận hoặc bác [0014](../../docs/architecture/09-decisions/0014-docs-site-tool.md) (Docusaurus), cùng sáu lựa chọn của người viết ở [đơn vị 11](units/11-docs-site.md#what-changed-and-why): đọc `.md` theo CommonMark (chế độ Docusaurus còn ghi là thử nghiệm); liên kết từ `docs/` ra file khác trong repo trỏ tới GitHub, nhánh `main`; plugin tìm kiếm cộng đồng thay cho DocSearch; `@mermaid-js/layout-elk` 1.0.2 không khớp phiên bản mà `@docusaurus/theme-mermaid` khai; bước build trang chỉ chạy khi `nx affected` thấy thay đổi chạm tới nó; ba luật đọc kết quả, nhất là luật 2 của tiêu chí tìm kiếm (không chấp nhận thì 0014 phải mở lại).
 4. Chấp nhận hoặc bác [0017](../../docs/architecture/09-decisions/0017-java-25-spring-boot-4-maven.md) (Java, Spring Boot, Maven; [đơn vị 07](units/07-java-nx-trial.md#what-changed-and-why)).
@@ -95,8 +96,16 @@ Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 12 và PRD
 6. Bốn lựa chọn của người viết ở [đơn vị 10](units/10-arc42-c4.md#what-changed-and-why): Structurizr chạy bằng CLI trong Docker, không qua MCP server (thiết kế mục 9.3 đã được sửa theo cách đang dùng ở đơn vị 12; chủ dự án vẫn xác nhận hoặc bác); "mọi service phát và nghe sự kiện" vẽ đúng câu chữ, cả 9 service có quan hệ tới Kafka; bên thứ ba là `person`; không vẽ bộ Grafana và lớp biên Gateway API. Cùng đơn vị đó: có chia view container thành nhiều view nhỏ để đọc được ở cỡ mặc định hay không (mục "Hiển thị trên GitHub"), và danh sách "Thiết kế để ngỏ, mô hình để trống, không tự chọn" ghi các chỗ thiết kế chưa nói mà mô hình để trống.
 7. Ba chỗ [đơn vị 05](units/05-docs-tools-generate.md#what-changed-and-why) ghi là chủ dự án cần biết: thêm `@types/node` dòng 24 theo bản Node mà mise ghim; `"types": ["node"]` trong `tools/docs-tools/tsconfig.json` vì TypeScript 6.0 đổi mặc định; bố cục file sinh với markdownlint (dấu sinh ở dòng đầu, không tắt luật nào).
 8. Các điều trong mục [Thiết kế chưa quyết](../../docs/features/prd.md#thiết-kế-chưa-quyết) của PRD. Ngoài ba điều đã thành đầu vào của chặng 1 ở mục 10 (ví và số dư ban đầu, tenant thứ hai, schema registry), mục đó còn: chặng nào làm hạn mức và giữ tiền; giá trị hạn mức và loại tài khoản được phép có số dư âm; đơn vị tiền, số chữ số thập phân, số tiền nhỏ nhất và lớn nhất; phí của chuyển tiền nội bộ; kết quả trả về cho lệnh gửi lại lần hai và lệnh thiếu khoá chống trùng; chuyển tới chính ví của mình; nội dung thông báo; giới hạn thời gian, thử lại và ngắt mạch ở chặng 1; Row-Level Security từ chặng 1 hay chặng 2; thời gian lưu giữ dữ liệu; trợ năng; chỉ số thành công và ngưỡng hiệu năng. PRD ghi mỗi điều được quyết ở chặng cần nó.
-9. Các con số về giờ làm mỗi tuần và bộ nhớ ở thiết kế mục 3, và số đo ổ đĩa của [đơn vị 01](units/01-disk-gate.md) cùng bản ghi này, có được ở lại trong một repo công khai hay không.
+9. Các con số về giờ làm mỗi tuần và bộ nhớ ở thiết kế mục 3, và số đo ổ đĩa của [đơn vị 01](units/01-disk-gate.md) cùng bản ghi này, có được ở lại trong một repo công khai hay không. Vòng soát cuối chặng tìm thêm những chỗ dưới đây; số dòng tính ở commit `b9fb9df` và đã đối chiếu lại ở commit đó. Đơn vị 13 chỉ liệt kê, không sửa, và không thêm con số nào của máy:
+   - `LICENSE` dòng 3: tên đầy đủ của chủ dự án trong dòng bản quyền. Tên này cũng có trong thông tin tác giả của mọi commit.
+   - `changes/stage-0/units/02-repo-skeleton.md` dòng 257: phiên bản Java và Maven có sẵn trên PATH của máy; dòng 27: phiên bản Windows và Git Bash của máy. Vòng soát ghi dòng 9; ở commit đó dòng 9 là dòng về nhánh, nên đơn vị 13 ghi số dòng đã đối chiếu.
+   - `changes/stage-0/units/10-arc42-c4.md` dòng 93: phiên bản Git Bash và Docker Desktop của máy.
+   - Số giờ làm mỗi tuần: `docs/architecture/02-architecture-constraints.md` dòng 13; `docs/architecture/09-decisions/0005-one-money-flow-first.md` dòng 10, 16, 29.
+   - Đường dẫn thư mục công cụ trên ổ của máy (làm ví dụ cài đặt): `docs/how-to/setup-machine.md` dòng 28, 29, 40; `changes/stage-0/units/02-repo-skeleton.md` dòng 40 đến 42; `changes/stage-0/plan.md` dòng 110.
+   - Số đo ổ đĩa và dữ liệu Docker: `changes/stage-0/units/01-disk-gate.md` dòng 39 đến 70; bản ghi này, mục "Chỗ trống ổ đĩa" (dòng 56 đến 82 ở commit `b9fb9df`).
+   - Gỡ chỗ nào khỏi các file hiện hành thì các bản cũ trong lịch sử git vẫn giữ nội dung đó; chỉ viết lại lịch sử mới xoá được, và đó là quyết định của chủ dự án.
 10. Các đầu vào cho kế hoạch chặng 1, mỗi câu có mặc định đề xuất ở [bản ghi đơn vị 12](units/12-close-stage.md#đầu-vào-cho-kế-hoạch-chặng-1): mở ví và số dư cho hai người dùng nạp sẵn; tenant thứ hai là dữ liệu của test hay dữ liệu nạp sẵn; schema registry chạy từ chặng nào ([0020](../../docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md)); đường đăng nhập của giao diện ([0019](../../docs/architecture/09-decisions/0019-ui-login-through-nextjs-server.md)); địa chỉ IPv4 công khai trả lại cuối mỗi buổi dựng AWS hay giữ cả tháng như thiết kế mục 7.2 ([0024](../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md); mặc định đề xuất: trả cuối mỗi buổi; giữ cả tháng thêm 3,60 USD mỗi tháng trong tháng 30 ngày).
+11. Chấp nhận hoặc bác [0026](../../docs/architecture/09-decisions/0026-public-safety-check.md) (kiểm tra an toàn công khai không phân biệt hoa thường, không có danh sách cho qua; việc cho qua thư mục home của tài khoản dịch vụ còn mở, quyết trước Dockerfile đầu tiên), trang của [đơn vị 13](units/13-final-review-fixes.md). Cùng đơn vị đó: bộ đệm Nx cũ ở thư mục `.nx` trong thư mục người dùng không còn được dùng và chủ dự án xoá được nếu muốn (agent không xoá).
 
 ## Chặng 0 cho thấy điều gì thay đổi các chặng sau
 
@@ -104,6 +113,29 @@ Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 12 và PRD
 - **Maven Central có thể trả `429 Too Many Requests` trong CI**; job `check` lưu kho Maven bằng `actions/cache` ([đơn vị 07](units/07-java-nx-trial.md)).
 - **Trang web tài liệu phải đọc `.md` theo CommonMark** (`markdown.format: 'detect'`, chế độ Docusaurus còn ghi là thử nghiệm): chế độ MDX mặc định hỏng ở 14 trang, và phần trông như thẻ HTML (ví dụ `<String>` ngoài khối code) không hiện mà build không báo ([đơn vị 11](units/11-docs-site.md)). Ai viết tài liệu từ chặng 1 phải để kiểu dữ liệu có dấu ngoặc nhọn trong dấu code.
 - **Thời gian của job `check` trên CI tăng theo bước.** Thời gian job trên commit đã merge: 21 đến 38 giây ở các đơn vị 03, 04, 06, 08, 09, 10; 73 giây ở đơn vị 05; 98 giây ở đơn vị 07 (thêm Maven); 2 phút 14 giây ở đơn vị 11 (thêm build trang web tài liệu). Bước build trang chỉ chạy khi `nx affected` thấy thay đổi chạm tới nó ([đơn vị 11](units/11-docs-site.md)). Chặng 1 thêm nhiều service, nên thời gian này phải theo dõi.
-- **Cache của Nx dùng chung giữa các bản clone trên cùng máy.** Bản clone mới ở đơn vị 12 lấy 51 trên 55 task từ cache; muốn chạy lại thật phải đặt `NX_SKIP_NX_CACHE=true` ([đơn vị 12](units/12-close-stage.md)). Bằng chứng "chạy trên bản clone mới" từ nay ghi rõ có dùng cache hay không.
+- **Cache của Nx dùng chung giữa các bản clone trên cùng máy.** Bản clone mới ở đơn vị 12 lấy 51 trên 55 task từ cache; muốn chạy lại thật phải đặt `NX_SKIP_NX_CACHE=true` ([đơn vị 12](units/12-close-stage.md)). Bằng chứng "chạy trên bản clone mới" từ nay ghi rõ có dùng cache hay không. Từ đơn vị 13, `nx.json` đặt `cacheDirectory` là `.nx/cache`, đường dẫn tính từ gốc workspace, nên mỗi bản clone có cache riêng trong thư mục của nó (git bỏ qua) và không còn ghi vào thư mục người dùng; phát hiện ở trên là của cách cũ, giữ lại làm lịch sử ([đơn vị 13](units/13-final-review-fixes.md), [0009](../../docs/architecture/09-decisions/0009-monorepo-tooling-nx.md)).
 - **Sơ đồ C4 sinh bằng Structurizr CLI trong Docker**, không qua MCP server; thiết kế mục 9.3 được sửa theo ở đơn vị 12 ([đơn vị 10](units/10-arc42-c4.md)). Mọi máy chạy `check.sh` cần Docker đang chạy.
 - **Ổ C hết chỗ nhanh khi dùng Docker và các bản clone thử.** Ổ C giảm từ 37,6 GB (lần đo hai của đơn vị 01) xuống 9,1 GB lúc viết bản ghi này (mục "Chỗ trống ổ đĩa"); chặng 1 kéo thêm image của Kafka, PostgreSQL, Keycloak và bộ quan sát.
+
+## Việc nhỏ còn mở sau vòng soát cuối
+
+Các phát hiện nhỏ của vòng soát cuối chặng mà đơn vị 13 không sửa, theo phân loại của vòng soát. Mỗi dòng một việc, kèm chỗ trong repo.
+
+- Job `gitleaks` chạy khi đẩy lên `main` quét 0 commit: `.github/workflows/ci.yml` dòng 36 đến 46.
+- `scripts/c4.sh` ghi thẳng vào file đã commit `docs/architecture/c4-views.md` (dòng 14) và ghim image Structurizr chỉ bằng tag, không có digest (dòng 11).
+- Phiên bản ghi hai nơi: `packageManager` trong `package.json` (dòng 6) lặp phiên bản pnpm của `mise.toml`; `GITLEAKS_VERSION` trong `.github/workflows/ci.yml` (dòng 46) lặp phiên bản gitleaks của `mise.toml`.
+- Quy tắc không có dòng `Co-Authored-By`, `Claude-Session` trong thông điệp commit chưa được commitlint kiểm: `commitlint.config.js` chỉ dùng `@commitlint/config-conventional`.
+- Liên kết tương đối trong các file `.md` ngoài `docs/` (ví dụ `changes/`, `README.md`, `CLAUDE.md`) không có kiểm tra nào chặn: `docs:check` chỉ đọc `docs/` (`tools/docs-tools/src/scan.ts`).
+- Không có bước shellcheck cho các script trong `scripts/` (`scripts/check.sh`).
+- `apps/docs-site/docusaurus.config.js` không được ESLint kiểm: `apps/docs-site/package.json` không có script `lint`, nên Nx không có target `lint` cho project đó.
+- Cách nhận khối code có rào lặp lại ở hai nơi: `tools/docs-tools/src/validate.ts` (biểu thức `FENCE` dòng 22, dùng ở dòng 110 đến 120) và `tools/docs-tools/src/links.ts` (`FENCE_OPEN` dòng 7).
+- `README.md` không có liên kết tới `docs/STATUS.md`.
+- `.superpowers/` chỉ bị git bỏ qua nhờ file `.gitignore` lồng trong chính nó (`.superpowers/sdd/.gitignore`), không có dòng trong `.gitignore` gốc.
+- Ảnh chụp mà bản ghi đơn vị 10 (dòng 302) và đơn vị 11 (dòng 458) dẫn tới nằm ngoài repo, người review không mở được.
+- Một số câu chưa có nguồn trong 0009, 0014, 0017, 0020; sửa trước khi chủ dự án nhận các trang đó (chi tiết từng câu nằm trong báo cáo của vòng soát cuối, ngoài repo).
+- Ghi chú về độ chính xác của arc42 mục 1 đến 4 (`docs/architecture/01-introduction-and-goals.md` đến `04-solution-strategy.md`) của vòng soát cuối chưa được áp (chi tiết nằm trong báo cáo của vòng soát, ngoài repo).
+- [0024](../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md) nên ghi rằng thiết kế mục 7.2 liệt kê Elastic IP trong các dịch vụ dùng thẳng (`changes/00-overall/design.md` dòng 303).
+- Task 5, 6 và 16 của [kế hoạch chặng 1](../stage-1/plan.md) có thể vượt mức 2 giờ review của một đơn vị.
+- Mục lục trang quyết định (`docs/architecture/09-decisions/README.md`, sinh từ phần khai báo) ghi trang mẫu `0000-template.md` với trạng thái `accepted`, dù đó không phải một quyết định.
+- `tools/docs-tools/src/main.ts` dòng 9 đọc `DOCS_TOOLS_ROOT` từ môi trường, nên một biến môi trường đặt sẵn có thể làm `docs:check` kiểm một cây thư mục khác mà vẫn in `ok`.
+- Kiểm tra an toàn công khai chặn mọi đường dẫn thư mục home, kể cả đường dẫn quen thuộc của image container và máy chạy CI; quyết chính sách cho qua trước Dockerfile đầu tiên ([0026](../../docs/architecture/09-decisions/0026-public-safety-check.md); kế hoạch chặng 1, Task 6 Step 6).

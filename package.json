@@ -6,8 +6,8 @@
   "packageManager": "pnpm@11.8.0",
   "scripts": {
     "check": "bash scripts/check.sh",
-    "docs:gen": "tsx tools/docs-tools/src/cli.ts gen",
-    "docs:check": "tsx tools/docs-tools/src/cli.ts check"
+    "docs:gen": "tsx tools/docs-tools/src/main.ts gen",
+    "docs:check": "tsx tools/docs-tools/src/main.ts check"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

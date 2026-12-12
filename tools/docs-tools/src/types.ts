@@ -24,6 +24,9 @@ export const LEVELS = ['core', 'reference'] as const;
 export const STAGES = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 export const BUILD_STATUSES = ['planned', 'in-progress', 'done'] as const;
 export const LEARN_STATUSES = ['not-started', 'learning', 'can-explain'] as const;
+// MADR 4.0.0 statuses of a decision record; a superseded record names its successor: `superseded by NNNN`.
+export const DECISION_STATUSES = ['proposed', 'accepted', 'rejected', 'deprecated'] as const;
+export const SUPERSEDED_STATUS = /^superseded by \d{4}$/;
 
 export type Tier = (typeof TIERS)[number];
 export type BuildStatus = (typeof BUILD_STATUSES)[number];
