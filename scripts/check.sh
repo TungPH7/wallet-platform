@@ -28,7 +28,17 @@ mise exec -- pnpm exec markdownlint-cli2 "**/*.md"
 # `mvn` through Java's ProcessBuilder, which cannot start mvn.cmd on Windows, so every Maven task
 # fails there. Point it at the Maven that mise pins.
 MAVEN_HOME="$(mise exec -- mvn --version | sed -n 's/^Maven home: //p' | tr -d '\r')"
+if [ -z "$MAVEN_HOME" ] || [ ! -d "$MAVEN_HOME" ]; then
+  printf 'check.sh: could not read the Maven home from `mise exec -- mvn --version` (got "%s").\n' "$MAVEN_HOME" >&2
+  printf 'check.sh: run `mise install --locked`, then `mise exec -- mvn --version` and look for its "Maven home:" line.\n' >&2
+  exit 1
+fi
 export MAVEN_HOME
+
+# Nx skips a project that has lost a target without an error ("No tasks were run"), so first prove
+# that every package script and every Maven module the nx steps rely on is an Nx project target.
+step "nx: every package script and Maven module is an Nx target"
+bash scripts/check-nx-projects.sh
 
 # CI sets NX_BASE and NX_HEAD (nrwl/nx-set-shas); then only the tasks a change reaches run.
 if [ -n "${NX_BASE:-}" ]; then

@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Guard for the Nx steps of check.sh. Nx runs only the targets it finds: a project that lost its
+# target (a renamed package script, a dropped plugin, a Maven module Nx no longer reads) is skipped
+# without an error, and `nx affected` prints "No tasks were run" and exits 0, which is also its
+# normal output on a docs-only change. So a check could stop running and the gate would stay green.
+#
+# This script derives what must exist from the sources of truth, not from a list written here, and
+# asks Nx whether it sees it:
+#   - every workspace package (from `pnpm -r ls`, so pnpm-workspace.yaml stays the only list) that
+#     declares one of the scripts in PACKAGE_TARGETS must be an Nx project with a target of that name;
+#   - every Maven module of the reactor (the root pom.xml and its <module> entries, recursively) must
+#     be an Nx project named groupId:artifactId with every target in MAVEN_TARGETS.
+# Prints one line per missing project and target and exits 1; prints a summary and exits 0 otherwise.
+#
+# Usage: bash scripts/check-nx-projects.sh   (from check.sh, after MAVEN_HOME is set)
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# The targets check.sh runs through Nx: `-t lint typecheck test` and the docs site `build`.
+PACKAGE_TARGETS=(lint typecheck test build)
+MAVEN_TARGETS=(test)
+
+die() {
+  printf 'check-nx-projects: %s\n' "$1" >&2
+  exit 1
+}
+
+# Reads one POM and prints "id <groupId>:<artifactId>" and one "module <path>" per <module> entry.
+# It walks the element tags (XML comments removed first) and keeps the values whose element path is
+# project/artifactId, project/groupId, project/parent/groupId and project/modules/module, so an
+# artifactId inside parent, dependencies, build or profiles is never taken for the project's own.
+# A POM that omits its groupId inherits the parent's (https://maven.apache.org/pom.html, "Maven
+# Coordinates"). Uses only POSIX awk (index, substr, sub), so gawk in Git Bash and mawk on Ubuntu
+# read it the same way.
+# shellcheck disable=SC2016
+POM_AWK='
+function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+{ sub(/\r$/, ""); s = s $0 " " }
+END {
+  while ((i = index(s, "<!--")) > 0) {
+    rest = substr(s, i + 4)
+    j = index(rest, "-->")
+    if (j == 0) { s = substr(s, 1, i - 1); break }
+    s = substr(s, 1, i - 1) substr(rest, j + 3)
+  }
+  depth = 0
+  pos = 1
+  while ((i = index(substr(s, pos), "<")) > 0) {
+    start = pos + i - 1
+    rest = substr(s, start)
+    j = index(rest, ">")
+    if (j == 0) break
+    tag = substr(rest, 2, j - 2)
+    pos = start + j
+    first = substr(tag, 1, 1)
+    if (first == "?" || first == "!") continue
+    if (first == "/") { depth--; continue }
+    if (substr(tag, length(tag), 1) == "/") continue
+    name = tag
+    sub(/[ \t].*$/, "", name)
+    depth++
+    stack[depth] = name
+    path = stack[1]
+    for (k = 2; k <= depth; k++) path = path "/" stack[k]
+    text = substr(s, pos)
+    value = trim(substr(text, 1, index(text "<", "<") - 1))
+    if (path == "project/artifactId") artifact = value
+    else if (path == "project/groupId") group = value
+    else if (path == "project/parent/groupId") parent_group = value
+    else if (path == "project/modules/module") modules[++count] = value
+  }
+  if (group == "") group = parent_group
+  print "id " group ":" artifact
+  for (k = 1; k <= count; k++) print "module " modules[k]
+}'
+
+maven_ids=()
+
+# Adds the coordinates of the POM in directory $1 and, recursively, of its modules to maven_ids.
+read_reactor() {
+  local dir="$1" out line id
+  [ -f "$dir/pom.xml" ] || die "no pom.xml in $dir (listed as a Maven module); fix the <module> entry"
+  out="$(awk "$POM_AWK" "$dir/pom.xml")"
+  while IFS= read -r line; do
+    case "$line" in
+      "id "*)
+        id="${line#id }"
+        case "$id" in
+          ?*:?*) maven_ids+=("$id") ;;
+          *) die "could not read groupId and artifactId from $dir/pom.xml (got \"$id\")" ;;
+        esac
+        ;;
+      "module "*) read_reactor "$dir/${line#module }" ;;
+    esac
+  done <<<"$out"
+}
+
+# Prints "<target> <package>" for every workspace package, except the workspace root, whose
+# package.json declares a script named like one of the targets given as arguments.
+packages_with_scripts() {
+  local packages
+  packages="$(mise exec -- pnpm -r ls --depth -1 --json)"
+  mise exec -- node -e '
+    const { readFileSync } = require("node:fs");
+    const { join, resolve } = require("node:path");
+    const [packages, ...targets] = process.argv.slice(1);
+    for (const { name, path } of JSON.parse(packages)) {
+      if (resolve(path) === resolve(".")) continue;
+      const scripts = JSON.parse(readFileSync(join(path, "package.json"), "utf8")).scripts ?? {};
+      for (const target of targets) if (Object.hasOwn(scripts, target)) console.log(`${target} ${name}`);
+    }' "$packages" "$@"
+}
+
+# The Nx projects that have target $1, one JSON array.
+nx_projects_with() {
+  mise exec -- pnpm nx show projects --with-target "$1" --json
+}
+
+read_reactor .
+[ "${#maven_ids[@]}" -gt 0 ] || die "found no Maven module in pom.xml"
+
+declare -A seen=()
+for target in "${PACKAGE_TARGETS[@]}" "${MAVEN_TARGETS[@]}"; do
+  [ -n "${seen[$target]:-}" ] && continue
+  seen[$target]="$(nx_projects_with "$target")"
+done
+
+missing=0
+checked=0
+expect() { # expect <project> <target> <why the project must have the target>
+  checked=$((checked + 1))
+  case "${seen[$2]}" in
+    *"\"$1\""*) ;;
+    *)
+      printf 'check-nx-projects: Nx has no project "%s" with the target "%s" (%s)\n' "$1" "$2" "$3" >&2
+      missing=$((missing + 1))
+      ;;
+  esac
+}
+
+while IFS=' ' read -r target name; do
+  [ -n "$target" ] && expect "$name" "$target" "its package.json has the script $target"
+done <<<"$(packages_with_scripts "${PACKAGE_TARGETS[@]}")"
+
+for id in "${maven_ids[@]}"; do
+  for target in "${MAVEN_TARGETS[@]}"; do
+    expect "$id" "$target" "a module of the Maven reactor in pom.xml"
+  done
+done
+
+if [ "$missing" -ne 0 ]; then
+  printf 'check-nx-projects: %d of %d project targets missing; Nx would skip them without an error\n' "$missing" "$checked" >&2
+  exit 1
+fi
+printf 'check-nx-projects: ok, %d project targets present (%d Maven modules)\n' "$checked" "${#maven_ids[@]}"
