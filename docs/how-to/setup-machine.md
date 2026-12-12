@@ -20,13 +20,15 @@ curl -fsSL https://mise.run | sh
 
 Mở lại cửa sổ dòng lệnh, rồi kiểm tra bằng `mise --version`.
 
-## 2. Đặt nơi lưu công cụ ở ổ D (chỉ Windows)
+## 2. Đặt nơi lưu công cụ ở ổ không phải ổ hệ thống (chỉ Windows)
 
-Mặc định trên Windows, mise cài công cụ vào `%LOCALAPPDATA%\mise` và để bộ nhớ đệm tải về ở `%TEMP%\mise`, cả hai đều trên ổ C. Hai biến môi trường `MISE_DATA_DIR` và `MISE_CACHE_DIR` chuyển chúng sang ổ D. Chạy một lần trong PowerShell hoặc cmd:
+Mặc định trên Windows, mise cài công cụ vào `%LOCALAPPDATA%\mise` và để bộ nhớ đệm tải về ở `%TEMP%\mise`, cả hai đều trên ổ hệ thống. Hai biến môi trường `MISE_DATA_DIR` và `MISE_CACHE_DIR` chuyển chúng sang ổ khác.
+
+Chọn một thư mục công cụ trên ổ không phải ổ hệ thống, viết theo kiểu Windows (ký tự ổ, dấu hai chấm, rồi các thư mục cách nhau bằng dấu gạch ngược); thư mục chưa có cũng được, mise tạo khi cài. Các lệnh dưới gọi thư mục đó là `<tools-dir>`. Thay `<tools-dir>` bằng đường dẫn đã chọn (giữ dấu ngoặc kép, bỏ dấu ngoặc nhọn), rồi chạy một lần trong PowerShell hoặc cmd:
 
 ```text
-setx MISE_DATA_DIR "D:\dev-tools\mise"
-setx MISE_CACHE_DIR "D:\dev-tools\mise-cache"
+setx MISE_DATA_DIR "<tools-dir>\mise"
+setx MISE_CACHE_DIR "<tools-dir>\mise-cache"
 ```
 
 `setx` ghi biến vào tài khoản người dùng, nhưng chỉ cửa sổ mở sau đó mới thấy biến mới. Đóng mọi cửa sổ Git Bash rồi mở lại. Terminal trong VS Code nhận biến từ VS Code, nên phải đóng hẳn VS Code rồi mở lại.
@@ -37,7 +39,7 @@ Kiểm tra trong Git Bash:
 mise doctor
 ```
 
-Ở phần `dirs`, dòng `data` phải là `D:\dev-tools\mise` và dòng `cache` phải là `D:\dev-tools\mise-cache`.
+Ở phần `dirs`, dòng `data` phải là `<tools-dir>\mise` và dòng `cache` phải là `<tools-dir>\mise-cache`, với `<tools-dir>` là thư mục đã chọn ở trên.
 
 ## 3. Chạy kiểm tra
 
@@ -71,7 +73,7 @@ File móc do lefthook sinh ra gọi chương trình `lefthook` đầu tiên tìm
 
 | Ngày | Máy | mise | Kết quả |
 | --- | --- | --- | --- |
-| 2026-12-11 | Windows 10, Git Bash 5.2 | 2026.12.4 | `bash scripts/check.sh` thoát mã 0 |
+| 2026-12-11 | Windows 10 với Git Bash | 2026.12.4 | `bash scripts/check.sh` thoát mã 0 |
 
 ## Nguồn
 

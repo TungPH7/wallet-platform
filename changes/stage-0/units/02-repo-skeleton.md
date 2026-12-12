@@ -15,7 +15,7 @@ Không có. Đây là commit gốc của repo, được đẩy thẳng lên `mai
 
 ## What changed and why
 
-- **Khoá công cụ bằng mise.** `mise.toml` ghi đúng sáu phiên bản: Node 24.17.0, pnpm 11.8.0, Java corretto-25.0.5.1.2, Maven 3.9.16, gitleaks 8.30.1, lychee 0.24.2. `mise.lock` ghi đường dẫn tải và checksum cho từng nền tảng, nên `mise install --locked` trên Windows và Linux cài cùng một bản. Mọi lệnh công cụ chạy qua `mise exec --`, không dùng Node 24, Java 17 hay Maven 3.9.0 có sẵn trên máy.
+- **Khoá công cụ bằng mise.** `mise.toml` ghi đúng sáu phiên bản: Node 24.17.0, pnpm 11.8.0, Java corretto-25.0.5.1.2, Maven 3.9.16, gitleaks 8.30.1, lychee 0.24.2. `mise.lock` ghi đường dẫn tải và checksum cho từng nền tảng, nên `mise install --locked` trên Windows và Linux cài cùng một bản. Mọi lệnh công cụ chạy qua `mise exec --`, không dùng Node, Java hay Maven có sẵn trên PATH của máy, vốn không phải các bản dự án ghim.
 - **Gói npm ghim đúng phiên bản.** `package.json` ghi nx 24.1.1, lefthook 2.3.2, @commitlint/cli 21.3.0, @commitlint/config-conventional 21.3.0, markdownlint-cli2 0.24.2, không có dấu `^`. `pnpm-workspace.yaml` dùng `allowBuilds` cho lefthook và nx: pnpm 11 đã bỏ `onlyBuiltDependencies` mà kế hoạch ghi.
 - **Một lệnh kiểm tra.** `scripts/check.sh` chạy lần lượt: cài công cụ theo lockfile, cài gói theo lockfile, tự kiểm của kiểm tra an toàn công khai, kiểm tra an toàn công khai, markdownlint. Dừng ở lỗi đầu tiên. Các task sau thêm bước vào cuối file.
 - **Kiểm tra an toàn công khai.** `scripts/check-public-safety.sh` đọc các file đã đưa vào git, báo lỗi nếu có file ghi chú riêng của chủ dự án, file cấu hình Claude cục bộ, hoặc đường dẫn thư mục người dùng (kiểu Windows, kiểu Git Bash, kiểu Linux và macOS). Chế độ `--self-test` dựng repo git tạm cho từng trường hợp. Chuỗi vi phạm trong script được ghép lúc chạy, nên script không tự vi phạm luật của chính nó. Sau review vòng 1, luật đường dẫn chỉ cần ký tự đầu tiên của tên người dùng, nên bắt được cả tên có dấu cách và đường dẫn không có dấu phân cách ở cuối; tự kiểm có 10 trường hợp. Hệ quả: tài liệu không được viết đường dẫn mẫu có chỗ giữ tên người dùng, mà phải tả bằng lời.
@@ -24,7 +24,7 @@ Không có. Đây là commit gốc của repo, được đẩy thẳng lên `mai
 
 ## Evidence
 
-Ngày chạy: 2026-12-11, Windows 10, Git Bash 5.2.37.
+Ngày chạy: 2026-12-11, Windows 10 với Git Bash. Trong đầu ra của `mise doctor`, thư mục công cụ trên ổ không phải ổ hệ thống được thay bằng `<tools-dir>`.
 
 Step 1, mise và registry:
 
@@ -37,9 +37,9 @@ lychee                        aqua:lycheeverse/lychee cargo:lychee
 maven                         aqua:apache/maven vfox:jdx/vfox-maven
 pnpm                          aqua:pnpm/pnpm npm:pnpm
 $ mise doctor   (phần dirs)
-  cache: D:\dev-tools\mise-cache
-  data: D:\dev-tools\mise
-  shims: D:\dev-tools\mise\shims
+  cache: <tools-dir>\mise-cache
+  data: <tools-dir>\mise
+  shims: <tools-dir>\mise\shims
 ```
 
 Step 4, tự kiểm khi script chưa có phần kiểm tra (đỏ):
@@ -254,7 +254,7 @@ exit=0
 ## Self-check questions
 
 1. `mise.toml` ghi `node = "24.17.0"` chứ không ghi `node = "24"`, và `package.json` ghi `"nx": "24.1.1"` không có `^`. Nếu ghi kiểu lỏng, máy của chủ dự án và máy CI có thể nhận hai bản khác nhau ở thời điểm nào, và một lỗi chỉ xuất hiện trên CI khi đó sẽ trông ra sao? `mise.lock` thêm gì mà `mise.toml` không có?
-2. Máy này có sẵn Java 17 và Maven 3.9.0 trên PATH, nhưng `mise exec -- java -version` in ra 25. `mise exec` làm gì với PATH để được kết quả đó, và nó khác gì việc tự thêm thư mục công cụ vào PATH của máy? Khi chạy thử móc git, lefthook in `v2.1.10` dù `package.json` ghim 2.3.2: vì sao, và chuyện này nói gì về việc dựa vào công cụ có sẵn trên PATH?
+2. Máy này có sẵn một Java và một Maven trên PATH, không phải các bản dự án ghim, nhưng `mise exec -- java -version` in ra 25. `mise exec` làm gì với PATH để được kết quả đó, và nó khác gì việc tự thêm thư mục công cụ vào PATH của máy? Khi chạy thử móc git, lefthook in một phiên bản cũ hơn bản 2.3.2 mà `package.json` ghim: vì sao, và chuyện này nói gì về việc dựa vào công cụ có sẵn trên PATH?
 3. Commit `bad message` bị từ chối với hai lỗi `subject-empty` và `type-empty`. Tiêu đề `chore: bootstrap repository skeleton and pinned toolchain` gồm những phần nào theo Conventional Commits? Về sau ai hoặc công cụ nào đọc phần `type` đó, và để làm gì?
 
 ## Owner result

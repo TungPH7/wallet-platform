@@ -7,6 +7,7 @@
   - 2026-12-11, mục 10.3: viết lại thành "agent làm task không tự merge; phiên điều phối merge bằng merge commit" khi hai kiểm tra `check`, `gitleaks` qua. Mục 9.2 điểm 12: tình trạng bảo trì của Material for MkDocs, theo nguồn. Commit `7040f0d`, đơn vị 08.
   - 2026-12-12, mục 9.2 điểm 4: "khoảng 12 nhóm" thành "15 nhóm". Mục 9.3, dòng "Kiến trúc hệ thống": công cụ đổi từ MCP server sang Structurizr CLI chạy trong Docker qua `scripts/c4.sh`. Commit `18cd892`, đơn vị 12.
   - Việc hạ ngưỡng chỗ trống của ổ chứa dữ liệu Docker từ 40 GB xuống 35 GB (mục 3 và mục 13 điều 19, theo quyết định của chủ dự án ngày 2026-12-11, [bản ghi đơn vị 01](../stage-0/units/01-disk-gate.md)) đã có trong commit đầu tiên `0da6b4f`, nên lịch sử git không chứa bản trước đó. Việc gỡ thông tin về chủ dự án khỏi thiết kế cũng không hiện trong lịch sử git: không commit nào sau `0da6b4f` làm việc này.
+  - 2026-12-12, mục 3 (dòng "Thời gian" và đoạn "Mức cần có"), mục 4.4 (câu "Chọn A vì …"), mục 13 điều 19: số giờ mỗi tuần thay bằng quỹ giờ mỗi tuần của chủ dự án, có hạn và được giữ ngoài repo; ổ đĩa gọi theo vai trò (ổ hệ thống, ổ chứa dữ liệu Docker) thay cho ký tự ổ; các ngưỡng giữ nguyên. Theo quyết định của chủ dự án cùng ngày, đơn vị 14 ([bản ghi](../stage-0/units/14-generalize-owner-info.md)).
 - Phạm vi tài liệu: thiết kế tổng cho cả dự án, và chi tiết cho chặng 0 và chặng 1. Các chặng sau có thiết kế riêng khi tới lượt.
 - Nguồn yêu cầu gốc: `raw-expectiation.txt`, file làm việc không nằm trong repo công khai.
 
@@ -64,7 +65,7 @@ Những điều sau làm dự án thất bại dù về kỹ thuật nó vẫn c
 
 | Ràng buộc | Giá trị |
 | --- | --- |
-| Thời gian | Kế hoạch 22 tuần, 22 giờ mỗi tuần, khoảng 480 giờ. Đây là ước lượng, không phải hạn cứng (mục 11.3) |
+| Thời gian | Kế hoạch 22 tuần; quỹ giờ mỗi tuần của chủ dự án có hạn và được giữ ngoài repo. Đây là ước lượng, không phải hạn cứng (mục 11.3) |
 | Người làm | Agent viết toàn bộ code; chủ dự án review |
 | Máy phát triển | Một máy Windows 10. Không chạy cả hệ thống cùng lúc trên máy: mỗi lát làm việc nằm trong khoảng 8 GB RAM cho container |
 | Môi trường làm việc | Windows gốc, dùng Git Bash. Container là Linux chạy qua Docker Desktop. CI chạy Linux |
@@ -80,7 +81,7 @@ Con số 8 GB là mức hướng dẫn, không phải giới hạn cứng. Nếu
 
 Chỗ trống ổ đĩa: agent đo chỗ trống trước khi bắt đầu chặng 0 (đã chốt). Agent không tự dọn hay chuyển dữ liệu Docker; việc đó do chủ dự án làm.
 
-Mức cần có (ước tính của người viết, chưa đo): ổ chứa dữ liệu Docker còn ít nhất 35 GB trống, và ổ C còn ít nhất 15 GB trống. Ngưỡng 35 GB thay cho ước tính ban đầu 40 GB theo quyết định của chủ dự án ngày 2026-12-11. Lý do cần ổ C: kho tải về của Maven, npm, NuGet, Go và pip mặc định nằm trong thư mục người dùng trên ổ C. Chặng 0 đo dung lượng thật sau khi kéo đủ image của chặng 1 và ghi lại, kèm lệnh dọn định kỳ.
+Mức cần có (ước tính của người viết, chưa đo): ổ chứa dữ liệu Docker còn ít nhất 35 GB trống, và ổ hệ thống còn ít nhất 15 GB trống. Ngưỡng 35 GB thay cho ước tính ban đầu 40 GB theo quyết định của chủ dự án ngày 2026-12-11. Lý do cần ổ hệ thống: kho tải về của Maven, npm, NuGet, Go và pip mặc định nằm trong thư mục người dùng trên ổ hệ thống. Chặng 0 đo dung lượng thật sau khi kéo đủ image của chặng 1 và ghi lại, kèm lệnh dọn định kỳ.
 
 Mọi script của dự án phải chạy được cả trong Git Bash trên Windows lẫn trên Linux của CI (lựa chọn của người viết).
 
@@ -136,7 +137,7 @@ Trong ví trắng nhãn, tenant là công ty fintech vận hành một thương 
 | B. Hạ tầng trước, service sau | Tháng đầu chỉ dựng nền | 4 đến 6 tuần không có luồng nghiệp vụ; hạ tầng thiết kế khi chưa có nhu cầu thật |
 | C. Lõi Java một khối trước, tách service sau | Sâu về Java sớm nhất | Phần hệ phân tán và vận hành đến muộn, dễ bị cắt khi hết giờ |
 
-Chọn A vì với 22 giờ mỗi tuần, rủi ro lớn nhất là tới tháng thứ ba vẫn chưa có gì chạy trọn vẹn. A cũng là cách duy nhất để từ khi hết tháng thứ ba của dự án đã có một hệ thống trình bày được, trong khi vẫn xây tiếp.
+Chọn A vì với quỹ giờ mỗi tuần có hạn, rủi ro lớn nhất là tới tháng thứ ba vẫn chưa có gì chạy trọn vẹn. A cũng là cách duy nhất để từ khi hết tháng thứ ba của dự án đã có một hệ thống trình bày được, trong khi vẫn xây tiếp.
 
 ### 4.5 Thời hạn
 
@@ -588,7 +589,7 @@ Tiêu chí xong: kịch bản E2E qua trên máy và trên AWS; gửi lại cùn
 16. Thứ tự lùi bên trong chặng 0 và 1 (mục 11.3).
 17. Script chạy được trên cả Git Bash và Linux; 8 GB cho một lát là mức hướng dẫn (mục 3).
 18. Mỗi đơn vị review để lại bản ghi số giờ và kết quả tự kiểm; không đưa bản ghi phiên thô của agent vào repo (mục 10.1).
-19. Mức chỗ trống cần có: 35 GB ở ổ chứa dữ liệu Docker và 15 GB ở ổ C. Đây là ước tính, chưa đo (mục 3). Ngưỡng ban đầu 40 GB được hạ xuống 35 GB theo quyết định của chủ dự án ngày 2026-12-11.
+19. Mức chỗ trống cần có: 35 GB ở ổ chứa dữ liệu Docker và 15 GB ở ổ hệ thống. Đây là ước tính, chưa đo (mục 3). Ngưỡng ban đầu 40 GB được hạ xuống 35 GB theo quyết định của chủ dự án ngày 2026-12-11.
 20. Ba giới hạn thêm cho agent: nhánh chính được bảo vệ, không đụng thứ ngoài dự án khi chưa hỏi, AWS chỉ qua tài khoản IAM quyền hẹp (mục 10.3).
 21. Kế hoạch không cộng thêm tuần cho Tết; hụt giờ thì các mốc lùi (mục 11.4). Cuối mỗi chặng ghi số tuần lệch và ngày kết thúc dự kiến mới (mục 11.3).
 22. Trần 5 USD cho lời gọi Claude API ở chặng 5; test dùng bản giả (mục 7.7).

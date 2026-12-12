@@ -204,7 +204,7 @@ $ grep -h '^group:' docs/topics/*/*.md | sort -u | wc -l
 
 ### Chỗ trống ổ đĩa
 
-Lệnh, kết quả và đối chiếu với ngưỡng ở [stage-record.md](../stage-record.md), mục "Chỗ trống ổ đĩa": ổ C còn 9,1 GB, dưới ngưỡng 15 GB và 35 GB; cổng chỗ trống của chặng 1 không đạt.
+Lệnh, kết quả và đối chiếu với ngưỡng ở [stage-record.md](../stage-record.md), mục "Chỗ trống ổ đĩa": ổ hệ thống, cũng là ổ chứa dữ liệu Docker, dưới cả hai ngưỡng 15 GB và 35 GB; cổng chỗ trống của chặng 1 không đạt. Số đo được giữ ngoài repo theo quyết định của chủ dự án ngày 2026-12-12 ([đơn vị 14](14-generalize-owner-info.md)).
 
 ### Kiểm tra trên nhánh
 
