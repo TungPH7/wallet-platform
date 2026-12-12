@@ -9,7 +9,9 @@ title: "Đơn vị 12: đóng chặng 0 và trang quyết định cho chặng 1"
 - Nhánh: `stage-0/12-close-stage`, tạo từ `main` ở commit `4909813`.
 - Các commit, theo thứ tự:
   - `18cd892` docs: add stage 0 record and stage 1 decision records (nội dung).
-  - Commit kế tiếp, docs: record PR and CI for unit 12 (bản ghi này và bản ghi chặng: pull request, CI).
+  - `56c3113` docs: record PR and CI for unit 12 (bản ghi này và bản ghi chặng: pull request, CI). Commit này được tạo dù `check.sh` trên máy thoát 1, vì lệnh gộp commit vào sau `check.sh` mà không xét mã thoát; nó được đẩy lên và CI hỏng (mục Pull request). Lỗi: dòng `gh pr checks` dán vào có ký tự tab, markdownlint báo MD010.
+  - `2229a28` docs: replace tabs in unit 12 CI output (đổi tab thành dấu cách; `check.sh` thoát 0 trước khi commit).
+  - Commit kế tiếp, docs: record CI of the tab fix for unit 12 (bản ghi này: danh sách commit và CI).
 
 ## Pull request
 
@@ -22,6 +24,16 @@ $ gh pr checks 12 --watch --interval 15
 check  pass  2m0s  https://github.com/TungPH7/wallet-platform/actions/runs/48905820059/job/150408332767
 gitleaks  pass  11s  https://github.com/TungPH7/wallet-platform/actions/runs/48905820059/job/150408333040
 ```
+
+CI trên commit `56c3113`: `check` hỏng, [run 48906145752](https://github.com/TungPH7/wallet-platform/actions/runs/48906145752):
+
+```text
+$ gh run view 48906145752 --log-failed | grep MD010
+changes/stage-0/units/12-close-stage.md:22:6 error MD010/no-hard-tabs Hard tabs [Column: 6]
+changes/stage-0/units/12-close-stage.md:22:11 error MD010/no-hard-tabs Hard tabs [Column: 11]
+```
+
+CI trên commit `2229a28`: `check` đạt (1 phút 53 giây), `gitleaks` đạt (7 giây), [run 48906276515](https://github.com/TungPH7/wallet-platform/actions/runs/48906276515).
 
 Kế hoạch chặng 1 được phiên điều phối thêm vào cùng pull request này sau.
 
