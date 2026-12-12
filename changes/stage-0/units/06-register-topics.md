@@ -21,11 +21,7 @@ Mục đích: mọi mục của yêu cầu gốc có một chỗ đứng cố đ
 
 - **`docs/_manifest.yaml`.** Hai danh sách `topics:` (111 slug) và `labs:` (11 slug), viết dạng danh sách khối thụt lề, giữ nguyên chú thích đầu file. 110 slug kiến thức và 11 slug lab lấy đúng Phụ lục A của kế hoạch; slug thứ 111 là `code-review`, thêm ở Step 6 (xem mục đối chiếu).
 - **122 trang trong `docs/topics/<nhóm>/` và `docs/labs/`.** Mỗi trang có phần khai báo theo `TopicMeta`: nhóm, mức, chặng lấy đúng Phụ lục A; `type: topic` cho trang kiến thức, `type: lab` và `tier: lab` cho lab (thiết kế tổng mục 8 xếp các mục này vào mức Lab; Phụ lục A không ghi mức cho lab); `level: core` khi `tier: deep`, còn lại `reference`; `also_in: []`; `build_status: planned`; `learn_status: not-started`; `last_reviewed: null`. Thân trang đúng hai dòng của kế hoạch, với số chặng của trang. Số trang theo nhóm: `architecture` 11, `distributed-systems` 11, `backend-java` 4, `backend-polyglot` 10, `data` 9, `messaging` 3, `identity-security` 5, `frontend` 5, `platform` 6, `cicd` 6, `observability` 8, `aws-iac` 13, `testing` 6, `fintech` 9, `process` 5 (4 của Phụ lục A cộng `code-review`); `labs` 11.
-- **`source_item`.** Chép nguyên văn mục tương ứng trong file yêu cầu gốc (bỏ dấu đầu dòng). Bốn trang không có mục nào trong yêu cầu gốc nêu tên, nên ghi mục thiết kế: `eks` (`design: 7.2`), `github-actions` (`design: 7.3`), `load-testing-k6` (`design: 7.6`), `apisix` (`design: 6.1`). Các chỗ không chép nguyên cả dòng:
-  - Dòng 138, 141, 146, 147 mở đầu bằng "Có kinh nghiệm ..." và gộp cả phần không phải kỹ thuật. Chỉ chép phần kỹ thuật, ví dụ `performance-and-troubleshooting` ghi "performance tuning, production troubleshooting và system optimization". Áp dụng cho `high-availability-fault-tolerance`, `concurrency-control`, `query-optimization`, `llm-integration`, `performance-and-troubleshooting`.
-  - Dòng 126: bỏ hai chữ cuối "để:" (chúng dẫn vào danh sách con), còn "Sử dụng NX Workspace hoặc Turbo Repo" cho `turborepo`.
-  - Dòng 68 và 69 là một mục bị ngắt dòng giữa "Public" và "IPv4"; nối lại bằng một dấu cách cho 10 trang `aws-*` có tên trong dòng đó.
-  - Dòng 57 đến 60 là bốn gói của một mục; nối bằng dấu phẩy cho `opentelemetry-node-sdk`.
+- **`source_item`.** Ghi mục tương ứng trong danh sách yêu cầu riêng của chủ dự án, chỉ lấy phần kỹ thuật; khi một mục bị ngắt thành nhiều dòng thì nối lại. Bốn trang không có mục nào trong danh sách đó nêu tên, nên ghi mục thiết kế: `eks` (`design: 7.2`), `github-actions` (`design: 7.3`), `load-testing-k6` (`design: 7.6`), `apisix` (`design: 6.1`). Ngày 2026-12-12 (đơn vị 13), giá trị của 13 trang vốn là câu chép nguyên văn được thay bằng nhãn ngắn của công nghệ hoặc thực hành, cùng kiểu với các trang khác.
 - **11 tính năng trong `docs/features/<id>/`.** Mỗi thư mục có `feature.yaml` (`id`, `stage`, `services` đúng bảng của kế hoạch; `status: planned` vì thiết kế mục 5.2 không ghi trạng thái và đây là giá trị đầu mà validator nhận; `title` và `topics` như dưới) và `README.md` (tiêu đề, một đoạn lấy từ thiết kế mục 5.2, mục `## Tiêu chí hoàn thành` ghi tiêu chí được viết khi chặng của tính năng bắt đầu).
 - **`docs/how-to/run-checks.md`.** Cách chạy `bash scripts/check.sh`, mỗi bước kiểm gì, chạy riêng `docs:gen` và `docs:check`, đọc dòng lỗi `file: rule: message`, và cách sửa các lỗi hay gặp. Mọi điều trong trang lấy từ `scripts/check.sh`, `scripts/check-public-safety.sh`, `.markdownlint-cli2.jsonc` và mã của `tools/docs-tools/src/`; dòng lỗi ví dụ là dòng thật (xem phần bằng chứng). Phần cài máy liên kết tới `setup-machine.md`, không chép lại.
 - **File sinh.** `docs/STATUS.md` và các `README.md` mục lục được sinh lại bằng `pnpm docs:gen` và commit, để `docs:check` qua trên bản clone mới. Không sửa tay file sinh nào.
@@ -48,162 +44,162 @@ Mục đích: mọi mục của yêu cầu gốc có một chỗ đứng cố đ
 
 ## Đối chiếu với yêu cầu gốc
 
-Đọc file yêu cầu gốc từng dòng, dòng 16 đến 130 và 133 đến 156. Cột thứ hai chỉ ghi phần kỹ thuật của mục; với các dòng mở đầu bằng "Có kinh nghiệm ..." hay "Có khả năng ...", phần mở đầu đó được bỏ. Dòng trống (137) và dòng tiêu đề nhóm không có nội dung riêng thì gộp vào dòng con.
+Mọi mục của danh sách yêu cầu riêng của chủ dự án được đối chiếu. Cột đầu chỉ ghi phần kỹ thuật của mục: tên công nghệ hoặc thực hành. Ngày 2026-12-12 (đơn vị 13), bảng này bỏ cột số dòng và viết lại các mục từng chép nguyên câu thành nhãn ngắn, vì danh sách đó là tài liệu riêng.
 
-| Dòng | Mục (phần kỹ thuật) | Slug hoặc tính năng phủ nó |
-| --- | --- | --- |
-| 16 | SDLC | `sdlc` |
-| 17 | System Design | `system-design` |
-| 18 | Micro frontend: React.js, Next.js, Vue, Angular | `micro-frontend`, `react`, `nextjs`, `vue`, `angular` |
-| 19 | Micro service | `microservices-vs-monolith`, `production-ready-architecture` |
-| 20 | Java springboot | `java-spring-boot` |
-| 21 | Nest.js | `nestjs` |
-| 22 | .NET | `dotnet` |
-| 23 | Go | `go` |
-| 24 | Python | `python` |
-| 25 | distributed systems | `distributed-systems` |
-| 26 | API Gateway | `api-gateway` |
-| 27 | GraphQL | `graphql` |
-| 28 | DB: PostgreSQL, MySQL, MongoDB, Oracle | `postgresql`, `mysql`, `mongodb`, `oracle` |
-| 29 | message queue: rabbitmq, kafka | `rabbitmq`, `kafka` |
-| 30 | Keycloak | `keycloak` |
-| 31 | Event Sourcing & CQRS | `event-sourcing-cqrs` |
-| 32 | Axon Framework - Event sourcing, CQRS & Saga orchestration | `axon-framework`, `event-sourcing-cqrs`, `saga` |
-| 33 | Axon Server - Event store & message routing | `axon-server` |
-| 34 | Message Broker & Communication | `communication-protocols`, `kafka`, `rabbitmq` |
-| 35 | Apache Kafka: Event streaming platform | `kafka` |
-| 36 | TCP: Inter-service communication | `tcp` |
-| 37 | gRPC: High-performance RPC | `grpc` |
-| 38 | `@grpc/grpc-js`: gRPC implementation | `grpc-js` |
-| 39 | KafkaJS: Kafka client | `kafkajs` |
-| 40 | Phương pháp thiết kế phần mềm: DDD, TDD | `ddd`, `tdd` |
-| 41 | Redis | `redis` |
-| 42 | Mono repo | `monorepo-nx` |
-| 43 | Multi tenant | `multi-tenant` |
-| 44 | SaaS | `saas` |
-| 45 | CI/CD | `cicd-pipelines`, `github-actions` |
-| 46 | Gitleaks | `gitleaks` |
-| 47 | Jenkins | `jenkins` |
-| 48 | SonarQube | `sonarqube` |
-| 49 | Trivy | `trivy` |
-| 50 | CircleCI | `circleci` (lab) |
-| 51 | centralized logging and monitoring with ELK, Prometheus and Grafana | `elk` (lab), `prometheus`, `grafana`, `observability-three-pillars` |
-| 52 | Helm | `helm` |
-| 53 | Loki | `loki` |
-| 54 | Tempo: Distributed tracing backend | `tempo` |
-| 55 | Promtail: Log shipping | `log-shipping-alloy` (Promtail đã hết vòng đời; thiết kế 7.4 dùng Grafana Alloy) |
-| 56 | OpenTelemetry: Instrumentation framework | `opentelemetry` |
-| 57 | `@opentelemetry/api` | `opentelemetry-node-sdk` |
-| 58 | `@opentelemetry/sdk-trace-node` | `opentelemetry-node-sdk` |
-| 59 | `@opentelemetry/auto-instrumentations-node` | `opentelemetry-node-sdk` |
-| 60 | `@opentelemetry/exporter-trace-otlp-proto` | `opentelemetry-node-sdk` |
-| 61 | Linux Server, Nginx, K8s | `linux-server`, `nginx`, `kubernetes` |
-| 62 | IaC tools: Terraform, Terragrunt, CloudFormation | `terraform`, `terragrunt`, `cloudformation` (lab) |
-| 63 | Security Best Practices: DevSecOps tools, vulnerability scanning | `security-best-practices`, `trivy`, `gitleaks`, `sonarqube` |
-| 64 | Podman | `podman` (lab) |
-| 65 | OpenShift | `openshift` (lab) |
-| 66 | RedHat | `red-hat-ubi` (lab) |
-| 67 | ArgoCD | `argocd` |
-| 68–69 | AWS: EC2, EBS, Elastic IP, Public IPv4 | `aws-ec2-ebs-elastic-ip` (Elastic IP là một địa chỉ IPv4 công khai tĩnh, gắn vào instance EC2; nguồn ở cuối mục Evidence) |
-| 68–69 | AWS: S3 + CloudFront | `aws-s3-cloudfront` |
-| 68–69 | AWS: ECR | `aws-ecr` |
-| 68–69 | AWS: VPC, Security Group | `aws-vpc-security-group` |
-| 68–69 | AWS: ALB | `aws-alb` |
-| 68–69 | AWS: Route 53 | `aws-route53` |
-| 68–69 | AWS: CloudWatch | `aws-cloudwatch` |
-| 68–69 | AWS: Systems Manager | `aws-systems-manager` |
-| 68–69 | AWS: Lambda | `aws-lambda` |
-| 68–69 | AWS: SES | `aws-ses` |
-| 68–69 | AWS: "...." (các dịch vụ khác) | `eks`, `aws-cost-management` |
-| 70 | Load Balancing | `load-balancing`, `aws-alb` |
-| 71 | Horizontal scaling | `horizontal-scaling` |
-| 72 | Indexing | `indexing` |
-| 73 | ACID transactions | `acid-transactions` |
-| 74 | Replication | `replication` |
-| 75 | Sharding | `sharding` |
-| 76 | Consistent Hashing | `consistent-hashing` |
-| 77 | Eventual consistency | `eventual-consistency` |
-| 78 | Consensus | `consensus` |
-| 79 | Circuit Breaker | `circuit-breaker-retry-timeout` |
-| 80 | testing: Cypress, Playright, Selenium | `cypress` (lab), `e2e-testing-playwright`, `selenium` (lab) |
-| 81 | Datadog | `datadog` (lab) |
-| 82 | eKYC | `ekyc`; tính năng `user-onboarding-ekyc` |
-| 83 | Payment Platform | `payment-platform` |
-| 84 | Chuyển tiền liên ngân hàng – Napas, Citad | `interbank-transfer-napas`, `citad`; tính năng `interbank-transfer` |
-| 85 | Open Banking | `open-banking`; tính năng `open-api` |
-| 86 | Push Notification | `push-notification`; tính năng `notifications` |
-| 87 | Digital Lending | `digital-lending`; tính năng `lending` |
-| 88 | Thanh toán QR | `qr-payment`; tính năng `qr-payment` |
-| 89 | Ví điện tử | `e-wallet`; tính năng `wallet-ledger` |
-| 90 | Production-Ready Architecture | `production-ready-architecture` |
-| 91 | 9 microservices độc lập, deploy lên production được ngay | `production-ready-architecture`, `microservices-vs-monolith` |
-| 92 | Observability Toàn Diện | `observability-three-pillars` |
-| 93 | Triển khai đầy đủ 3 pillars của Observability | `observability-three-pillars` |
-| 94 | Logging | `loki`, `log-shipping-alloy` |
-| 95 | Metrics | `prometheus` |
-| 96 | Tracing | `tempo`, `opentelemetry` |
-| 97 | Event-Driven Design | `event-driven-design` |
-| 98 | Apache Kafka cho asynchronous communication | `kafka`, `event-driven-design` |
-| 99 | Loose coupling giữa các services | `event-driven-design` |
-| 100 | High throughput | `kafka` |
-| 101 | Fault tolerance | `high-availability-fault-tolerance` |
-| 102 | Scalability | `horizontal-scaling` |
-| 103 | Saga Pattern Implementation | `saga` |
-| 104 | Xử lý distributed transactions phức tạp | `saga`, `distributed-systems` |
-| 105 | Saga Orchestration | `saga`, `axon-framework` |
-| 106 | Compensation logic | `saga` |
-| 107 | State management | `saga` |
-| 108 | Error recovery | `saga`, `circuit-breaker-retry-timeout` |
-| 109–110 | Multiple Communication Protocols | `communication-protocols` |
-| 111 | REST API cho external clients | `rest-api` |
-| 112 | TCP cho internal sync communication | `tcp` |
-| 113 | gRPC cho high-performance RPC | `grpc` |
-| 114 | Kafka cho async events | `kafka` |
-| 115 | Enterprise Authentication | `keycloak` |
-| 116 | Single Sign-On (SSO) | `sso` |
-| 117 | OAuth2/OIDC | `oauth2-oidc` |
-| 118 | Role & Permission management | `roles-and-permissions` |
-| 119 | Multi-tenant support | `multi-tenant` |
-| 120 | Comprehensive Testing | bốn dòng dưới |
-| 121 | Unit Tests | `unit-testing` |
-| 122 | Integration Tests | `integration-testing` |
-| 123 | E2E Tests | `e2e-testing-playwright` |
-| 124 | Contract Tests | `contract-testing` |
-| 125 | Monorepo Management | `monorepo-nx` |
-| 126 | NX Workspace hoặc Turbo Repo | `monorepo-nx`, `turborepo` (lab) |
-| 127 | Share code giữa các services | `monorepo-nx` |
-| 128 | Consistent tooling | `monorepo-nx` |
-| 129 | Dependency graph visualization | `monorepo-nx` |
-| 130 | Incremental builds | `monorepo-nx`, `cicd-pipelines` |
-| 133 | Define scope, design architecture, and drive solutions based on real user needs | `system-design`, `ddd`, `technical-specs-and-decision-records` |
-| 134 | Write technical specs (PRDs, APIs), code alongside your team, and lead code reviews | `technical-specs-and-decision-records`, `rest-api`, `code-review` (trang thêm ở bước này) |
-| 135 | Propose and present architectural decisions and technology strategies | `technical-specs-and-decision-records` |
-| 136 | AI Coding Agents và Agentic Development Workflow trong SDLC | `agentic-workflow`, `sdlc` |
-| 138 | Microservices / Distributed Systems; High Availability, Scalability, Fault Tolerance, vận hành trong production | `microservices-vs-monolith`, `distributed-systems`, `high-availability-fault-tolerance`, `horizontal-scaling`, `production-ready-architecture` |
-| 139 | Backend Java/Spring Boot: thiết kế API, business logic, tối ưu hiệu năng, độ ổn định, khả năng bảo trì | `java-spring-boot`, `rest-api`, `ddd`, `performance-and-troubleshooting` |
-| 140 | Phân tích yêu cầu nghiệp vụ, thiết kế giải pháp kỹ thuật, technical design, quyết định kỹ thuật | `system-design`, `ddd`, `technical-specs-and-decision-records` |
-| 141 | Oracle, PostgreSQL; Transaction, indexing, concurrency, tối ưu truy vấn | `oracle`, `postgresql`, `acid-transactions`, `indexing`, `concurrency-control`, `query-optimization` |
-| 142 | Agentic Development Workflow với AI Coding Agents: phân tích codebase, implementation, testing, code review, refactoring, troubleshooting; phân rã task, quản lý context, kiểm soát phạm vi thay đổi, review và validate kết quả | `agentic-workflow`, `code-review` |
-| 143 | Kubernetes, Kafka, Redis, observability/monitoring trong hệ thống backend | `kubernetes`, `kafka`, `redis`, `observability-three-pillars` |
-| 144 | Chất lượng, độ ổn định, khả năng vận hành của hệ thống | `production-ready-architecture`, `high-availability-fault-tolerance`, `observability-three-pillars` |
-| 145 | Xây dựng, chuẩn hoá, cải tiến Agentic Development Workflow ở phạm vi team hoặc project | `agentic-workflow` |
-| 146 | Tích hợp giải pháp LLM / AI Agent vào sản phẩm | `llm-integration`; tính năng `risk-and-ai-assistant` |
-| 147 | Performance tuning, production troubleshooting, system optimization | `performance-and-troubleshooting`, `load-testing-k6`, `query-optimization` |
-| 148 | Architecture review | `technical-specs-and-decision-records`, `code-review` |
-| 149 | CI/CD pipelines cho ứng dụng cloud quy mô lớn | `cicd-pipelines`, `github-actions`, `jenkins`, `argocd` |
-| 150 | AWS cloud infrastructure: performance, scalability, security, cost efficiency | `aws-cost-management`, `terraform`, `eks`, `aws-cloudwatch`, `security-best-practices` |
-| 151 | Architectural Understanding | năm dòng dưới |
-| 152 | Trade-offs giữa Monolith và Microservices | `microservices-vs-monolith` |
-| 153 | Design patterns: Saga, CQRS, Event Sourcing | `saga`, `event-sourcing-cqrs` |
-| 154 | CAP theorem và consistency patterns | `cap-theorem`, `eventual-consistency`, `consensus` |
-| 155 | Resilient systems với Circuit Breaker, Retry, Timeout | `circuit-breaker-retry-timeout` |
-| 156 | API Gateway pattern | `api-gateway` |
+| Mục (phần kỹ thuật) | Slug hoặc tính năng phủ nó |
+| --- | --- |
+| SDLC | `sdlc` |
+| System Design | `system-design` |
+| Micro frontend: React.js, Next.js, Vue, Angular | `micro-frontend`, `react`, `nextjs`, `vue`, `angular` |
+| Micro service | `microservices-vs-monolith`, `production-ready-architecture` |
+| Java springboot | `java-spring-boot` |
+| Nest.js | `nestjs` |
+| .NET | `dotnet` |
+| Go | `go` |
+| Python | `python` |
+| distributed systems | `distributed-systems` |
+| API Gateway | `api-gateway` |
+| GraphQL | `graphql` |
+| DB: PostgreSQL, MySQL, MongoDB, Oracle | `postgresql`, `mysql`, `mongodb`, `oracle` |
+| message queue: rabbitmq, kafka | `rabbitmq`, `kafka` |
+| Keycloak | `keycloak` |
+| Event Sourcing & CQRS | `event-sourcing-cqrs` |
+| Axon Framework - Event sourcing, CQRS & Saga orchestration | `axon-framework`, `event-sourcing-cqrs`, `saga` |
+| Axon Server - Event store & message routing | `axon-server` |
+| Message Broker & Communication | `communication-protocols`, `kafka`, `rabbitmq` |
+| Apache Kafka: Event streaming platform | `kafka` |
+| TCP: Inter-service communication | `tcp` |
+| gRPC: High-performance RPC | `grpc` |
+| `@grpc/grpc-js`: gRPC implementation | `grpc-js` |
+| KafkaJS: Kafka client | `kafkajs` |
+| Phương pháp thiết kế phần mềm: DDD, TDD | `ddd`, `tdd` |
+| Redis | `redis` |
+| Mono repo | `monorepo-nx` |
+| Multi tenant | `multi-tenant` |
+| SaaS | `saas` |
+| CI/CD | `cicd-pipelines`, `github-actions` |
+| Gitleaks | `gitleaks` |
+| Jenkins | `jenkins` |
+| SonarQube | `sonarqube` |
+| Trivy | `trivy` |
+| CircleCI | `circleci` (lab) |
+| centralized logging and monitoring with ELK, Prometheus and Grafana | `elk` (lab), `prometheus`, `grafana`, `observability-three-pillars` |
+| Helm | `helm` |
+| Loki | `loki` |
+| Tempo: Distributed tracing backend | `tempo` |
+| Promtail: Log shipping | `log-shipping-alloy` (Promtail đã hết vòng đời; thiết kế 7.4 dùng Grafana Alloy) |
+| OpenTelemetry: Instrumentation framework | `opentelemetry` |
+| `@opentelemetry/api` | `opentelemetry-node-sdk` |
+| `@opentelemetry/sdk-trace-node` | `opentelemetry-node-sdk` |
+| `@opentelemetry/auto-instrumentations-node` | `opentelemetry-node-sdk` |
+| `@opentelemetry/exporter-trace-otlp-proto` | `opentelemetry-node-sdk` |
+| Linux Server, Nginx, K8s | `linux-server`, `nginx`, `kubernetes` |
+| IaC tools: Terraform, Terragrunt, CloudFormation | `terraform`, `terragrunt`, `cloudformation` (lab) |
+| Security Best Practices: DevSecOps tools, vulnerability scanning | `security-best-practices`, `trivy`, `gitleaks`, `sonarqube` |
+| Podman | `podman` (lab) |
+| OpenShift | `openshift` (lab) |
+| RedHat | `red-hat-ubi` (lab) |
+| ArgoCD | `argocd` |
+| AWS: EC2, EBS, Elastic IP, Public IPv4 | `aws-ec2-ebs-elastic-ip` (Elastic IP là một địa chỉ IPv4 công khai tĩnh, gắn vào instance EC2; nguồn ở cuối mục Evidence) |
+| AWS: S3 + CloudFront | `aws-s3-cloudfront` |
+| AWS: ECR | `aws-ecr` |
+| AWS: VPC, Security Group | `aws-vpc-security-group` |
+| AWS: ALB | `aws-alb` |
+| AWS: Route 53 | `aws-route53` |
+| AWS: CloudWatch | `aws-cloudwatch` |
+| AWS: Systems Manager | `aws-systems-manager` |
+| AWS: Lambda | `aws-lambda` |
+| AWS: SES | `aws-ses` |
+| AWS: "...." (các dịch vụ khác) | `eks`, `aws-cost-management` |
+| Load Balancing | `load-balancing`, `aws-alb` |
+| Horizontal scaling | `horizontal-scaling` |
+| Indexing | `indexing` |
+| ACID transactions | `acid-transactions` |
+| Replication | `replication` |
+| Sharding | `sharding` |
+| Consistent Hashing | `consistent-hashing` |
+| Eventual consistency | `eventual-consistency` |
+| Consensus | `consensus` |
+| Circuit Breaker | `circuit-breaker-retry-timeout` |
+| testing: Cypress, Playright, Selenium | `cypress` (lab), `e2e-testing-playwright`, `selenium` (lab) |
+| Datadog | `datadog` (lab) |
+| eKYC | `ekyc`; tính năng `user-onboarding-ekyc` |
+| Payment Platform | `payment-platform` |
+| Chuyển tiền liên ngân hàng – Napas, Citad | `interbank-transfer-napas`, `citad`; tính năng `interbank-transfer` |
+| Open Banking | `open-banking`; tính năng `open-api` |
+| Push Notification | `push-notification`; tính năng `notifications` |
+| Digital Lending | `digital-lending`; tính năng `lending` |
+| Thanh toán QR | `qr-payment`; tính năng `qr-payment` |
+| Ví điện tử | `e-wallet`; tính năng `wallet-ledger` |
+| Production-Ready Architecture | `production-ready-architecture` |
+| 9 microservices độc lập, deploy lên production được ngay | `production-ready-architecture`, `microservices-vs-monolith` |
+| Observability Toàn Diện | `observability-three-pillars` |
+| Triển khai đầy đủ 3 pillars của Observability | `observability-three-pillars` |
+| Logging | `loki`, `log-shipping-alloy` |
+| Metrics | `prometheus` |
+| Tracing | `tempo`, `opentelemetry` |
+| Event-Driven Design | `event-driven-design` |
+| Apache Kafka cho asynchronous communication | `kafka`, `event-driven-design` |
+| Loose coupling giữa các services | `event-driven-design` |
+| High throughput | `kafka` |
+| Fault tolerance | `high-availability-fault-tolerance` |
+| Scalability | `horizontal-scaling` |
+| Saga Pattern Implementation | `saga` |
+| Xử lý distributed transactions phức tạp | `saga`, `distributed-systems` |
+| Saga Orchestration | `saga`, `axon-framework` |
+| Compensation logic | `saga` |
+| State management | `saga` |
+| Error recovery | `saga`, `circuit-breaker-retry-timeout` |
+| Multiple Communication Protocols | `communication-protocols` |
+| REST API cho external clients | `rest-api` |
+| TCP cho internal sync communication | `tcp` |
+| gRPC cho high-performance RPC | `grpc` |
+| Kafka cho async events | `kafka` |
+| Enterprise Authentication | `keycloak` |
+| Single Sign-On (SSO) | `sso` |
+| OAuth2/OIDC | `oauth2-oidc` |
+| Role & Permission management | `roles-and-permissions` |
+| Multi-tenant support | `multi-tenant` |
+| Comprehensive Testing | bốn dòng dưới |
+| Unit Tests | `unit-testing` |
+| Integration Tests | `integration-testing` |
+| E2E Tests | `e2e-testing-playwright` |
+| Contract Tests | `contract-testing` |
+| Monorepo Management | `monorepo-nx` |
+| NX Workspace hoặc Turbo Repo | `monorepo-nx`, `turborepo` (lab) |
+| Share code giữa services | `monorepo-nx` |
+| Consistent tooling | `monorepo-nx` |
+| Dependency graph visualization | `monorepo-nx` |
+| Incremental builds | `monorepo-nx`, `cicd-pipelines` |
+| Phạm vi và kiến trúc giải pháp | `system-design`, `ddd`, `technical-specs-and-decision-records` |
+| Technical specs, code review | `technical-specs-and-decision-records`, `rest-api`, `code-review` (trang thêm ở bước này) |
+| Quyết định kiến trúc | `technical-specs-and-decision-records` |
+| AI Coding Agents trong SDLC | `agentic-workflow`, `sdlc` |
+| Microservices, Distributed Systems, High Availability, Fault Tolerance | `microservices-vs-monolith`, `distributed-systems`, `high-availability-fault-tolerance`, `horizontal-scaling`, `production-ready-architecture` |
+| Java, Spring Boot, thiết kế API | `java-spring-boot`, `rest-api`, `ddd`, `performance-and-troubleshooting` |
+| Technical design, quyết định kỹ thuật | `system-design`, `ddd`, `technical-specs-and-decision-records` |
+| Oracle, PostgreSQL; Transaction, indexing, concurrency, tối ưu truy vấn | `oracle`, `postgresql`, `acid-transactions`, `indexing`, `concurrency-control`, `query-optimization` |
+| Agentic Development Workflow với AI Coding Agents | `agentic-workflow`, `code-review` |
+| Kubernetes, Kafka, Redis, observability | `kubernetes`, `kafka`, `redis`, `observability-three-pillars` |
+| Khả năng vận hành của hệ thống | `production-ready-architecture`, `high-availability-fault-tolerance`, `observability-three-pillars` |
+| Agentic Development Workflow | `agentic-workflow` |
+| LLM, AI Agent integration | `llm-integration`; tính năng `risk-and-ai-assistant` |
+| Performance tuning, production troubleshooting, system optimization | `performance-and-troubleshooting`, `load-testing-k6`, `query-optimization` |
+| Architecture review | `technical-specs-and-decision-records`, `code-review` |
+| CI/CD pipelines | `cicd-pipelines`, `github-actions`, `jenkins`, `argocd` |
+| AWS cloud infrastructure, cost efficiency | `aws-cost-management`, `terraform`, `eks`, `aws-cloudwatch`, `security-best-practices` |
+| Architectural Understanding | năm dòng dưới |
+| Trade-offs giữa Monolith và Microservices | `microservices-vs-monolith` |
+| Design patterns: Saga, CQRS, Event Sourcing | `saga`, `event-sourcing-cqrs` |
+| CAP theorem và consistency patterns | `cap-theorem`, `eventual-consistency`, `consensus` |
+| Resilient systems với Circuit Breaker, Retry, Timeout | `circuit-breaker-retry-timeout` |
+| API Gateway pattern | `api-gateway` |
 
 Kết quả:
 
 - Mọi dòng có nội dung kỹ thuật đều có ít nhất một slug.
-- Một mục không có trang: "lead code reviews" (dòng 134), cũng xuất hiện ở dòng 142 ("code review") và 148 ("architecture review"). Đã thêm `code-review`: nhóm `process`, mức `deep`, chặng 0. Lý do: mọi đơn vị review từ chặng 0 đều qua review mã trên pull request (thiết kế mục 10.1 và 10.2), cùng mức với `agentic-workflow`. Tổng mới: 122 trang (111 trang kiến thức, 11 lab).
-- Phần không phải yêu cầu kỹ thuật, không đăng ký trang: một phần của dòng 144 và một phần của dòng 148 trong file yêu cầu gốc.
+- Một mục không có trang: code review (xuất hiện ở ba mục của danh sách, cùng với architecture review). Đã thêm `code-review`: nhóm `process`, mức `deep`, chặng 0. Lý do: mọi đơn vị review từ chặng 0 đều qua review mã trên pull request (thiết kế mục 10.1 và 10.2), cùng mức với `agentic-workflow`. Tổng mới: 122 trang (111 trang kiến thức, 11 lab).
+- Phần không phải yêu cầu kỹ thuật của hai mục trong danh sách không được đăng ký trang.
 - Chiều ngược lại: bốn slug của Phụ lục A không có mục nào trong yêu cầu gốc nêu tên, đều do thiết kế thêm: `eks` (thiết kế 7.2), `github-actions` (7.3), `load-testing-k6` (7.6), `apisix` (6.1). Ba slug đầu vẫn được dùng trong bảng trên làm slug phủ thêm cho các mục rộng (AWS, CI/CD, hiệu năng). Mọi slug còn lại khớp ít nhất một dòng của yêu cầu gốc.
 
 ## Evidence
@@ -391,7 +387,7 @@ docs-tools check: ok, 122 topic and lab pages, 11 features, 13 other pages, 25 g
 
 Đọc ngày 2026-12-12.
 
-- AWS, trang "Elastic IP addresses" (<https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html>): "An Elastic IP address is a public IPv4 address, which is reachable from the internet." và "associate it with your instance or a network interface". Dùng cho việc xếp "Public IPv4" của dòng 68–69 vào `aws-ec2-ebs-elastic-ip`.
+- AWS, trang "Elastic IP addresses" (<https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html>): "An Elastic IP address is a public IPv4 address, which is reachable from the internet." và "associate it with your instance or a network interface". Dùng cho việc xếp "Public IPv4" vào `aws-ec2-ebs-elastic-ip`.
 - Promtail hết vòng đời và được thay bằng Grafana Alloy: thiết kế tổng mục 7.4 (`changes/00-overall/design.md`), không tra lại ở đơn vị này.
 
 ## Docs touched

@@ -13,7 +13,9 @@ title: "Đơn vị 12: đóng chặng 0 và trang quyết định cho chặng 1"
   - `2229a28` docs: replace tabs in unit 12 CI output (đổi tab thành dấu cách; `check.sh` thoát 0 trước khi commit).
   - `7c9c12d` docs: record CI of the tab fix for unit 12 (bản ghi này: danh sách commit và CI).
   - `feac0df` docs: add stage 1 plan (kế hoạch chặng 1, của phiên điều phối).
-  - Commit kế tiếp, docs: fix IP standing cost and owner decision list for unit 12 (sửa theo vòng soát 1: 0024, bản ghi chặng, bản ghi này).
+  - `d980704` docs: fix IP standing cost and owner decision list for unit 12 (sửa theo vòng soát 1: 0024, bản ghi chặng, bản ghi này).
+  - `1a1ccad` docs: revise stage 1 plan after review (kế hoạch chặng 1 sửa sau vòng soát của nó, của phiên điều phối; sửa cả một dòng của bản ghi này).
+- Pull request #12 merge lúc 2026-12-12T01:57:44Z ở đầu nhánh `1a1ccad`, merge commit `b9fb9df` (`gh pr view 12`). Hai mục trên được bổ sung ngày 2026-12-12 ở [đơn vị 13](13-final-review-fixes.md), theo vòng soát cuối chặng 0.
 
 ## Pull request
 
@@ -272,7 +274,14 @@ c4.sh: docs/architecture/c4-views.md matches the model
 == all checks passed
 ```
 
-CI của commit sửa: ghi ở báo cáo của vòng sửa và ở pull request.
+CI của các commit sau, bổ sung ngày 2026-12-12 ở đơn vị 13 từ `gh run view <run> --json jobs`:
+
+| Commit | `check` | `gitleaks` | Lần chạy |
+| --- | --- | --- | --- |
+| `7c9c12d` | đạt | đạt | [run 48906678205](https://github.com/TungPH7/wallet-platform/actions/runs/48906678205) |
+| `feac0df` | đạt | đạt | [run 48908592434](https://github.com/TungPH7/wallet-platform/actions/runs/48908592434) |
+| `d980704` | đạt (106 giây) | đạt (6 giây) | [run 48911091158](https://github.com/TungPH7/wallet-platform/actions/runs/48911091158) |
+| `1a1ccad` | đạt (132 giây) | đạt (9 giây) | [run 48914714591](https://github.com/TungPH7/wallet-platform/actions/runs/48914714591) |
 
 ## Docs touched
 
@@ -283,6 +292,8 @@ CI của commit sửa: ghi ở báo cáo của vòng sửa và ở pull request.
 - `changes/stage-0/plan.md`: ghi chú ở đầu Phụ lục A.
 - `changes/stage-0/stage-record.md`: mới.
 - `changes/stage-0/units/12-close-stage.md`: bản ghi này.
+- `CLAUDE.md`: hai dòng của bản đồ thư mục cho `changes/stage-0/stage-record.md` và `changes/stage-1/plan.md` (commit `feac0df`).
+- `changes/stage-1/plan.md`: mới (commit `feac0df`, sửa ở `1a1ccad`), của phiên điều phối.
 
 ## Self-check questions
 

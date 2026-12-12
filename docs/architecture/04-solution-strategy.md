@@ -4,6 +4,8 @@ title: "4. Chiến lược giải pháp"
 
 Mục 4 của tài liệu kiến trúc theo arc42: các quyết định nền định hình mọi phần còn lại. Mỗi dòng một quyết định, liên kết tới trang quyết định của nó; lý do, phương án đã loại và trạng thái nằm ở trang đó, không chép lại ở đây. Nguồn của các quyết định là [thiết kế tổng](../../changes/00-overall/design.md) mục 4, 6, 7, 9 và 11; mục lục mọi trang quyết định ở [09-decisions](09-decisions/README.md).
 
+Trạng thái của từng quyết định nằm ở cột trạng thái của mục lục đó, sinh từ phần khai báo đầu mỗi trang. Trang ở trạng thái `proposed` là đề xuất chờ chủ dự án chấp nhận hoặc bác, chưa phải quyết định đã chốt, dù nó có một dòng trong các bảng dưới đây.
+
 ## Sản phẩm và cách chia hệ thống
 
 | Quyết định | Trang |
@@ -41,3 +43,4 @@ Mục 4 của tài liệu kiến trúc theo arc42: các quyết định nền đ
 | `docs/` mô tả hệ thống như nó đang là; trạng thái ghi ở một nơi; mục lục sinh tự động | [0011](09-decisions/0011-documentation-structure.md) |
 | Trang web tài liệu dựng từ `docs/` bằng Docusaurus | [0014](09-decisions/0014-docs-site-tool.md) |
 | Mỗi quyết định đáng kể một trang theo mẫu MADR | [0001](09-decisions/0001-record-decisions-with-madr.md) |
+| Kiểm tra an toàn công khai chặn đường dẫn thư mục người dùng, không phân biệt hoa thường; chỉ cho qua tài khoản của image và máy chạy CI | [0026](09-decisions/0026-public-safety-check.md) |

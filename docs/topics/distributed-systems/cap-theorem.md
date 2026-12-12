@@ -9,7 +9,7 @@ stage: 2
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "Áp dụng CAP theorem và consistency patterns"
+source_item: "CAP theorem"
 ---
 
 ## Câu hỏi tự kiểm

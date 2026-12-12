@@ -9,7 +9,7 @@ stage: 0
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "Write technical specs (PRDs, APIs), code alongside your team, and lead code reviews."
+source_item: "Technical specs"
 ---
 
 ## Câu hỏi tự kiểm

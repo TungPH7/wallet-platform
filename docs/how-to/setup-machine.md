@@ -51,6 +51,8 @@ bash scripts/check.sh
 
 Lần chạy đầu, `mise install --locked` tải đủ sáu công cụ theo `mise.lock` (khoảng 1,2 GB tính cả bộ nhớ đệm), rồi pnpm cài các gói trong `pnpm-lock.yaml`. Lệnh thoát mã 0 và in dòng `== all checks passed` khi mọi kiểm tra đều qua.
 
+Cache task của Nx nằm trong repo, ở `.nx/cache` (git bỏ qua cả thư mục `.nx/`), vì `nx.json` đặt `cacheDirectory`; mặc định của Nx là một thư mục trong thư mục người dùng, dùng chung cho mọi bản checkout. Mỗi bản clone vì thế có cache riêng, và bản clone mới chạy lạnh thật. Muốn xoá cache thì xoá `.nx/cache`. Nx cũng được đặt để không gọi Nx Cloud và không hỏi về việc thu thập số liệu dùng; lý do ở [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md).
+
 Khi chạy `mise install` hoặc `mise exec`, mise tự tin cậy file `mise.toml` của repo. Lệnh khác của mise, như `mise use`, có thể báo file chưa được tin cậy; khi đó chạy `mise trust` một lần ở thư mục gốc.
 
 ## 4. Cài móc git
@@ -77,4 +79,5 @@ File móc do lefthook sinh ra gọi chương trình `lefthook` đầu tiên tìm
 - Thư mục của mise và biến `MISE_DATA_DIR`, `MISE_CACHE_DIR`, giá trị mặc định trên Windows: <https://mise.en.dev/directories.html>.
 - `setx` chỉ có tác dụng với cửa sổ mở sau: <https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/setx>, mục Remarks.
 - mise tự tin cậy cấu hình khi chạy `mise install` và `mise exec`: `mise trust --help` của mise 2026.12.4.
+- `cacheDirectory` của `nx.json` và vị trí mặc định của cache: <https://nx.dev/docs/reference/nx-json>, đọc ngày 2026-12-12.
 - Thứ tự tìm lefthook và biến `LEFTHOOK_BIN`: file `.git/hooks/pre-commit` do lefthook 2.3.2 sinh ra.

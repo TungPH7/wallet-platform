@@ -9,7 +9,7 @@ stage: 6
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "Sử dụng NX Workspace hoặc Turbo Repo"
+source_item: "Nx, Turborepo"
 ---
 
 ## Câu hỏi tự kiểm

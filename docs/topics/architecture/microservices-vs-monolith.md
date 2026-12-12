@@ -9,7 +9,7 @@ stage: 0
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "Hiểu rõ trade-offs giữa Monolith và Microservices"
+source_item: "Monolith vs Microservices"
 ---
 
 ## Câu hỏi tự kiểm

@@ -9,7 +9,7 @@ stage: 2
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "performance tuning, production troubleshooting và system optimization"
+source_item: "Performance tuning, production troubleshooting"
 ---
 
 ## Câu hỏi tự kiểm

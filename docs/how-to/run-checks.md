@@ -19,13 +19,28 @@ Script tự chuyển về thư mục gốc của repo, chạy lần lượt từ
 | `tools` | `mise install --locked` | Cài công cụ đúng phiên bản trong `mise.toml`, theo `mise.lock`. |
 | `dependencies` | `mise exec -- pnpm install --frozen-lockfile` | Cài gói đúng như `pnpm-lock.yaml`; thất bại nếu lockfile không khớp `package.json`. |
 | `public safety: self-test` | `bash scripts/check-public-safety.sh --self-test` | Dựng các repo git tạm, mỗi repo một vi phạm, và đòi luật bắt được từng trường hợp; repo sạch phải qua. |
-| `public safety: tracked files` | `bash scripts/check-public-safety.sh` | Trong các file git đang theo dõi (bản đã stage): không có `raw-expectiation.txt`, không có `.claude/settings.local.json`, không có đường dẫn thư mục người dùng kiểu Windows, Git Bash, Linux hay macOS. Mỗi vi phạm in một dòng `file: rule`. File chưa `git add` thì chưa được kiểm. |
+| `public safety: tracked files` | `bash scripts/check-public-safety.sh` | Trong các file git đang theo dõi (bản đã stage): không có `raw-expectiation.txt`, không có `.claude/settings.local.json`, không có đường dẫn thư mục người dùng kiểu Windows, Git Bash, Linux hay macOS, viết hoa hay viết thường. Mỗi vi phạm in một dòng `file: rule`. File chưa `git add` thì chưa được kiểm. Tài khoản được cho qua xem mục [Kiểm tra an toàn công khai](#kiểm-tra-an-toàn-công-khai). |
 | `markdown lint` | `mise exec -- pnpm exec markdownlint-cli2 "**/*.md"` | Mọi file `.md` không bị git bỏ qua, kể cả file sinh, theo luật mặc định của markdownlint trừ MD013 (độ dài dòng). Cấu hình ở `.markdownlint-cli2.jsonc`. |
-| `nx` | Không có biến `NX_BASE`: `mise exec -- pnpm nx run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `mise exec -- pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Lint, kiểm kiểu và test của các project Nx: `docs-tools` và các module Maven (`dev.walletplatform:build-smoke`, `dev.walletplatform:platform-parent`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy `pnpm nx` bằng tay trên Windows cũng cần đặt biến này. |
+| `nx: every package script and Maven module is an Nx target` | `bash scripts/check-nx-projects.sh` | Nx bỏ qua không báo lỗi một dự án đã mất target (in `No tasks were run` hoặc `0 tasks` rồi thoát 0), nên trước các bước Nx, script này đòi: mỗi module Maven trong `pom.xml` gốc và các thẻ `<module>` (đọc đệ quy) là dự án Nx `groupId:artifactId` có target `test`; mỗi gói của workspace (theo `pnpm -r ls`, trừ gói gốc) khai script `lint`, `typecheck`, `test` hoặc `build` thì là dự án Nx có target cùng tên. Thiếu thì in một dòng cho mỗi cặp dự án và target rồi thoát 1. Ngay trước bước này `check.sh` đặt `MAVEN_HOME`; không đọc được thư mục Maven từ `mise exec -- mvn --version` thì `check.sh` dừng và nói cách kiểm. |
+| `nx` | Không có biến `NX_BASE`: `mise exec -- pnpm nx run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `mise exec -- pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Lint, kiểm kiểu và test của các project Nx: `docs-tools` và các module Maven (`dev.walletplatform:build-smoke`, `dev.walletplatform:platform-parent`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Cache task của Nx nằm ở `.nx/cache` trong repo (git bỏ qua). Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy `pnpm nx` bằng tay trên Windows cũng cần đặt biến này. |
 | `java: format check (spotless)` | `mise exec -- mvn -q spotless:check` | Mã Java đúng định dạng google-java-format. Lỗi thì in diff của từng file; sửa bằng `mise exec -- mvn -q spotless:apply`. |
 | `docs` | `mise exec -- pnpm docs:check` | Tài liệu trong `docs/`, xem mục dưới. |
 | `c4` | `bash scripts/c4.sh check` | Mô hình `docs/architecture/workspace.dsl` hợp lệ, và `docs/architecture/c4-views.md` giống từng byte với file sinh lại từ mô hình. Chạy Structurizr trong image Docker ghim trong script, nên cần Docker đang chạy; xem mục [Sơ đồ C4](#sơ-đồ-c4). |
 | `docs site` | Không có `NX_BASE`: `mise exec -- pnpm nx build docs-site`. Có `NX_BASE`: `mise exec -- pnpm nx affected -t build --exclude='*,!docs-site' --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Trang web tài liệu trong `apps/docs-site/` build được từ `docs/`: mọi trang đọc được, liên kết và neo không hỏng, sơ đồ Mermaid được đưa vào. Đầu ra ở `apps/docs-site/build/` (git bỏ qua). Đầu vào của target gồm `docs/**`, nên cache của Nx và `nx affected` thấy mọi thay đổi ở `docs/`; có `NX_BASE` thì bước này chỉ build khi `docs/`, `apps/docs-site/` hoặc file cấu hình chung đổi. Xem mục [Trang web tài liệu](#trang-web-tài-liệu). |
+
+## Kiểm tra an toàn công khai
+
+`scripts/check-public-safety.sh` có ba luật đường dẫn thư mục người dùng: `windows-home-path` (ổ đĩa, thư mục `Users`, tên), `git-bash-home-path` (ổ đĩa viết như một thư mục, thư mục `Users`, tên) và `unix-home-path` (thư mục `home` của Linux hoặc `Users` của macOS, rồi tên). Cả ba bỏ qua chữ hoa chữ thường, và một ký tự của tên là đủ để bị bắt.
+
+Luật `unix-home-path` cho qua đúng ba tài khoản không phải người, ghi trong danh sách `allowed_home_accounts` của script, khi chúng nằm ngay trong thư mục `home` viết thường:
+
+| Tài khoản | Gặp ở đâu |
+| --- | --- |
+| `node` | Người dùng không phải root của image Node.js chính thức, ví dụ `WORKDIR /home/node/app` |
+| `nonroot` | Người dùng không phải root của image distroless gắn thẻ `nonroot` |
+| `runner` | Người dùng của máy chạy Linux do GitHub cấp, ví dụ thư mục làm việc `/home/runner/work/...` trong log CI |
+
+Tên phải khớp nguyên văn; chỉ dấu câu ở cuối (chấm, phẩy, hai chấm, chấm phẩy, ngoặc đóng, dấu backtick) được bỏ qua. Viết hoa khác, tên dài hơn, tên nối thêm bằng dấu chấm, hay cùng tên dưới thư mục `Users` của macOS đều vẫn bị chặn, và một đường dẫn cá nhân cùng dòng với đường dẫn được cho qua vẫn bị chặn. Đường dẫn URL bắt đầu bằng thư mục `home` vẫn bị chặn, vì chỉ nhìn chữ thì không tách được nó khỏi đường dẫn tệp: viết các liên kết đó dạng tương đối. Lý do và nguồn của danh sách ở [0026](../architecture/09-decisions/0026-public-safety-check.md). Thêm một tài khoản là sửa script, kèm một ca tự kiểm cho qua và một ca chặn tên gần giống.
 
 ## Sinh và kiểm tài liệu
 
@@ -36,11 +51,13 @@ mise exec -- pnpm docs:gen
 mise exec -- pnpm docs:check
 ```
 
+Cả hai chạy `tools/docs-tools/src/main.ts`; file này luôn gọi lệnh, không có điều kiện "chỉ chạy khi là file chính" nào có thể khiến cổng kiểm thoát 0 mà không kiểm gì. Test `src/main.test.ts` chạy chính file này trong một tiến trình con.
+
 `docs:gen` đọc phần khai báo đầu các trang rồi ghi lại `docs/STATUS.md` và `README.md` mục lục của `docs/`, các thư mục chính trong đó và từng nhóm kiến thức, xoá file sinh không còn dùng, và không bao giờ ghi đè một file viết tay nằm đúng chỗ một mục lục. File sinh có dòng đầu `<!-- GENERATED by docs-tools. Do not edit. -->`; không sửa tay các file này.
 
 `docs:check` không ghi gì. Nó kiểm:
 
-- Phần khai báo của trang kiến thức (`docs/topics/<nhóm>/<slug>.md`), lab (`docs/labs/<slug>.md`), tính năng (`docs/features/<id>/feature.yaml`) và trang thường (cần `title`).
+- Phần khai báo của trang kiến thức (`docs/topics/<nhóm>/<slug>.md`), lab (`docs/labs/<slug>.md`), tính năng (`docs/features/<id>/feature.yaml`), trang quyết định (`docs/architecture/09-decisions/NNNN-*.md`, cần `title` và `status` là một trạng thái của MADR: `proposed`, `accepted`, `rejected`, `deprecated` hoặc `superseded by NNNN`) và trang thường (cần `title`). Mục lục các trang quyết định có một cột trạng thái đọc từ `status`.
 - Trang kiến thức nằm đúng thư mục nhóm của trường `group`; không có slug trùng giữa các trang kiến thức và lab; tiêu đề viết ở dạng Unicode NFC; mục cấp hai đầu tiên của trang kiến thức và lab là `## Câu hỏi tự kiểm`; mỗi slug trong `topics` của một tính năng là slug của một trang có thật.
 - `docs/_manifest.yaml` chỉ có hai danh sách `topics` và `labs`, và khớp với các trang có trên đĩa.
 - Liên kết tương đối trong các trang viết tay trỏ tới file có thật trong repo, đúng cả chữ hoa chữ thường.

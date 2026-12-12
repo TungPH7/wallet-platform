@@ -9,7 +9,7 @@ stage: 5
 build_status: planned
 learn_status: not-started
 last_reviewed: null
-source_item: "xây dựng hoặc tích hợp các giải pháp LLM / AI Agent vào sản phẩm hoặc hệ thống doanh nghiệp"
+source_item: "LLM, AI Agent integration"
 ---
 
 ## Câu hỏi tự kiểm

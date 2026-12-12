@@ -2,6 +2,11 @@
 
 - Ngày viết: 2026-12-11
 - Trạng thái: chủ dự án đã duyệt ngày 2026-12-11
+- Sửa sau khi duyệt (lấy từ `git log -p -- changes/00-overall/design.md`; ngày giờ UTC của commit):
+  - 2026-12-11, mục 10.3: người merge pull request đổi từ "chỉ chủ dự án" sang agent merge khi vòng soát đạt và CI qua, theo quyết định của chủ dự án cùng ngày. Commit `0454c01`, ghi quyết định khi đóng đơn vị 03 (đi trong pull request #2).
+  - 2026-12-11, mục 10.3: viết lại thành "agent làm task không tự merge; phiên điều phối merge bằng merge commit" khi hai kiểm tra `check`, `gitleaks` qua. Mục 9.2 điểm 12: tình trạng bảo trì của Material for MkDocs, theo nguồn. Commit `7040f0d`, đơn vị 08.
+  - 2026-12-12, mục 9.2 điểm 4: "khoảng 12 nhóm" thành "15 nhóm". Mục 9.3, dòng "Kiến trúc hệ thống": công cụ đổi từ MCP server sang Structurizr CLI chạy trong Docker qua `scripts/c4.sh`. Commit `18cd892`, đơn vị 12.
+  - Việc hạ ngưỡng chỗ trống của ổ chứa dữ liệu Docker từ 40 GB xuống 35 GB (mục 3 và mục 13 điều 19, theo quyết định của chủ dự án ngày 2026-12-11, [bản ghi đơn vị 01](../stage-0/units/01-disk-gate.md)) đã có trong commit đầu tiên `0da6b4f`, nên lịch sử git không chứa bản trước đó. Việc gỡ thông tin về chủ dự án khỏi thiết kế cũng không hiện trong lịch sử git: không commit nào sau `0da6b4f` làm việc này.
 - Phạm vi tài liệu: thiết kế tổng cho cả dự án, và chi tiết cho chặng 0 và chặng 1. Các chặng sau có thiết kế riêng khi tới lượt.
 - Nguồn yêu cầu gốc: `raw-expectiation.txt`, file làm việc không nằm trong repo công khai.
 
