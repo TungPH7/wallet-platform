@@ -1016,6 +1016,8 @@ git commit -m "docs: close stage 0 and add stage 1 decisions and plan"
 
 ## Phụ lục A: danh sách trang đăng ký
 
+Ghi chú sau Task 6: Task 6 đăng ký 111 trang kiến thức và 122 trang tổng cộng, tức thêm `code-review` (nhóm `process`) vào 110 trang của danh sách dưới đây; lý do ở [bản ghi đơn vị 06](units/06-register-topics.md). Các con số 110 và 121 trong kế hoạch này giữ nguyên như lúc viết.
+
 Cột "Chặng" là chặng đầu tiên chạm tới mục đó. Mức theo thiết kế mục 8; mục thiết kế không xếp sẵn thì người viết kế hoạch xếp. Thiết kế nói "khoảng 12 nhóm"; danh sách này dùng 15 nhóm.
 
 ### Trang kiến thức (`docs/topics/<nhóm>/<slug>.md`), 110 trang
