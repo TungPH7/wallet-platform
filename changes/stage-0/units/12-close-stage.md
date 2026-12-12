@@ -37,7 +37,7 @@ changes/stage-0/units/12-close-stage.md:22:11 error MD010/no-hard-tabs Hard tabs
 
 CI trên commit `2229a28`: `check` đạt (1 phút 53 giây), `gitleaks` đạt (7 giây), [run 48906276515](https://github.com/TungPH7/wallet-platform/actions/runs/48906276515).
 
-Kế hoạch chặng 1 do phiên điều phối viết và thêm vào cùng pull request này ở một commit sau: [changes/stage-1/plan.md](../../stage-1/plan.md), 30 đơn vị review chia theo bốn tuần, chờ chủ dự án duyệt.
+Kế hoạch chặng 1 do phiên điều phối viết và thêm vào cùng pull request này ở một commit sau: [changes/stage-1/plan.md](../../stage-1/plan.md), 31 đơn vị review chia theo bốn tuần, chờ chủ dự án duyệt.
 
 ## What changed and why
 
