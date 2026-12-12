@@ -19,8 +19,8 @@ CI trên commit `18cd892`: `check` đạt (2 phút 0 giây), `gitleaks` đạt (
 
 ```text
 $ gh pr checks 12 --watch --interval 15
-check	pass	2m0s	https://github.com/TungPH7/wallet-platform/actions/runs/48905820059/job/150408332767
-gitleaks	pass	11s	https://github.com/TungPH7/wallet-platform/actions/runs/48905820059/job/150408333040
+check  pass  2m0s  https://github.com/TungPH7/wallet-platform/actions/runs/48905820059/job/150408332767
+gitleaks  pass  11s  https://github.com/TungPH7/wallet-platform/actions/runs/48905820059/job/150408333040
 ```
 
 Kế hoạch chặng 1 được phiên điều phối thêm vào cùng pull request này sau.
