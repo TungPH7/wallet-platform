@@ -43,4 +43,4 @@ Trạng thái của từng quyết định nằm ở cột trạng thái của m
 | `docs/` mô tả hệ thống như nó đang là; trạng thái ghi ở một nơi; mục lục sinh tự động | [0011](09-decisions/0011-documentation-structure.md) |
 | Trang web tài liệu dựng từ `docs/` bằng Docusaurus | [0014](09-decisions/0014-docs-site-tool.md) |
 | Mỗi quyết định đáng kể một trang theo mẫu MADR | [0001](09-decisions/0001-record-decisions-with-madr.md) |
-| Kiểm tra an toàn công khai chặn đường dẫn thư mục người dùng, không phân biệt hoa thường; chỉ cho qua tài khoản của image và máy chạy CI | [0026](09-decisions/0026-public-safety-check.md) |
+| Kiểm tra an toàn công khai chặn đường dẫn thư mục người dùng, không phân biệt hoa thường, không có danh sách cho qua; cho qua thư mục home của tài khoản dịch vụ hay không còn mở | [0026](09-decisions/0026-public-safety-check.md) |

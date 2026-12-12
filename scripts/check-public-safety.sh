@@ -11,32 +11,21 @@ set -euo pipefail
 script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
 # Rules on tracked file contents: name, extra git-grep flags, extended regex.
-# The user folder is matched up to the next separator, quote or space; one
-# character is enough, so names with spaces and paths with no trailing
-# separator are caught. This also flags placeholders such as a user-name
-# placeholder in angle brackets: docs must describe such paths in words.
-# All three rules ignore case: Windows and the default macOS file system do,
-# so a lower-case users folder is the same folder.
+# A match needs only the first character of the user name after the home
+# directory, so names with spaces and paths with no trailing separator are
+# caught. This also flags placeholders such as a user-name placeholder in
+# angle brackets: docs must describe such paths in words.
 # Each regex spells one letter as a bracket class (User[s], hom[e]) so the
 # regex text itself never matches the rule it implements.
+# All three rules ignore case: Windows and the default macOS file system do,
+# so a lower-case users folder is the same folder. There is no allow list:
+# every home path is caught, including the home folders of the accounts that
+# container images and CI runners create (decision record 0026).
 content_rules=(
-  'windows-home-path|-i|[A-Za-z]:[\\/]+User[s][\\/]+[^\\/"'\''[:space:]]+'
-  'git-bash-home-path|-i|/[A-Za-z]/User[s]/[^/"'\''[:space:]]+'
-  'unix-home-path|-i|(^|[^A-Za-z0-9._-])/(hom[e]|User[s])/[^/"'\''[:space:]]+'
+  'windows-home-path|-i|[A-Za-z]:[\\/]+User[s][\\/]+[^\\/"'\''[:space:]]'
+  'git-bash-home-path|-i|/[A-Za-z]/User[s]/[^/"'\''[:space:]]'
+  'unix-home-path|-i|(^|[^A-Za-z0-9._-])/(hom[e]|User[s])/[^/"'\''[:space:]]'
 )
-
-# The only user folders that unix-home-path lets through: accounts that
-# conventional container images and CI runners create, not people. The check
-# works per line: each allowed path on the line is blanked out (see
-# blank_allowed), then the rule runs on what is left, so a personal path next
-# to an allowed one is still caught. Reasons and sources: decision record 0026.
-#   node     unprivileged user of the official Node.js images
-#   nonroot  non-root user of the distroless images tagged nonroot
-#   runner   user of the GitHub-hosted Linux runners (workspace in its home)
-# A URL path that starts with the same folder cannot be told apart from a
-# file path by its text (an HTML attribute and a shell assignment look the
-# same), so such URL paths stay blocked: write those links relative.
-allowed_home_accounts=(node nonroot runner)
 
 violations=0
 
@@ -45,70 +34,8 @@ flag() {
   violations=$((violations + 1))
 }
 
-# blank_allowed <line>: prints <line> with every allowed path replaced by
-# spaces. An allowed path is the lower-case home folder, then exactly one
-# allowed account name (case-sensitive), where
-#   - the character before it is the start of the line or not a name
-#     character (letter, digit, dot, underscore, hyphen), as in the rule;
-#   - the character after the name is the end of the line, a space, a quote,
-#     or a slash that does not start a parent segment ("/.."); or a run of
-#     sentence or code-span punctuation (backtick . , : ; and closing
-#     parenthesis) followed by one of those. That punctuation is blanked too.
-# Anything else (a longer name, a parent segment, another case) is left as
-# it is, so the rule still sees it.
-blank_allowed() {
-  local rest="$1" out="" pre m after punct next before blank keep
-  local pattern
-  pattern="/hom[e]/($(IFS='|'; printf '%s' "${allowed_home_accounts[*]}"))"
-  while [[ "$rest" =~ $pattern ]]; do
-    m="${BASH_REMATCH[0]}"
-    pre="${rest%%"$m"*}"
-    after="${rest:$((${#pre} + ${#m}))}"
-    before="$out$pre"
-    keep=yes
-    punct=""
-    if [ -z "$before" ] || [[ "${before: -1}" != [A-Za-z0-9._-] ]]; then
-      if [ -z "$after" ] || [[ "${after:0:1}" == [[:space:]\"\'] ]]; then
-        keep=no
-      elif [[ "${after:0:1}" == / ]]; then
-        [[ "$after" == /..* ]] || keep=no
-      else
-        punct="${after%%[!\`.,:\;\)]*}"
-        if [ -n "$punct" ]; then
-          next="${after:${#punct}}"
-          if [ -z "$next" ] || [[ "${next:0:1}" == [[:space:]\"\'/] ]]; then
-            keep=no
-          else
-            punct=""
-          fi
-        fi
-      fi
-    fi
-    if [ "$keep" = yes ]; then
-      out="$before$m"
-    else
-      printf -v blank '%*s' $((${#m} + ${#punct})) ''
-      out="$before$blank"
-      after="${after:${#punct}}"
-    fi
-    rest="$after"
-  done
-  printf '%s' "$out$rest"
-}
-
-# line_violates <rule> <regex> <line>: succeeds when <line> breaks the rule
-# (ignoring case), after allowed paths are blanked for unix-home-path.
-line_violates() {
-  local text="$3" rc=1
-  [ "$1" = unix-home-path ] && text="$(blank_allowed "$text")"
-  shopt -s nocasematch
-  [[ "$text" =~ $2 ]] && rc=0
-  shopt -u nocasematch
-  return "$rc"
-}
-
 run_check() {
-  local top path rule flags regex matches rc match
+  local top path rule flags regex matches rc
   top="$(git rev-parse --show-toplevel)"
   cd "$top"
 
@@ -127,26 +54,17 @@ run_check() {
     flags="${entry#*|}"; flags="${flags%%|*}"
     regex="${entry#*|*|}"
     rc=0
-    # git grep finds the candidate lines; each is then checked as a whole by
-    # line_violates. One line per hit: the file name, NUL (turned into \001,
-    # which bash can hold), then the line. Each file is flagged once per rule.
     # shellcheck disable=SC2086
-    matches="$(git -c core.quotePath=false grep --cached -I -z -E $flags -e "$regex" -- | tr '\000' '\001')" || rc=$?
+    matches="$(git -c core.quotePath=false grep --cached -I -l -E $flags -e "$regex" --)" || rc=$?
     if [ "$rc" -gt 1 ]; then
       printf 'error: git grep failed for rule %s (exit %d)\n' "$rule" "$rc" >&2
       return 2
     fi
-    local -A flagged=()
     if [ -n "$matches" ]; then
-      while IFS= read -r match; do
-        path="${match%%$'\001'*}"
-        [ -n "${flagged[$path]:-}" ] && continue
-        line_violates "$rule" "$regex" "${match#*$'\001'}" || continue
-        flagged[$path]=1
+      while IFS= read -r path; do
         flag "$path" "$rule"
       done <<<"$matches"
     fi
-    unset flagged
   done
 
   if [ "$violations" -ne 0 ]; then
@@ -278,47 +196,60 @@ self_test() {
   content_case 14 "Linux home path with an upper-case home folder" "path: $(printf '/%s/%s/' 'HOME' "$who")"
   content_case 15 "Windows home path in lower case" "path: $(printf '%s:%s%s%s%s' 'c' "$sep_win" 'users' "$sep_win" "$who")"
 
-  # Accounts of container images and CI runners (allowed_home_accounts) are not personal.
+  # Home folders of the accounts that container images and CI runners create
+  # (node, nonroot, runner) are caught like any other: there is no allow list
+  # (decision record 0026). These pin that behaviour.
   home_of() { printf '/%s/%s' 'home' "$1"; }
-  text_case 16 "Node image user in a Dockerfile WORKDIR" 0 "WORKDIR $(home_of node)/app"
-  text_case 17 "distroless non-root user as HOME" 0 "ENV HOME=$(home_of nonroot)"
-  text_case 18 "GitHub runner workspace in pasted CI output" 0 "Run $(home_of runner)/work/repo/repo/scripts/check.sh"
-  text_case 19 "allowed account in a code span, then punctuation" 0 "Use \`$(home_of node)\`, or $(home_of runner)."
+  content_case 16 "Node image user in a Dockerfile WORKDIR" "WORKDIR $(home_of node)/app"
+  content_case 17 "distroless non-root user as HOME" "ENV HOME=$(home_of nonroot)"
+  content_case 18 "GitHub runner workspace in pasted CI output" "Run $(home_of runner)/work/repo/repo/scripts/check.sh"
+  content_case 19 "service account in a code span, then punctuation" "Use \`$(home_of node)\`, or $(home_of runner)."
 
-  # A personal-looking name stays caught next to, inside or in the case of an allowed account.
-  content_case 20 "personal home path on the same line as an allowed one" "$(home_of node)/app and $(home_of "$who")/app"
-  content_case 21 "user folder that starts with an allowed account name" "path: $(home_of "node$who")/"
-  content_case 22 "user folder that joins an allowed account name with punctuation" "path: $(home_of "node.$who")/"
-  content_case 23 "allowed account name in another case" "path: $(home_of Node)/app"
-  content_case 24 "allowed account name under an upper-case home folder" "path: $(printf '/%s/%s/' 'HOME' node)"
-  content_case 25 "allowed account name under the macOS users folder" "path: $(printf '/%s/%s/' "$users" runner)"
+  # Personal-looking names next to, inside or in another case of a service account.
+  content_case 20 "personal home path on the same line as a service account one" "$(home_of node)/app and $(home_of "$who")/app"
+  content_case 21 "user folder that starts with a service account name" "path: $(home_of "node$who")/"
+  content_case 22 "user folder that joins a service account name with punctuation" "path: $(home_of "node.$who")/"
+  content_case 23 "service account name in another case" "path: $(home_of Node)/app"
+  content_case 24 "service account name under an upper-case home folder" "path: $(printf '/%s/%s/' 'HOME' node)"
+  content_case 25 "service account name under the macOS users folder" "path: $(printf '/%s/%s/' "$users" runner)"
 
-  # A personal home path joined to an allowed one by a separator stays caught.
+  # A personal home path joined to a service account one by a separator.
   local bq='`' alice
   alice="$(home_of alice)"
-  content_case 26 "allowed path, colon, personal path" "$(home_of node):$alice"
-  content_case 27 "bind mount from an allowed path to a personal one" "-v $(home_of runner):$alice/data"
-  content_case 28 "PATH list with an allowed and a personal entry" "PATH=$(home_of node):$alice"
-  content_case 29 "list of an allowed and a personal path" "[$(home_of node),$alice]"
-  content_case 30 "allowed path, semicolon, personal path" "$(home_of node);$alice"
-  content_case 31 "allowed path, closing parenthesis, personal path" "$(home_of node))$alice"
-  content_case 32 "allowed path, backtick, personal path" "$(home_of node)$bq$alice"
-  content_case 33 "allowed path that climbs out with a parent segment" "$(home_of node)/../alice"
+  content_case 26 "service account path, colon, personal path" "$(home_of node):$alice"
+  content_case 27 "bind mount from a service account path to a personal one" "-v $(home_of runner):$alice/data"
+  content_case 28 "PATH list with a service account and a personal entry" "PATH=$(home_of node):$alice"
+  content_case 29 "list of a service account and a personal path" "[$(home_of node),$alice]"
+  content_case 30 "service account path, semicolon, personal path" "$(home_of node);$alice"
+  content_case 31 "service account path, closing parenthesis, personal path" "$(home_of node))$alice"
+  content_case 32 "service account path, backtick, personal path" "$(home_of node)$bq$alice"
+  content_case 33 "service account path that climbs out with a parent segment" "$(home_of node)/../alice"
 
-  # Forms that were caught before this fix and stay caught.
-  content_case 34 "allowed account name with a digit appended" "$(home_of runner2)"
-  content_case 35 "allowed account name as a prefix of a longer name" "$(home_of nodejs-user)"
-  content_case 36 "allowed account name under the macOS users folder, no slash after" "$(printf '/%s/%s' "$users" node)"
-  content_case 37 "allowed account name with an upper-case first letter" "$(home_of Runner)"
-  content_case 38 "allowed account name under an upper-case home folder, no slash after" "$(printf '/%s/%s' 'HOME' node)"
-  content_case 39 "allowed path, semicolon, assignment of a personal path" "x=$(home_of node);y=$alice"
+  # Other forms of a home path.
+  content_case 34 "service account name with a digit appended" "$(home_of runner2)"
+  content_case 35 "service account name as a prefix of a longer name" "$(home_of nodejs-user)"
+  content_case 36 "service account name under the macOS users folder, no slash after" "$(printf '/%s/%s' "$users" node)"
+  content_case 37 "service account name with an upper-case first letter" "$(home_of Runner)"
+  content_case 38 "service account name under an upper-case home folder, no slash after" "$(printf '/%s/%s' 'HOME' node)"
+  content_case 39 "service account path, semicolon, assignment of a personal path" "x=$(home_of node);y=$alice"
   content_case 40 "Git Bash home path in lower case with a capitalised name" "$(printf '/%s/%s/%s' 'c' 'users' 'Alice')"
-  content_case 41 "Windows home path whose user folder is an allowed account name" "$(printf '%s:%s%s%s%s' 'C' "$sep_win" "$users" "$sep_win" node)"
+  content_case 41 "Windows home path whose user folder is a service account name" "$(printf '%s:%s%s%s%s' 'C' "$sep_win" "$users" "$sep_win" node)"
+  content_case 42 "PATH list of a service account path and a system path" "PATH=$(home_of node)/bin:/usr/bin"
+  content_case 43 "bind mount from a service account path to a system path" "-v $(home_of runner)/work:/work"
+  content_case 44 "service account path in a code span at the end of a sentence" "The image runs as $bq$(home_of nonroot)$bq."
 
-  # Allowed forms with a separator after the allowed path.
-  text_case 42 "PATH list of an allowed path and a system path" 0 "PATH=$(home_of node)/bin:/usr/bin"
-  text_case 43 "bind mount from an allowed path to a system path" 0 "-v $(home_of runner)/work:/work"
-  text_case 44 "allowed path in a code span at the end of a sentence" 0 "The image runs as $bq$(home_of nonroot)$bq."
+  # A personal home path behind a later parent segment (forms that passed the
+  # second allow list).
+  content_case 45 "service account path, dot segment, parent segment, personal name" "$(home_of node)/./../alice"
+  content_case 46 "service account path, empty segment, parent segment, personal name" "$(home_of node)//../alice"
+  content_case 47 "service account path, two segments down, two parent segments up" "$(home_of node)/app/../../alice"
+  content_case 48 "runner workspace, two parent segments up, personal name" "$(home_of runner)/work/../../alice"
+  content_case 49 "service account name with a dot, then a parent segment" "$(home_of node.)/../alice"
+  content_case 50 "service account path with backslash parent segments" "$(home_of node)/.\\..\\alice"
+  content_case 51 "service account path with a URL-encoded parent segment" "$(home_of node)/%2e%2e/alice"
+  content_case 52 "service account name with two dots, then a personal name" "$(home_of node..)/alice"
+  content_case 53 "service account name, comma, parent segment, personal name" "$(home_of node,)/../alice"
+  content_case 54 "service account path in an HTML link" "href=\"$(home_of node)/x\""
 
   if [ "$failures" -ne 0 ]; then
     printf 'self-test FAILED: %d of %d cases\n' "$failures" "$case_no"
