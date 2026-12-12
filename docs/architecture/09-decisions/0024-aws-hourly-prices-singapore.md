@@ -35,13 +35,22 @@ Các loại 8 GiB (t3.large 0,1056 USD mỗi giờ; t3a.large 0,0944; t4g.large 
 
 ## Decision Outcome
 
-Chosen option: "t3a.xlarge", because nó là máy x86-64 16 GiB rẻ nhất trong các loại đã so (0,1888 USD mỗi giờ), chạy thẳng ảnh x86-64 (yếu tố 2), và một buổi 4 giờ theo ví dụ dưới đây tốn khoảng 0,99 USD (yếu tố 3).
+Chosen option: "t3a.xlarge", because nó là máy x86-64 16 GiB rẻ nhất trong các loại đã so (0,1888 USD mỗi giờ), chạy thẳng ảnh x86-64 (yếu tố 2), và một buổi 4 giờ theo ví dụ dưới đây tốn 0,9921 USD nếu trả địa chỉ IPv4 cuối buổi, hoặc 0,9721 USD cộng 3,60 USD mỗi tháng nếu giữ địa chỉ cả tháng (yếu tố 3).
 
 Đây là đề xuất, chủ dự án chấp nhận hoặc bác. Ba điều chưa xác nhận:
 
 - 16 GiB có đủ cho lát chặng 1 trên k3s hay không chưa đo; số đo của lát trên máy ở chặng 1 ([0021](0021-lightweight-kubernetes-k3s-and-k3d.md), mục Confirmation) là căn cứ.
 - Chế độ tín dụng CPU mặc định của T3a khi chạy lâu ở tải cao chưa xác nhận: tài liệu EC2 trên docs.aws.amazon.com không mở được lúc đọc. Trang giá EC2 ghi phí tín dụng vượt cho T2 và T3 ở chế độ Unlimited là 0,05 USD mỗi vCPU-giờ cho Linux, không nhắc T3a trong câu trích. Vì vậy Terraform phải đặt chế độ tín dụng rõ ràng (`standard`: không có phí vượt, máy bị giới hạn CPU khi hết tín dụng), không dựa vào mặc định.
 - Thuế không có trong giá; bảng giá ghi giá trước thuế.
+
+Trang còn đề xuất một điều **khác thiết kế**: địa chỉ IPv4 công khai được trả lại cuối mỗi buổi dựng, cùng các tài nguyên khác của buổi, chứ không giữ thường trực. Thiết kế mục 7.2 liệt kê "địa chỉ IP công khai" trong các khoản thường trực mỗi tháng (cùng ECR, vùng Route 53, S3). Lý do đề xuất:
+
+- Chi phí: một địa chỉ giữ cả tháng tốn 0,005 USD mỗi giờ × 720 giờ = 3,60 USD mỗi tháng, tức 18% của ngân sách 20 USD; giá áp cả khi địa chỉ để không (bảng giá, nguồn (4)).
+- Trong thiết kế mục 7.2 và 12.2 không có điều gì nói chặng 1 cần một địa chỉ cố định giữa hai buổi dựng: mục 7.2 ghi "Không có bản demo chạy thường trực".
+
+Hệ quả: mỗi buổi dựng máy nhận một địa chỉ mới, nên mọi thứ trỏ tới địa chỉ cũ phải được trỏ lại trong buổi đó. Thứ đã biết là bản ghi DNS của tên miền con dự án trong vùng Route 53 (thiết kế mục 7.2); Terraform phải ghi lại bản ghi này mỗi buổi. Thời gian để bản ghi mới có hiệu lực với người dùng, và ảnh hưởng tới việc cấp hoặc dùng lại chứng chỉ TLS, chưa tra; chặng 1 xác nhận ở buổi dựng đầu.
+
+**Câu hỏi cho chủ dự án:** trả địa chỉ IPv4 công khai cuối mỗi buổi (đề xuất của trang này, khác thiết kế mục 7.2), hay giữ một địa chỉ cả tháng như thiết kế ghi. Số liệu của hai cách ở mục "Ví dụ một buổi dựng 4 giờ".
 
 Loại "t3.xlarge", vì giống t3a.xlarge về vCPU và RAM nhưng đắt hơn (0,2112 so với 0,1888 USD mỗi giờ). Nó là phương án thay nếu loại AMD có vấn đề.
 
@@ -83,38 +92,51 @@ Giá on-demand, vùng Asia Pacific (Singapore), đơn vị USD, đọc ngày 202
 
 ### Ví dụ một buổi dựng 4 giờ
 
-Giả định (không phải số đo): một máy t3a.xlarge chạy 4 giờ; một ổ gp3 50 GB tồn tại 4 giờ; một địa chỉ IPv4 công khai trong 4 giờ; 1 GB dữ liệu ra Internet; 0,1 GB nhật ký nạp vào CloudWatch; không có snapshot; huỷ sạch cuối buổi.
+Giả định (không phải số đo): một máy t3a.xlarge chạy 4 giờ; một ổ gp3 50 GB tồn tại 4 giờ; một địa chỉ IPv4 công khai gắn với máy trong 4 giờ; 1 GB dữ liệu ra Internet; 0,1 GB nhật ký nạp vào CloudWatch; không có snapshot; huỷ sạch cuối buổi.
 
 | Khoản | Phép tính | USD |
 | --- | --- | --- |
 | EC2 | 0,1888 × 4 | 0,7552 |
-| EBS gp3 | 0,096 × 50 × 4 / 720 (tháng 30 ngày có 720 giờ) | 0,0267 |
-| IPv4 công khai | 0,005 × 4 | 0,0200 |
+| EBS gp3 | 0,096 × 50 × 4 / 720 (trang này dùng tháng 30 ngày, 720 giờ, như ví dụ của trang EBS) | 0,0267 |
+| IPv4 công khai (chỉ tính ở đây khi địa chỉ được trả cuối buổi, cách (a) dưới đây) | 0,005 × 4 | 0,0200 |
 | Dữ liệu ra | 0,12 × 1 | 0,1200 |
 | Nhật ký CloudWatch | 0,70 × 0,1 | 0,0700 |
 | Lambda (hàm chặn ngân sách, 20 lần, 128 MB, 5 giây mỗi lần) | 0,0000002 × 20 + 0,0000166667 × 0,128 × 5 × 20 | 0,0002 |
-| Cộng một buổi | | 0,9921 |
+| Cộng một buổi, có dòng IPv4 | | 0,9921 |
+| Cộng một buổi, không có dòng IPv4 | 0,9921 − 0,0200 | 0,9721 |
 
-Khoản thường trực mỗi tháng, giả định: một vùng Route 53 (0,50); 3 GB ảnh trong ECR (3 × 0,10 = 0,30); 1 GB trong S3, ví dụ state của Terraform (1 × 0,025 = 0,025). Cộng 0,825 USD mỗi tháng.
+Khoản thường trực mỗi tháng, giả định: một vùng Route 53 (0,50 USD); 3 GB ảnh trong ECR (3 × 0,10 = 0,30 USD); 1 GB trong S3, ví dụ state của Terraform (1 × 0,025 = 0,025 USD). Cộng 0,825 USD mỗi tháng, chưa tính địa chỉ IPv4.
 
-Với ngân sách 20 USD: cảnh báo 50% ở 10 USD, cảnh báo 80% ở 16 USD, hàm chặn ở 20 USD. Số buổi 4 giờ trước cảnh báo 50% là (10 − 0,825) / 0,9921 ≈ 9,2, tức 9 buổi; trước mức 100% là (20 − 0,825) / 0,9921 ≈ 19,3, tức 19 buổi. Nếu máy chạy ở chế độ Unlimited và dùng hết 4 vCPU suốt 4 giờ, phí tín dụng vượt không vượt quá 4 × 0,05 × 4 = 0,80 USD mỗi buổi (giới hạn trên, chưa trừ mức nền), theo giá T3 vì giá T3a chưa xác nhận.
+Với ngân sách 20 USD: cảnh báo 50% ở 10 USD, cảnh báo 80% ở 16 USD, hàm chặn ở 20 USD. Số buổi làm tròn xuống. Hai cách giữ địa chỉ IPv4:
+
+| | (a) Trả địa chỉ cuối mỗi buổi (đề xuất) | (b) Giữ một địa chỉ cả tháng (thiết kế mục 7.2) |
+| --- | --- | --- |
+| Khoản thường trực mỗi tháng | 0,825 USD | 0,825 + 0,005 × 720 = 0,825 + 3,60 = 4,425 USD |
+| Một buổi 4 giờ | 0,9921 USD (có dòng IPv4 0,0200 USD) | 0,9721 USD (địa chỉ đã tính trong khoản thường trực) |
+| Số buổi trước cảnh báo 50% (10 USD) | (10 − 0,825) / 0,9921 = 9,175 / 0,9921 ≈ 9,25, tức 9 buổi | (10 − 4,425) / 0,9721 = 5,575 / 0,9721 ≈ 5,73, tức 5 buổi |
+| Số buổi trước mức 100% (20 USD) | (20 − 0,825) / 0,9921 = 19,175 / 0,9921 ≈ 19,33, tức 19 buổi | (20 − 4,425) / 0,9721 = 15,575 / 0,9721 ≈ 16,02, tức 16 buổi |
+
+Tháng 31 ngày có 744 giờ; khi đó cách (b) tốn 0,005 × 744 = 3,72 USD cho địa chỉ, nên con số ở trên là của tháng 30 ngày, khớp cách tính EBS của trang này.
+
+Nếu máy chạy ở chế độ Unlimited và dùng hết 4 vCPU suốt 4 giờ, phí tín dụng vượt không vượt quá 4 × 0,05 × 4 = 0,80 USD mỗi buổi (giới hạn trên, chưa trừ mức nền), theo giá T3 vì giá T3a chưa xác nhận.
 
 ### Khoản vẫn tính tiền nếu không huỷ
 
 - Máy EC2 đang chạy: theo giây. Ổ EBS và địa chỉ IPv4 gắn với máy tính theo thời gian chúng tồn tại, kể cả khi máy không chạy (ví dụ của trang EBS tính theo thời gian ổ được cấp; địa chỉ IPv4 để không vẫn có giá).
 - Ổ EBS và snapshot: theo dung lượng, tới khi xoá.
-- Địa chỉ IPv4 công khai và Elastic IP: 0,005 USD mỗi giờ kể cả khi để không, tới khi trả lại.
+- Địa chỉ IPv4 công khai và Elastic IP: 0,005 USD mỗi giờ kể cả khi để không, tới khi trả lại. Với cách (a) đây là khoản của buổi dựng, phải trả lại khi huỷ; với cách (b) nó là khoản thường trực như thiết kế mục 7.2 ghi.
 - Nhật ký đã lưu trong CloudWatch: theo GB-tháng, tới khi xoá hoặc hết hạn lưu.
 - Ảnh trong ECR, đối tượng trong S3: theo GB-tháng (khoản thường trực, thiết kế mục 7.2).
 - Vùng Route 53: 0,50 USD mỗi tháng, tính trọn tháng ngay khi tạo (khoản thường trực).
 - Cảnh báo CloudWatch, chỉ số tuỳ chỉnh: theo tháng, tới khi xoá.
 
-Lệnh huỷ của chặng 1 phải xoá mọi khoản trên trừ khoản thường trực, và kiểm tra sau khi huỷ phải liệt kê được rằng không còn máy, ổ, snapshot, địa chỉ IP nào.
+Lệnh huỷ của chặng 1 phải xoá mọi khoản trên trừ khoản thường trực, và kiểm tra sau khi huỷ phải liệt kê được rằng không còn máy, ổ, snapshot nào, và không còn địa chỉ IP nào với cách (a) hoặc chỉ còn đúng một địa chỉ đã giữ với cách (b).
 
 ### Consequences
 
 - Good, because có một bảng giá có nguồn cho mọi tài nguyên của buổi dựng chặng 1, đúng điều kiện trước lần dựng đầu của thiết kế mục 7.2.
-- Good, because ví dụ cho thấy ngân sách đủ cho khoảng 19 buổi 4 giờ mỗi tháng với các giả định đã nêu.
+- Good, because ví dụ cho thấy ngân sách đủ cho 19 buổi 4 giờ mỗi tháng (9 buổi trước cảnh báo 50%) nếu trả địa chỉ IPv4 cuối mỗi buổi, hoặc 16 buổi (5 buổi trước cảnh báo 50%) nếu giữ một địa chỉ cả tháng, với các giả định đã nêu.
+- Bad, because cách (a) khác danh sách khoản thường trực của thiết kế mục 7.2, và mỗi buổi phải trỏ lại bản ghi DNS tới địa chỉ mới; ảnh hưởng tới DNS và chứng chỉ TLS chưa xác nhận.
 - Bad, because giá thay đổi; trang này chỉ đúng với bảng giá đọc ngày 2026-12-12, và phải đọc lại trước mỗi buổi dựng đầu của một chặng.
 - Bad, because thiết kế nói hàm chặn ngân sách là Lambda chạy khi cảnh báo ngân sách kích hoạt, nhưng không nói cảnh báo gọi Lambda qua đường nào (ví dụ qua SNS); giá của đường đó chưa có trong bảng. Chặng 1 phải chọn và tra giá.
 - Bad, because nếu Terraform tạo thêm tài nguyên mà thiết kế không nêu (ví dụ NAT gateway, bộ cân bằng tải), bảng này không có giá của chúng; phải thêm trước khi dựng.
@@ -127,7 +149,8 @@ Chưa có kiểm tra nào trong repo. Chặng 1 kiểm:
 - Trước buổi dựng đầu: cảnh báo ngân sách 50% và 80% và hàm chặn ở 100% đã có (thiết kế mục 7.2); bảng giá này được đọc lại, giá nào đổi thì sửa trang.
 - Terraform đặt loại máy và chế độ tín dụng CPU bằng biến; `terraform plan` hiện đúng loại máy.
 - Sau mỗi buổi: ghi thời gian và chi phí thực tế (thiết kế mục 7.2) và so với ví dụ ở trên. Chi phí thực đọc từ trang Billing của tài khoản; bản ghi đơn vị ghi rõ thời điểm đọc, vì số liệu có thể chưa đủ ngay sau buổi dựng (độ trễ cụ thể chưa tra).
-- Sau lệnh huỷ: liệt kê máy, ổ, snapshot, địa chỉ IP trong vùng; không còn cái nào ngoài khoản thường trực.
+- Sau lệnh huỷ: liệt kê máy, ổ, snapshot, địa chỉ IP trong vùng; không còn cái nào ngoài khoản thường trực (với cách (b), đúng một địa chỉ IP).
+- Ở buổi dựng đầu, với cách (a): bản ghi DNS của tên miền con dự án trỏ tới địa chỉ mới của máy sau `terraform apply`; ghi lại thời gian từ lúc ghi bản ghi tới lúc kiểm tra khói gọi được qua tên miền, và việc chứng chỉ TLS có phải cấp lại không.
 
 ## Pros and Cons of the Options
 

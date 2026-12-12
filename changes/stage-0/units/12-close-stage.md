@@ -11,7 +11,9 @@ title: "Đơn vị 12: đóng chặng 0 và trang quyết định cho chặng 1"
   - `18cd892` docs: add stage 0 record and stage 1 decision records (nội dung).
   - `56c3113` docs: record PR and CI for unit 12 (bản ghi này và bản ghi chặng: pull request, CI). Commit này được tạo dù `check.sh` trên máy thoát 1, vì lệnh gộp commit vào sau `check.sh` mà không xét mã thoát; nó được đẩy lên và CI hỏng (mục Pull request). Lỗi: dòng `gh pr checks` dán vào có ký tự tab, markdownlint báo MD010.
   - `2229a28` docs: replace tabs in unit 12 CI output (đổi tab thành dấu cách; `check.sh` thoát 0 trước khi commit).
-  - Commit kế tiếp, docs: record CI of the tab fix for unit 12 (bản ghi này: danh sách commit và CI).
+  - `7c9c12d` docs: record CI of the tab fix for unit 12 (bản ghi này: danh sách commit và CI).
+  - `feac0df` docs: add stage 1 plan (kế hoạch chặng 1, của phiên điều phối).
+  - Commit kế tiếp, docs: fix IP standing cost and owner decision list for unit 12 (sửa theo vòng soát 1: 0024, bản ghi chặng, bản ghi này).
 
 ## Pull request
 
@@ -49,7 +51,7 @@ Kế hoạch chặng 1 do phiên điều phối viết và thêm vào cùng pull
   - [0021](../../../docs/architecture/09-decisions/0021-lightweight-kubernetes-k3s-and-k3d.md), bản phân phối K8s gọn nhẹ. Phương án: k3s và k3d; kind; minikube; MicroK8s. Đề xuất: **k3s trên EC2, k3d trên máy**, cùng phiên bản k3s.
   - [0022](../../../docs/architecture/09-decisions/0022-gateway-api-traefik-bundled-with-k3s.md), bản cài Gateway API ở lớp biên. Phương án: Traefik có sẵn trong k3s; Envoy Gateway; NGINX Gateway Fabric. Đề xuất: **Traefik có sẵn trong k3s**; trang ghi điểm chưa khớp giữa bản Traefik đi kèm k3s và bản có báo cáo conformance cho Gateway API v1.7.0.
   - [0023](../../../docs/architecture/09-decisions/0023-terraform-for-infrastructure-as-code.md), Terraform hay OpenTofu. Đề xuất: **Terraform**, vì danh sách kỹ năng ghi tên nó và điều khoản dùng thêm của BUSL 1.1 cho phép việc dùng ở đây; OpenTofu là lựa chọn thay nếu chủ dự án đặt nặng giấy phép mã nguồn mở.
-  - [0024](../../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md), bảng giá theo giờ ở Singapore. Phương án: t3a.xlarge, t3.xlarge, t4g.xlarge, m7i.xlarge. Đề xuất: **t3a.xlarge** (0,1888 USD mỗi giờ), đặt chế độ tín dụng CPU rõ ràng. Ví dụ một buổi 4 giờ: 0,9921 USD; khoản thường trực ví dụ: 0,825 USD mỗi tháng; khoảng 19 buổi 4 giờ trong 20 USD.
+  - [0024](../../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md), bảng giá theo giờ ở Singapore. Phương án: t3a.xlarge, t3.xlarge, t4g.xlarge, m7i.xlarge. Đề xuất: **t3a.xlarge** (0,1888 USD mỗi giờ), đặt chế độ tín dụng CPU rõ ràng. Trang đề xuất trả địa chỉ IPv4 công khai cuối mỗi buổi, khác danh sách khoản thường trực của thiết kế mục 7.2, và hỏi chủ dự án. Ví dụ, nếu trả địa chỉ mỗi buổi: một buổi 4 giờ 0,9921 USD, khoản thường trực 0,825 USD mỗi tháng, 9 buổi trước cảnh báo 50% và 19 buổi trước mức 100%. Nếu giữ một địa chỉ cả tháng (tháng 30 ngày, 720 giờ): một buổi 0,9721 USD, khoản thường trực 4,425 USD mỗi tháng, 5 buổi trước cảnh báo 50% và 16 buổi trước mức 100%.
   - Không lựa chọn nào trong bảy lựa chọn đã được thiết kế hay một trang quyết định chốt sẵn. Thiết kế mục 7.5 ghi "Terraform là chính" nhưng mục 14 để ngỏ "Terraform hay OpenTofu"; 0023 ghi rõ chỗ này.
 - **[`docs/architecture/04-solution-strategy.md`](../../../docs/architecture/04-solution-strategy.md).** Thêm bảy dòng theo đúng dạng các dòng có sẵn: một câu quyết định và liên kết. Yêu cầu của phiên điều phối là đánh dấu trạng thái đề xuất "như các dòng của 0009 và 0017"; các dòng đó không ghi trạng thái (đầu trang ghi trạng thái nằm ở trang quyết định), nên các dòng mới cũng không ghi. Trạng thái `proposed` nằm ở phần khai báo của từng trang.
 - **`mise exec -- pnpm docs:gen`** sinh lại `docs/architecture/09-decisions/README.md`.
@@ -78,7 +80,7 @@ Phương án đề xuất của từng trang, mỗi trang một dòng (tất c�
 - 0021: k3d trên máy, k3s trên EC2, cùng phiên bản k3s ghim.
 - 0022: bật nhà cung cấp Gateway API của Traefik có sẵn trong k3s; `Gateway` với listener wildcard, `HTTPRoute` tới Spring Cloud Gateway.
 - 0023: Terraform, khoá phiên bản bằng mise, `fmt` và `validate` trong CI.
-- 0024: máy t3a.xlarge ở Singapore, chế độ tín dụng CPU đặt rõ; đọc lại bảng giá trước buổi dựng đầu.
+- 0024: máy t3a.xlarge ở Singapore, chế độ tín dụng CPU đặt rõ; địa chỉ IPv4 công khai trả lại cuối mỗi buổi (chờ chủ dự án, câu hỏi 5); đọc lại bảng giá trước buổi dựng đầu.
 
 Câu hỏi cho chủ dự án, mỗi câu kèm một mặc định đề xuất (mặc định là của người viết bản ghi, chưa được duyệt):
 
@@ -86,6 +88,7 @@ Câu hỏi cho chủ dự án, mỗi câu kèm một mặc định đề xuất 
 2. **Tenant thứ hai là dữ liệu của test hay dữ liệu nạp sẵn** ([PRD](../../../docs/features/prd.md), IT-11, IT-17). Mặc định: dữ liệu của test, tạo trong test tích hợp và E2E (realm Keycloak thứ hai và dữ liệu sổ cái của nó); lát hằng ngày chỉ nạp một tenant như mục 12.2 ghi.
 3. **Schema registry thuộc chặng nào** ([0020](../../../docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md)). Mặc định: chạy từ chặng 1, vì chuyển sang dùng registry về sau là đổi định dạng message trên topic. Phương án khác: chặng 1 chỉ dùng `buf breaking` và Pact, registry vào ở chặng 3.
 4. **Đường đăng nhập của giao diện** ([0019](../../../docs/architecture/09-decisions/0019-ui-login-through-nextjs-server.md)). Mặc định: phía server của Next.js làm OAuth client, như 0019.
+5. **Địa chỉ IPv4 công khai: trả cuối mỗi buổi hay giữ cả tháng** ([0024](../../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md)). Thiết kế mục 7.2 xếp địa chỉ IP công khai vào khoản thường trực. Mặc định: trả cuối mỗi buổi, vì giữ cả tháng tốn 0,005 × 720 = 3,60 USD (18% ngân sách) và thiết kế không nêu điều gì ở chặng 1 cần địa chỉ cố định giữa hai buổi; đổi lại, mỗi buổi phải trỏ lại bản ghi DNS, và ảnh hưởng tới DNS và chứng chỉ TLS chặng 1 xác nhận.
 
 ## Evidence
 
@@ -234,6 +237,42 @@ c4.sh: docs/architecture/c4-views.md matches the model
 ```
 
 Trang web tài liệu build được với bảy trang quyết định mới (bước `docs site: build` không lấy từ cache vì `docs/` đổi).
+
+### Sửa theo vòng soát 1
+
+Vòng soát độc lập của đơn vị này nêu hai điểm Important; cả hai được sửa.
+
+1. **0024 bỏ địa chỉ IP công khai khỏi khoản thường trực mà không nói.** Thiết kế mục 7.2 xếp "địa chỉ IP công khai" vào khoản thường trực mỗi tháng; 0024 tính địa chỉ theo buổi và để khoản thường trực 0,825 USD không có nó, nên số "khoảng 19 buổi" chỉ đúng với cách tính đó. Đã sửa [0024](../../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md):
+   - Mục Decision Outcome nói rõ việc trả địa chỉ cuối mỗi buổi là đề xuất khác thiết kế mục 7.2, lý do (3,60 USD mỗi tháng; thiết kế không nêu điều gì ở chặng 1 cần địa chỉ cố định giữa hai buổi), hệ quả (mỗi buổi trỏ lại bản ghi DNS; ảnh hưởng tới DNS và chứng chỉ TLS ghi là chặng 1 xác nhận), và câu hỏi cho chủ dự án.
+   - Mục ví dụ có bảng hai cách. Tháng 30 ngày, 720 giờ, như cách tính EBS của trang. (a) Trả địa chỉ mỗi buổi: thường trực 0,825 USD mỗi tháng; một buổi 0,9921 USD; trước cảnh báo 50%: (10 − 0,825) / 0,9921 ≈ 9,25, tức 9 buổi; trước 100%: (20 − 0,825) / 0,9921 ≈ 19,33, tức 19 buổi. (b) Giữ một địa chỉ cả tháng: thường trực 0,825 + 0,005 × 720 = 4,425 USD mỗi tháng; một buổi 0,9921 − 0,0200 = 0,9721 USD; trước cảnh báo 50%: (10 − 4,425) / 0,9721 ≈ 5,73, tức 5 buổi; trước 100%: (20 − 4,425) / 0,9721 ≈ 16,02, tức 16 buổi.
+   - Mục khoản vẫn tính tiền, Consequences và Confirmation theo hai cách.
+   - Bản ghi này: dòng 0024 ở mục What changed and why, dòng 0024 ở mục đầu vào, và câu hỏi 5 cho chủ dự án. [04-solution-strategy.md](../../../docs/architecture/04-solution-strategy.md) không ghi con số nên không đổi.
+2. **Danh sách "Chủ dự án cần quyết" của [bản ghi chặng](../stage-record.md) thiếu.** Đã đọc lại bản ghi đơn vị 01 đến 11 và mục "Thiết kế chưa quyết" của PRD. Danh sách nay có một mục cho mỗi đơn vị có danh sách gửi chủ dự án (05, 07, 09, 10, 11, kèm 0009, 0012, 0014, 0017), một mục cho PRD (gồm "chặng nào làm hạn mức và giữ tiền"), và câu hỏi về địa chỉ IPv4 ở mục đầu vào của chặng 1. Đơn vị 04, 06, 08 không có danh sách gửi chủ dự án, nên không có mục.
+
+Kiểm tra sau khi sửa, trước commit:
+
+```text
+$ bash scripts/check.sh
+exit=0 elapsed=177s
+== tools: mise install --locked
+== dependencies: pnpm install --frozen-lockfile
+== public safety: self-test
+== public safety: tracked files
+== markdown lint
+Linting: 214 files
+Summary: 0 issues in 0 files
+== nx: lint, typecheck, test (all projects)
+ NX   55 tasks: 55 succeeded, 51 cached
+== java: format check (spotless)
+== docs: generated files, manifest and links
+docs-tools check: ok, 122 topic and lab pages, 11 features, 48 other pages, 25 generated files up to date
+== c4: diagrams match the Structurizr model
+c4.sh: docs/architecture/c4-views.md matches the model
+== docs site: build
+== all checks passed
+```
+
+CI của commit sửa: ghi ở báo cáo của vòng sửa và ở pull request.
 
 ## Docs touched
 
