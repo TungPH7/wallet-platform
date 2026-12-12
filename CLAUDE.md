@@ -104,6 +104,8 @@ changes/                            lịch sử theo chặng, không thuộc doc
   00-overall/design.md              thiết kế tổng đã duyệt
   _templates/review-unit.md         mẫu bản ghi đơn vị review
   stage-0/plan.md, stage-0/units/   kế hoạch và bản ghi đơn vị của chặng 0
+  stage-0/stage-record.md           bản ghi chặng 0: đơn vị, việc còn mở, việc chờ chủ dự án
+  stage-1/plan.md                   kế hoạch chặng 1, chờ chủ dự án duyệt
 ```
 
 Dự kiến, chưa có: `services/<tên>/` (chặng 1).

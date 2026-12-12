@@ -46,7 +46,7 @@ Các mốc này là lúc agent làm, không phải lúc chủ dự án review. C
 - **Chủ dự án chưa review đơn vị 04 đến 12.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
 - **Các trang quyết định chờ chủ dự án:** 0009, 0012, 0014, 0017 và 0018 đến 0024 ở trạng thái `proposed` (danh sách ở mục "Chủ dự án cần quyết").
 - **Cổng chỗ trống ổ đĩa của chặng 1 chưa đạt** (mục dưới).
-- **Kế hoạch chặng 1** chưa có; được thêm vào cùng pull request của đơn vị 12 (bản ghi đơn vị 12).
+- **Kế hoạch chặng 1** ở [changes/stage-1/plan.md](../stage-1/plan.md) chờ chủ dự án duyệt. Nó viết theo phương án đề xuất của các trang 0018 đến 0024 và tự chọn một số điều thiết kế để mở (mục "Lựa chọn của người viết kế hoạch, cần chủ dự án soát" của kế hoạch).
 
 ## Chỗ trống ổ đĩa
 
