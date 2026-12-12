@@ -356,6 +356,65 @@ exit 0
 
 Thứ tự ở lỗi 2: bản sửa được viết trước lần chạy "trước khi sửa"; lần chạy đó dùng đúng script ở `b1c58de` nên vẫn cho thấy lỗi có thật.
 
+## Vòng soát lại lần hai (vòng ba)
+
+Vòng soát lại thứ hai, ở commit `81fb8f9`, thấy danh sách cho qua của kiểm tra an toàn công khai vẫn để lọt đường dẫn của một người mà script ở commit `b9fb9df` chặn: đường dẫn cá nhân nằm sau một đoạn đi ngược lên mà phiên bản 2 không nhận ra (`..` sau một đoạn `.`, sau một đoạn rỗng, sau một hay nhiều thư mục con; `..` viết bằng dấu gạch ngược hay mã hoá URL; tên được cho qua nối với dấu chấm hoặc dấu phẩy rồi mới tới `..`). Ca tự kiểm mới cho một liên kết HTML (ca 54) cho thấy phiên bản 2 cũng cho qua nó, trái với câu "đường dẫn URL vẫn bị chặn" đã ghi ở 0026. Quyết định của phiên điều phối: bỏ danh sách cho qua.
+
+Đã làm (`7605349`): `scripts/check-public-safety.sh` trở về đúng ba luật của commit `b9fb9df`, chỉ thêm `-i` cho `git-bash-home-path` và `unix-home-path`; danh sách, bước thay bằng dấu cách và các hàm, chú thích của nó đã gỡ. Các ca trước đây được cho qua (16 đến 19, 42 đến 44) nay phải thoát 1; thêm 9 ca đường dẫn sau đoạn đi ngược lên và 1 ca liên kết HTML (45 đến 54). [0026](../../../docs/architecture/09-decisions/0026-public-safety-check.md) viết lại thành bản ghi của hai lần thử và quyết định hiện tại; việc cho qua thư mục home của tài khoản dịch vụ còn mở, phải quyết trước Dockerfile đầu tiên. Cập nhật thêm: `run-checks.md`, `04-solution-strategy.md`, mục lục sinh lại (tiêu đề của 0026 đổi), điều 11 và mục việc nhỏ còn mở của bản ghi chặng, bước đầu của Task 6 Step 6 trong kế hoạch chặng 1. Các mô tả danh sách cho qua ở mục F4 và vòng hai phía trên là lịch sử, không còn đúng với script.
+
+Tự kiểm với các ca mới, chạy trên luật của `81fb8f9` (còn danh sách cho qua), trước khi gỡ:
+
+```text
+$ bash scripts/check-public-safety.sh --self-test
+FAIL case 16: Node image user in a Dockerfile WORKDIR (expected exit 1)
+FAIL case 17: distroless non-root user as HOME (expected exit 1)
+FAIL case 18: GitHub runner workspace in pasted CI output (expected exit 1)
+FAIL case 19: service account in a code span, then punctuation (expected exit 1)
+FAIL case 42: PATH list of a service account path and a system path (expected exit 1)
+FAIL case 43: bind mount from a service account path to a system path (expected exit 1)
+FAIL case 44: service account path in a code span at the end of a sentence (expected exit 1)
+FAIL case 45: service account path, dot segment, parent segment, personal name (expected exit 1)
+FAIL case 46: service account path, empty segment, parent segment, personal name (expected exit 1)
+FAIL case 47: service account path, two segments down, two parent segments up (expected exit 1)
+FAIL case 48: runner workspace, two parent segments up, personal name (expected exit 1)
+FAIL case 49: service account name with a dot, then a parent segment (expected exit 1)
+FAIL case 50: service account path with backslash parent segments (expected exit 1)
+FAIL case 51: service account path with a URL-encoded parent segment (expected exit 1)
+FAIL case 52: service account name with two dots, then a personal name (expected exit 1)
+FAIL case 53: service account name, comma, parent segment, personal name (expected exit 1)
+FAIL case 54: service account path in an HTML link (expected exit 1)
+self-test FAILED: 17 of 54 cases
+```
+
+Ca 45 đến 53 là chín chuỗi của vòng soát; ca 16 đến 19 và 42 đến 44 là các dạng trước đây được cho qua, nay phải bị chặn; ca 54 là liên kết HTML. Sau khi gỡ danh sách cho qua:
+
+```text
+$ bash scripts/check-public-safety.sh --self-test
+PASS case 45: service account path, dot segment, parent segment, personal name (exit 1)
+PASS case 46: service account path, empty segment, parent segment, personal name (exit 1)
+PASS case 47: service account path, two segments down, two parent segments up (exit 1)
+PASS case 48: runner workspace, two parent segments up, personal name (exit 1)
+PASS case 49: service account name with a dot, then a parent segment (exit 1)
+PASS case 50: service account path with backslash parent segments (exit 1)
+PASS case 51: service account path with a URL-encoded parent segment (exit 1)
+PASS case 52: service account name with two dots, then a personal name (exit 1)
+PASS case 53: service account name, comma, parent segment, personal name (exit 1)
+PASS case 54: service account path in an HTML link (exit 1)
+self-test passed: 54 cases
+```
+
+Script chạy trên repo: ngay sau khi gỡ, hai file bị chặn vì còn nhắc nguyên văn thư mục home của tài khoản dịch vụ; cả hai được viết lại bằng lời (không loại file nào khỏi phép quét):
+
+```text
+$ bash scripts/check-public-safety.sh
+docs/architecture/09-decisions/0026-public-safety-check.md: unix-home-path
+docs/how-to/run-checks.md: unix-home-path
+public-safety: 2 violation(s)
+(viết lại 0026 và run-checks.md)
+$ bash scripts/check-public-safety.sh
+public-safety: no violations
+```
+
 ## Commit và CI
 
 Pull request: <https://github.com/TungPH7/wallet-platform/pull/13>.
@@ -367,7 +426,8 @@ Các commit, theo thứ tự:
 - `c0c5a95` build: turn off nx cloud and analytics and keep the cache in the repo (F1, F1b, trang 0009).
 - `62fe57a` docs: record the final stage 0 review fixes (bản ghi này, bản ghi chặng, các bản ghi đơn vị, thiết kế, kế hoạch chặng 1, tài liệu).
 - `b1c58de` docs: record PR and CI for unit 13 (mục này).
-- Vòng hai: các commit ghi ở mục [Vòng soát lại](#vòng-soát-lại-vòng-hai).
+- Vòng hai: `cd212ba`, `f9f9619`, `81fb8f9` (mục [Vòng soát lại](#vòng-soát-lại-vòng-hai)).
+- Vòng ba: `7605349` fix(scripts): remove the home-path allow list from public safety, và commit ghi bản ghi này (mục [Vòng soát lại lần hai](#vòng-soát-lại-lần-hai-vòng-ba)).
 
 `bash scripts/check.sh` trên cây của `62fe57a` trước khi đẩy: thoát 0, mọi bước `==` như lần 1 ở trên, `55 tasks: 55 succeeded, 51 cached`, dòng cuối `== all checks passed`.
 
@@ -375,6 +435,7 @@ Các commit, theo thứ tự:
 | --- | --- | --- | --- |
 | `62fe57a` | [48923816125](https://github.com/TungPH7/wallet-platform/actions/runs/48923816125) | đạt, 2 phút 4 giây | đạt, 15 giây |
 | `b1c58de` | [48924246682](https://github.com/TungPH7/wallet-platform/actions/runs/48924246682) | đạt, 2 phút 25 giây | đạt, 6 giây |
+| `81fb8f9` | [48926487877](https://github.com/TungPH7/wallet-platform/actions/runs/48926487877) | đạt, 2 phút 28 giây | đạt, 15 giây |
 
 F1, tìm Nx Cloud trong log của từng lần chạy (chạy lại ngày 2026-12-12 sau vòng soát lại):
 

@@ -493,6 +493,8 @@ Bước "coverage: java" chạy đo độ phủ của mọi project Java và h�
 
 - [ ] **Step 6: Xoá `build-smoke`, nối vào lát**
 
+Trước tiên: luật `unix-home-path` của `scripts/check-public-safety.sh` chặn mọi đường dẫn thư mục home viết nguyên văn, kể cả thư mục home của tài khoản mà image container tạo sẵn (0026). Hoặc Dockerfile và file Compose của task này không viết nguyên văn đường dẫn nào như vậy (ví dụ thư mục làm việc nằm ngoài thư mục home), hoặc task mở rộng luật theo trang quyết định 0026, kèm tự kiểm chứng minh mọi ca phải bị chặn của script vẫn bị chặn, kể cả các dạng `..`. Không làm được cách nào: dừng và báo.
+
 Dockerfile tối thiểu chạy jar do Maven dựng trên image nền của Step 1 (Task 22 chọn cách dựng cuối cùng). `deploy/compose/services.yaml` có mục `wallet-ledger` với `WALLETPLATFORM_TENANTS_FILE` và `WALLETPLATFORM_SAMPLE_DATA_FILE` trỏ tới file của `deploy/tenants/` gắn vào container, `walletplatform.sample-data.enabled=true`, `walletplatform.sample-data.tenants=alpha`. `slice.sh up --all` dựng jar bằng `mise exec -- mvn` (và, từ Task 13, đầu ra build của mỗi project Node có mục trong `services.yaml` bằng `mise exec -- pnpm nx build`) trước khi gọi `docker compose`, và dừng nếu bước dựng hỏng. Run: `bash scripts/slice.sh up --all && bash scripts/slice.sh status`. Expected: `wallet-ledger` khoẻ; hai ví của `alpha` có số dư mẫu (truy vấn ghi trong bản ghi). Run: `bash scripts/check.sh`. Expected: thoát 0 sau khi xoá module tạm; `mise exec -- pnpm nx show projects` có `dev.walletplatform:wallet-ledger` và `dev.walletplatform:platform-support`.
 
 - [ ] **Step 7: Tài liệu, kiểm, commit**
