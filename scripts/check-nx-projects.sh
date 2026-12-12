@@ -81,7 +81,7 @@ maven_ids=()
 read_reactor() {
   local dir="$1" out line id
   [ -f "$dir/pom.xml" ] || die "no pom.xml in $dir (listed as a Maven module); fix the <module> entry"
-  out="$(awk "$POM_AWK" "$dir/pom.xml")"
+  out="$(awk "$POM_AWK" "$dir/pom.xml")" || die "could not read $dir/pom.xml with awk"
   while IFS= read -r line; do
     case "$line" in
       "id "*)
@@ -97,19 +97,30 @@ read_reactor() {
 }
 
 # Prints "<target> <package>" for every workspace package, except the workspace root, whose
-# package.json declares a script named like one of the targets given as arguments.
+# package.json declares a script named like one of the targets given as arguments. Returns non-zero
+# when the listing fails or its JSON is not the expected array of {name, path}: the caller runs it in
+# a command substitution, where errexit does not apply, so every step checks its own status.
 packages_with_scripts() {
   local packages
-  packages="$(mise exec -- pnpm -r ls --depth -1 --json)"
+  packages="$(mise exec -- pnpm -r ls --depth -1 --json)" || {
+    printf 'check-nx-projects: "pnpm -r ls --depth -1 --json" failed\n' >&2
+    return 1
+  }
   mise exec -- node -e '
     const { readFileSync } = require("node:fs");
     const { join, resolve } = require("node:path");
     const [packages, ...targets] = process.argv.slice(1);
-    for (const { name, path } of JSON.parse(packages)) {
+    const list = JSON.parse(packages);
+    if (!Array.isArray(list)) throw new Error("pnpm -r ls --json did not print an array");
+    for (const { name, path } of list) {
+      if (typeof name !== "string" || typeof path !== "string") throw new Error("a package without name or path");
       if (resolve(path) === resolve(".")) continue;
       const scripts = JSON.parse(readFileSync(join(path, "package.json"), "utf8")).scripts ?? {};
       for (const target of targets) if (Object.hasOwn(scripts, target)) console.log(`${target} ${name}`);
-    }' "$packages" "$@"
+    }' "$packages" "$@" || {
+    printf 'check-nx-projects: could not read the workspace packages from the output of pnpm -r ls\n' >&2
+    return 1
+  }
 }
 
 # The Nx projects that have target $1, one JSON array.
@@ -123,7 +134,8 @@ read_reactor .
 declare -A seen=()
 for target in "${PACKAGE_TARGETS[@]}" "${MAVEN_TARGETS[@]}"; do
   [ -n "${seen[$target]:-}" ] && continue
-  seen[$target]="$(nx_projects_with "$target")"
+  seen[$target]="$(nx_projects_with "$target")" || die "nx show projects --with-target $target failed"
+  [[ "${seen[$target]}" == "["* ]] || die "nx show projects --with-target $target did not print a JSON array"
 done
 
 missing=0
@@ -139,9 +151,16 @@ expect() { # expect <project> <target> <why the project must have the target>
   esac
 }
 
+# A plain, checked assignment: a failure inside a here-string's command substitution would not stop
+# the script, and an empty list would make the package side pass without checking anything.
+package_lines="$(packages_with_scripts "${PACKAGE_TARGETS[@]}")" || die "could not list the workspace packages"
+case $'\n'"$package_lines" in
+  *$'\n'"test "*) ;;
+  *) die "found no workspace package with a test script; the package list is empty or unreadable" ;;
+esac
 while IFS=' ' read -r target name; do
   [ -n "$target" ] && expect "$name" "$target" "its package.json has the script $target"
-done <<<"$(packages_with_scripts "${PACKAGE_TARGETS[@]}")"
+done <<<"$package_lines"
 
 for id in "${maven_ids[@]}"; do
   for target in "${MAVEN_TARGETS[@]}"; do
