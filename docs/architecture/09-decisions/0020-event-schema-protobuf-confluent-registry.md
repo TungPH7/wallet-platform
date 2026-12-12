@@ -62,7 +62,7 @@ Loại các chế độ khác: `BACKWARD` chỉ so với bản ngay trước; `F
 
 ### Câu hỏi cho chủ dự án: schema registry chạy từ chặng nào
 
-- Đề xuất mặc định: registry chạy từ chặng 1, trong lát làm việc và trong CI. Lý do: mục 7.6 và [0010](0010-load-and-contract-testing-tools.md) gắn chế độ tương thích của registry với contract test của sự kiện; serializer dùng registry ghi thêm mã lược đồ vào mỗi message (định dạng của Confluent), nên chuyển sang dùng registry về sau là đổi cả bên phát, bên nghe và dữ liệu trên topic. Cái giá: thêm một container JVM vào lát 8 GB (lượng RAM chưa đo) và một image khoảng 605 MB nén (amd64, Docker Hub), trong khi ổ C đang dưới ngưỡng của thiết kế mục 3 ([stage-record.md](../../../changes/stage-0/stage-record.md)).
+- Đề xuất mặc định: registry chạy từ chặng 1, trong lát làm việc và trong CI. Lý do: mục 7.6 và [0010](0010-load-and-contract-testing-tools.md) gắn chế độ tương thích của registry với contract test của sự kiện; serializer dùng registry ghi thêm mã lược đồ vào mỗi message (định dạng của Confluent), nên chuyển sang dùng registry về sau là đổi cả bên phát, bên nghe và dữ liệu trên topic. Cái giá: thêm một container JVM vào lát 8 GB (lượng RAM chưa đo) và một image khoảng 605 MB nén (amd64, Docker Hub), trong khi ổ chứa dữ liệu Docker đang dưới ngưỡng của thiết kế mục 3 ([stage-record.md](../../../changes/stage-0/stage-record.md)).
 - Phương án khác: chặng 1 chỉ dùng Protobuf với `buf breaking` và Pact, registry chạy từ chặng 3, khi điều phối thanh toán thêm bên phát và bên nghe sự kiện. Cách này đọc mục 12.2 theo nghĩa hẹp.
 
 ### Consequences

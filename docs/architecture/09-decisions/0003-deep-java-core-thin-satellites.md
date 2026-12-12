@@ -7,7 +7,7 @@ decision-makers: chủ dự án
 
 ## Context and Problem Statement
 
-Danh sách yêu cầu gốc gồm năm ngôn ngữ backend, bốn framework giao diện và nhiều công cụ trùng vai. Với khoảng 480 giờ trong kế hoạch (thiết kế mục 3), không thể làm mọi mục sâu như nhau. Cần quyết chỗ nào sâu, chỗ nào mỏng, và công cụ trùng vai được xử lý thế nào.
+Danh sách yêu cầu gốc gồm năm ngôn ngữ backend, bốn framework giao diện và nhiều công cụ trùng vai. Với kế hoạch 22 tuần và quỹ giờ mỗi tuần có hạn của chủ dự án (thiết kế mục 3), không thể làm mọi mục sâu như nhau. Cần quyết chỗ nào sâu, chỗ nào mỏng, và công cụ trùng vai được xử lý thế nào.
 
 Đây là điều chủ dự án đã chốt: thiết kế tổng mục 4.1 ghi "đã chốt" cho cách A.
 

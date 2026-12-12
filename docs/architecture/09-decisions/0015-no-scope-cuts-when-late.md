@@ -7,7 +7,7 @@ decision-makers: chủ dự án
 
 ## Context and Problem Statement
 
-Kế hoạch xây là 5 tháng, 22 tuần, khoảng 22 giờ mỗi tuần; số tuần của mỗi chặng là ước lượng chưa có số đo (thiết kế mục 3, 11.3). Số tuần ở bảng chặng còn được ước lượng trước khi thêm các việc ngày 2026-12-11 (EKS và pipeline Jenkins ở chặng 4, lab Turborepo ở chặng 6, lab APISIX ở chặng 7), nên các chặng đó sẽ dài hơn bảng (thiết kế mục 11.1). Cần quyết làm gì khi một chặng trễ: giữ hạn và bỏ bớt việc, hay giữ việc và lùi hạn.
+Kế hoạch xây là 5 tháng, 22 tuần, với quỹ giờ mỗi tuần của chủ dự án có hạn và được giữ ngoài repo; số tuần của mỗi chặng là ước lượng chưa có số đo (thiết kế mục 3, 11.3). Số tuần ở bảng chặng còn được ước lượng trước khi thêm các việc ngày 2026-12-11 (EKS và pipeline Jenkins ở chặng 4, lab Turborepo ở chặng 6, lab APISIX ở chặng 7), nên các chặng đó sẽ dài hơn bảng (thiết kế mục 11.1). Cần quyết làm gì khi một chặng trễ: giữ hạn và bỏ bớt việc, hay giữ việc và lùi hạn.
 
 Đây là điều chủ dự án quyết ngày 2026-12-11, thay cho quyết định trước đó là hạn cứng và cắt phạm vi khi trễ (thiết kế mục 4.5; mục 11.3 ghi "đã chốt ngày 2026-12-11"). Thứ tự làm muộn bên trong chặng 0 và 1 là lựa chọn của người viết (mục 11.3, mục 13 điểm 16).
 

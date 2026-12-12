@@ -14,7 +14,7 @@
 
 Kế hoạch này chỉ phủ chặng 0. Kế hoạch chặng 1 được viết ở Task 12, vì nó phụ thuộc hai thứ chỉ có sau khi chạy chặng 0: kết quả chạy thử plugin Maven của Nx trên Windows (Task 7), và các quyết định mà thiết kế để lại cho chặng 1 (mô hình tenant trong Keycloak, định dạng lược đồ sự kiện, bản phân phối K8s, bản cài Gateway API), mỗi quyết định cần tra tài liệu và có trang quyết định riêng.
 
-Mỗi task là một đơn vị review: một nhánh, một pull request, một bản ghi trong `changes/stage-0/units/`. Thiết kế giới hạn mỗi đơn vị ở 2 giờ review; 12 task là tối đa 24 giờ, nhiều hơn 22 giờ của một tuần. Số giờ thật được ghi ở từng bản ghi và dùng để tính lại lộ trình (thiết kế mục 11.3).
+Mỗi task là một đơn vị review: một nhánh, một pull request, một bản ghi trong `changes/stage-0/units/`. Thiết kế giới hạn mỗi đơn vị ở 2 giờ review; 12 task là tối đa 24 giờ review, nên chặng 0 có thể dài hơn một tuần nếu tổng đó vượt quỹ giờ mỗi tuần của chủ dự án (quỹ này có hạn và được giữ ngoài repo). Số giờ thật được ghi ở từng bản ghi và dùng để tính lại lộ trình (thiết kế mục 11.3).
 
 ## Global Constraints
 
@@ -82,7 +82,7 @@ Không có nhánh hay pull request. Chạy sau khi chủ dự án báo đã dọ
 - [ ] **Step 1: Đo chỗ trống**
 
 Run: `powershell -NoProfile -Command "Get-PSDrive C,D | Select-Object Name,@{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}"`
-Expected: ổ chứa dữ liệu Docker `FreeGB >= 35` và ổ C `FreeGB >= 15` (thiết kế mục 3; ngưỡng 35 thay cho 40 theo quyết định của chủ dự án ngày 2026-12-11).
+Expected: ổ chứa dữ liệu Docker `FreeGB >= 35` và ổ hệ thống `FreeGB >= 15` (thiết kế mục 3; ngưỡng 35 thay cho 40 theo quyết định của chủ dự án ngày 2026-12-11).
 
 - [ ] **Step 2: Kiểm tra Docker chạy và nơi nó lưu dữ liệu**
 
@@ -91,7 +91,7 @@ Expected: in ra phiên bản server; không lỗi kết nối daemon.
 
 - [ ] **Step 3: Ghi kết quả**
 
-Dán nguyên kết quả hai bước trên vào `changes/stage-0/units/01-disk-gate.md`. Nếu một ngưỡng không đạt: dừng và báo chủ dự án, không sang Task 2.
+Ghi vào `changes/stage-0/units/01-disk-gate.md` các lệnh của hai bước trên và kết quả so với ngưỡng; số đo của máy được giữ ngoài repo (quyết định của chủ dự án ngày 2026-12-12). Nếu một ngưỡng không đạt: dừng và báo chủ dự án, không sang Task 2.
 
 ---
 
@@ -105,9 +105,10 @@ Dán nguyên kết quả hai bước trên vào `changes/stage-0/units/01-disk-g
 
 - Produces: `bash scripts/check.sh` (thoát mã 0 khi mọi kiểm tra qua; các task sau thêm bước vào đây), `bash scripts/check-public-safety.sh [--self-test]`, script npm `check`, mẫu `changes/_templates/review-unit.md` với các mục: `Unit`, `Pull request`, `What changed and why`, `Evidence` (lệnh và kết quả), `Docs touched`, `Self-check questions`, `Owner result`, `Review hours`.
 
-- [ ] **Step 1: Cài mise và đặt nơi lưu công cụ ở ổ D**
+- [ ] **Step 1: Cài mise và đặt nơi lưu công cụ ở ổ không phải ổ hệ thống**
 
-Run: `winget install jdx.mise`, rồi `setx MISE_DATA_DIR "D:\dev-tools\mise"`, mở lại Git Bash.
+Chọn một thư mục công cụ trên ổ không phải ổ hệ thống; trong lệnh dưới, thay `<tools-dir>` bằng đường dẫn của nó.
+Run: `winget install jdx.mise`, rồi `setx MISE_DATA_DIR "<tools-dir>\mise"`, mở lại Git Bash.
 Run: `mise --version` và `mise registry | grep -E '^(pnpm|maven|gitleaks|lychee) '`
 Expected: in phiên bản mise; đủ bốn dòng. Thiếu dòng nào thì dừng và báo.
 

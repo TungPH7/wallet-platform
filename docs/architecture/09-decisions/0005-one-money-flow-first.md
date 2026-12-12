@@ -7,13 +7,13 @@ decision-makers: chủ dự án
 
 ## Context and Problem Statement
 
-Kế hoạch có khoảng 22 giờ mỗi tuần (thiết kế mục 3). Có thể xây theo tầng (hạ tầng trước), theo chiều sâu một khối (lõi Java trước), hoặc theo luồng (một luồng đi qua mọi tầng trước). Thứ tự xây quyết định khi nào có một hệ thống chạy trọn vẹn để trình bày, và phần nào dễ bị dồn về cuối.
+Kế hoạch dài 22 tuần, với quỹ giờ mỗi tuần của chủ dự án có hạn và được giữ ngoài repo (thiết kế mục 3). Có thể xây theo tầng (hạ tầng trước), theo chiều sâu một khối (lõi Java trước), hoặc theo luồng (một luồng đi qua mọi tầng trước). Thứ tự xây quyết định khi nào có một hệ thống chạy trọn vẹn để trình bày, và phần nào dễ bị dồn về cuối.
 
 Đây là điều chủ dự án đã chốt: thiết kế tổng mục 4.4 ghi "đã chốt" cho cách A.
 
 ## Decision Drivers
 
-- Rủi ro lớn nhất với 22 giờ mỗi tuần là tới tháng thứ ba vẫn chưa có gì chạy trọn vẹn.
+- Rủi ro lớn nhất với quỹ giờ mỗi tuần có hạn là tới tháng thứ ba vẫn chưa có gì chạy trọn vẹn.
 - Có một hệ thống trình bày được từ khi hết tháng thứ ba của dự án, trong khi vẫn xây tiếp (mốc tuần 13, thiết kế mục 11.2).
 - Hạ tầng được thiết kế khi đã có nhu cầu thật.
 - Phần hệ phân tán và vận hành không bị dồn về cuối.
@@ -26,7 +26,7 @@ Kế hoạch có khoảng 22 giờ mỗi tuần (thiết kế mục 3). Có th�
 
 ## Decision Outcome
 
-Chosen option: "A. Một luồng tiền xuyên suốt trước, rồi mở rộng", because với 22 giờ mỗi tuần, rủi ro lớn nhất là tới tháng thứ ba vẫn chưa có gì chạy trọn vẹn, và A là cách duy nhất để từ khi hết tháng thứ ba của dự án đã có một hệ thống trình bày được, trong khi vẫn xây tiếp.
+Chosen option: "A. Một luồng tiền xuyên suốt trước, rồi mở rộng", because với quỹ giờ mỗi tuần có hạn, rủi ro lớn nhất là tới tháng thứ ba vẫn chưa có gì chạy trọn vẹn, và A là cách duy nhất để từ khi hết tháng thứ ba của dự án đã có một hệ thống trình bày được, trong khi vẫn xây tiếp.
 
 Loại "B. Hạ tầng trước, service sau", vì 4 đến 6 tuần không có luồng nghiệp vụ nào, và hạ tầng được thiết kế khi chưa có nhu cầu thật.
 
