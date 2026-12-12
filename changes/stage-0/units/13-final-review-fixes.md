@@ -23,7 +23,7 @@ Mỗi dòng là một phát hiện của vòng soát cuối và cách sửa.
 - **F3, Nx bỏ qua im lặng một dự án đã mất target.** Script mới `scripts/check-nx-projects.sh`, một bước của `check.sh` trước các bước Nx: mỗi module của reactor Maven (đọc đệ quy từ `pom.xml` gốc, toạ độ `groupId:artifactId`, `groupId` lấy từ `parent` khi không ghi) phải là dự án Nx có target `test`; mỗi gói của workspace có script `lint`, `typecheck`, `test` hoặc `build` phải là dự án Nx có target cùng tên. `check.sh` thêm kiểm `MAVEN_HOME`: đọc không được thư mục Maven thì dừng và nói cách kiểm, thay vì để mọi task Maven hỏng về sau. Bốn lần thử với thay đổi bỏ đi ở mục Evidence cho thấy mỗi kiểm tra hỏng đúng chỗ.
 - **F4, kiểm tra an toàn công khai phân biệt hoa thường và bắt nhầm tài khoản dịch vụ.** Ba luật đường dẫn thư mục người dùng nay không phân biệt hoa thường. Luật `unix-home-path` cho qua đúng ba tài khoản không phải người (`node`, `nonroot`, `runner`) khi chúng nằm ngay dưới thư mục `home` viết thường; mọi tên khác, kể cả tên bắt đầu bằng một tài khoản được phép, vẫn bị bắt. Mỗi file bị nêu một lần cho mỗi luật. Phần tự kiểm có 25 trường hợp (15 trường hợp mới: năm biến thể hoa thường, bốn dạng được phép, sáu dạng phải bị bắt). Cách cho qua của vòng này để lọt đường dẫn cá nhân nối liền sau đường dẫn được phép; vòng hai sửa và nâng phần tự kiểm lên 44 trường hợp (mục [Vòng soát lại](#vòng-soát-lại-vòng-hai)). Quyết định và nguồn ở trang mới [0026](../../../docs/architecture/09-decisions/0026-public-safety-check.md), trạng thái `proposed`; quy tắc ghi ở [run-checks.md](../../../docs/how-to/run-checks.md#kiểm-tra-an-toàn-công-khai). Trang mang số 0026 vì kế hoạch chặng 1 giữ số 0025 cho Task 1.
 - **F5a, giá trị `source_item` mang văn phong của một tin tuyển dụng.** 13 trang đổi `source_item` sang nhãn trung tính ngắn (danh sách ở mục Evidence). Bản ghi đơn vị 06 bỏ các câu mô tả cấu trúc file ghi chú riêng (số dòng, cách chia mục) và cột "Dòng" của bảng đối chiếu. Lịch sử git vẫn giữ văn bản cũ; xem mục "Chủ dự án cần biết".
-- **F5b, thêm chỗ có thông tin về máy và chủ dự án.** Mục "Chủ dự án cần quyết", điều 9 của [bản ghi chặng](../stage-record.md#chủ-dự-án-cần-quyết) liệt kê thêm các chỗ vòng soát tìm được, mỗi chỗ đã đối chiếu số dòng ở commit `b9fb9df`. Một chỗ vòng soát dẫn sai dòng và đã được ghi lại đúng: thông tin máy ở bản ghi đơn vị 02 nằm ở dòng 27 và 257 (không phải dòng 9). Đơn vị này không sửa các chỗ đó và không thêm con số nào của máy.
+- **F5b, thêm chỗ có thông tin về máy và chủ dự án.** Mục "Chủ dự án cần quyết", điều 9 của [bản ghi chặng](../stage-record.md#chủ-dự-án-cần-quyết) liệt kê thêm các chỗ vòng soát tìm được, mỗi chỗ đã đối chiếu số dòng ở commit `b9fb9df`. Một chỗ vòng soát dẫn sai dòng và đã được ghi lại đúng: thông tin máy ở bản ghi đơn vị 02 nằm ở dòng 27 và 257 (không phải dòng 9). Đơn vị này không sửa các chỗ đó và không thêm con số nào của máy. (Ghi chú sau: danh sách theo số dòng đó đã được thay bằng quyết định của chủ dự án ngày 2026-12-12 ở [đơn vị 14](14-generalize-owner-info.md); các chỗ dưới đây nhắc "danh sách F5b" và "chờ điều 9" là lịch sử.)
 - **F6, bản ghi lệch với sự thật.**
   - Bản ghi đơn vị 07: khối đầu ra `--explain` ở mục Evidence có một dòng ("touches 3 test tasks ...") không khớp với đầu khối và danh sách bên dưới; thay cả khối bằng đầu ra của lần chạy lại ngày 2026-12-12 trên một worktree tạm ở đúng commit đó, kèm cách chạy.
   - Bản ghi chặng: dòng của đơn vị 12 ghi đã merge (`1a1ccad`, merge commit `b9fb9df`, lần chạy 48914714591); thêm lần chạy trên `main` sau merge #12 (48916176246); mốc merge cuối và danh sách giờ merge có #12; thêm dòng của đơn vị 13; chỗ trống ổ đĩa dẫn đúng thiết kế mục 12.1, gạch đầu dòng đầu (điều kiện kết thúc chặng 0 chưa đạt, đồng thời chặn chặng 1); điều 1 của "Chủ dự án cần quyết" dùng câu chữ của đơn vị 07 về lỗi 429 (cache giảm số lần tải nhưng không bỏ hẳn); câu về cache của Nx giữ phát hiện cũ và ghi thay đổi sang `.nx/cache`.
@@ -55,9 +55,9 @@ Không làm trong đơn vị này: các việc của mục "Việc nhỏ còn m�
 
 - **Lịch sử git giữ văn bản cũ (F5a).** Nhãn `source_item` cũ và các câu cũ của bản ghi đơn vị 06 vẫn đọc được trong các commit trước của repo công khai. Chỉ viết lại lịch sử mới xoá được; đơn vị này không làm.
 - **Danh sách F5b** ở điều 9 của "Chủ dự án cần quyết" trong bản ghi chặng: tên trong `LICENSE` (cũng có trong thông tin tác giả của mọi commit), phiên bản công cụ của máy, số giờ mỗi tuần, đường dẫn thư mục công cụ, số đo ổ đĩa.
-- **Cache Nx cũ trong thư mục người dùng.** Thư mục `.nx` trong thư mục người dùng còn cache cũ của workspace này (khoảng 94 MB, 3256 file, không đổi qua hai lần chạy ở mục Evidence) và thư mục `tmp` mà daemon của Nx dùng để cài bản Nx mới nhất khi kiểm phiên bản. Repo không còn dùng cache cũ đó; chủ dự án xoá được nếu muốn. Thư mục `tmp` dùng chung cho mọi workspace Nx trên máy, nên chỉ nên xoá khi không có tiến trình Nx nào đang chạy. Agent không xoá.
+- **Cache Nx cũ trong thư mục người dùng.** Thư mục `.nx` trong thư mục người dùng còn cache cũ của workspace này (kích thước và số file không đổi qua hai lần chạy ở mục Evidence) và thư mục `tmp` mà daemon của Nx dùng để cài bản Nx mới nhất khi kiểm phiên bản. Repo không còn dùng cache cũ đó; chủ dự án xoá được nếu muốn. Thư mục `tmp` dùng chung cho mọi workspace Nx trên máy, nên chỉ nên xoá khi không có tiến trình Nx nào đang chạy. Agent không xoá.
 - **Một commit thử dùng `--no-verify` ngoài repo chính.** Khi chạy lại lệnh của đơn vị 07 (F6), một commit thử trong worktree tạm (`HEAD` tách, không đẩy, worktree đã gỡ) được tạo bằng `git commit --no-verify`. Đây là sai với quy tắc của CLAUDE.md dù commit không thuộc nhánh nào; commit đó chỉ còn là đối tượng treo trong kho git cục bộ. Không commit nào của nhánh này bỏ qua móc git.
-- **`nx reset` đã chạy một lần** khi đo cache (F1b). Lệnh này không xoá cache trong thư mục người dùng (số file trước và sau như nhau), nhưng khởi động lại daemon, và daemon cài thêm một bản Nx vào `tmp` (khoảng 26 MB).
+- **`nx reset` đã chạy một lần** khi đo cache (F1b). Lệnh này không xoá cache trong thư mục người dùng (số file trước và sau như nhau), nhưng khởi động lại daemon, và daemon cài thêm một bản Nx vào `tmp`.
 
 ## Evidence
 
@@ -195,11 +195,11 @@ Các trường hợp 1 đến 10, 12, 15, 20 đến 23, 25 đạt ngay cả vớ
 
 ### F1b: hai lần chạy `check.sh` và cache của Nx
 
-Kích thước đo bằng `du -sk` và số file bằng `find -type f | wc -l`; chỉ ghi kích thước, không ghi gì khác về máy. Trước hai lần chạy, cache trong repo đã có 179 KB (117 file) từ các lần thử của đơn vị này.
+Kích thước đo bằng `du -sk` và số file bằng `find -type f | wc -l`; chỉ ghi kích thước của cache trong repo; với thư mục người dùng chỉ ghi lời so sánh, theo quyết định của chủ dự án ngày 2026-12-12 ([đơn vị 14](14-generalize-owner-info.md)): các dòng `HOME/.nx` trong khối dưới là lời tóm tắt, không phải đầu ra nguyên văn. Trước hai lần chạy, cache trong repo đã có 179 KB (117 file) từ các lần thử của đơn vị này.
 
 ```text
-trước lần 1:  HOME/.nx/<workspace-id-1>/cache 94286KB 3256files
-              HOME/.nx/<workspace-id-2>/cache 0KB 0files
+trước lần 1:  HOME/.nx/<workspace-id-1>/cache  (cache cũ của workspace, có dữ liệu)
+              HOME/.nx/<workspace-id-2>/cache  (rỗng)
               repo .nx/cache 179KB 117files
 $ bash scripts/check.sh            (lần 1)
 == tools: mise install --locked
@@ -224,8 +224,8 @@ c4.sh: docs/architecture/c4-views.md matches the model
   Cache:             0/1 hit (0%)
 == all checks passed
 exit 0 (243 s)
-sau lần 1:    HOME/.nx/<workspace-id-1>/cache 94286KB 3256files
-              HOME/.nx/<workspace-id-2>/cache 0KB 0files
+sau lần 1:    HOME/.nx/<workspace-id-1>/cache  (cùng kích thước và số file như trước lần 1)
+              HOME/.nx/<workspace-id-2>/cache  (vẫn rỗng)
               repo .nx/cache 16814KB 615files
 $ bash scripts/check.sh            (lần 2)
 == nx: lint, typecheck, test (all projects)
@@ -235,13 +235,13 @@ $ bash scripts/check.sh            (lần 2)
   Cache:             1/1 hit (100%)
 == all checks passed
 exit 0 (74 s)
-sau lần 2:    HOME/.nx/<workspace-id-1>/cache 94286KB 3256files
-              HOME/.nx/<workspace-id-2>/cache 0KB 0files
+sau lần 2:    HOME/.nx/<workspace-id-1>/cache  (cùng kích thước và số file như trước lần 1)
+              HOME/.nx/<workspace-id-2>/cache  (vẫn rỗng)
               HOME/.nx: chỉ có <workspace-id-1>, <workspace-id-2>, tmp như trước
               repo .nx/cache 16814KB 615files
 ```
 
-Ở lần 2 các dòng `==` khác giống lần 1 và được lược. Kết quả: lần 1 ghi 15 task mới và bản build trang web vào `.nx/cache` của repo (179 KB lên 16 814 KB); lần 2 lấy 51 trên 55 task và bản build từ đó. Cache trong thư mục người dùng giữ nguyên kích thước và số file, và không có thư mục mới dưới `HOME/.nx`. Bốn task còn lại chạy lại ở lần 2; bản tóm tắt của Nx không nêu tên chúng, và đơn vị này không tìm lý do. Thư mục `HOME/.nx/tmp` có 17 mục trước và sau lần 2; nó dùng chung cho mọi workspace Nx trên máy nên không dùng để kết luận về repo này.
+Ở lần 2 các dòng `==` khác giống lần 1 và được lược. Kết quả: lần 1 ghi 15 task mới và bản build trang web vào `.nx/cache` của repo (179 KB lên 16 814 KB); lần 2 lấy 51 trên 55 task và bản build từ đó. Cache trong thư mục người dùng giữ nguyên kích thước và số file, và không có thư mục mới dưới `HOME/.nx`. Bốn task còn lại chạy lại ở lần 2; bản tóm tắt của Nx không nêu tên chúng, và đơn vị này không tìm lý do. Số mục trong thư mục `HOME/.nx/tmp` như nhau trước và sau lần 2; nó dùng chung cho mọi workspace Nx trên máy nên không dùng để kết luận về repo này.
 
 Bộ test của docs-tools chạy riêng sau hai lần trên:
 

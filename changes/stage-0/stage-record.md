@@ -45,7 +45,7 @@ Các mốc này là lúc agent làm, không phải lúc chủ dự án review. C
 
 ## Chặng 0 chưa đóng
 
-- **Chủ dự án chưa review đơn vị 04 đến 13.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
+- **Chủ dự án chưa review đơn vị 04 đến 14.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
 - **Các trang quyết định chờ chủ dự án:** 0009, 0012, 0014, 0017, 0018 đến 0024 và 0026 ở trạng thái `proposed` (danh sách ở mục "Chủ dự án cần quyết").
 - **Điều kiện "Docker lưu dữ liệu ở ổ có đủ chỗ trống" chưa đạt** (mục dưới). Đây là gạch đầu dòng đầu tiên trong danh sách "Phải có khi kết thúc" của thiết kế mục 12.1, nên chặng 0 chưa đóng được; nó cũng chặn chặng 1 (kế hoạch chặng 1, Task 1 Step 2).
 - **Kế hoạch chặng 1** ở [changes/stage-1/plan.md](../stage-1/plan.md) chờ chủ dự án duyệt. Nó viết theo phương án đề xuất của các trang 0018 đến 0024 và tự chọn một số điều thiết kế để mở (mục "Lựa chọn của người viết kế hoạch, cần chủ dự án soát" của kế hoạch).
@@ -63,7 +63,7 @@ Số đo của máy (chỗ trống của từng ổ, các con số của `docker
 | Lần đo | Ổ hệ thống, ngưỡng 15 GB | Ổ chứa dữ liệu Docker, ngưỡng 35 GB | Nguồn |
 | --- | --- | --- | --- |
 | Đơn vị 01, lần một (2026-12-11) | Đạt | Đạt theo ngưỡng đã sửa | [01-disk-gate.md](units/01-disk-gate.md) |
-| Đơn vị 01, lần hai (2026-12-12) | Đạt | Đạt, gần ngưỡng | [01-disk-gate.md](units/01-disk-gate.md) |
+| Đơn vị 01, lần hai (2026-12-12) | Đạt | Đạt | [01-disk-gate.md](units/01-disk-gate.md) |
 | Bản ghi này (2026-12-12) | Không đạt, dưới ngưỡng | Không đạt, dưới ngưỡng | lệnh ở trên |
 
 Theo bản ghi đơn vị 01, dữ liệu Docker nằm trên ổ hệ thống, nên một ổ chịu cả hai ngưỡng. Ổ đó dưới cả hai ngưỡng: **điều kiện "Docker lưu dữ liệu ở ổ có đủ chỗ trống" không đạt**. Điều kiện này là gạch đầu dòng đầu tiên của thiết kế mục 12.1 ("Phải có khi kết thúc" chặng 0), nên chặng 0 chưa đóng; kế hoạch chặng 1 đo lại ổ đĩa ở Task 1 Step 2 và dừng khi dưới ngưỡng, nên nó cũng chặn chặng 1. Chủ dự án dọn chỗ trống; agent không dọn, không chuyển dữ liệu Docker. Bản ghi này lúc viết ở đơn vị 12 gọi nó là cổng chỗ trống của chặng 1 và dẫn mục 11.4; đơn vị 13 sửa cách dẫn, kết quả giữ nguyên.
@@ -74,7 +74,7 @@ Thiết kế mục 3 còn ghi "Chặng 0 đo dung lượng thật sau khi kéo �
 
 ## Chủ dự án cần quyết
 
-Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 13 và PRD để lại cho chủ dự án. Mỗi mục trỏ tới chỗ ghi đầy đủ; danh sách không thêm quyết định mới. Bản ghi đơn vị 01 đến 03 không còn điều chờ quyết (đơn vị 01 đã có quyết định về ngưỡng ổ đĩa; đơn vị 02 và 03 đã có kết quả của chủ dự án, phần tự kiểm chưa làm). Bản ghi đơn vị 04, 06 và 08 không có danh sách gửi chủ dự án.
+Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 13 và PRD để lại cho chủ dự án; bản ghi đơn vị 14 áp quyết định của điều 9 và không để lại điều chờ quyết mới. Mỗi mục trỏ tới chỗ ghi đầy đủ; danh sách không thêm quyết định mới. Bản ghi đơn vị 01 đến 03 không còn điều chờ quyết (đơn vị 01 đã có quyết định về ngưỡng ổ đĩa; đơn vị 02 và 03 đã có kết quả của chủ dự án, phần tự kiểm chưa làm). Bản ghi đơn vị 04, 06 và 08 không có danh sách gửi chủ dự án.
 
 1. Chấp nhận hoặc bác [0009](../../docs/architecture/09-decisions/0009-monorepo-tooling-nx.md) (Nx với `@nx/maven`), cùng ba chỗ khác mà [đơn vị 07](units/07-java-nx-trial.md#what-changed-and-why) đưa ra trong mục "Chỗ cần chủ dự án quyết": điều kiện đặt `MAVEN_HOME` trên Windows (nếu coi là không đạt thì phương án tiếp theo là `@nx/gradle`); đổi kho Maven cục bộ cho task chạy qua Nx phải đi qua `JAVA_TOOL_OPTIONS` vì plugin không đọc `MAVEN_ARGS`; Maven Central trả 429 trong CI; job `check` lưu kho Maven bằng `actions/cache`, cache giảm số lần tải nhưng không bỏ hẳn: lần chạy đầu khi chưa có cache nào dùng được vẫn tải đủ (câu chữ của đơn vị 07).
 2. Chấp nhận hoặc bác [0012](../../docs/architecture/09-decisions/0012-diagram-tooling.md) (công cụ vẽ bản đồ miền nghiệp vụ), cùng bốn lựa chọn của người viết ở [đơn vị 09](units/09-prd-glossary-context-map.md#what-changed-and-why): BFF xếp vào ngữ cảnh Cổng và biên; Cổng và biên là ngữ cảnh hỗ trợ; quan hệ Kết nối ngân hàng và Điều phối thanh toán gọi là Customer/Supplier; các tên tiếng Anh ghi "đề xuất" trong bảng thuật ngữ.

@@ -27,7 +27,7 @@ Cuối mỗi chặng, agent ghi số tuần thực tế, số tuần lệch và 
 Một đơn vị review đủ nhỏ để chủ dự án review trong một lần ngồi không quá 2 giờ (thiết kế mục 10.1). Mỗi đơn vị giao kèm:
 
 - Thay đổi gì và vì sao, kèm trang quyết định nếu có lựa chọn đáng kể.
-- Bằng chứng nó chạy đúng: kết quả test, số đo, ảnh chụp. Mỗi bằng chứng là lệnh đã chạy và kết quả thật của nó; bước nào chưa chạy thì ghi "chưa chạy".
+- Bằng chứng nó chạy đúng: kết quả test, số đo, ảnh chụp. Mỗi bằng chứng là lệnh đã chạy và kết quả thật của nó (đầu ra có số đo của máy thì tóm thành kết quả so với ngưỡng); bước nào chưa chạy thì ghi "chưa chạy".
 - Cập nhật các trang tài liệu mà nó chạm tới (tính năng, kiến thức, đường đi của yêu cầu).
 - Vài câu hỏi kiểu phỏng vấn cho phần kiến thức mới.
 
@@ -49,7 +49,7 @@ Theo thiết kế mục 10.3: agent làm task commit, đẩy nhánh và mở pul
 Các bước chủ dự án làm cho mỗi đơn vị:
 
 1. Đọc mô tả pull request. Mô tả viết bằng tiếng Việt, gồm thay đổi gì, bằng chứng, và mục những điều chủ dự án cần xem trước (chỗ khác với kế hoạch, lựa chọn cần đồng ý).
-2. Mở bản ghi đơn vị. Đọc `What changed and why`, rồi đối chiếu `Evidence`: mỗi kết luận "đạt" phải có lệnh và kết quả thật đi kèm.
+2. Mở bản ghi đơn vị. Đọc `What changed and why`, rồi đối chiếu `Evidence`: mỗi kết luận "đạt" phải có lệnh và kết quả thật đi kèm, trừ đầu ra có số đo của máy, được tóm thành kết quả so với ngưỡng.
 3. Đọc trang quyết định mà đơn vị liên kết, nếu có; xem phần phương án đã loại và lý do loại.
 4. Xem kết quả CI trên pull request (`gh pr checks <số>`), hoặc chạy lại `bash scripts/check.sh` trên máy.
 5. Trả lời các câu hỏi ở `Self-check questions` mà không nhìn code. Câu nào chưa trả lời được thì đọc lại phần liên quan, hoặc hỏi agent giải thích.

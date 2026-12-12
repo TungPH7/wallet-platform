@@ -24,7 +24,7 @@ Mở lại cửa sổ dòng lệnh, rồi kiểm tra bằng `mise --version`.
 
 Mặc định trên Windows, mise cài công cụ vào `%LOCALAPPDATA%\mise` và để bộ nhớ đệm tải về ở `%TEMP%\mise`, cả hai đều trên ổ hệ thống. Hai biến môi trường `MISE_DATA_DIR` và `MISE_CACHE_DIR` chuyển chúng sang ổ khác.
 
-Chọn một thư mục công cụ trên ổ không phải ổ hệ thống, viết theo kiểu Windows (ký tự ổ, dấu hai chấm, rồi các thư mục cách nhau bằng dấu gạch ngược); thư mục chưa có cũng được, mise tạo khi cài. Các lệnh dưới gọi thư mục đó là `<tools-dir>`. Thay `<tools-dir>` bằng đường dẫn đã chọn (giữ dấu ngoặc kép, bỏ dấu ngoặc nhọn), rồi chạy một lần trong PowerShell hoặc cmd:
+Chọn một thư mục công cụ trên ổ không phải ổ hệ thống, viết theo kiểu Windows (ký tự ổ, dấu hai chấm, rồi các thư mục cách nhau bằng dấu gạch ngược), và tạo thư mục đó trước nếu nó chưa có. Các lệnh dưới gọi thư mục đó là `<tools-dir>`. Thay `<tools-dir>` bằng đường dẫn đã chọn (giữ dấu ngoặc kép, bỏ dấu ngoặc nhọn), rồi chạy một lần trong PowerShell hoặc cmd:
 
 ```text
 setx MISE_DATA_DIR "<tools-dir>\mise"
@@ -71,9 +71,9 @@ File móc do lefthook sinh ra gọi chương trình `lefthook` đầu tiên tìm
 
 ## 5. Lần chạy thành công gần nhất
 
-| Ngày | Máy | mise | Kết quả |
-| --- | --- | --- | --- |
-| 2026-12-11 | Windows 10 với Git Bash | 2026.12.4 | `bash scripts/check.sh` thoát mã 0 |
+| Ngày | Máy | Kết quả |
+| --- | --- | --- |
+| 2026-12-11 | Windows 10 với Git Bash | `bash scripts/check.sh` thoát mã 0 |
 
 ## Nguồn
 

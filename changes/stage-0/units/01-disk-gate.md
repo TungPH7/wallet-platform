@@ -62,7 +62,7 @@ docker system df
 
 Kết quả: lệnh in bảng bốn dòng (`Images`, `Containers`, `Local Volumes`, `Build Cache`) với dung lượng thu hồi được ở mỗi dòng.
 
-Chỗ trống đo lại bằng cùng lệnh `Get-PSDrive`: cả hai ngưỡng vẫn đạt (35 GB cho ổ chứa dữ liệu Docker, 15 GB cho ổ hệ thống), nhưng ổ chứa dữ liệu Docker đã gần ngưỡng 35 GB.
+Chỗ trống đo lại bằng cùng lệnh `Get-PSDrive`: đạt cả hai ngưỡng (35 GB cho ổ chứa dữ liệu Docker, 15 GB cho ổ hệ thống).
 
 Docker có dung lượng thu hồi được (cột `RECLAIMABLE`). Việc dọn do chủ dự án tự làm; agent không dọn và không chuyển dữ liệu Docker.
 

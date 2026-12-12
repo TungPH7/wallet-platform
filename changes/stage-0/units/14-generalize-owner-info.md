@@ -98,14 +98,14 @@ docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md:2
 docs/how-to/setup-machine.md:1
 ```
 
-Lệnh đo chỗ trống còn ở ba file, như quyết định cho phép; dòng thứ tư là bản ghi này (lệnh tìm và mục "Chủ dự án cần biết"):
+Lệnh đo chỗ trống còn ở ba file, như quyết định cho phép; dòng thứ tư là bản ghi này (lệnh tìm ở mục này và ở mục "Sửa sau vòng soát", và mục "Chủ dự án cần biết"). Đầu ra dưới đây là của lần chạy lại ở vòng sửa sau vòng soát:
 
 ```text
 $ git grep --untracked -c 'Get-PSDrive C,D'
 changes/stage-0/plan.md:1
 changes/stage-0/stage-record.md:1
 changes/stage-0/units/01-disk-gate.md:1
-changes/stage-0/units/14-generalize-owner-info.md:3
+changes/stage-0/units/14-generalize-owner-info.md:4
 ```
 
 Năm mẫu đầu chạy trên commit gốc `eaa22fd`, để thấy chúng bắt được đúng các chỗ đã sửa (chỉ đếm, theo thứ tự lệnh ở trên):
@@ -140,7 +140,7 @@ changes/stage-0/units/10-arc42-c4.md:2
 docs/how-to/setup-machine.md:1
 ```
 
-Lệnh thật in nguyên mẫu sau `--`; ở đây thay bằng số thứ tự và tên mẫu cho gọn. Mẫu 1 chạy lại trên commit gốc sau khi đổi `giờ/tuần` thành `giờ[/]tuần` (để mẫu không tự khớp với bản ghi này) cho cùng sáu file.
+Lệnh thật in nguyên mẫu sau `--`; ở đây thay bằng số thứ tự và tên mẫu cho gọn. Mẫu 1 chạy lại trên commit gốc sau khi đổi dấu gạch chéo trong nhánh "giờ, gạch chéo, tuần" của mẫu thành một lớp ký tự (để mẫu không tự khớp với bản ghi này) cho cùng sáu file.
 
 ### Kiểm tra an toàn công khai và markdownlint với chỗ giữ
 
@@ -204,6 +204,95 @@ check  pass  2m1s  https://github.com/TungPH7/wallet-platform/actions/runs/48943
 Dấu tab giữa các cột của `gh pr checks` được thay bằng dấu cách để qua markdownlint.
 
 `bash scripts/check.sh` trên cây của commit sau, trước khi đẩy: thoát 0 sau 111 giây, `public-safety: no violations`, markdownlint `Summary: 0 issues in 0 files`, `55 tasks: 55 succeeded, 51 cached`, dòng cuối `== all checks passed`. Kết quả CI của commit sau xem ở trang pull request.
+
+## Sửa sau vòng soát
+
+Vòng soát độc lập ở commit `9a8547d` kết luận quyết định đã được áp và không gỡ nhầm thứ cần giữ, nhưng tìm một bằng chứng không lặp lại được và mười chỗ sót nhỏ.
+
+- **Bằng chứng không lặp lại được.** Lệnh tìm số giờ mỗi tuần ở mục Evidence ghi `exit=1`, nhưng ở `9a8547d` nó khớp một dòng của chính bản ghi này: câu giải thích về mẫu 1 (viết sau lần chạy lệnh tìm) chứa nguyên văn chuỗi mà mẫu bắt. Câu đó nay tả thay đổi bằng lời; mọi lệnh tìm của bản ghi được chạy lại, kết quả ở dưới. Mô tả pull request được sửa theo.
+- **Chỗ sót đã sửa:**
+  - Bản ghi đơn vị 13: kích thước và số file của cache Nx cũ, kích thước bản Nx trong thư mục tạm và số mục của thư mục đó, tất cả nằm trong thư mục người dùng, thay bằng lời so sánh (cache cũ không đổi, không có gì mới dưới thư mục người dùng); kích thước cache trong repo giữ. Thêm một ghi chú ở F5b rằng danh sách theo số dòng ở điều 9 đã được thay bằng quyết định ngày 2026-12-12.
+  - Bản ghi đơn vị 01 và bản ghi chặng: lần đo hai ghi "Đạt", bỏ lời tả khoảng cách tới ngưỡng.
+  - `CLAUDE.md` và Global Constraints của kế hoạch chặng 1 (mục "Số đo của máy", nơi liệt kê điều không bao giờ ghi vào file được theo dõi): thêm quy tắc số giờ mỗi tuần chỉ được viết là quỹ giờ mỗi tuần có hạn, giữ ngoài repo.
+  - Bản ghi chặng: "chưa review đơn vị 04 đến 13" thành "04 đến 14" (đơn vị 14 cũng chưa được review); câu mở đầu của "Chủ dự án cần quyết" giữ phạm vi 01 đến 13 của danh sách gốc và thêm rằng bản ghi đơn vị 14 không để lại điều chờ quyết mới.
+  - Kế hoạch chặng 0, Task 1 Step 3: viết lại thành ghi lệnh và kết quả so với ngưỡng, thay cho câu "dán nguyên kết quả" rồi đảo lại trong ngoặc.
+  - `setup-machine.md` mục 2: bỏ câu "mise tạo thư mục khi cài" (không có nguồn), thay bằng bảo người đọc tạo thư mục trước; bảng "Lần chạy thành công gần nhất" bỏ cột phiên bản mise.
+  - Bản ghi đơn vị 02: bỏ đầu ra của `mise --version`, thay bằng một câu nói mise đã được cài và có trên PATH. Phiên bản mise còn ở ba chỗ nó là nguồn của một kết quả `--help` hay `mise registry` (0021, 0023, mục Nguồn của `setup-machine.md`); câu ở mục "Từng nhóm" phía trên nói phiên bản mise không đổi là đúng với lúc đó, nay chỉ còn đúng với ba chỗ này.
+  - Mẫu bản ghi đơn vị và `work-with-the-agent.md` (hai chỗ): đòi kết quả thật của lệnh, trừ đầu ra có số đo của máy, được tóm thành kết quả so với ngưỡng.
+
+Lệnh tìm chạy lại trên cây làm việc sau khi viết mục này (nội dung đúng như commit sửa):
+
+```text
+$ git grep --untracked -c -E '[0-9]+ giờ (mỗi|một|của một) tuần|[0-9]+ giờ trong kế hoạch|giờ[/]tuần|hours? (per|a) week'; echo "exit=$?"
+exit=1
+$ git grep --untracked -c -E '\b[A-Za-z]:\\[A-Za-z]'; echo "exit=$?"
+exit=1
+$ git grep --untracked -c -E '(ổ|Ổ) (đĩa )?[CD]\b'; echo "exit=$?"
+exit=1
+$ git grep --untracked -c -E '^[CD] +[0-9]|[0-9]+\.[0-9]+GB|ext4\.vhdx.*byte|^(Images|Containers|Local Volumes|Build Cache) +[0-9]|server=[0-9]' -- changes docs CLAUDE.md README.md; echo "exit=$?"
+exit=1
+$ git grep --untracked -c -E 'Git Bash [0-9]|bash [0-9]\.[0-9]|Java [0-9]+ và (một )?Maven [0-9]|Node [0-9]+, Java [0-9]+|lefthook in .v[0-9]'; echo "exit=$?"
+exit=1
+$ git grep --untracked -c -E '[0-9]+,[0-9]+ GB' -- changes docs CLAUDE.md README.md
+docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md:2
+docs/how-to/setup-machine.md:1
+$ git grep --untracked -c 'Get-PSDrive C,D'
+changes/stage-0/plan.md:1
+changes/stage-0/stage-record.md:1
+changes/stage-0/units/01-disk-gate.md:1
+changes/stage-0/units/14-generalize-owner-info.md:4
+```
+
+Số lần khớp của bản ghi này gồm cả lệnh chép lại ở mục này; đầu ra ở mục Evidence đã được cập nhật theo lần chạy lại.
+
+Hai lệnh mới cho các chỗ sót, mỗi lệnh chạy trên cây làm việc rồi trên `9a8547d`:
+
+```text
+$ git grep --untracked -c -E 'HOME/\.nx/[^ ]+ +[0-9]+KB|có [0-9]+ mục|khoảng [0-9]+ MB|gần ngưỡn[g]' -- changes/stage-0; echo "exit=$?"
+exit=1
+$ git grep -c -E '<cùng mẫu>' 9a8547d -- changes/stage-0
+9a8547d:changes/stage-0/stage-record.md:1
+9a8547d:changes/stage-0/units/01-disk-gate.md:1
+9a8547d:changes/stage-0/units/13-final-review-fixes.md:9
+$ git grep --untracked -c '2026\.12\.4'
+docs/architecture/09-decisions/0021-lightweight-kubernetes-k3s-and-k3d.md:1
+docs/architecture/09-decisions/0023-terraform-for-infrastructure-as-code.md:1
+docs/how-to/setup-machine.md:1
+$ git grep -c '2026\.12\.4' 9a8547d
+9a8547d:changes/stage-0/units/02-repo-skeleton.md:1
+9a8547d:docs/architecture/09-decisions/0021-lightweight-kubernetes-k3s-and-k3d.md:1
+9a8547d:docs/architecture/09-decisions/0023-terraform-for-infrastructure-as-code.md:1
+9a8547d:docs/how-to/setup-machine.md:2
+```
+
+Mẫu `khoảng [0-9]+ MB` chỉ chạy trên `changes/stage-0`, vì ở `docs/` và kế hoạch chặng 1 nó khớp kích thước image và file giá AWS, là thứ của dự án.
+
+`check.sh` chạy lại trên cây làm việc của vòng sửa, trước commit sửa (dòng `==` và dòng kết quả của từng bước; đầu ra khác lược đi):
+
+```text
+$ bash scripts/check.sh
+== tools: mise install --locked
+== dependencies: pnpm install --frozen-lockfile
+== public safety: self-test
+self-test passed: 54 cases
+== public safety: tracked files
+public-safety: no violations
+== markdown lint
+Summary: 0 issues in 0 files
+== nx: every package script and Maven module is an Nx target
+check-nx-projects: ok, 7 project targets present (3 Maven modules)
+== nx: lint, typecheck, test (all projects)
+ NX   55 tasks: 55 succeeded, 51 cached
+== java: format check (spotless)
+== docs: generated files, manifest and links
+docs-tools check: ok, 122 topic and lab pages, 11 features, 49 other pages, 25 generated files up to date
+== c4: diagrams match the Structurizr model
+c4.sh: docs/architecture/c4-views.md matches the model
+== docs site: build
+  Cache:             0/1 hit (0%)
+== all checks passed
+exit=0 elapsed=184s
+```
 
 ## Docs touched
 

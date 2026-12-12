@@ -91,7 +91,7 @@ Expected: in ra phiên bản server; không lỗi kết nối daemon.
 
 - [ ] **Step 3: Ghi kết quả**
 
-Dán nguyên kết quả hai bước trên vào `changes/stage-0/units/01-disk-gate.md`. (Từ ngày 2026-12-12, theo quyết định của chủ dự án, bản ghi chỉ giữ lệnh và kết quả so với ngưỡng; số đo của máy được giữ ngoài repo.) Nếu một ngưỡng không đạt: dừng và báo chủ dự án, không sang Task 2.
+Ghi vào `changes/stage-0/units/01-disk-gate.md` các lệnh của hai bước trên và kết quả so với ngưỡng; số đo của máy được giữ ngoài repo (quyết định của chủ dự án ngày 2026-12-12). Nếu một ngưỡng không đạt: dừng và báo chủ dự án, không sang Task 2.
 
 ---
 

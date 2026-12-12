@@ -21,7 +21,7 @@ Mẫu bản ghi một đơn vị review. Chép file này thành `changes/{chặn
 
 ## Evidence
 
-{Mỗi bằng chứng gồm lệnh đã chạy và kết quả thật của nó. Bước nào chưa chạy thì ghi "chưa chạy".}
+{Mỗi bằng chứng gồm lệnh đã chạy và kết quả thật của nó; đầu ra có số đo của máy thì tóm thành kết quả so với ngưỡng. Bước nào chưa chạy thì ghi "chưa chạy".}
 
 ```text
 $ {lệnh}

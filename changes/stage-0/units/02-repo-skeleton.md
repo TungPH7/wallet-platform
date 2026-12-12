@@ -26,11 +26,9 @@ Không có. Đây là commit gốc của repo, được đẩy thẳng lên `mai
 
 Ngày chạy: 2026-12-11, Windows 10 với Git Bash. Trong đầu ra của `mise doctor`, thư mục công cụ trên ổ không phải ổ hệ thống được thay bằng `<tools-dir>`.
 
-Step 1, mise và registry:
+Step 1, mise và registry. `mise --version` in ra phiên bản mise: mise đã được cài và có trên PATH (phiên bản của bản cài trên máy không ghi ở đây, theo quyết định của chủ dự án ngày 2026-12-12, [đơn vị 14](14-generalize-owner-info.md)).
 
 ```text
-$ mise --version
-2026.12.4 windows-x64 (2026-12-06)
 $ mise registry | grep -E '^(pnpm|maven|gitleaks|lychee) '
 gitleaks                      aqua:gitleaks/gitleaks
 lychee                        aqua:lycheeverse/lychee cargo:lychee
