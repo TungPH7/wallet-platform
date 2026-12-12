@@ -11,7 +11,7 @@ title: "Đơn vị 14: viết lại thông tin gắn với chủ dự án và m�
 
 ## Pull request
 
-Chưa có; ghi ở mục [Commit và CI](#commit-và-ci) sau khi mở.
+<https://github.com/TungPH7/wallet-platform/pull/14>. Commit và kết quả CI ở mục [Commit và CI](#commit-và-ci).
 
 ## What changed and why
 
@@ -184,7 +184,26 @@ Bước build trang web tài liệu chạy thật (không lấy từ cache), nê
 
 ## Commit và CI
 
-Chưa có.
+Pull request: <https://github.com/TungPH7/wallet-platform/pull/14>.
+
+Các commit, theo thứ tự:
+
+- `2dc6982` docs: generalize owner and machine details in tracked files (mọi sửa của đơn vị và bản ghi này).
+- Commit sau: ghi pull request và kết quả CI vào bản ghi này, bản ghi chặng và dòng "Sửa sau khi duyệt" của thiết kế.
+
+| Commit | Lần chạy CI | `check` | `gitleaks` |
+| --- | --- | --- | --- |
+| `2dc6982` | [48943506653](https://github.com/TungPH7/wallet-platform/actions/runs/48943506653) | đạt, 2 phút 1 giây | đạt, 6 giây |
+
+```text
+$ gh pr checks 14 --watch
+gitleaks  pass  6s  https://github.com/TungPH7/wallet-platform/actions/runs/48943506653/job/150533798491
+check  pass  2m1s  https://github.com/TungPH7/wallet-platform/actions/runs/48943506653/job/150533798196
+```
+
+Dấu tab giữa các cột của `gh pr checks` được thay bằng dấu cách để qua markdownlint.
+
+`bash scripts/check.sh` trên cây của commit sau, trước khi đẩy: thoát 0 sau 111 giây, `public-safety: no violations`, markdownlint `Summary: 0 issues in 0 files`, `55 tasks: 55 succeeded, 51 cached`, dòng cuối `== all checks passed`. Kết quả CI của commit sau xem ở trang pull request.
 
 ## Docs touched
 
