@@ -11,7 +11,7 @@ title: "Đơn vị 13: sửa các phát hiện của vòng soát cuối chặng 
 
 ## Pull request
 
-Ghi ở mục [Commit và CI](#commit-và-ci).
+<https://github.com/TungPH7/wallet-platform/pull/13>. Commit và kết quả CI ở mục [Commit và CI](#commit-và-ci).
 
 ## What changed and why
 
@@ -257,7 +257,33 @@ $ mise exec -- pnpm --filter docs-tools exec vitest run
 
 ## Commit và CI
 
-COMMITS_PLACEHOLDER
+Pull request: <https://github.com/TungPH7/wallet-platform/pull/13>.
+
+Các commit, theo thứ tự:
+
+- `096cbd1` fix: make docs-tools entry, decision index and public-safety rules exact (F2, F4, F7 phần mã, trang 0026, mục lục sinh lại).
+- `38964ad` build: guard nx project targets and MAVEN_HOME in check.sh (F3).
+- `c0c5a95` build: turn off nx cloud and analytics and keep the cache in the repo (F1, F1b, trang 0009).
+- `62fe57a` docs: record the final stage 0 review fixes (bản ghi này, bản ghi chặng, các bản ghi đơn vị, thiết kế, kế hoạch chặng 1, tài liệu).
+- Commit kế tiếp, docs: record PR and CI for unit 13 (mục này).
+
+`bash scripts/check.sh` trên cây của `62fe57a` trước khi đẩy: thoát 0, mọi bước `==` như lần 1 ở trên, `55 tasks: 55 succeeded, 51 cached`, dòng cuối `== all checks passed`.
+
+| Commit | Lần chạy CI | `check` | `gitleaks` |
+| --- | --- | --- | --- |
+| `62fe57a` | [48923816125](https://github.com/TungPH7/wallet-platform/actions/runs/48923816125) | đạt, 2 phút 4 giây | đạt, 15 giây |
+
+F1, tìm Nx Cloud trong log của job `check`:
+
+```text
+$ gh run view 48923816125 --log --job 150469264903 > ci13-check.log
+$ grep -c 'cloud.nx.app' ci13-check.log
+0
+$ gh run view 48914714591 --log --job <job check> | grep -c 'cloud.nx.app'    (đơn vị 12, trước khi sửa)
+1
+```
+
+Log của job `check` trên CI cũng có dòng `check-nx-projects: ok, 7 project targets present (3 Maven modules)`.
 
 ## Docs touched
 
