@@ -56,7 +56,7 @@ units/01=1 units/02=1 units/03=1 units/04=1 units/05=1 units/06=1 units/07=1 uni
 
 ```text
 $ files="changes/_templates/study-guide.md changes/stage-0/study-guide.md changes/stage-0/stage-record.md changes/stage-0/units/16-study-guide.md changes/00-overall/design.md"
-$ for f in $files; do grep -oE '\]\([^)# ]+' "$f" | sed 's/^](//' | grep -vE '^(https?|mailto):' | sort -u | while read -r l; do test -e "$(dirname "$f")/$l" && echo ok || echo "MISSING $f -> $l"; done; done | sort | uniq -c
+$ for f in $files; do grep -oE '\]\([^)# ]+' "$f" | sed 's/^..//' | grep -vE '^(https?|mailto):' | sort -u | while read -r l; do test -e "$(dirname "$f")/$l" && echo ok || echo "MISSING $f -> $l"; done; done | sort | uniq -c
     132 ok
 ```
 
