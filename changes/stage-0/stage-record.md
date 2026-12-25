@@ -24,15 +24,16 @@ Cột CI là kết quả của hai kiểm tra bắt buộc `check` và `gitleaks
 | [12](units/12-close-stage.md) | [#12](https://github.com/TungPH7/wallet-platform/pull/12) | Kiểm tiêu chí xong trên bản clone mới, bản ghi chặng này, trang quyết định 0018 đến 0024 | `1a1ccad`: đạt, [run 48914714591](https://github.com/TungPH7/wallet-platform/actions/runs/48914714591); merge commit `b9fb9df` | Chưa có | Chưa có |
 | [13](units/13-final-review-fixes.md) | [#13](https://github.com/TungPH7/wallet-platform/pull/13) | Sửa các phát hiện của vòng soát cuối chặng: thiết lập Nx (Cloud, analytics, cache trong repo), lối vào của docs-tools, hai kiểm tra mới trong `check.sh`, kiểm tra an toàn công khai không phân biệt hoa thường, không có danh sách cho qua (trang quyết định 0026), cột trạng thái của mục lục trang quyết định, sửa bản ghi và kế hoạch chặng 1 | `d090511`: đạt, [run 48928082946](https://github.com/TungPH7/wallet-platform/actions/runs/48928082946); merge commit `eaa22fd` | Chưa có | Chưa có |
 | [14](units/14-generalize-owner-info.md) | [#14](https://github.com/TungPH7/wallet-platform/pull/14) | Áp quyết định ngày 2026-12-12 về thông tin gắn với chủ dự án và máy (điều 9 của "Chủ dự án cần quyết"): quỹ giờ mỗi tuần thay số giờ, kết quả so với ngưỡng thay số đo ổ đĩa và Docker, chỗ giữ `<tools-dir>` thay đường dẫn thư mục công cụ, bỏ phiên bản phần mềm có trên máy; quy tắc mới trong `CLAUDE.md` và kế hoạch chặng 1 | `32db33f`: đạt, [run 48949642420](https://github.com/TungPH7/wallet-platform/actions/runs/48949642420); merge commit `a39d619` | Chưa có | Chưa có |
-| [15](units/15-build-first-mode.md) | [#15](https://github.com/TungPH7/wallet-platform/pull/15) | Ghi quyết định ngày 2026-12-26 (xây xong mọi chặng rồi chủ dự án review; trang quyết định 0027) vào thiết kế, quy tắc và kế hoạch chặng 1; sửa bản ghi đã cũ; sửa liên kết ngoài hỏng của workflow `links` | Đang chờ vòng soát; `fc048ed`: đạt, [run 51822896942](https://github.com/TungPH7/wallet-platform/actions/runs/51822896942); các commit khác ghi ở bản ghi đơn vị | Chưa có | Chưa có |
+| [15](units/15-build-first-mode.md) | [#15](https://github.com/TungPH7/wallet-platform/pull/15) | Ghi quyết định ngày 2026-12-26 (xây xong mọi chặng rồi chủ dự án review; trang quyết định 0027) vào thiết kế, quy tắc và kế hoạch chặng 1; sửa bản ghi đã cũ; sửa liên kết ngoài hỏng của workflow `links` | `6b50825`: đạt, [run 51825370188](https://github.com/TungPH7/wallet-platform/actions/runs/51825370188); merge commit `b08da08` | Chưa có | Chưa có |
+| [16](units/16-study-guide.md) | Chưa có | Mẫu hướng dẫn học, hướng dẫn học của chặng 0, trạng thái của chặng theo 0027; hai chỗ sửa nhỏ còn lại từ vòng soát đơn vị 15 (dòng "Sửa sau khi duyệt" của thiết kế, các cách đọc ở 0027) | Chưa có | Chưa có | Chưa có |
 
-Lần chạy CI trên `main` sau khi merge đơn vị 11 (commit `4909813`): đạt, [run 48900230444](https://github.com/TungPH7/wallet-platform/actions/runs/48900230444). Sau khi merge đơn vị 12 (commit `b9fb9df`): đạt, [run 48916176246](https://github.com/TungPH7/wallet-platform/actions/runs/48916176246). Sau khi merge đơn vị 13 (commit `eaa22fd`): đạt, [run 48928562909](https://github.com/TungPH7/wallet-platform/actions/runs/48928562909). Sau khi merge đơn vị 14 (commit `a39d619`): đạt, [run 48950357538](https://github.com/TungPH7/wallet-platform/actions/runs/48950357538).
+Lần chạy CI trên `main` sau khi merge đơn vị 11 (commit `4909813`): đạt, [run 48900230444](https://github.com/TungPH7/wallet-platform/actions/runs/48900230444). Sau khi merge đơn vị 12 (commit `b9fb9df`): đạt, [run 48916176246](https://github.com/TungPH7/wallet-platform/actions/runs/48916176246). Sau khi merge đơn vị 13 (commit `eaa22fd`): đạt, [run 48928562909](https://github.com/TungPH7/wallet-platform/actions/runs/48928562909). Sau khi merge đơn vị 14 (commit `a39d619`): đạt, [run 48950357538](https://github.com/TungPH7/wallet-platform/actions/runs/48950357538). Sau khi merge đơn vị 15 (commit `b08da08`): đạt, [run 51825810650](https://github.com/TungPH7/wallet-platform/actions/runs/51825810650).
 
 ## Thời gian theo git
 
 - Commit đầu tiên: `0da6b4f`, 2026-12-11T16:36:44Z.
-- Merge cuối cùng trước đơn vị 15: `a39d619` (pull request #14), 2026-12-12T08:05:18Z.
-- Thời điểm merge của từng pull request (UTC): ngày 2026-12-11: #1 16:55:45, #2 17:17:07, #3 17:45:41, #4 18:23:05, #5 19:54:31, #8 20:30:35, #9 21:14:04, #10 21:57:34, #11 23:43:37; ngày 2026-12-12: #12 01:57:44, #13 04:03:21, #14 08:05:18.
+- Merge cuối cùng trước đơn vị 16: `b08da08` (pull request #15), 2026-12-25T18:00:19Z.
+- Thời điểm merge của từng pull request (UTC): ngày 2026-12-11: #1 16:55:45, #2 17:17:07, #3 17:45:41, #4 18:23:05, #5 19:54:31, #8 20:30:35, #9 21:14:04, #10 21:57:34, #11 23:43:37; ngày 2026-12-12: #12 01:57:44, #13 04:03:21, #14 08:05:18; ngày 2026-12-25: #15 18:00:19.
 
 Các mốc này là lúc agent làm, không phải lúc chủ dự án review. Chúng không cho biết số giờ review.
 
@@ -50,14 +51,16 @@ Từ ngày 2026-12-26, số tuần chỉ cho biết thứ tự của các chặn
 
 Theo [0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md) (chủ dự án quyết ngày 2026-12-26), "đã xây" và "đóng" là hai trạng thái khác nhau, và chặng 0 chưa đóng không chặn chặng 1.
 
-Để chặng 0 ở trạng thái "đã xây":
+Sau khi đơn vị 16 được merge và phiên điều phối tạo tag `stage-0-built` trên merge commit của nó, chặng 0 là **"đã xây"**, và vẫn **không phải "đóng"** vì chủ dự án chưa review. Lúc viết dòng này, đơn vị 16 chưa merge và tag chưa có.
 
-- Đã có: đơn vị 01 đến 14 đều ở trên `main` (01 và 02 không có pull request, 03 đến 14 qua pull request đã merge); vòng soát cuối cho cả chặng (đơn vị 13 sửa các phát hiện của nó); bản ghi chặng này; chỗ trống ổ đĩa đạt ngưỡng ở lần đo ngày 2026-12-26 (mục dưới).
-- Còn thiếu: đơn vị 15 được merge; hướng dẫn học `changes/stage-0/study-guide.md` và tag `stage-0-built`, là việc của một đơn vị sau. Các việc nhỏ ở mục cuối của bản ghi này vẫn mở.
+Các điều kiện của "đã xây":
+
+- Đã có: đơn vị 01 đến 15 đều ở trên `main` (01 và 02 không có pull request, 03 đến 15 qua pull request đã merge); vòng soát cuối cho cả chặng (đơn vị 13 sửa các phát hiện của nó); bản ghi chặng này; [hướng dẫn học](study-guide.md), đi cùng đơn vị 16; chỗ trống ổ đĩa đạt ngưỡng ở lần đo ngày 2026-12-26 (mục dưới).
+- Còn thiếu: đơn vị 16 được merge, rồi tag `stage-0-built`. Các việc nhỏ ở mục cuối của bản ghi này vẫn mở.
 
 Để chặng 0 "đóng", chủ dự án phải review nó. Hiện nay:
 
-- **Chủ dự án chưa review đơn vị 04 đến 15.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
+- **Chủ dự án chưa review đơn vị 04 đến 16.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
 - **Các trang quyết định chờ chủ dự án:** 0009, 0012, 0014, 0017, 0018 đến 0024 và 0026 ở trạng thái `proposed` (danh sách ở mục "Chủ dự án cần quyết").
 
 **Kế hoạch chặng 1** ở [changes/stage-1/plan.md](../stage-1/plan.md) đã được soát độc lập ở đơn vị 12 và 13 và được thực hiện theo 0027, không chờ chủ dự án duyệt. Nó viết theo phương án đề xuất của các trang 0018 đến 0024 và tự chọn một số điều thiết kế để mở (mục "Lựa chọn của người viết kế hoạch, cần chủ dự án soát" của kế hoạch).
@@ -93,12 +96,13 @@ Các quyết định đưa ra theo điểm 10 của [0027](../../docs/architectu
 
 1. **Bỏ số phiên bản của phần mềm chỉ cài trên máy khỏi các dòng dẫn nguồn** (đơn vị 15): gh, git và mise. Giữ nguồn là lệnh nào in ra điều đó và ngày tra. Lý do: quyết định của chủ dự án ngày 2026-12-12 (điều 9 dưới đây) không ghi phiên bản phần mềm có trên máy. Cái giá nếu sai: người đọc không biết câu trích đến từ bản nào của công cụ; tra lại bằng cách chạy lại lệnh.
 2. **Hướng dẫn học và tag của chặng 0 không chặn Task 1 của chặng 1** (đơn vị 15, vòng sửa 1). Cổng duy nhất vào chặng 1 là chỗ trống ổ đĩa. Lý do: quyết định ngày 2026-12-26 chỉ bỏ bớt điều kiện của chặng 1; hướng dẫn và tag do một đơn vị riêng làm. Cái giá nếu sai: chặng 1 có thể bắt đầu khi chặng 0 chưa có hướng dẫn học; giá thấp, vì hướng dẫn là tài liệu về phần việc đã merge.
+3. **Yêu cầu gửi chủ dự án: "gom lại, ít yêu cầu nhất có thể mỗi chặng"** (đơn vị 15, vòng sửa 1, phát hiện 5), thay cho "một yêu cầu mỗi chặng". Câu này ở điểm 9 của 0027, thiết kế mục 10.3 và 15, và `CLAUDE.md`. Lý do: ở chặng 1, giá trị của bản ghi NS chỉ có sau khi Task 27 tạo vùng Route 53, nên chặng 1 cần hai yêu cầu. Cái giá nếu sai: chủ dự án bị hỏi nhiều lần hơn mong muốn trong một chặng; sửa bằng cách đổi lại câu chữ và cách kế hoạch chia yêu cầu.
 
 ## Chủ dự án cần quyết
 
 Theo [0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md), không điều nào dưới đây chặn việc xây: việc xây đi theo đề xuất của từng trang, và điều bị bác khi review thì phần việc liên quan được làm lại.
 
-Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 13 và PRD để lại cho chủ dự án; bản ghi đơn vị 14 áp quyết định của điều 9 và không để lại điều chờ quyết mới; đơn vị 15 áp quyết định ngày 2026-12-26, và một chỗ là cách đọc của người viết trong đó ghi ở 0027. Mỗi mục trỏ tới chỗ ghi đầy đủ; danh sách không thêm quyết định mới. Bản ghi đơn vị 01 đến 03 không còn điều chờ quyết (đơn vị 01 đã có quyết định về ngưỡng ổ đĩa; đơn vị 02 và 03 đã có kết quả của chủ dự án, phần tự kiểm chưa làm). Bản ghi đơn vị 04, 06 và 08 không có danh sách gửi chủ dự án.
+Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 13 và PRD để lại cho chủ dự án; bản ghi đơn vị 14 áp quyết định của điều 9 và không để lại điều chờ quyết mới; đơn vị 15 áp quyết định ngày 2026-12-26, và hai chỗ là cách đọc trong đó (một của người viết, một của phiên điều phối) ghi ở 0027; đơn vị 16 không để lại điều chờ quyết mới. Mỗi mục trỏ tới chỗ ghi đầy đủ; danh sách không thêm quyết định mới. Bản ghi đơn vị 01 đến 03 không còn điều chờ quyết (đơn vị 01 đã có quyết định về ngưỡng ổ đĩa; đơn vị 02 và 03 đã có kết quả của chủ dự án, phần tự kiểm chưa làm). Bản ghi đơn vị 04, 06 và 08 không có danh sách gửi chủ dự án.
 
 1. Chấp nhận hoặc bác [0009](../../docs/architecture/09-decisions/0009-monorepo-tooling-nx.md) (Nx với `@nx/maven`), cùng ba chỗ khác mà [đơn vị 07](units/07-java-nx-trial.md#what-changed-and-why) đưa ra trong mục "Chỗ cần chủ dự án quyết": điều kiện đặt `MAVEN_HOME` trên Windows (nếu coi là không đạt thì phương án tiếp theo là `@nx/gradle`); đổi kho Maven cục bộ cho task chạy qua Nx phải đi qua `JAVA_TOOL_OPTIONS` vì plugin không đọc `MAVEN_ARGS`; Maven Central trả 429 trong CI; job `check` lưu kho Maven bằng `actions/cache`, cache giảm số lần tải nhưng không bỏ hẳn: lần chạy đầu khi chưa có cache nào dùng được vẫn tải đủ (câu chữ của đơn vị 07).
 2. Chấp nhận hoặc bác [0012](../../docs/architecture/09-decisions/0012-diagram-tooling.md) (công cụ vẽ bản đồ miền nghiệp vụ), cùng bốn lựa chọn của người viết ở [đơn vị 09](units/09-prd-glossary-context-map.md#what-changed-and-why): BFF xếp vào ngữ cảnh Cổng và biên; Cổng và biên là ngữ cảnh hỗ trợ; quan hệ Kết nối ngân hàng và Điều phối thanh toán gọi là Customer/Supplier; các tên tiếng Anh ghi "đề xuất" trong bảng thuật ngữ.

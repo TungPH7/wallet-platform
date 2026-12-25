@@ -110,10 +110,12 @@ docs/                               tài liệu mô tả hệ thống như nó �
 changes/                            lịch sử theo chặng, không thuộc docs/
   00-overall/design.md              thiết kế tổng đã duyệt
   _templates/review-unit.md         mẫu bản ghi đơn vị review
+  _templates/study-guide.md         mẫu hướng dẫn học một chặng
   stage-0/plan.md, stage-0/units/   kế hoạch và bản ghi đơn vị của chặng 0
   stage-0/stage-record.md           bản ghi chặng 0: đơn vị, việc còn mở, việc chờ chủ dự án
   stage-1/plan.md                   kế hoạch chặng 1, đã soát độc lập, thực hiện theo trang quyết định 0027
-  <chặng>/study-guide.md            hướng dẫn học của chặng, có khi chặng đã xây (chưa chặng nào có)
+  stage-0/study-guide.md            hướng dẫn học chặng 0: 12 buổi, đọc gì, chạy gì, quyết định chờ chủ dự án
+  <chặng>/study-guide.md            hướng dẫn học của chặng, có khi chặng đã xây (hiện có: chặng 0)
 ```
 
 Dự kiến, chưa có: `services/<tên>/` (chặng 1).

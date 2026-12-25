@@ -48,9 +48,11 @@ Loại "(c) Không có điểm dừng nào", vì một chỗ hiểu sai ý chủ
 11. Rút lại: giới hạn ở thiết kế mục 10.3 về việc agent làm trước lượng review của tuần; nhịp không quá 9 đơn vị mỗi tuần của chặng 1 (lựa chọn 16 của kế hoạch) và các điểm dừng theo nhóm task đã thống nhất ngày 2026-12-12; điều kiện chặng 1 chờ chủ dự án review chặng 0 và duyệt kế hoạch chặng 1; điều kiện Task 3 của chặng 1 chờ chủ dự án nhận trang 0025.
 12. Số tuần ở thiết kế mục 11.1, 11.2, 11.4 là ước lượng gắn với thời gian review, nay chỉ cho biết thứ tự của các chặng và mốc. Phép đo của mục 11.3 (số giờ review thật cho một đơn vị, lịch tính lại) làm khi chủ dự án review. Chủ dự án hỏi tiến độ lúc nào cũng được; phiên điều phối trả lời theo ba trạng thái (đã merge, đã soát độc lập, chủ dự án đã review) và các vấn đề còn mở. Ngưỡng chỗ trống ổ đĩa ở thiết kế mục 3 vẫn là một cổng.
 
-### Một chỗ là cách đọc của người viết
+### Hai chỗ là cách đọc, không phải lời của chủ dự án
 
-Lời của chủ dự án về buổi dựng là "không cần tôi approve". Hiểu nó là báo trước buổi đầu và báo lại sau mỗi buổi, không chờ duyệt, là cách đọc của người viết.
+**Buổi dựng AWS (điểm 8), cách đọc của người viết.** Lời của chủ dự án về buổi dựng là "không cần tôi approve". Hiểu nó là báo trước buổi đầu và báo lại sau mỗi buổi, không chờ duyệt, là cách đọc của người viết.
+
+**Yêu cầu gửi chủ dự án (điểm 9), cách đọc của phiên điều phối.** "Gom lại, ít yêu cầu nhất có thể mỗi chặng" thay cho câu "một yêu cầu mỗi chặng" của bản đầu trang này, vì ở chặng 1 giá trị của bản ghi NS chỉ có sau khi vùng Route 53 được tạo, nên một yêu cầu không đủ. Ghi ở [đơn vị 15](../../../changes/stage-0/units/15-build-first-mode.md), vòng sửa 1, và ở danh sách quyết định của phiên điều phối trong [bản ghi chặng 0](../../../changes/stage-0/stage-record.md).
 
 ### Consequences
 

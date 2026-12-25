@@ -1710,7 +1710,7 @@ Chủ dự án chưa bác điểm 15 (`nginx` lùi sang chặng 4): bỏ bước
 
 - [ ] **Step 5: Hướng dẫn học, trang tóm tắt, demo cho điểm dừng**
 
-`changes/stage-1/study-guide.md`: thứ tự đọc, chạy gì, đọc bản ghi đơn vị và trang quyết định nào, các câu hỏi tự kiểm gom từ các bản ghi. Mở đầu bằng lệnh checkout tag `stage-1-built`.
+`changes/stage-1/study-guide.md`: theo mẫu `changes/_templates/study-guide.md` (thứ tự đọc, chạy gì, đọc bản ghi đơn vị và trang quyết định nào, liên kết tới các câu hỏi tự kiểm trong bản ghi, không chép câu hỏi), gồm lệnh checkout tag `stage-1-built`.
 
 `changes/stage-1/summary.md`: chặng 1 đã xây gì, cách chạy demo chuyển tiền (bật lát, đăng nhập hai người dùng mẫu, chuyển, xem thông báo và trace), kết quả năm tiêu chí xong, các quyết định của phiên điều phối, việc còn mở, và chi phí AWS thật. Demo cùng trang này đọc xong trong khoảng một giờ; đây không phải review từng task. Chạy demo đúng từng lệnh như trang viết và dán kết quả vào bản ghi. Expected: mọi lệnh cho kết quả trang nêu.
 
