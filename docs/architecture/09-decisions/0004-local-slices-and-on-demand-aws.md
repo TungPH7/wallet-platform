@@ -1,11 +1,11 @@
 ---
-title: "0004. Nơi chạy: từng lát trên máy, AWS dựng theo đợt rồi huỷ trong 10 USD mỗi tháng"
+title: "0004. Nơi chạy: từng lát trên máy, AWS dựng theo đợt rồi huỷ trong 20 USD mỗi tháng"
 status: accepted
 date: 2026-12-26
 decision-makers: chủ dự án
 ---
 
-Cập nhật 2026-12-26: [0027](0027-build-all-stages-before-owner-review.md) đổi hai điều của trang này. Trần hoá đơn AWS một tháng từ 20 USD xuống 10 USD, và chủ dự án được báo trước buổi dựng đầu tiên thay cho việc phải có mặt. Phần bối cảnh dưới đây giữ con số lúc quyết; mục "Điều kiện của AWS" ghi quy tắc hiện hành.
+Cập nhật 2026-12-26: [0027](0027-build-all-stages-before-owner-review.md) đổi một điều của trang này: chủ dự án được báo trước buổi dựng đầu tiên thay cho việc phải có mặt. Mục "Điều kiện của AWS" ghi quy tắc hiện hành.
 
 ## Context and Problem Statement
 
@@ -47,7 +47,7 @@ Môi trường (thiết kế mục 7.1):
 
 Điều kiện của AWS (thiết kế mục 7.2):
 
-- 10 USD (từ ngày 2026-12-26, trước đó 20 USD; [0027](0027-build-all-stages-before-owner-review.md)) là toàn bộ hoá đơn AWS của một tháng, gồm cả khoản tồn tại thường trực (ECR, vùng Route 53, S3, địa chỉ IP công khai). Cảnh báo ở 50% và 80%; hàm chặn ngân sách bằng Lambda chạy ở 100% và tự huỷ tài nguyên.
+- 20 USD là toàn bộ hoá đơn AWS của một tháng, gồm cả khoản tồn tại thường trực (ECR, vùng Route 53, S3, địa chỉ IP công khai). Cảnh báo ở 50% và 80%; hàm chặn ngân sách bằng Lambda chạy ở 100% và tự huỷ tài nguyên.
 - Trước lần dựng đầu tiên phải có: cảnh báo ngân sách, lệnh huỷ sạch đã thử, và bảng tính chi phí mỗi giờ theo bảng giá hiện hành. Mỗi buổi dựng ghi lại thời gian và chi phí thực tế.
 - Không có bản demo chạy thường trực; bằng chứng là bản ghi demo và trang tài liệu.
 - Kafka, PostgreSQL, Redis chạy trong cụm, không dùng dịch vụ managed đắt tiền. Oracle chỉ chạy trên máy.

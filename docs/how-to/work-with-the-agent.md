@@ -14,7 +14,7 @@ Mỗi chặng đi qua năm bước (thiết kế mục 10.2):
 
 | Bước | Làm gì | Để lại gì |
 | --- | --- | --- |
-| 1. Trao đổi | Chủ dự án và agent làm rõ yêu cầu của chặng; câu hỏi còn mở được ghi lại | Câu trả lời của chủ dự án, ghi vào thiết kế |
+| 1. Làm rõ yêu cầu | Agent liệt kê các câu hỏi còn mở của chặng, chọn câu trả lời cho từng câu trong phạm vi thiết kế, rồi làm tiếp, không chờ chủ dự án. Ý kiến của chủ dự án đến ở điểm dừng sau chặng 1, khi review, hoặc bất cứ lúc nào chủ dự án đưa ra | Danh sách câu hỏi và câu trả lời đã chọn, trong `changes/<chặng>/`; câu đáng kể thành trang quyết định `proposed` |
 | 2. Thiết kế | Agent viết thiết kế; mọi lựa chọn công nghệ được tra tài liệu chính thức trước khi quyết và ghi nguồn; lựa chọn đáng kể thành trang quyết định `proposed`, và việc xây đi theo trang đó | Thiết kế trong `changes/` (thiết kế tổng: `changes/00-overall/design.md`) |
 | 3. Kế hoạch | Agent chia chặng thành các task; mỗi task là một đơn vị review, có bước làm, lệnh kiểm tra và kết quả mong đợi. Kế hoạch được soát độc lập rồi thực hiện, không chờ chủ dự án duyệt | Kế hoạch trong `changes/<chặng>/plan.md` |
 | 4. Xây | Các task làm lần lượt: mỗi task một nhánh, một pull request, một bản ghi đơn vị review, vòng soát độc lập và CI trước khi merge. Cuối chặng có vòng soát cho cả chặng | Code, tài liệu, trang quyết định, bản ghi trong `changes/<chặng>/units/`; bản ghi chặng, hướng dẫn học `changes/stage-<n>/study-guide.md`, tag `stage-<n>-built` |

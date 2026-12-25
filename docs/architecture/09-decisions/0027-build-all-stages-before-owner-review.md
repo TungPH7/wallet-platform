@@ -42,16 +42,15 @@ Loại "(c) Không có điểm dừng nào", vì một chỗ hiểu sai ý chủ
 5. Kế hoạch chặng do agent viết, được soát độc lập, rồi thực hiện mà không chờ chủ dự án duyệt. Trang quyết định do agent viết giữ `proposed` và việc xây đi theo nó; chỉ chủ dự án chuyển một trang sang `accepted` hoặc `rejected`. Trang bị bác về sau thì phần việc liên quan được làm lại lúc đó.
 6. Còn một điểm dừng: khi chặng 1 đã xây, agent dừng. Chủ dự án chạy demo chuyển tiền và đọc một trang tóm tắt (khoảng một giờ, không phải review từng task). Chặng 2 không bắt đầu khi chủ dự án chưa nói làm tiếp.
 7. Cuối mỗi chặng, phiên điều phối tạo tag git `stage-<n>-built` trên `main`, và chặng có hướng dẫn học `changes/stage-<n>/study-guide.md`: thứ tự đọc, chạy gì, đọc bản ghi đơn vị và trang quyết định nào, các câu hỏi tự kiểm. Chủ dự án checkout tag để học hệ thống như nó ở chặng đó.
-8. AWS: vẫn chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo. Trần của toàn bộ hoá đơn AWS một tháng là 10 USD, thay cho 20 USD, tới khi chủ dự án nâng. Cảnh báo ở 50% và 80% và hàm chặn ở 100% tính trên trần mới. Phiên điều phối báo chủ dự án trước khi buổi dựng đầu tiên bắt đầu, và báo thời gian cùng chi phí thực tế sau mỗi buổi; điều này thay cho việc chủ dự án có mặt ở buổi dựng đầu tiên.
-9. Vẫn dừng và hỏi chủ dự án: chi vượt trần; bất cứ điều gì chạm tới bốn điều cấm của sản phẩm; tài khoản phải đứng tên chủ dự án (agent gom thành một yêu cầu mỗi chặng); thứ nằm ngoài dự án (dữ liệu Docker của dự án khác, repo khác, cấu hình hệ thống, MCP server); viết lại lịch sử git; đổi bảo vệ nhánh.
+8. AWS: vẫn chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo. Trần của toàn bộ hoá đơn AWS một tháng ở thiết kế mục 7.2 không đổi: 20 USD (chủ dự án xác nhận ngày 2026-12-26). Phiên điều phối báo chủ dự án trước khi buổi dựng đầu tiên bắt đầu, và báo thời gian cùng chi phí thực tế sau mỗi buổi; điều này thay cho việc chủ dự án có mặt ở buổi dựng đầu tiên.
+9. Vẫn dừng và hỏi chủ dự án: chi vượt trần; bất cứ điều gì chạm tới bốn điều cấm của sản phẩm; tài khoản phải đứng tên chủ dự án (agent gom lại, ít yêu cầu nhất có thể mỗi chặng); thứ nằm ngoài dự án (dữ liệu Docker của dự án khác, repo khác, cấu hình hệ thống, MCP server); viết lại lịch sử git; đổi bảo vệ nhánh.
 10. Khi một bước kiểm tra không cho kết quả mong đợi, agent làm task dừng và báo phiên điều phối, như trước. Phiên điều phối quyết trong phạm vi thiết kế, ghi quyết định, lý do và cái giá nếu sai vào bản ghi đơn vị (lựa chọn đáng kể thì thêm một trang `proposed`), rồi làm tiếp. Bản ghi chặng liệt kê các quyết định này cho chủ dự án. Không bao giờ nới hay bỏ một kiểm tra, không lặng lẽ đổi công cụ.
 11. Rút lại: giới hạn ở thiết kế mục 10.3 về việc agent làm trước lượng review của tuần; nhịp không quá 9 đơn vị mỗi tuần của chặng 1 (lựa chọn 16 của kế hoạch) và các điểm dừng theo nhóm task đã thống nhất ngày 2026-12-12; điều kiện chặng 1 chờ chủ dự án review chặng 0 và duyệt kế hoạch chặng 1; điều kiện Task 3 của chặng 1 chờ chủ dự án nhận trang 0025.
 12. Số tuần ở thiết kế mục 11.1, 11.2, 11.4 là ước lượng gắn với thời gian review, nay chỉ cho biết thứ tự của các chặng và mốc. Phép đo của mục 11.3 (số giờ review thật cho một đơn vị, lịch tính lại) làm khi chủ dự án review. Chủ dự án hỏi tiến độ lúc nào cũng được; phiên điều phối trả lời theo ba trạng thái (đã merge, đã soát độc lập, chủ dự án đã review) và các vấn đề còn mở. Ngưỡng chỗ trống ổ đĩa ở thiết kế mục 3 vẫn là một cổng.
 
-### Hai chỗ là cách đọc của người viết
+### Một chỗ là cách đọc của người viết
 
-- Lời của chủ dự án về ngân sách là "10$ trước đã". Hiểu nó là trần của toàn bộ hoá đơn AWS một tháng (không phải của một buổi dựng) là cách đọc của người viết.
-- Lời của chủ dự án về buổi dựng là "không cần tôi approve". Hiểu nó là báo trước buổi đầu và báo lại sau mỗi buổi, không chờ duyệt, là cách đọc của người viết.
+Lời của chủ dự án về buổi dựng là "không cần tôi approve". Hiểu nó là báo trước buổi đầu và báo lại sau mỗi buổi, không chờ duyệt, là cách đọc của người viết.
 
 ### Consequences
 
@@ -66,7 +65,7 @@ Loại "(c) Không có điểm dừng nào", vì một chỗ hiểu sai ý chủ
 
 - Bản ghi đơn vị và bản ghi chặng cho biết trạng thái thứ nhất (liên kết pull request, kết quả CI, vòng soát) tách khỏi trạng thái thứ hai (`Owner result`, `Review hours`).
 - Tag `stage-<n>-built` và file `changes/stage-<n>/study-guide.md` có ở mỗi chặng đã xây. Lúc viết trang này chưa có tag hay hướng dẫn học nào; của chặng 0 là việc của một đơn vị sau.
-- Điểm dừng sau chặng 1 và trần 10 USD nằm trong kế hoạch chặng 1 (`changes/stage-1/plan.md`, Task 26, 28, 30, 31). Chưa có kiểm tra tự động nào cho các quy tắc này; ngân sách AWS có cảnh báo và hàm chặn từ Task 26.
+- Điểm dừng sau chặng 1 và việc báo trước buổi dựng AWS đầu tiên nằm trong kế hoạch chặng 1 (`changes/stage-1/plan.md`, Task 26, 27, 28, 30, 31). Chưa có kiểm tra tự động nào cho các quy tắc này; ngân sách AWS có cảnh báo và hàm chặn từ Task 26.
 
 ## Pros and Cons of the Options
 
@@ -91,6 +90,6 @@ Loại "(c) Không có điểm dừng nào", vì một chỗ hiểu sai ý chủ
 
 - Nguồn: quyết định của chủ dự án ngày 2026-12-26. Không có nguồn ngoài.
 - Thiết kế tổng mục 2.3, 7.2, 10.1 đến 10.3, 11.1 đến 11.4, 13, 15, đã sửa theo trang này: [design.md](../../../changes/00-overall/design.md). Bản ghi: [đơn vị 15](../../../changes/stage-0/units/15-build-first-mode.md).
-- Trang chịu ảnh hưởng: [0004](0004-local-slices-and-on-demand-aws.md) (trần và buổi dựng đầu tiên), [0007](0007-kubernetes-on-ec2-then-eks.md) và [0024](0024-aws-hourly-prices-singapore.md) (trần), [0015](0015-no-scope-cuts-when-late.md) (lúc đo số giờ review).
+- Trang chịu ảnh hưởng: [0004](0004-local-slices-and-on-demand-aws.md) (buổi dựng đầu tiên), [0015](0015-no-scope-cuts-when-late.md) (lúc đo số giờ review).
 - Cách làm hằng ngày: [Làm việc cùng agent](../../how-to/work-with-the-agent.md).
 - Số 0025 dành cho Task 1 của chặng 1.

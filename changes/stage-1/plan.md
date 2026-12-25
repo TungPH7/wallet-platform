@@ -79,7 +79,7 @@ Thiết kế và PRD để mở các điều dưới đây (PRD mục "Thiết k
 - Ổ đĩa: task nào tải image mới thì đo chỗ trống của ổ chứa dữ liệu Docker trước và sau, và dừng nếu dưới ngưỡng của thiết kế mục 3. Agent không dọn, không chuyển dữ liệu Docker.
 - Số đo của máy trong file được theo dõi (chủ dự án quyết ngày 2026-12-12, điều 9 của mục "Chủ dự án cần quyết" trong `changes/stage-0/stage-record.md`): bản ghi đơn vị ghi mức dùng của chính lát và kết quả so với ngưỡng (đạt hay không đạt, kèm hướng khi điều đó quan trọng cho một quyết định, ví dụ dưới ngưỡng). Không bao giờ ghi vào file được theo dõi: tổng bộ nhớ của máy, cột giới hạn bộ nhớ của `docker stats`, dung lượng hay chỗ trống của ổ đĩa, và đường dẫn thật của thư mục công cụ (dùng chỗ giữ như `<tools-dir>`). Số giờ mỗi tuần của chủ dự án chỉ được viết là quỹ giờ mỗi tuần có hạn, giữ ngoài repo. Số đo mà chủ dự án có thể cần thì báo cho chủ dự án ngoài repo. Bước nào trong kế hoạch ghi "đo bộ nhớ" hay "đo ổ đĩa" là ghi theo đúng điều này: bộ nhớ là cột mức dùng của `docker stats --no-stream` (hoặc `kubectl top`) cho từng container và tổng của lát; ổ đĩa là kết quả so với ngưỡng của thiết kế mục 3.
 - Mọi đầu ra dán vào file được theo dõi phải được che trước: mã tài khoản AWS, ARN, tên miền của dự án, địa chỉ email, địa chỉ IP công khai, đường dẫn thư mục người dùng. Thay bằng chỗ giữ như `<account-id>`.
-- AWS: chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo; vùng `ap-southeast-1`; toàn bộ hoá đơn tháng không quá 10 USD (chủ dự án quyết ngày 2026-12-26), vượt thì dừng và hỏi chủ dự án; không tài nguyên nào chạy sau khi buổi dựng kết thúc ngoài các khoản thường trực đã liệt kê ở 0024; phiên điều phối báo chủ dự án trước khi buổi dựng đầu tiên bắt đầu, và báo thời gian cùng chi phí thực tế sau mỗi buổi, không chờ duyệt. Không hành động nào tạo tài nguyên trên AWS xảy ra trước khi hàng rào chi phí của Task 26 đã được áp.
+- AWS: chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo; vùng `ap-southeast-1`; toàn bộ hoá đơn tháng không quá 20 USD, vượt thì dừng và hỏi chủ dự án; không tài nguyên nào chạy sau khi buổi dựng kết thúc ngoài các khoản thường trực đã liệt kê ở 0024; phiên điều phối báo chủ dự án trước khi buổi dựng đầu tiên bắt đầu, và báo thời gian cùng chi phí thực tế sau mỗi buổi, không chờ duyệt. Không hành động nào tạo tài nguyên trên AWS xảy ra trước khi hàng rào chi phí của Task 26 đã được áp.
 - Thông điệp commit theo Conventional Commits, không có dòng `Co-Authored-By` hay `Claude-Session`; mô tả pull request không nhắc tới công cụ AI nào.
 - Mỗi task là một đơn vị review: nhánh `stage-1/<NN>-<tên-ngắn>`, một pull request, một bản ghi `changes/stage-1/units/<NN>-<tên-ngắn>.md` từ mẫu. Agent làm task không tự merge. Phiên điều phối merge bằng merge commit khi vòng soát độc lập đạt và `check`, `gitleaks` qua trên commit mới nhất; khi đó task ở trạng thái "Đã xây và kiểm chứng" và task sau bắt đầu. `Owner result` và `Review hours` ghi "Chưa có" cho tới khi chủ dự án review chặng.
 - Mỗi task cập nhật các trang tài liệu nó chạm tới, viết các trang kiến thức ghi ở dòng **Topics** của nó theo quy tắc ở thiết kế mục 9.2, chạy `mise exec -- pnpm docs:gen`, và `bash scripts/check.sh` thoát 0 trước khi commit.
@@ -187,9 +187,9 @@ Message `TransferCompleted` có các trường, theo thứ tự số trường t
 - Consumes: `changes/stage-0/stage-record.md`; mục "Chủ dự án cần quyết" của nó cho biết trang nào chủ dự án đã quyết, nếu có.
 - Produces: trang 0025 là nguồn cho mọi giá trị ở mục "Lựa chọn của người viết kế hoạch" điểm 1 đến 22; các task sau trích số điểm của trang đó. Task 3 và mọi task sau xây theo 0025 ở trạng thái `proposed`, sau khi pull request của Task 1 đã merge.
 
-- [ ] **Step 1: Kiểm chặng 0 đã xây**
+- [ ] **Step 1: Đọc bản ghi chặng 0**
 
-Đọc `changes/stage-0/stage-record.md`. Expected: mọi đơn vị của chặng 0 đã merge, và chặng 0 ở trạng thái "đã xây" theo 0027 (có bản ghi chặng, `changes/stage-0/study-guide.md` và tag `stage-0-built`). Thiếu thứ nào: dừng và báo. Việc chủ dự án chưa review chặng 0 không phải điều kiện.
+Đọc `changes/stage-0/stage-record.md`. Ghi vào bản ghi: việc còn mở của chặng 0, và trang quyết định nào chủ dự án đã quyết (cho Step 4). Bước này không có điều kiện dừng: cổng duy nhất vào chặng 1 là chỗ trống ổ đĩa ở Step 2.
 
 - [ ] **Step 2: Đo ổ đĩa**
 
@@ -1067,7 +1067,7 @@ git commit -m "feat: add balance, transfer and notification pages"
 
 ### Task 18: Danh sách quyền IAM và bảng chi phí cho buổi dựng
 
-Task này phải xong trước Task 26, vì chủ dự án cần danh sách quyền để tạo tài khoản IAM (thiết kế mục 15). Khi task đã merge, phiên điều phối gửi chủ dự án một yêu cầu duy nhất của chặng, gom mọi việc cần đứng tên chủ dự án.
+Task này phải xong trước Task 26, vì chủ dự án cần danh sách quyền để tạo tài khoản IAM (thiết kế mục 15). Khi task đã merge, phiên điều phối gửi chủ dự án yêu cầu thứ nhất của chặng, gom mọi việc cần đứng tên chủ dự án mà lúc đó đã làm được. Các yêu cầu được gom lại, ít lần nhất có thể. Bản ghi NS cho tên miền con thuộc yêu cầu thứ hai, vì giá trị của nó chỉ có sau khi Task 27 Step 4 tạo vùng Route 53; phần cập nhật chính sách IAM, nếu Task 27 thấy thiếu quyền, cũng đi cùng yêu cầu đó.
 
 **Files:**
 
@@ -1076,7 +1076,7 @@ Task này phải xong trước Task 26, vì chủ dự án cần danh sách quy�
 
 **Interfaces:**
 
-- Produces: một chính sách IAM chỉ gồm các hành động mà Task 26, 27, 28 cần, giới hạn theo vùng `ap-southeast-1` và theo nhãn tài nguyên của dự án ở chỗ dịch vụ cho phép; một ranh giới quyền `wallet-platform-session-boundary` mà mọi vai trò do buổi dựng tạo (vai trò của hàm chặn, vai trò của máy EC2) phải mang; danh sách việc chủ dự án làm một lần (tạo người dùng IAM, tạo chính sách ranh giới từ file, gắn chính sách, đặt bản ghi NS cho tên miền con, xác nhận địa chỉ nhận cảnh báo); bảng chi phí mỗi giờ đã đọc lại. Theo 0025 điểm 18, chính sách không có quyền nào cho CI đẩy image lên ECR.
+- Produces: một chính sách IAM chỉ gồm các hành động mà Task 26, 27, 28 cần, giới hạn theo vùng `ap-southeast-1` và theo nhãn tài nguyên của dự án ở chỗ dịch vụ cho phép; một ranh giới quyền `wallet-platform-session-boundary` mà mọi vai trò do buổi dựng tạo (vai trò của hàm chặn, vai trò của máy EC2) phải mang; danh sách việc chủ dự án làm, chia theo hai yêu cầu: yêu cầu thứ nhất (tạo người dùng IAM, tạo chính sách ranh giới từ file, gắn chính sách, xác nhận địa chỉ nhận cảnh báo, và cho biết nơi quản lý tên miền gốc có cho đặt bản ghi NS cho tên miền con không), yêu cầu thứ hai sau Task 27 Step 4 (đặt bản ghi NS, và cập nhật chính sách IAM nếu cần); bảng chi phí mỗi giờ đã đọc lại. Theo 0025 điểm 18, chính sách không có quyền nào cho CI đẩy image lên ECR.
 
 - [ ] **Step 1: Liệt kê tài nguyên**
 
@@ -1104,7 +1104,7 @@ Chỗ buộc phải dùng `*` thì ghi lý do và nguồn trong `README.md`. Ki�
 
 - [ ] **Step 5: Đọc lại bảng giá**
 
-Đọc lại từng giá của 0024 ở đúng nguồn nó ghi. Giá nào đổi: sửa 0024 kèm ngày. Tính lại ví dụ một buổi 4 giờ và số buổi tối đa trong tháng trước mức 50% và 100% của 10 USD, theo cách giữ địa chỉ IPv4 mà chủ dự án đã chọn ở 0024 (chưa chọn: tính cả hai cách như 0024).
+Đọc lại từng giá của 0024 ở đúng nguồn nó ghi. Giá nào đổi: sửa 0024 kèm ngày. Tính lại ví dụ một buổi 4 giờ và số buổi tối đa trong tháng trước mức 50% và 100% của 20 USD, theo cách giữ địa chỉ IPv4 mà chủ dự án đã chọn ở 0024 (chưa chọn: tính cả hai cách như 0024).
 
 - [ ] **Step 6: Viết phần chuẩn bị của hướng dẫn, kiểm, commit**
 
@@ -1466,7 +1466,7 @@ git commit -m "ci: test affected projects, scan images and run end-to-end checks
 **Interfaces:**
 
 - Consumes: tài khoản IAM quyền hẹp do chủ dự án tạo từ chính sách và ranh giới quyền của Task 18 (yêu cầu gửi khi Task 18 đã merge). Chưa có tài khoản: làm tới hết Step 4 rồi dừng, báo.
-- Produces: ngân sách tháng 10 USD có cảnh báo ở 50% và 80%; ở 100% hàm chặn chạy, theo đường kích hoạt mà Step 1 tìm thấy trong tài liệu AWS; hàm chặn dừng và huỷ mọi tài nguyên mang nhãn của dự án mà buổi dựng tạo ra; nhãn chuẩn `project = wallet-platform` và `lifecycle = session` hoặc `permanent`. Vai trò của hàm có tên bắt đầu bằng `wallet-platform-` và mang ranh giới `wallet-platform-session-boundary`. Biến `alert_email`, `project_domain` nhận từ file biến bị git bỏ qua. `changes/stage-1/aws-sessions.md` ghi mọi buổi dùng AWS từ buổi đầu ở Task 26 (thiết kế mục 7.2); Task 27, 28 thêm dòng.
+- Produces: ngân sách tháng 20 USD có cảnh báo ở 50% và 80%; ở 100% hàm chặn chạy, theo đường kích hoạt mà Step 1 tìm thấy trong tài liệu AWS; hàm chặn dừng và huỷ mọi tài nguyên mang nhãn của dự án mà buổi dựng tạo ra; nhãn chuẩn `project = wallet-platform` và `lifecycle = session` hoặc `permanent`. Vai trò của hàm có tên bắt đầu bằng `wallet-platform-` và mang ranh giới `wallet-platform-session-boundary`. Biến `alert_email`, `project_domain` nhận từ file biến bị git bỏ qua. `changes/stage-1/aws-sessions.md` ghi mọi buổi dùng AWS từ buổi đầu ở Task 26 (thiết kế mục 7.2); Task 27, 28 thêm dòng.
 
 - [ ] **Step 1: Tra tài liệu, chọn ngôn ngữ của hàm chặn**
 
@@ -1495,7 +1495,7 @@ Expected: không lỗi. Phát hiện của Trivy: sửa, hoặc ghi lý do bỏ 
 
 - [ ] **Step 5: Áp lên AWS**
 
-Đây là hành động đầu tiên trên AWS. Phiên điều phối báo chủ dự án trước khi bắt đầu; không chờ duyệt (0027). Chạy `plan`, dán bản tóm tắt đã che theo Global Constraints (mã tài khoản, ARN, tên miền của dự án, email, địa chỉ IP công khai, đường dẫn thư mục người dùng), phiên điều phối đối chiếu bản tóm tắt với Step 3 và trần 10 USD rồi mới cho `apply`. Expected: ngân sách và hai cảnh báo có trong tài khoản; email xác nhận đăng ký cảnh báo tới địa chỉ của chủ dự án (việc bấm xác nhận nằm trong yêu cầu đã gom ở Task 18). Sau bước này phiên điều phối báo chủ dự án thời gian và chi phí.
+Đây là hành động đầu tiên trên AWS. Phiên điều phối báo chủ dự án trước khi bắt đầu; không chờ duyệt (0027). Chạy `plan`, dán bản tóm tắt đã che theo Global Constraints (mã tài khoản, ARN, tên miền của dự án, email, địa chỉ IP công khai, đường dẫn thư mục người dùng), phiên điều phối đối chiếu bản tóm tắt với Step 3 và trần 20 USD rồi mới cho `apply`. Expected: ngân sách và hai cảnh báo có trong tài khoản; email xác nhận đăng ký cảnh báo tới địa chỉ của chủ dự án (việc bấm xác nhận nằm trong yêu cầu đã gom ở Task 18). Sau bước này phiên điều phối báo chủ dự án thời gian và chi phí.
 
 - [ ] **Step 6: Thử hàm chặn thật**
 
@@ -1529,7 +1529,7 @@ Tra và ghi nguồn cho từng câu:
 - Cài k3s bằng script với `INSTALL_K3S_VERSION` (0021); truy cập máy qua Systems Manager không mở cổng SSH; uỷ quyền tên miền con cho một vùng Route 53.
 - Chế độ tín dụng CPU của dòng máy đã chọn: thuộc tính Terraform nào đặt nó, và giá trị mặc định của tài khoản là gì (0024 ghi là chưa xác nhận). Không đặt rõ được bằng Terraform: dừng và báo.
 - ECR: đẩy image, kéo từ máy EC2 bằng vai trò của máy, cú pháp quy tắc vòng đời giữ N image gần nhất.
-- Lệnh đọc của AWS CLI (hoặc API) liệt kê máy, ổ, snapshot do tài khoản sở hữu, địa chỉ IP công khai và giao diện mạng trong một vùng, không lọc theo nhãn; nhãn có truyền từ máy sang ổ gốc và snapshot không. Quyền đọc cần cho các lệnh đó đã có trong chính sách của Task 18; thiếu thì cập nhật Task 18 và báo chủ dự án.
+- Lệnh đọc của AWS CLI (hoặc API) liệt kê máy, ổ, snapshot do tài khoản sở hữu, địa chỉ IP công khai và giao diện mạng trong một vùng, không lọc theo nhãn; nhãn có truyền từ máy sang ổ gốc và snapshot không. Quyền đọc cần cho các lệnh đó đã có trong chính sách của Task 18; thiếu thì cập nhật file chính sách của Task 18 và đưa việc cập nhật vào yêu cầu thứ hai gửi chủ dự án (Step 4); quyền thiếu chặn chính Step 4 thì gửi phần đó trước.
 
 - [ ] **Step 2: Chọn cách có chứng chỉ TLS wildcard bằng trang quyết định**
 
@@ -1551,7 +1551,7 @@ Chứng minh: biến mẫu thử với `cpu_credits = "unlimited"` làm script t
 
 - [ ] **Step 4: Viết Terraform và `aws-session.sh`**
 
-`down` chạy được cả khi `up` hỏng giữa chừng. `leftovers` dùng các lệnh đọc đã tra ở Step 1, không dựa vào trạng thái Terraform, và không lọc theo nhãn ở phần máy, ổ, snapshot, địa chỉ IP. Áp `infra/aws/permanent/` một lần, theo cách của Task 26 Step 5; thêm dòng vào `changes/stage-1/aws-sessions.md`.
+`down` chạy được cả khi `up` hỏng giữa chừng. `leftovers` dùng các lệnh đọc đã tra ở Step 1, không dựa vào trạng thái Terraform, và không lọc theo nhãn ở phần máy, ổ, snapshot, địa chỉ IP. Áp `infra/aws/permanent/` một lần, theo cách của Task 26 Step 5; thêm dòng vào `changes/stage-1/aws-sessions.md`. Sau đó phiên điều phối gửi chủ dự án yêu cầu thứ hai của chặng: đặt bản ghi NS của tên miền con theo giá trị của vùng Route 53 vừa tạo, và cập nhật chính sách IAM nếu Step 1 thấy thiếu quyền. Giá trị gửi ngoài repo. Step 5 và Step 6 không cần bản ghi NS; Task 28 cần.
 
 - [ ] **Step 5: Thử huỷ sạch trên bản dựng chỉ có mạng (trước khi dựng máy)**
 
@@ -1593,7 +1593,7 @@ git commit -m "feat: add terraform for a disposable k3s session on AWS"
 
 - [ ] **Step 1: Kiểm trước buổi dựng**
 
-Ba điều thiết kế mục 7.2 đòi: cảnh báo ngân sách đang bật (Task 26), lệnh huỷ sạch đã thử (Task 27 Step 5), bảng chi phí theo giá hiện hành (Task 18; đọc lại nếu đã quá 14 ngày). Chi phí từ đầu tháng tới giờ cộng với ước tính của buổi này phải dưới 10 USD; ghi phép tính. Không dưới: dừng và hỏi chủ dự án. Phiên điều phối báo chủ dự án trước buổi dựng đầy đủ đầu tiên; không chờ duyệt. Tra và ghi nguồn: cách chép image từ registry của GitHub sang ECR (kéo rồi đẩy bằng Docker, hay một công cụ chép registry); công cụ nào cần thêm vào `mise.toml` thì thêm và khoá phiên bản. Tra cách `seed-identity.sh aws` tới Admin API của Keycloak khi `/admin` bị chặn ở lớp biên: mặc định là `kubectl port-forward` tới Service của Keycloak qua đường kết nối Systems Manager mà Task 27 dùng cho kubeconfig, không bao giờ là một route công khai; cách đó không chạy được thì dừng và báo.
+Ba điều thiết kế mục 7.2 đòi: cảnh báo ngân sách đang bật (Task 26), lệnh huỷ sạch đã thử (Task 27 Step 5), bảng chi phí theo giá hiện hành (Task 18; đọc lại nếu đã quá 14 ngày). Chi phí từ đầu tháng tới giờ cộng với ước tính của buổi này phải dưới 20 USD; ghi phép tính. Không dưới: dừng và hỏi chủ dự án. Bản ghi NS của yêu cầu thứ hai (Task 27 Step 4) đã có hiệu lực: tra NS của tên miền con từ DNS công khai; chưa có thì dừng và báo. Phiên điều phối báo chủ dự án trước buổi dựng đầy đủ đầu tiên; không chờ duyệt. Tra và ghi nguồn: cách chép image từ registry của GitHub sang ECR (kéo rồi đẩy bằng Docker, hay một công cụ chép registry); công cụ nào cần thêm vào `mise.toml` thì thêm và khoá phiên bản. Tra cách `seed-identity.sh aws` tới Admin API của Keycloak khi `/admin` bị chặn ở lớp biên: mặc định là `kubectl port-forward` tới Service của Keycloak qua đường kết nối Systems Manager mà Task 27 dùng cho kubeconfig, không bao giờ là một route công khai; cách đó không chạy được thì dừng và báo.
 
 - [ ] **Step 2: Dựng, chép image, triển khai, đo trỏ DNS**
 
@@ -1622,7 +1622,7 @@ Expected: thoát 0. Chạy `leftovers` lần nữa sau 10 phút. Expected: thoá
 
 - [ ] **Step 7: Ghi thời gian và chi phí (Proof IT-28)**
 
-Thời lượng buổi dựng từ nhật ký; chi phí ước tính theo bảng giá; chi phí thật từ công cụ chi phí của AWS khi dữ liệu có (ghi ngày đọc; dữ liệu chi phí tới trễ, nên dòng "chi phí thật" được bổ sung ở Task 30). Tổng tháng so với 10 USD. Ghi vào bản ghi dưới tiêu đề `### Proof IT-28` và thêm dòng vào `changes/stage-1/aws-sessions.md`. Phiên điều phối báo chủ dự án thời gian và chi phí của buổi.
+Thời lượng buổi dựng từ nhật ký; chi phí ước tính theo bảng giá; chi phí thật từ công cụ chi phí của AWS khi dữ liệu có (ghi ngày đọc; dữ liệu chi phí tới trễ, nên dòng "chi phí thật" được bổ sung ở Task 30). Tổng tháng so với 20 USD. Ghi vào bản ghi dưới tiêu đề `### Proof IT-28` và thêm dòng vào `changes/stage-1/aws-sessions.md`. Phiên điều phối báo chủ dự án thời gian và chi phí của buổi.
 
 - [ ] **Step 8: Tài liệu, kiểm, commit**
 
@@ -1702,7 +1702,7 @@ Mỗi đơn vị một dòng: liên kết pull request, kết quả CI, `Review 
 
 - [ ] **Step 3: Đo ổ đĩa và ghi chi phí AWS thật (Proof IT-28)**
 
-Run: `bash scripts/slice.sh disk-usage`. Ghi tổng dung lượng của dự án và kết quả so với ngưỡng (mục "Số đo của máy" của Global Constraints). Chi phí thật của tháng từ công cụ chi phí của AWS, so với 10 USD; bổ sung cột "chi phí thật" của `changes/stage-1/aws-sessions.md`. Ghi vào bản ghi dưới tiêu đề `### Proof IT-28`.
+Run: `bash scripts/slice.sh disk-usage`. Ghi tổng dung lượng của dự án và kết quả so với ngưỡng (mục "Số đo của máy" của Global Constraints). Chi phí thật của tháng từ công cụ chi phí của AWS, so với 20 USD; bổ sung cột "chi phí thật" của `changes/stage-1/aws-sessions.md`. Ghi vào bản ghi dưới tiêu đề `### Proof IT-28`.
 
 - [ ] **Step 4: Trang `nginx` nếu điểm 15 bị bác**
 

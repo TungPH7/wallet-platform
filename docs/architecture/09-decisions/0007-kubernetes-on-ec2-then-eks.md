@@ -5,8 +5,6 @@ date: 2026-12-11
 decision-makers: chủ dự án
 ---
 
-Cập nhật 2026-12-26: [0027](0027-build-all-stages-before-owner-review.md) hạ trần hoá đơn AWS một tháng từ 20 USD xuống 10 USD. Lựa chọn của trang này không đổi; phần bối cảnh và Decision Drivers giữ con số lúc quyết.
-
 ## Context and Problem Statement
 
 Hệ thống chạy trên K8s cả trên máy lẫn trên AWS. Trên AWS, cụm được dựng theo đợt rồi huỷ, trong ngân sách 20 USD mỗi tháng ([0004](0004-local-slices-and-on-demand-aws.md)). Cần chọn cách chạy K8s trên AWS: tự cài một bản phân phối trên EC2, hay dùng dịch vụ có sẵn của AWS là EKS, và từ khi nào.
@@ -43,7 +41,7 @@ Loại "Tự dựng cụm bằng kubeadm", vì mục tiêu học là dùng K8s l
 
 Điều kiện kèm theo (thiết kế mục 7.2):
 
-- Phí control plane của EKS là 0,10 USD mỗi cụm mỗi giờ khi phiên bản K8s còn trong hỗ trợ chuẩn, và 0,60 USD khi sang hỗ trợ mở rộng. Dựng rồi huỷ theo đợt thì riêng khoản này nằm trong trần 10 USD (0,40 USD cho một buổi 4 giờ); tổng chi phí của một buổi có EKS chưa tính, phải tính trước buổi đầu ở chặng 4. Luôn dùng phiên bản còn trong hỗ trợ chuẩn.
+- Phí control plane của EKS là 0,10 USD mỗi cụm mỗi giờ khi phiên bản K8s còn trong hỗ trợ chuẩn, và 0,60 USD khi sang hỗ trợ mở rộng. Dựng rồi huỷ theo đợt thì khoản này nằm trong 20 USD. Luôn dùng phiên bản còn trong hỗ trợ chuẩn.
 - Tài liệu AWS chỉ ghi việc tạo cụm mất "vài phút"; thời gian dựng và huỷ thật được đo ở chặng 4.
 - Chặng 4 chuyển môi trường AWS sang EKS như một phần chính thức, kèm trang so sánh hai cách (thiết kế mục 11.1).
 

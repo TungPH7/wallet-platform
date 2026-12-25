@@ -121,7 +121,7 @@ Mỗi tiêu chí ứng với một câu của thiết kế, ghi ở cột Nguồ
 | --- | --- | --- |
 | IT-26 | Có test unit, test integration với cơ sở dữ liệu và Kafka thật trong container, một contract test cho sự kiện, và một kịch bản E2E. | 12.2 "Test: unit, integration với cơ sở dữ liệu và Kafka thật trong container, một contract test cho sự kiện, một kịch bản E2E" |
 | IT-27 | Kịch bản E2E qua trên máy và trên AWS. | 12.2 tiêu chí xong "kịch bản E2E qua trên máy và trên AWS" |
-| IT-28 | Chi phí buổi dựng AWS để chạy IT-27 nằm trong ngân sách 10 USD của tháng đó. | 12.2 tiêu chí xong "chi phí buổi dựng AWS nằm trong ngân sách"; 7.2 "10 USD là toàn bộ hoá đơn AWS của một tháng" |
+| IT-28 | Chi phí buổi dựng AWS để chạy IT-27 nằm trong ngân sách 20 USD của tháng đó. | 12.2 tiêu chí xong "chi phí buổi dựng AWS nằm trong ngân sách"; 7.2 "20 USD là toàn bộ hoá đơn AWS của một tháng" |
 
 ### Không thuộc tiêu chí của chuyển tiền nội bộ ở chặng 1
 

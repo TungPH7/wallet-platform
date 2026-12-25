@@ -22,12 +22,12 @@ Trang quyết định [0027](../../../docs/architecture/09-decisions/0027-build-
 - Thiết kế tổng: mục 1, 2.3 điểm 6, 3, 7.2, 10.1 đến 10.3, 11.1 đến 11.4, 13, 15, và một dòng trong "Sửa sau khi duyệt". Ngưỡng ổ đĩa, phạm vi, thứ tự chặng và "không cắt gì khi trễ" giữ nguyên.
 - `CLAUDE.md` và [Làm việc cùng agent](../../../docs/how-to/work-with-the-agent.md): hai trạng thái, điểm dừng sau chặng 1, tag và hướng dẫn học, các việc vẫn phải hỏi chủ dự án, cách xử lý một kiểm tra không cho kết quả mong đợi.
 - Kế hoạch chặng 1: mục trạng thái, lựa chọn 15, 16, 17, 21, Global Constraints (thêm mục "Dừng và báo"), Task 1, 2, 3, 10, 11, 16, 18, 26 đến 31.
-- Trang quyết định đã có: ghi chú có ngày trỏ tới 0027 ở 0004, 0007, 0015, 0018, 0020, 0024. Con số trần chỉ đổi ở chỗ trang nêu nó như quy tắc hiện hành (0004, kể cả tiêu đề; 0007).
-- arc42 mục 1, 2, 4, PRD và trang tính năng chuyển tiền nội bộ: câu về review, trần 10 USD ở IT-28.
+- Trang quyết định đã có: ghi chú có ngày trỏ tới 0027 ở 0004, 0015, 0018, 0020.
+- arc42 mục 1, 2, 4 và PRD: câu về review và quy tắc mới.
 
 Mẫu `changes/_templates/review-unit.md` không đổi: nó không nói việc nào phải chờ chủ dự án.
 
-**Buổi dựng AWS với trần 10 USD (0024).** Vừa trần. Khoản thường trực của tháng cộng một buổi 4 giờ: 1,8171 USD, còn 8,1829 USD, khi trả địa chỉ IPv4 cuối buổi (đề xuất của trang); 5,3971 USD, còn 4,6029 USD, khi giữ địa chỉ cả tháng. Với cách giữ địa chỉ, buổi đầu tiên đã vượt cảnh báo 50%. Phép tính dùng giá đọc ngày 2026-12-12, chưa gồm thuế; Task 18 của chặng 1 đọc lại giá.
+**Trần AWS không đổi.** Trần 20 USD mỗi tháng của thiết kế mục 7.2 giữ nguyên, nên giá, phép tính và số buổi của 0024 không đổi. Lần sửa đầu của đơn vị này ghi trần 10 USD, và chủ dự án rút lại cùng ngày.
 
 ### B. Bản ghi đã cũ
 
@@ -35,7 +35,7 @@ Mẫu `changes/_templates/review-unit.md` không đổi: nó không nói việc 
 - [Bản ghi đơn vị 14](14-generalize-owner-info.md): thêm ba file còn thiếu ở "Docs touched" (theo `git show --stat e61af78`), quy tắc số giờ mỗi tuần ở "Điều 10", số file có lệnh `Get-PSDrive C,D` là bốn, câu cũ về phiên bản mise. Câu "mười chỗ sót nhỏ" bỏ con số: danh sách có tám gạch đầu dòng, vài gạch gộp nhiều chỗ, nên đếm ra chín hay hơn tuỳ cách tách.
 - Quy tắc dán lệnh và kết quả ở `CLAUDE.md` và ở Global Constraints của kế hoạch chặng 1 nay trỏ tới ngoại lệ cho số đo của máy.
 
-**Quyết định của phiên điều phối (điểm 10 của 0027).** Bỏ số phiên bản của phần mềm chỉ cài trên máy (gh, git, mise) khỏi các dòng dẫn nguồn ở kế hoạch chặng 0, 0021, 0023, 0026 và `setup-machine.md`; giữ nguồn là lệnh nào và ngày tra. Lý do: quyết định của chủ dự án ngày 2026-12-12 về thông tin của máy. Cái giá nếu sai: người đọc không biết câu trích đến từ bản nào của công cụ và phải chạy lại lệnh.
+**Quyết định của phiên điều phối (điểm 10 của 0027), số phiên bản.** Bỏ số phiên bản của phần mềm chỉ cài trên máy (gh, git, mise) khỏi các dòng dẫn nguồn ở kế hoạch chặng 0, 0021, 0023, 0026 và `setup-machine.md`; giữ nguồn là lệnh nào và ngày tra. Lý do: quyết định của chủ dự án ngày 2026-12-12 về thông tin của máy. Cái giá nếu sai: người đọc không biết câu trích đến từ bản nào của công cụ và phải chạy lại lệnh. Ngày tra của 0021 và 0023 nằm ở dòng đầu danh sách nguồn (2026-12-12); 0026 thiếu ngày ở lần sửa đầu, vòng sửa 1 đã thêm.
 
 ### C. Workflow `links`
 
@@ -43,14 +43,23 @@ Hai lần chạy theo lịch [49363211021](https://github.com/TungPH7/wallet-pla
 
 - **2 liên kết tới nhánh đã xoá** (bản ghi đơn vị 09 và 10): nay trỏ tới commit đầu nhánh lúc merge.
 - **1 liên kết tới npmjs.com** (0009), trang web từ chối công cụ kiểm: thay bằng siêu dữ liệu của đúng phiên bản đó trong registry npm.
-- **7 liên kết tài liệu Apicurio 3.4.x** (0020): URL giữ nguyên, vì ngày 2026-12-26 cả bảy trả 200. Header `Last-Modified` của trang mục lục là 2026-12-22, sau cả hai lần chạy hỏng, khớp với việc trang được đăng lại; nguyên nhân 404 trước đó không xác nhận được. Năm câu mà 0020 trích từ tài liệu này vẫn còn, nên căn cứ của quyết định không đổi. Trang ghi thêm ngày đọc lại.
+- **7 liên kết tài liệu Apicurio 3.4.x** (0020): URL giữ nguyên, vì ngày 2026-12-26 cả bảy trả 200. Header `Last-Modified` của trang mục lục là 2026-12-22, sau cả hai lần chạy hỏng, khớp với việc trang được đăng lại; nguyên nhân 404 trước đó không xác nhận được. Năm câu mà 0020 trích từ tài liệu này vẫn còn (lệnh ở mục Evidence), nên căn cứ của quyết định không đổi. Trang ghi thêm ngày đọc lại.
 
 Không thêm ngoại lệ nào và không sửa workflow. `docs/how-to/run-checks.md` nay ghi ai đọc kết quả hằng tuần.
 
+### Vòng sửa 1, sau vòng soát độc lập
+
+1. **Đầu chặng không chờ chủ dự án.** Thiết kế mục 10.2 và bảng vòng đời ở `work-with-the-agent.md` vẫn bắt đầu mỗi chặng bằng việc trao đổi với chủ dự án, trái với điểm 1 của 0027. Nay agent liệt kê câu hỏi còn mở, chọn câu trả lời trong phạm vi thiết kế, ghi câu đáng kể thành trang `proposed` rồi làm tiếp.
+2. **Bỏ cổng thừa ở Task 1 của chặng 1** (quyết định của phiên điều phối). Step 1 từng đòi chặng 0 có hướng dẫn học và tag `stage-0-built`. Nay nó chỉ đọc bản ghi chặng 0; hai điều kiện trước đơn vị này (review chặng 0, duyệt kế hoạch) đã được 0027 rút, nên cổng duy nhất là chỗ trống ổ đĩa ở Step 2. Lý do: quyết định của chủ dự án chỉ bỏ bớt điều kiện của chặng 1; hướng dẫn và tag do một đơn vị riêng làm. Cái giá nếu sai: chặng 1 có thể bắt đầu khi chặng 0 chưa có hướng dẫn học; giá thấp, vì hướng dẫn là tài liệu về phần việc đã merge.
+3. **Bằng chứng cho năm câu trích của Apicurio:** thêm lệnh và kết quả ở mục [Liên kết đã sửa](#liên-kết-đã-sửa).
+4. **Ngày tra ở 0026:** 2026-12-12. Khi trang được viết (commit `096cbd1`), dòng nguồn về git nằm dưới tiêu đề "Nguồn, đọc ngày 2026-12-12".
+5. **Hai yêu cầu gửi chủ dự án ở chặng 1.** Giá trị của bản ghi NS chỉ có sau khi Task 27 tạo vùng Route 53, nên nó và phần cập nhật chính sách IAM (nếu có) là yêu cầu thứ hai; Task 28 kiểm bản ghi NS trước khi dựng. "Một yêu cầu mỗi chặng" ở điểm 9 của 0027, thiết kế mục 10.3 và 15, và `CLAUDE.md` thành "gom lại, ít yêu cầu nhất có thể mỗi chặng". Đây là cách phiên điều phối đọc điểm đó.
+6. **Trần AWS về lại 20 USD** ở mọi chỗ lần sửa đầu đã đổi, theo xác nhận của chủ dự án ngày 2026-12-26. 0007, 0024 và trang tính năng chuyển tiền nội bộ về đúng nội dung trên `main`.
+
 ### Chủ dự án cần biết
 
-- Hai chỗ trong 0027 là cách đọc của người viết: 10 USD là trần của hoá đơn tháng, và "không cần tôi approve" nghĩa là báo trước buổi đầu và báo lại sau mỗi buổi.
-- Task 1 của chặng 1 kiểm chặng 0 đã ở trạng thái "đã xây". Hướng dẫn học và tag của chặng 0 chưa có, nên chúng phải xong trước Task 1.
+- Một chỗ trong 0027 là cách đọc của người viết: "không cần tôi approve" nghĩa là báo trước buổi đầu và báo lại sau mỗi buổi.
+- Hướng dẫn học và tag của chặng 0 chưa có; một đơn vị riêng làm chúng, và chúng không chặn chặng 1.
 
 ## Evidence
 
@@ -61,14 +70,10 @@ Ngày chạy: 2026-12-26, Git Bash trên Windows 10, Docker Desktop đang chạy
 Các lệnh bỏ qua chính bản ghi này (`$X` là `:!changes/stage-0/units/15-build-first-mode.md`).
 
 ```text
-$ git grep --untracked -c '20 USD' -- . "$X"
-changes/00-overall/design.md:3
-changes/stage-0/units/08-agent-workflow-adrs.md:1
-changes/stage-0/units/09-prd-glossary-context-map.md:1
-docs/architecture/09-decisions/0004-local-slices-and-on-demand-aws.md:4
-docs/architecture/09-decisions/0007-kubernetes-on-ec2-then-eks.md:3
-docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md:8
-docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md:1
+$ git grep --untracked -c '10 USD' -- . "$X"
+changes/00-overall/design.md:1
+docs/architecture/09-decisions/0007-kubernetes-on-ec2-then-eks.md:1
+docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md:3
 $ git grep --untracked -c 'review kịp' -- . "$X"; echo "exit=$?"
 exit=1
 $ git grep --untracked -c 'chờ chủ dự án duyệt' -- . "$X"
@@ -98,7 +103,7 @@ exit=1
 
 Giải thích các dòng còn khớp:
 
-- `20 USD`: thiết kế, 0004 (dòng cập nhật, dòng điều kiện) và 0027 nêu nó là mức cũ đã được thay; phần bối cảnh và Decision Drivers của 0004, 0007 giữ con số lúc quyết, dưới một dòng cập nhật ở đầu trang; 0024 giữ phép tính cũ, với dòng cập nhật ở đầu trang và mục tính lại theo 10 USD (hai trong tám dòng khớp của trang là giá "0,2520 USD", không phải trần); bản ghi đơn vị 08 và 09 là lịch sử.
+- `10 USD`: không dòng nào là trần. Thiết kế và 0007 có giá "0,10 USD" mỗi giờ của control plane EKS. 0024 có mức cảnh báo 50% của trần 20 USD (hai dòng) và giá "0,10 USD" mỗi ngày của ngân sách có hành động (một dòng). Trong chính bản ghi này, cụm đó chỉ có ở câu nói về trần đã rút, ở lệnh tìm và ở phần giải thích này.
 - `chờ chủ dự án duyệt`: ở thiết kế, bản ghi chặng 0, kế hoạch chặng 1, 0027 và `work-with-the-agent.md`, cụm này đứng sau chữ "không" hoặc "không phải", hay tả quy tắc cũ ở phần bối cảnh của 0027; kế hoạch chặng 0 và bản ghi đơn vị 12 là lịch sử.
 - `có mặt`: dòng "Sửa sau khi duyệt" của thiết kế, dòng cập nhật của 0004 và điểm 8 của 0027 nói quy tắc cũ đã được thay; các dòng khác dùng cụm này theo nghĩa "tồn tại" (mặt gRPC, trang quyết định, mã lỗi).
 - `9 đơn vị`: bản ghi đơn vị 14 là lịch sử; 0027 ghi nó đã rút.
@@ -117,6 +122,17 @@ HTTP/1.1 200 OK
 HTTP/1.1 200 OK
 $ curl -sI "$B/index.html" | grep -i last-modified
 Last-Modified: Tue, 22 Dec 2026 13:36:45 GMT
+$ q() { curl -s "$B/getting-started/assembly-$1.html" | tr '\n' ' ' | sed 's/<[^>]*>//g' | tr -s ' ' | grep -o "$2" | sort -u; }
+$ q registry-compatibility-modes 'Where the check cannot prove that a change is compatible, it reports it as incompatible'
+Where the check cannot prove that a change is compatible, it reports it as incompatible
+$ q intro-to-registry-rules 'does not enforce that rule type'
+does not enforce that rule type
+$ q installing-registry-docker 'The default embedded H2 configuration is suitable for development and testing only'
+The default embedded H2 configuration is suitable for development and testing only
+$ q registry-sizing-guide 'Set a memory limit of at least 2Gi'
+Set a memory limit of at least 2Gi
+$ q usage-telemetry 'disabled by default'
+disabled by default
 $ curl -sI https://registry.npmjs.org/@nx/maven/24.1.1 | head -1
 HTTP/1.1 200 OK
 $ R=https://github.com/TungPH7/wallet-platform/blob
@@ -191,8 +207,8 @@ Kết quả CI của commit ghi bảng này xem ở trang pull request.
 
 - `docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md`: trang mới; mục lục `README.md` sinh lại.
 - `changes/00-overall/design.md`, `CLAUDE.md`, `docs/how-to/work-with-the-agent.md`, `changes/stage-1/plan.md`: cách làm mới.
-- `docs/architecture/01-introduction-and-goals.md`, `02-architecture-constraints.md`, `04-solution-strategy.md`, `docs/features/prd.md`, `docs/features/internal-transfer/README.md`: câu về review và trần AWS.
-- `docs/architecture/09-decisions/0004-…`, `0007-…`, `0015-…`, `0018-…`, `0020-…`, `0024-…`: ghi chú trỏ tới 0027; 0024 thêm phép tính với 10 USD.
+- `docs/architecture/01-introduction-and-goals.md`, `02-architecture-constraints.md`, `04-solution-strategy.md`, `docs/features/prd.md`: câu về review.
+- `docs/architecture/09-decisions/0004-…`, `0015-…`, `0018-…`, `0020-…`: ghi chú trỏ tới 0027.
 - `docs/architecture/09-decisions/0009-…`, `0020-…`: liên kết ngoài và ngày tra.
 - `docs/architecture/09-decisions/0021-…`, `0023-…`, `0026-…`, `docs/how-to/setup-machine.md`, `changes/stage-0/plan.md`: bỏ phiên bản phần mềm của máy.
 - `docs/how-to/run-checks.md`: ai đọc kết quả của workflow `links`.

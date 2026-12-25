@@ -50,9 +50,9 @@ Ba giới hạn:
 
 1. Nhánh `main` được bảo vệ: không đẩy thẳng, phải qua pull request và CI.
 2. Không đụng tới thứ nằm ngoài dự án khi chưa hỏi: dữ liệu Docker, repo khác, cấu hình hệ thống, MCP server.
-3. Trên AWS, chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo; toàn bộ hoá đơn một tháng không quá 10 USD. Phiên điều phối báo chủ dự án trước buổi dựng đầu tiên, và báo thời gian, chi phí thực tế sau mỗi buổi (thiết kế mục 7.2).
+3. Trên AWS, chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo; toàn bộ hoá đơn một tháng không quá 20 USD. Phiên điều phối báo chủ dự án trước buổi dựng đầu tiên, và báo thời gian, chi phí thực tế sau mỗi buổi (thiết kế mục 7.2).
 
-Vẫn phải dừng và hỏi chủ dự án: chi vượt trần AWS; điều chạm tới bốn điều cấm của sản phẩm; tài khoản phải đứng tên chủ dự án (gom thành một yêu cầu mỗi chặng); thứ nằm ngoài dự án (giới hạn 2); viết lại lịch sử git; đổi bảo vệ nhánh.
+Vẫn phải dừng và hỏi chủ dự án: chi vượt trần AWS; điều chạm tới bốn điều cấm của sản phẩm; tài khoản phải đứng tên chủ dự án (gom lại, ít yêu cầu nhất có thể mỗi chặng); thứ nằm ngoài dự án (giới hạn 2); viết lại lịch sử git; đổi bảo vệ nhánh.
 
 Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra để được kết quả xanh.
 
