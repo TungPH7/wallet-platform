@@ -36,3 +36,4 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0023. Công cụ hạ tầng dạng code: Terraform](0023-terraform-for-infrastructure-as-code.md) | `proposed` |
 | [0024. Bảng giá theo giờ cho buổi dựng AWS ở Singapore, máy t3a.xlarge](0024-aws-hourly-prices-singapore.md) | `proposed` |
 | [0026. Kiểm tra an toàn công khai: luật đường dẫn thư mục người dùng không phân biệt hoa thường, không có danh sách cho qua](0026-public-safety-check.md) | `proposed` |
+| [0027. Xây xong mọi chặng trước, chủ dự án review theo từng chặng sau](0027-build-all-stages-before-owner-review.md) | `accepted` |

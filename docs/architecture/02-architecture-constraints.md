@@ -11,7 +11,7 @@ Bảng ràng buộc của thiết kế mục 3:
 | Ràng buộc | Giá trị |
 | --- | --- |
 | Thời gian | Kế hoạch 22 tuần; quỹ giờ mỗi tuần của chủ dự án có hạn và được giữ ngoài repo. Đây là ước lượng, không phải hạn cứng (11.3) |
-| Người làm | Agent viết toàn bộ code; chủ dự án review |
+| Người làm | Agent viết toàn bộ code; chủ dự án review theo từng chặng sau khi mọi chặng được xây xong ([0027](09-decisions/0027-build-all-stages-before-owner-review.md)) |
 | Máy phát triển | Một máy Windows 10. Không chạy cả hệ thống cùng lúc trên máy: mỗi lát làm việc nằm trong khoảng 8 GB RAM cho container |
 | Môi trường làm việc | Windows gốc, dùng Git Bash. Container là Linux chạy qua Docker Desktop. CI chạy Linux |
 | Ngân sách AWS | 20 USD mỗi tháng. Không giả định có free tier hay credit |

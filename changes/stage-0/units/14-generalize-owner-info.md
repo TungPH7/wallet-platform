@@ -48,7 +48,7 @@ title: "Đơn vị 14: viết lại thông tin gắn với chủ dự án và m�
   - `changes/stage-0/units/10-arc42-c4.md`: dòng "Máy cục bộ" bỏ số phiên bản Git Bash và Docker, thành "Windows 10 với Git Bash, Docker Desktop"; dòng nguồn của `pwd -W` bỏ số phiên bản và kiến trúc của bash (tìm được khi grep).
   - `changes/stage-0/units/01-disk-gate.md`: bỏ phiên bản server Docker của máy (bảng đối chiếu và đầu ra của `docker info`).
   - `docs/how-to/setup-machine.md`: bảng "Lần chạy thành công gần nhất" bỏ số phiên bản Git Bash.
-  - Các bản ghi khác chỉ ghi "Windows 10, Git Bash" không kèm phiên bản, giữ nguyên. Phiên bản do dự án ghim (mise, `package.json`, POM, tag image) và phiên bản mise dùng để đọc `--help` làm nguồn không đổi.
+  - Các bản ghi khác chỉ ghi "Windows 10, Git Bash" không kèm phiên bản, giữ nguyên. Phiên bản do dự án ghim (`mise.toml`, `package.json`, POM, tag image) không đổi. Phiên bản của chính mise, gh và git ở các dòng dẫn nguồn còn lại sau đơn vị này và được gỡ ở [đơn vị 15](15-build-first-mode.md).
 - **Nhóm 5, đường dẫn thư mục công cụ.**
   - `docs/how-to/setup-machine.md`: mục 2 đổi tên thành "Đặt nơi lưu công cụ ở ổ không phải ổ hệ thống"; người đọc chọn một thư mục trên ổ không phải ổ hệ thống, viết theo kiểu Windows, thay `<tools-dir>` trong hai lệnh `setx` và trong dòng kiểm `mise doctor`.
   - `changes/stage-0/units/02-repo-skeleton.md`: ba dòng `mise doctor` dùng `<tools-dir>`, kèm một câu nói chỗ giữ thay cho gì.
@@ -60,12 +60,12 @@ title: "Đơn vị 14: viết lại thông tin gắn với chủ dự án và m�
   - Giữ: lệnh đo (kể cả `Get-PSDrive C,D`, là lệnh đã chạy), ngưỡng của thiết kế, kích thước image Structurizr mà dự án kéo và dung lượng công cụ mise tải về trong `setup-machine.md` (thứ của dự án, không phải chỗ trống của máy), kích thước cache Nx trong bản ghi đơn vị 13 (thứ của repo), giá AWS trong 0024.
 - **Điều 8, bản ghi chặng.** Điều 9 của "Chủ dự án cần quyết" thay câu hỏi bằng quyết định ngày 2026-12-12: giữ gì, viết lại gì (năm nhóm, kèm file), lịch sử git không viết lại, trỏ tới bản ghi này. Mục đó không có quy ước riêng cho điều đã quyết, nên điều 9 được đánh dấu "Đã quyết" tại chỗ; số thứ tự các điều khác không đổi. Thêm dòng 14 vào bảng đơn vị.
 - **Điều 9, kế hoạch chặng 1.** Global Constraints, mục "Số đo của máy": thành quy tắc đã quyết; bỏ "cách ngưỡng bao nhiêu" (cùng với ngưỡng thì tính ra số đo); thêm đường dẫn thật của thư mục công cụ vào danh sách không bao giờ ghi; số đo chủ dự án cần thì báo ngoài repo. Task 1 Step 2: dưới ngưỡng thì ghi ổ nào dưới ngưỡng nào, số đo báo ngoài repo. Task 24, phần Produces của `slice.sh disk-usage`: in kết quả so chỗ trống với ngưỡng, không in con số chỗ trống, để đầu ra dán được vào bản ghi. Các bước khác ("đo bộ nhớ", "đo ổ đĩa", kích thước image của dự án, tổng dung lượng của dự án) đã trỏ về mục này, giữ nguyên.
-- **Điều 10, `CLAUDE.md`.** Thêm một dòng vào "Ràng buộc chung": số đo của máy và đường dẫn thật của thư mục công cụ không ghi vào file được theo dõi; bản ghi nêu mức dùng của dự án và kết quả so với ngưỡng; chỗ giữ trong dấu code; dòng bản quyền trong `LICENSE` là nơi duy nhất có tên chủ dự án.
+- **Điều 10, `CLAUDE.md`.** Thêm một dòng vào "Ràng buộc chung": số đo của máy và đường dẫn thật của thư mục công cụ không ghi vào file được theo dõi; bản ghi nêu mức dùng của dự án và kết quả so với ngưỡng; chỗ giữ trong dấu code; số giờ mỗi tuần của chủ dự án chỉ được viết là quỹ giờ mỗi tuần có hạn, giữ ngoài repo (thêm ở vòng sửa sau vòng soát); dòng bản quyền trong `LICENSE` là nơi duy nhất có tên chủ dự án.
 
 ### Chủ dự án cần biết
 
 - **Lịch sử git giữ văn bản cũ.** Mọi chỗ đã gỡ vẫn đọc được trong các commit trước của repo công khai; theo quyết định, lịch sử không được viết lại.
-- **Lệnh đo chỗ trống vẫn ghi hai ký tự ổ** (`Get-PSDrive C,D`) ở kế hoạch chặng 0, bản ghi đơn vị 01 và bản ghi chặng, vì quyết định giữ lệnh đã chạy. Lệnh cho biết máy có hai ổ đó, không kèm con số nào.
+- **Lệnh đo chỗ trống vẫn ghi hai ký tự ổ** (`Get-PSDrive C,D`) ở bốn file: kế hoạch chặng 0, bản ghi đơn vị 01, bản ghi chặng và chính bản ghi này, vì quyết định giữ lệnh đã chạy. Lệnh cho biết máy có hai ổ đó, không kèm con số nào.
 - **Lựa chọn 16 của kế hoạch chặng 1** giữ "không quá 9 đơn vị mỗi tuần" cùng mức 2 giờ cho một đơn vị; hai điều đó cho một chặn dưới của quỹ giờ mỗi tuần, không cho chính quỹ đó.
 - **Kết quả so với ngưỡng cũng hé lộ một khoảng.** Ví dụ quyết định ở đơn vị 01: đạt theo ngưỡng 35 GB và dưới ngưỡng 40 GB. Đó là hệ quả của việc ghi kết quả so với hai ngưỡng của thiết kế, không phải một số đo.
 
@@ -211,7 +211,7 @@ Dấu tab giữa các cột của `gh pr checks` được thay bằng dấu các
 
 ## Sửa sau vòng soát
 
-Vòng soát độc lập ở commit `9a8547d` kết luận quyết định đã được áp và không gỡ nhầm thứ cần giữ, nhưng tìm một bằng chứng không lặp lại được và mười chỗ sót nhỏ.
+Vòng soát độc lập ở commit `9a8547d` kết luận quyết định đã được áp và không gỡ nhầm thứ cần giữ, nhưng tìm một bằng chứng không lặp lại được và các chỗ sót nhỏ liệt kê dưới đây.
 
 - **Bằng chứng không lặp lại được.** Lệnh tìm số giờ mỗi tuần ở mục Evidence ghi `exit=1`, nhưng ở `9a8547d` nó khớp một dòng của chính bản ghi này: câu giải thích về mẫu 1 (viết sau lần chạy lệnh tìm) chứa nguyên văn chuỗi mà mẫu bắt. Câu đó nay tả thay đổi bằng lời; mọi lệnh tìm của bản ghi được chạy lại, kết quả ở dưới. Mô tả pull request được sửa theo.
 - **Chỗ sót đã sửa:**
@@ -221,7 +221,7 @@ Vòng soát độc lập ở commit `9a8547d` kết luận quyết định đã 
   - Bản ghi chặng: "chưa review đơn vị 04 đến 13" thành "04 đến 14" (đơn vị 14 cũng chưa được review); câu mở đầu của "Chủ dự án cần quyết" giữ phạm vi 01 đến 13 của danh sách gốc và thêm rằng bản ghi đơn vị 14 không để lại điều chờ quyết mới.
   - Kế hoạch chặng 0, Task 1 Step 3: viết lại thành ghi lệnh và kết quả so với ngưỡng, thay cho câu "dán nguyên kết quả" rồi đảo lại trong ngoặc.
   - `setup-machine.md` mục 2: bỏ câu "mise tạo thư mục khi cài" (không có nguồn), thay bằng bảo người đọc tạo thư mục trước; bảng "Lần chạy thành công gần nhất" bỏ cột phiên bản mise.
-  - Bản ghi đơn vị 02: bỏ đầu ra của `mise --version`, thay bằng một câu nói mise đã được cài và có trên PATH. Phiên bản mise còn ở ba chỗ nó là nguồn của một kết quả `--help` hay `mise registry` (0021, 0023, mục Nguồn của `setup-machine.md`); câu ở mục "Từng nhóm" phía trên nói phiên bản mise không đổi là đúng với lúc đó, nay chỉ còn đúng với ba chỗ này.
+  - Bản ghi đơn vị 02: bỏ đầu ra của `mise --version`, thay bằng một câu nói mise đã được cài và có trên PATH. Phiên bản mise còn ở ba chỗ nó là nguồn của một kết quả `--help` hay `mise registry` (0021, 0023, mục Nguồn của `setup-machine.md`); câu ở mục "Từng nhóm" phía trên nói phiên bản mise không đổi là đúng với lúc đó, nay chỉ còn đúng với ba chỗ này. ([Đơn vị 15](15-build-first-mode.md) gỡ nốt ba chỗ này và sửa câu đó.)
   - Mẫu bản ghi đơn vị và `work-with-the-agent.md` (hai chỗ): đòi kết quả thật của lệnh, trừ đầu ra có số đo của máy, được tóm thành kết quả so với ngưỡng.
 
 Lệnh tìm chạy lại trên cây làm việc sau khi viết mục này (nội dung đúng như commit sửa):
@@ -300,7 +300,9 @@ exit=0 elapsed=184s
 
 ## Docs touched
 
-- `CLAUDE.md`: một dòng mới ở "Ràng buộc chung".
+- `CLAUDE.md`: một dòng mới ở "Ràng buộc chung", gồm cả quy tắc về số giờ mỗi tuần.
+- `changes/_templates/review-unit.md` và `docs/how-to/work-with-the-agent.md`: ngoại lệ cho đầu ra có số đo của máy.
+- `changes/stage-0/units/13-final-review-fixes.md`: kích thước cache Nx trong thư mục người dùng, ghi chú ở F5b.
 - `changes/00-overall/design.md`: mục 3, 4.4, 13 điều 19; dòng mới trong "Sửa sau khi duyệt".
 - `changes/stage-0/plan.md`: câu về giờ review của 12 task; Task 1 Step 1 và Step 3; Task 2 Step 1.
 - `changes/stage-0/stage-record.md`: dòng đơn vị 01 và dòng đơn vị 14 của bảng; mục "Chỗ trống ổ đĩa"; một gạch đầu dòng ở "Chặng 0 cho thấy …"; điều 9 của "Chủ dự án cần quyết".

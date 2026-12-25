@@ -12,13 +12,13 @@
 
 ## Trạng thái của kế hoạch này
 
-Kế hoạch này chờ chủ dự án duyệt. Chặng 1 chưa bắt đầu khi còn một trong ba điều sau:
+Kế hoạch này đã được soát độc lập ở đơn vị 12 và 13 của chặng 0. Nó được thực hiện theo trang quyết định `docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md` (chủ dự án quyết ngày 2026-12-26): không chờ chủ dự án duyệt kế hoạch, review chặng 0 hay nhận các trang quyết định. Các task làm lần lượt theo số, không song song. Khi chặng 1 đã xây thì agent dừng, và chặng 2 chỉ bắt đầu khi chủ dự án nói làm tiếp (Task 30, Task 31).
 
-1. Chủ dự án chưa duyệt kế hoạch này.
-2. Chặng 0 chưa đóng: các đơn vị 04 đến 12 chưa được chủ dự án review (`changes/stage-0/stage-record.md`, mục "Chặng 0 chưa đóng").
-3. Cổng chỗ trống ổ đĩa của thiết kế mục 3 chưa đạt. Lần đo ngày 2026-12-12 cho thấy ổ chứa dữ liệu Docker dưới cả hai ngưỡng (`changes/stage-0/stage-record.md`).
+Cổng còn lại là chỗ trống ổ đĩa của thiết kế mục 3. Lần đo ngày 2026-12-26 đạt cả hai ngưỡng (`changes/stage-0/stage-record.md`, mục "Chỗ trống ổ đĩa"); Task 1 Step 2 đo lại.
 
-Kế hoạch viết theo phương án đề xuất của các trang 0018 đến 0024, là các trang còn ở trạng thái `proposed`. Bảng dưới ghi task nào đổi nếu chủ dự án bác một trang.
+Các tiêu đề "Tuần 2" đến "Tuần 5" dưới đây chỉ cho biết thứ tự và nhóm task, không phải lịch (thiết kế mục 11.1).
+
+Kế hoạch viết theo phương án đề xuất của các trang 0018 đến 0024, là các trang còn ở trạng thái `proposed`. Bảng dưới là cái giá khi chủ dự án bác một trang về sau: những task phải làm lại.
 
 | Trang | Kế hoạch giả định | Nếu chủ dự án bác |
 | --- | --- | --- |
@@ -28,11 +28,11 @@ Kế hoạch viết theo phương án đề xuất của các trang 0018 đến 
 | 0021 | k3d trên máy, k3s trên EC2 | Viết lại Task 24, 27 |
 | 0022 | Traefik có sẵn trong k3s làm lớp biên Gateway API | Viết lại phần lớp biên của Task 23, 24, 28 |
 | 0023 | Terraform | Đổi công cụ ở Task 26, 27, 28 |
-| 0024 | Máy t3a.xlarge ở Singapore, chế độ tín dụng CPU `standard`; địa chỉ IPv4 công khai trả lại cuối mỗi buổi. Điều sau là đề xuất khác thiết kế mục 7.2, đang là câu hỏi cho chủ dự án | Bác loại máy: đổi biến loại máy ở Task 27 và bảng chi phí ở Task 18. Chủ dự án chọn giữ một địa chỉ cả tháng như thiết kế mục 7.2: Task 27 đặt Elastic IP vào `infra/aws/permanent/` với nhãn `lifecycle = permanent`, `leftovers` chấp nhận đúng một địa chỉ, Task 18 tính lại bảng chi phí với khoản 3,60 USD mỗi tháng, và Task 28 bỏ bước đo thời gian trỏ lại bản ghi DNS |
+| 0024 | Máy t3a.xlarge ở Singapore, chế độ tín dụng CPU `standard`; địa chỉ IPv4 công khai trả lại cuối mỗi buổi. Điều sau là đề xuất khác thiết kế mục 7.2; kế hoạch xây theo đề xuất, chủ dự án nhận hoặc bác khi review | Bác loại máy: đổi biến loại máy ở Task 27 và bảng chi phí ở Task 18. Chủ dự án chọn giữ một địa chỉ cả tháng như thiết kế mục 7.2: Task 27 đặt Elastic IP vào `infra/aws/permanent/` với nhãn `lifecycle = permanent`, `leftovers` chấp nhận đúng một địa chỉ, Task 18 tính lại bảng chi phí với khoản 3,60 USD mỗi tháng, và Task 28 bỏ bước đo thời gian trỏ lại bản ghi DNS |
 
 ## Lựa chọn của người viết kế hoạch, cần chủ dự án soát
 
-Thiết kế và PRD để mở các điều dưới đây (PRD mục "Thiết kế chưa quyết"). Kế hoạch chọn một phương án cho mỗi điều để viết được test. Task 1 ghi cả 22 điều thành trang quyết định 0025. Task 3 và mọi task sau nó không bắt đầu khi chủ dự án chưa nhận hoặc sửa trang 0025; Task 2 không phụ thuộc trang đó nên làm song song được.
+Thiết kế và PRD để mở các điều dưới đây (PRD mục "Thiết kế chưa quyết"). Kế hoạch chọn một phương án cho mỗi điều để viết được test. Task 1 ghi cả 22 điều thành trang quyết định 0025, trạng thái `proposed`. Các task sau xây theo trang đó mà không chờ chủ dự án nhận (0027); chủ dự án bác hay sửa một điểm về sau thì các task dùng điểm đó được làm lại.
 
 1. **Tiền:** chặng 1 chỉ có một đơn vị tiền, VND, không có phần thập phân. Số tiền là số nguyên đồng. Một lệnh chuyển hợp lệ khi số tiền từ 1 tới 9.007.199.254.740.991 (2^53 − 1), là số nguyên lớn nhất mà bên dùng JavaScript (service thông báo, giao diện) đọc từ JSON không mất chính xác. Số dư của một ví người dùng cũng không vượt mức đó; lệnh làm ví nhận vượt mức bị từ chối với mã lỗi `BALANCE_LIMIT_EXCEEDED`. Cơ sở dữ liệu và message Protobuf dùng số nguyên 64 bit. Không có phí. Không có hạn mức nghiệp vụ ở chặng 1 (thiết kế mục 12.2 xếp hạn mức vào "chưa làm"); giới hạn trên đây là giới hạn kỹ thuật của kiểu số.
 2. **Tài khoản sổ cái:** mỗi tenant có một tài khoản hệ thống loại `SYSTEM_TEST_FUNDS`, là loại duy nhất được phép âm; ví người dùng (`USER_WALLET`) không được âm.
@@ -48,13 +48,13 @@ Thiết kế và PRD để mở các điều dưới đây (PRD mục "Thiết k
 12. **Giới hạn thời gian và thử lại (thiết kế mục 6.6):** ở chặng 1 mọi lời gọi ra ngoài tiến trình (cổng tới service, service tới cơ sở dữ liệu, Kafka, Keycloak; phía server của giao diện tới cổng) có giới hạn thời gian đặt bằng cấu hình, và mỗi chặng gọi có một test "phụ thuộc chậm thì trả lỗi có mã trong thời gian đã cấu hình". Thử lại chỉ có ở tiến trình chuyển tiếp outbox và ở bên nghe Kafka, với số lần và khoảng chờ là cấu hình: tiến trình chuyển tiếp thử lại ở chu kỳ sau; bên nghe hết số lần thử thì dừng tiến trình mà không ghi nhận offset, để hệ điều phối bật lại nó, không bỏ qua message. Ngắt mạch vào ở chặng 3 cùng trang `circuit-breaker-retry-timeout`.
 13. **Outbox:** tiến trình chuyển tiếp là một tác vụ định kỳ trong service ví và sổ cái. Mỗi lúc chỉ một tiến trình chuyển tiếp hoạt động (giữ một khoá của cơ sở dữ liệu); hàng được gửi theo một số thứ tự tăng dần; một lần gửi hỏng làm dừng cả lô, không gửi vượt lên trước. Công cụ đọc log thay đổi của cơ sở dữ liệu không dùng ở chặng 1.
 14. **Contract test của sự kiện** trao file hợp đồng giữa bên nghe và bên phát qua bước build trong repo. Pact Broker vào khi có hợp đồng REST đầu tiên giữa hai service (chặng 3).
-15. **Trang kiến thức `nginx`** (mỏng, đăng ký ở chặng 1): với lớp biên là Traefik (0022), chặng 1 không có chỗ nào dùng Nginx thật. Đề xuất: đổi `stage` của trang sang 4, nơi giao diện tĩnh được phát qua S3 và CloudFront và có thể so với Nginx trong cụm. Nếu chủ dự án không nhận đề xuất này, Task 30 viết trang đó ở mức mỏng và ghi rõ chặng 1 không dùng Nginx ở đâu.
-16. **Nhịp làm:** mỗi tuần không quá 9 đơn vị. Lý do: mỗi đơn vị review không quá 2 giờ (thiết kế mục 10.1), và tổng giờ review của một tuần phải nằm trong quỹ giờ mỗi tuần của chủ dự án, quỹ này có hạn và được giữ ngoài repo (thiết kế mục 3). Agent không bắt đầu đơn vị của tuần sau khi đơn vị của tuần trước chưa được review (thiết kế mục 10.3).
-17. **Trace "từ trình duyệt" (IT-23):** trình duyệt tự tạo span đầu tiên của lệnh chuyển và gửi nó về bộ thu qua một đường cùng tên miền của ứng dụng ví, để không mở bộ thu ra ngoài. Nếu bước tra ở Task 20 cho thấy cách này không làm được với phiên bản Next.js đang dùng: dừng và báo; phương án khác là trace bắt đầu ở phía server của ứng dụng ví, và chủ dự án quyết có chấp nhận cách hiểu đó không.
+15. **Trang kiến thức `nginx`** (mỏng, đăng ký ở chặng 1): với lớp biên là Traefik (0022), chặng 1 không có chỗ nào dùng Nginx thật. Đề xuất: đổi `stage` của trang sang 4, nơi giao diện tĩnh được phát qua S3 và CloudFront và có thể so với Nginx trong cụm. Kế hoạch làm theo đề xuất. Nếu chủ dự án bác nó trước Task 30, Task 30 viết trang đó ở mức mỏng và ghi rõ chặng 1 không dùng Nginx ở đâu.
+16. **Nhịp làm:** các task làm lần lượt, mỗi task một nhánh và một pull request, có test, vòng soát độc lập, CI và bản ghi đơn vị trước khi merge; task sau bắt đầu khi task trước đã merge, không chờ chủ dự án review. Không có giới hạn số đơn vị mỗi tuần. Một điểm dừng duy nhất: khi chặng 1 đã xây. Điểm này viết lại ngày 2026-12-26 theo 0027; giới hạn số đơn vị mỗi tuần và các điểm dừng theo nhóm task của bản trước đã rút. Mỗi đơn vị vẫn đủ nhỏ để review trong không quá 2 giờ (thiết kế mục 10.1).
+17. **Trace "từ trình duyệt" (IT-23):** trình duyệt tự tạo span đầu tiên của lệnh chuyển và gửi nó về bộ thu qua một đường cùng tên miền của ứng dụng ví, để không mở bộ thu ra ngoài. Nếu bước tra ở Task 20 cho thấy cách này không làm được với phiên bản Next.js đang dùng: dừng và báo phiên điều phối, phiên điều phối quyết và ghi lại theo 0027 (mục "Dừng và báo" của Global Constraints); phương án khác là trace bắt đầu ở phía server của ứng dụng ví, một cách hiểu hẹp hơn của IT-23, nên quyết định đó cần một trang `proposed`.
 18. **Registry cho image ở chặng 1:** CI đẩy image lên registry của GitHub. ECR chỉ nhận image bên trong một buổi dựng AWS, sau khi hàng rào chi phí của Task 26 đã có, và kho ECR có quy tắc vòng đời giới hạn số image giữ lại. Lý do: không hành động nào trên AWS được xảy ra trước hàng rào chi phí (thiết kế mục 7.2), và mỗi lần merge đẩy bốn image thì tiền lưu trữ thường trực tăng dần.
 19. **Lời gọi bên trong một môi trường:** không container hay pod nào phân giải tên máy của tenant. Phía server của ứng dụng ví gọi cổng ở một địa chỉ nội bộ là cấu hình (`WALLET_WEB_GATEWAY_URL`) và đặt header `Host` bằng `host` của tenant; cổng luôn nhận diện tenant từ `Host` (lớp biên giữ nguyên `Host` khi chuyển tiếp). Service tới Keycloak đi qua `issuerInternalUrl` của tenant, còn `iss` của token được so với `issuer` công khai. Chỉ trình duyệt và bộ chạy E2E dùng tên máy của tenant. Phương án khác là gọi cổng qua lớp biên bằng tên máy công khai; nó cần mọi container phân giải được tên máy công khai, điều khác nhau giữa Compose, k3d và AWS.
 20. **Cookie phiên và chống CSRF (0019, RFC 10017 mục 6.1.3.3):** cookie phiên của ứng dụng ví có `HttpOnly`, `Secure`, `SameSite=Lax`; mọi Server Action và Route Handler đổi trạng thái chỉ nhận yêu cầu có `Origin` bằng đúng gốc của tenant (scheme, `host`, cổng), khác thì trả 403 và không gọi cổng. `Lax` là giá trị khởi đầu, chưa phải kết luận: lần quay lại từ trang đăng nhập của Keycloak là một điều hướng từ gốc khác, và Task 16 Step 1 tra xem `Lax` hay `Strict` giữ được phiên trong lần quay lại đó rồi quyết; kết quả tra khác thì sửa điểm này và test của nó. Gốc của tenant ghép từ ba phần: `host` lấy từ file tenant; scheme lấy từ `WALLET_WEB_PUBLIC_SCHEME` và cổng từ `WALLET_WEB_PUBLIC_PORT` (trống nghĩa là cổng mặc định của scheme), cả hai là cấu hình của ứng dụng ví. Lát Compose đặt hai biến trong mục `wallet-web` của `deploy/compose/services.yaml` (`http`, cổng của lớp biên trên máy); k3d và AWS nhận chúng từ giá trị Helm `global.publicScheme`, `global.publicPort` (`values-local.yaml`: `http` và cổng k3d mở ra máy; `values-aws.yaml`: `https`, cổng trống).
-21. **Cấu hình tenant và dữ liệu mẫu, mỗi thứ một nguồn:** cấu hình tenant là một file YAML có một hình dạng (lược đồ `deploy/tenants/tenants.schema.json`), mỗi môi trường một file: `deploy/tenants/tenants.local.yaml` cho lát Compose, còn Helm dựng file cùng hình dạng từ `global.tenants[]` cho k3d và AWS; mọi tiến trình đọc file ở đường dẫn trong biến `WALLETPLATFORM_TENANTS_FILE`. Người dùng mẫu (kể cả `id`, là `sub` của token) chỉ ghi ở `deploy/tenants/sample-data.yaml`; file realm không chứa người dùng, và `scripts/seed-identity.sh` tạo người dùng trong Keycloak từ file đó. Số dư mở đầu được nạp bằng một migration viết bằng Java của Flyway, đọc cùng file đó, chỉ chạy khi bật bằng cấu hình (thiết kế mục 6.1 ghi dữ liệu mẫu nạp "qua migration"). Nếu Task 6 tra thấy Flyway không chạy được migration như vậy: dừng và báo; phương án khác là một bộ nạp chạy lúc khởi động ứng dụng, khác câu chữ của thiết kế mục 6.1, và chủ dự án quyết.
+21. **Cấu hình tenant và dữ liệu mẫu, mỗi thứ một nguồn:** cấu hình tenant là một file YAML có một hình dạng (lược đồ `deploy/tenants/tenants.schema.json`), mỗi môi trường một file: `deploy/tenants/tenants.local.yaml` cho lát Compose, còn Helm dựng file cùng hình dạng từ `global.tenants[]` cho k3d và AWS; mọi tiến trình đọc file ở đường dẫn trong biến `WALLETPLATFORM_TENANTS_FILE`. Người dùng mẫu (kể cả `id`, là `sub` của token) chỉ ghi ở `deploy/tenants/sample-data.yaml`; file realm không chứa người dùng, và `scripts/seed-identity.sh` tạo người dùng trong Keycloak từ file đó. Số dư mở đầu được nạp bằng một migration viết bằng Java của Flyway, đọc cùng file đó, chỉ chạy khi bật bằng cấu hình (thiết kế mục 6.1 ghi dữ liệu mẫu nạp "qua migration"). Nếu Task 6 tra thấy Flyway không chạy được migration như vậy: dừng và báo phiên điều phối, phiên điều phối quyết và ghi lại theo 0027 (mục "Dừng và báo" của Global Constraints); phương án khác là một bộ nạp chạy lúc khởi động ứng dụng, khác câu chữ của thiết kế mục 6.1, nên quyết định đó cần một trang `proposed`.
 22. **Danh mục mã lỗi:** mọi mã lỗi của sổ cái, cổng, thông báo và giao diện nằm trong một file `contracts/errors/error-codes.yaml` (mã, mã trạng thái HTTP, câu chữ tiếng Việt và tiếng Anh); không service nào chép câu chữ của lỗi. Danh mục đầy đủ, cùng tập mã với dòng "Danh mục mã lỗi" của mục "Hợp đồng dùng chung giữa các task": 400 `INVALID_AMOUNT`, `INVALID_CURRENCY`, `UNSUPPORTED_CURRENCY`, `INVALID_WALLET_NUMBER`, `INVALID_NOTE`, `MALFORMED_BODY`, `INVALID_LIMIT`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_INVALID`; 401 `UNAUTHENTICATED`; 403 `TENANT_MISMATCH`; 404 `WALLET_NOT_FOUND`, `UNKNOWN_TENANT_HOST`; 422 `INSUFFICIENT_FUNDS`, `SAME_WALLET`, `IDEMPOTENCY_KEY_REUSED`, `BALANCE_LIMIT_EXCEEDED`; 500 `INTERNAL_ERROR`; 503 `UPSTREAM_UNAVAILABLE`, `DEPENDENCY_TIMEOUT`; 504 `UPSTREAM_TIMEOUT`. Mã nào sinh ra ở điểm nào thì xem điểm 1, 7, 8, 9 và task tương ứng; thêm mã mới thì sửa cả điểm này lẫn bảng đó.
 
 ## Global Constraints
@@ -65,7 +65,8 @@ Thiết kế và PRD để mở các điều dưới đây (PRD mục "Thiết k
 - Chạy task Maven qua `pnpm nx` bằng tay trên Windows thì đặt `MAVEN_HOME` như dòng `MAVEN_HOME=` trong `scripts/check.sh` (CLAUDE.md, mục Lệnh); `check.sh` tự đặt biến này và dừng khi nó trống.
 - Phiên bản chỉ ghi ở một nơi cho mỗi loại: công cụ dòng lệnh trong `mise.toml` và `mise.lock`; gói npm trong `package.json`, cài bằng `pnpm add -E <gói>@latest`; thư viện Java và plugin Maven trong `libs/java/platform-parent/pom.xml`; image container trong một file biến dùng chung của `deploy/` kèm digest; provider Terraform trong file khoá của Terraform.
 - Trước khi dùng một công cụ, thư viện, cờ lệnh hay giá: tra tài liệu chính thức hoặc chạy `--help`, ghi nguồn và ngày tra vào trang quyết định hoặc bản ghi đơn vị. Không viết theo trí nhớ. Điều chưa xác nhận được thì ghi là chưa xác nhận.
-- Nói một bước là đạt thì dán lệnh đã chạy và kết quả vào bản ghi đơn vị. Chưa chạy thì ghi là chưa chạy. Bước kiểm tra không cho kết quả mong đợi: dừng, ghi kết quả thật, báo; không tự đổi công cụ, không nới kiểm tra.
+- Nói một bước là đạt thì dán lệnh đã chạy và kết quả vào bản ghi đơn vị; đầu ra có số đo của máy thì tóm thành kết quả so với ngưỡng (mục "Số đo của máy" dưới đây). Chưa chạy thì ghi là chưa chạy.
+- Dừng và báo (0027): bước kiểm tra không cho kết quả mong đợi, hoặc một bước của kế hoạch ghi "dừng và báo", thì agent làm task dừng, ghi kết quả thật và báo phiên điều phối. Phiên điều phối quyết trong phạm vi thiết kế, ghi quyết định, lý do và cái giá nếu sai vào bản ghi đơn vị (lựa chọn đáng kể thì thêm một trang quyết định `proposed`), rồi cho làm tiếp; bản ghi chặng liệt kê các quyết định này. Không nới hay bỏ một kiểm tra, không lặng lẽ đổi công cụ. Các việc mà thiết kế mục 10.3 buộc hỏi chủ dự án (chi vượt trần, bốn điều cấm của sản phẩm, tài khoản đứng tên chủ dự án, thứ ngoài dự án, viết lại lịch sử git, đổi bảo vệ nhánh) thì vẫn dừng và hỏi chủ dự án.
 - Không giá trị nào viết cứng trong mã: tên miền, địa chỉ issuer, cổng, tên topic, giới hạn thời gian, số tiền mẫu đều là cấu hình hoặc dữ liệu mẫu.
 - Mọi chuỗi người dùng nhìn thấy (giao diện, lỗi của API) có tiếng Việt và tiếng Anh. Lỗi của API theo một định dạng chung, có trường `code` ổn định; test trích mã lỗi, không trích câu chữ.
 - Mọi thay đổi mã có test viết trước (test hỏng, rồi mới viết mã). Test tích hợp dùng PostgreSQL, Kafka, MongoDB, Keycloak thật trong container.
@@ -78,11 +79,11 @@ Thiết kế và PRD để mở các điều dưới đây (PRD mục "Thiết k
 - Ổ đĩa: task nào tải image mới thì đo chỗ trống của ổ chứa dữ liệu Docker trước và sau, và dừng nếu dưới ngưỡng của thiết kế mục 3. Agent không dọn, không chuyển dữ liệu Docker.
 - Số đo của máy trong file được theo dõi (chủ dự án quyết ngày 2026-12-12, điều 9 của mục "Chủ dự án cần quyết" trong `changes/stage-0/stage-record.md`): bản ghi đơn vị ghi mức dùng của chính lát và kết quả so với ngưỡng (đạt hay không đạt, kèm hướng khi điều đó quan trọng cho một quyết định, ví dụ dưới ngưỡng). Không bao giờ ghi vào file được theo dõi: tổng bộ nhớ của máy, cột giới hạn bộ nhớ của `docker stats`, dung lượng hay chỗ trống của ổ đĩa, và đường dẫn thật của thư mục công cụ (dùng chỗ giữ như `<tools-dir>`). Số giờ mỗi tuần của chủ dự án chỉ được viết là quỹ giờ mỗi tuần có hạn, giữ ngoài repo. Số đo mà chủ dự án có thể cần thì báo cho chủ dự án ngoài repo. Bước nào trong kế hoạch ghi "đo bộ nhớ" hay "đo ổ đĩa" là ghi theo đúng điều này: bộ nhớ là cột mức dùng của `docker stats --no-stream` (hoặc `kubectl top`) cho từng container và tổng của lát; ổ đĩa là kết quả so với ngưỡng của thiết kế mục 3.
 - Mọi đầu ra dán vào file được theo dõi phải được che trước: mã tài khoản AWS, ARN, tên miền của dự án, địa chỉ email, địa chỉ IP công khai, đường dẫn thư mục người dùng. Thay bằng chỗ giữ như `<account-id>`.
-- AWS: chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo; vùng `ap-southeast-1`; toàn bộ hoá đơn tháng không quá 20 USD; không tài nguyên nào chạy sau khi buổi dựng kết thúc ngoài các khoản thường trực đã liệt kê ở 0024; chủ dự án có mặt ở buổi dựng đầu tiên. Không hành động nào tạo tài nguyên trên AWS xảy ra trước khi hàng rào chi phí của Task 26 đã được áp.
+- AWS: chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo; vùng `ap-southeast-1`; toàn bộ hoá đơn tháng không quá 20 USD, vượt thì dừng và hỏi chủ dự án; không tài nguyên nào chạy sau khi buổi dựng kết thúc ngoài các khoản thường trực đã liệt kê ở 0024; phiên điều phối báo chủ dự án trước khi buổi dựng đầu tiên bắt đầu, và báo thời gian cùng chi phí thực tế sau mỗi buổi, không chờ duyệt. Không hành động nào tạo tài nguyên trên AWS xảy ra trước khi hàng rào chi phí của Task 26 đã được áp.
 - Thông điệp commit theo Conventional Commits, không có dòng `Co-Authored-By` hay `Claude-Session`; mô tả pull request không nhắc tới công cụ AI nào.
-- Mỗi task là một đơn vị review: nhánh `stage-1/<NN>-<tên-ngắn>`, một pull request, một bản ghi `changes/stage-1/units/<NN>-<tên-ngắn>.md` từ mẫu. Agent làm task không tự merge. Phiên điều phối merge bằng merge commit khi vòng soát độc lập đạt và `check`, `gitleaks` qua trên commit mới nhất.
+- Mỗi task là một đơn vị review: nhánh `stage-1/<NN>-<tên-ngắn>`, một pull request, một bản ghi `changes/stage-1/units/<NN>-<tên-ngắn>.md` từ mẫu. Agent làm task không tự merge. Phiên điều phối merge bằng merge commit khi vòng soát độc lập đạt và `check`, `gitleaks` qua trên commit mới nhất; khi đó task ở trạng thái "Đã xây và kiểm chứng" và task sau bắt đầu. `Owner result` và `Review hours` ghi "Chưa có" cho tới khi chủ dự án review chặng.
 - Mỗi task cập nhật các trang tài liệu nó chạm tới, viết các trang kiến thức ghi ở dòng **Topics** của nó theo quy tắc ở thiết kế mục 9.2, chạy `mise exec -- pnpm docs:gen`, và `bash scripts/check.sh` thoát 0 trước khi commit.
-- Lựa chọn đáng kể trong một task ghi thành trang quyết định theo mẫu MADR, lấy số tiếp theo chưa dùng, trạng thái `proposed`. Số 0025 dành cho trang của Task 1; số 0026 đã dùng ở đơn vị 13 của chặng 0 (kiểm tra an toàn công khai), nên trang mới tiếp theo bắt đầu từ 0027.
+- Lựa chọn đáng kể trong một task ghi thành trang quyết định theo mẫu MADR, lấy số tiếp theo chưa dùng, trạng thái `proposed`. Số 0025 dành cho trang của Task 1; số 0026 và 0027 đã dùng ở đơn vị 13 và 15 của chặng 0, nên trang mới tiếp theo bắt đầu từ 0028. Trang giữ `proposed` và việc xây đi theo nó; chỉ chủ dự án đổi trạng thái đó.
 
 ## Review Focus
 
@@ -179,16 +180,16 @@ Message `TransferCompleted` có các trường, theo thứ tự số trường t
 **Files:**
 
 - Create: `docs/architecture/09-decisions/0025-transfer-rules-stage-1.md`, `spikes/localhost-names/` (script thử phân giải tên máy bằng `curl`, Node và Java; xoá trước khi xin soát), `changes/stage-1/units/01-stage-gate.md`
-- Modify: `docs/features/prd.md` (mục "Thiết kế chưa quyết"), `docs/features/internal-transfer/README.md`, trạng thái của các trang 0009, 0012, 0014, 0017 đến 0024 theo quyết định của chủ dự án, `.github/workflows/ci.yml` (job tạm `localhost-names` của Step 3, gỡ trước khi xin soát)
+- Modify: `docs/features/prd.md` (mục "Thiết kế chưa quyết"), `docs/features/internal-transfer/README.md`, trạng thái của các trang 0009, 0012, 0014, 0017 đến 0024 và 0026 nếu chủ dự án đã quyết trang nào, `.github/workflows/ci.yml` (job tạm `localhost-names` của Step 3, gỡ trước khi xin soát)
 
 **Interfaces:**
 
-- Consumes: quyết định của chủ dự án ghi ở `changes/stage-0/stage-record.md`, mục "Chủ dự án cần quyết".
-- Produces: trang 0025 là nguồn cho mọi giá trị ở mục "Lựa chọn của người viết kế hoạch" điểm 1 đến 22; các task sau trích số điểm của trang đó. Cổng: Task 3 và mọi task sau không bắt đầu khi 0025 chưa `accepted` (chủ dự án nhận nguyên hoặc sửa rồi nhận).
+- Consumes: `changes/stage-0/stage-record.md`; mục "Chủ dự án cần quyết" của nó cho biết trang nào chủ dự án đã quyết, nếu có.
+- Produces: trang 0025 là nguồn cho mọi giá trị ở mục "Lựa chọn của người viết kế hoạch" điểm 1 đến 22; các task sau trích số điểm của trang đó. Task 3 và mọi task sau xây theo 0025 ở trạng thái `proposed`, sau khi pull request của Task 1 đã merge.
 
-- [ ] **Step 1: Kiểm ba điều kiện bắt đầu**
+- [ ] **Step 1: Đọc bản ghi chặng 0**
 
-Đọc `changes/stage-0/stage-record.md`. Nếu còn đơn vị của chặng 0 chưa được review, hoặc kế hoạch này chưa được duyệt: dừng, báo, không làm tiếp.
+Đọc `changes/stage-0/stage-record.md`. Ghi vào bản ghi: việc còn mở của chặng 0, và trang quyết định nào chủ dự án đã quyết (cho Step 4). Bước này không có điều kiện dừng: cổng duy nhất vào chặng 1 là chỗ trống ổ đĩa ở Step 2.
 
 - [ ] **Step 2: Đo ổ đĩa**
 
@@ -198,17 +199,17 @@ Chạy lệnh đo ở `changes/stage-0/units/01-disk-gate.md`. Expected: ổ ch�
 
 Script trong `spikes/localhost-names/` chạy một máy chủ HTTP thử ở một cổng trống rồi gọi `http://alpha.localhost:<cổng>/` bằng `curl` trong Git Bash, bằng Node (`fetch`) và bằng Java (`HttpClient`), in mỗi cách một dòng `ok` hoặc `fail`. Chạy nó trong Git Bash trên Windows, và trên Linux của CI bằng job tạm `localhost-names` thêm vào `.github/workflows/ci.yml` trên nhánh của task. Expected: sáu dòng `ok`; dán đầu ra của máy và liên kết lần chạy CI vào bản ghi. Nếu một cách in `fail`: không sửa file hosts của máy; ghi lại và dùng cách của công cụ đó để trỏ tên máy về địa chỉ loopback trong test (tra tài liệu), rồi nêu trong bản ghi. Sau khi có kết quả, gỡ job tạm và xoá `spikes/localhost-names/` trong cùng nhánh.
 
-- [ ] **Step 4: Ghi quyết định của chủ dự án vào các trang đang `proposed`**
+- [ ] **Step 4: Ghi quyết định của chủ dự án vào các trang đang `proposed`, nếu có**
 
-Với mỗi trang 0009, 0012, 0014, 0017 đến 0024 và 0026: đổi `status` thành `accepted` hoặc `rejected` đúng như chủ dự án đã quyết, kèm ngày. Trang nào chủ dự án chưa quyết thì giữ nguyên và liệt kê trong bản ghi. Trang bị bác: dừng ở task tương ứng của bảng "Nếu chủ dự án bác".
+Bước này không chờ chủ dự án. Trong các trang 0009, 0012, 0014, 0017 đến 0024 và 0026, trang nào chủ dự án đã quyết thì đổi `status` thành `accepted` hoặc `rejected` đúng như chủ dự án đã quyết, kèm ngày. Trang nào chủ dự án chưa quyết thì giữ `proposed`, liệt kê trong bản ghi, và việc xây đi theo nó. Trang đã bị bác: báo phiên điều phối để sửa các task ở bảng "Nếu chủ dự án bác" trước khi làm chúng.
 
 - [ ] **Step 5: Viết trang 0025**
 
-Mỗi điểm 1 đến 22 của mục "Lựa chọn của người viết kế hoạch" là một quyết định con, có ít nhất một phương án khác và lý do. Nguồn cho mỗi điểm là câu của thiết kế hoặc PRD mà nó lấp. Trạng thái `proposed` cho tới khi chủ dự án nhận.
+Mỗi điểm 1 đến 22 của mục "Lựa chọn của người viết kế hoạch" là một quyết định con, có ít nhất một phương án khác và lý do. Nguồn cho mỗi điểm là câu của thiết kế hoặc PRD mà nó lấp. Trạng thái `proposed`; chỉ chủ dự án đổi nó.
 
 - [ ] **Step 6: Cập nhật PRD và trang tính năng, chỉ trỏ tới đề xuất**
 
-Mỗi dòng của "Thiết kế chưa quyết" đã có đề xuất ở 0025 thì thêm câu "đề xuất ở 0025 điểm N, chờ chủ dự án nhận"; dòng đó chưa bị xoá. Trong PRD hiện nay, dòng của IT-03, IT-04, IT-11 có câu "thuộc mục Thiết kế chưa quyết", dòng của IT-01 trỏ tới "(mục Thiết kế chưa quyết)", dòng của IT-17 lấy điều kiện trước "như ở IT-11"; dòng của IT-15 và IT-16 không có câu nào như vậy, điểm chưa quyết của chúng chỉ nằm ở dòng "Lệnh gửi lại lần hai (IT-16) nhận lại kết quả gì; lệnh thiếu khoá chống trùng (IT-15) được xử lý thế nào" của mục "Thiết kế chưa quyết". IT-01, IT-03, IT-04, IT-11 giữ chỗ trỏ đó và thêm trỏ tới điểm tương ứng của 0025; dòng của IT-15, IT-16, IT-17 không đổi, vì dòng "Thiết kế chưa quyết" của chúng đã nhận câu trỏ ở trên; giá trị chưa được chép vào tiêu chí. Task 3 Step 1 chép giá trị sau khi 0025 được nhận. Danh sách ô đánh dấu ở `internal-transfer/README.md` khớp PRD.
+Mỗi dòng của "Thiết kế chưa quyết" đã có đề xuất ở 0025 thì thêm câu "đề xuất ở 0025 điểm N, chờ chủ dự án nhận"; dòng đó chưa bị xoá. Trong PRD hiện nay, dòng của IT-03, IT-04, IT-11 có câu "thuộc mục Thiết kế chưa quyết", dòng của IT-01 trỏ tới "(mục Thiết kế chưa quyết)", dòng của IT-17 lấy điều kiện trước "như ở IT-11"; dòng của IT-15 và IT-16 không có câu nào như vậy, điểm chưa quyết của chúng chỉ nằm ở dòng "Lệnh gửi lại lần hai (IT-16) nhận lại kết quả gì; lệnh thiếu khoá chống trùng (IT-15) được xử lý thế nào" của mục "Thiết kế chưa quyết". IT-01, IT-03, IT-04, IT-11 giữ chỗ trỏ đó và thêm trỏ tới điểm tương ứng của 0025; dòng của IT-15, IT-16, IT-17 không đổi, vì dòng "Thiết kế chưa quyết" của chúng đã nhận câu trỏ ở trên; giá trị chưa được chép vào tiêu chí. Task 3 Step 1 chép giá trị đề xuất của 0025. Danh sách ô đánh dấu ở `internal-transfer/README.md` khớp PRD.
 
 - [ ] **Step 7: Kiểm và commit**
 
@@ -219,9 +220,9 @@ Expected: thoát mã 0. `git diff --stat origin/main` không còn `spikes/localh
 git commit -m "docs: record stage 1 gate and transfer rules"
 ```
 
-- [ ] **Step 8: Cổng trước Task 3**
+- [ ] **Step 8: Danh sách 22 điểm cho lần review về sau**
 
-Pull request của task nêu ở đầu mô tả: Task 3 và mọi task sau chờ chủ dự án nhận hoặc sửa 0025. Bản ghi đơn vị liệt kê 22 điểm, mỗi điểm một dòng để chủ dự án đánh dấu nhận hay sửa.
+Bản ghi đơn vị liệt kê 22 điểm, mỗi điểm một dòng gồm các task dùng nó, để chủ dự án đánh dấu nhận hay sửa khi review. Task 2 và Task 3 không chờ việc này.
 
 ### Task 2: Thử contract test cho message Protobuf
 
@@ -256,7 +257,7 @@ Chạy Step 2 đến 4 trong Git Bash trên Windows và trong job `pact-protobuf
 
 - [ ] **Step 6: Kết luận**
 
-Cả hai hệ đạt: ghi vào 0020 và giữ Protobuf. Một hệ không đạt: dừng, ghi kết quả thật vào 0020 và bản ghi, báo chủ dự án; phương án dự phòng là JSON Schema và chủ dự án quyết. Không tự chuyển.
+Cả hai hệ đạt: ghi vào 0020 và giữ Protobuf. Một hệ không đạt: dừng, ghi kết quả thật vào 0020 và bản ghi, báo phiên điều phối; phương án dự phòng là JSON Schema, và phiên điều phối quyết rồi ghi lại theo 0027 bằng một trang `proposed`. Agent làm task không tự chuyển.
 
 - [ ] **Step 7: Dọn và commit**
 
@@ -273,16 +274,16 @@ git commit -m "test: try pact message contracts with protobuf"
 **Files:**
 
 - Create: `contracts/buf.yaml`, `contracts/buf.gen.yaml`, `contracts/events/walletplatform/wallet/v1/transfer_completed.proto`, `contracts/openapi/wallet-ledger-v1.yaml`, `contracts/openapi/notification-v1.yaml`, `libs/java/contracts-events/pom.xml`, `libs/ts/contracts-events/package.json`, `changes/stage-1/units/03-contracts.md`
-- Modify: `pom.xml` (thêm module), `pnpm-workspace.yaml` (thêm `libs/ts/*`, `services/*`), `mise.toml`, `scripts/check.sh`, `docs/how-to/run-checks.md`, `CLAUDE.md`, `docs/features/prd.md` và `docs/features/internal-transfer/README.md` (giá trị của 0025 sau khi được nhận)
+- Modify: `pom.xml` (thêm module), `pnpm-workspace.yaml` (thêm `libs/ts/*`, `services/*`), `mise.toml`, `scripts/check.sh`, `docs/how-to/run-checks.md`, `CLAUDE.md`, `docs/features/prd.md` và `docs/features/internal-transfer/README.md` (giá trị đề xuất của 0025)
 
 **Interfaces:**
 
-- Consumes: trang 0025 ở trạng thái `accepted`.
+- Consumes: trang 0025 đã merge ở Task 1 (trạng thái `proposed` là đủ, 0027).
 - Produces: lớp Java `dev.walletplatform.contracts.wallet.v1.TransferCompleted` trong artifact `dev.walletplatform:contracts-events` (project Nx `dev.walletplatform:contracts-events`); gói TypeScript `@wallet-platform/contracts-events` (project Nx cùng tên) xuất kiểu `TransferCompleted` và lược đồ của nó; hai file OpenAPI là nguồn cho test khớp hợp đồng ở Task 8 và Task 14.
 
-- [ ] **Step 1: Kiểm cổng 0025, chép giá trị vào PRD, tra và khoá công cụ**
+- [ ] **Step 1: Chép giá trị của 0025 vào PRD, tra và khoá công cụ**
 
-Nếu 0025 chưa `accepted`: dừng, báo, không làm tiếp. Đã nhận: đọc lại các dòng IT-01, IT-03, IT-04, IT-11, IT-15, IT-16, IT-17 của PRD trước khi sửa (Task 1 Step 6 ghi dòng nào có chỗ trỏ tới "Thiết kế chưa quyết"). IT-01, IT-03, IT-04, IT-11 bỏ chỗ trỏ đó và ghi giá trị đã được nhận (kể cả chỗ chủ dự án sửa); IT-17 chỉ sửa khi điều kiện trước của IT-11 đổi nghĩa; IT-15 và IT-16 không có câu để bỏ, nên thêm vào dòng của chúng một câu nêu cách xử lý đã được nhận (lệnh thiếu khoá với IT-15, kết quả của lần gửi lại với IT-16); dòng tương ứng của "Thiết kế chưa quyết" trỏ tới 0025; `internal-transfer/README.md` khớp PRD.
+0025 phải có trên `main`. Đọc lại các dòng IT-01, IT-03, IT-04, IT-11, IT-15, IT-16, IT-17 của PRD trước khi sửa (Task 1 Step 6 ghi dòng nào có chỗ trỏ tới "Thiết kế chưa quyết"). IT-01, IT-03, IT-04, IT-11 bỏ chỗ trỏ đó và ghi giá trị của 0025 (kể cả chỗ chủ dự án đã sửa, nếu có), kèm "theo 0025 điểm N"; IT-17 chỉ sửa khi điều kiện trước của IT-11 đổi nghĩa; IT-15 và IT-16 không có câu để bỏ, nên thêm vào dòng của chúng một câu nêu cách xử lý của 0025 (lệnh thiếu khoá với IT-15, kết quả của lần gửi lại với IT-16); dòng tương ứng của "Thiết kế chưa quyết" trỏ tới 0025; `internal-transfer/README.md` khớp PRD.
 
 Tra tài liệu buf (`buf lint`, `buf breaking`, `buf generate`, cách so với một nhánh git ở xa như `origin/main`), plugin sinh mã Java và TypeScript mà 0020 nêu (`@bufbuild/protobuf`), oasdiff (`breaking`, `--fail-on`, cách đọc bản gốc từ một commit), và lệnh của Nx liệt kê project bị ảnh hưởng so với một nhánh gốc. Thêm `buf` và `oasdiff` vào `mise.toml` nếu registry của mise có; không có thì ghi lại và dùng cách cài mà tài liệu công cụ nêu, khoá phiên bản.
 
@@ -686,7 +687,7 @@ git commit -m "feat: resolve tenant from token issuer and localise ledger errors
 
 **Interfaces:**
 
-- Consumes: `TransferCompleted` của Task 3; bảng `outbox_event` của Task 6; quyết định của chủ dự án về chặng của registry (0020, ghi ở Task 1).
+- Consumes: `TransferCompleted` của Task 3; bảng `outbox_event` của Task 6; registry chạy từ chặng 1 theo đề xuất của 0020 (Task 11).
 - Produces: mỗi lệnh chuyển thành công có đúng một hàng `outbox_event` với `event_type` là `walletplatform.wallet.v1.TransferCompleted`, `message_key` là `<tenant_id>:<to_wallet_number>`, `payload` là message Protobuf đã mã hoá không có khung, `trace_parent` để trống (Task 20 điền). `OutboxRelay` gửi hàng chưa phát lên topic `wallet.transfer-completed.v1` kèm header `event-id` (bằng `event_id` trong message) và `event-type` (bằng `event_type`), không đặt header `traceparent`, rồi ghi `published_at`. Giá trị của message là đầu ra của `byte[] TransferEventSerializer.serialize(byte[] payload)`; bản cài chọn bằng cấu hình `walletplatform.outbox.serializer`: `plain` (`PlainProtobufTransferEventSerializer`, trả nguyên `payload`) ở task này, `registry` do Task 11 thêm khi registry chạy từ chặng 1. Bảo đảm: ít nhất một lần; `event_id` không đổi giữa các lần gửi lại; mỗi lúc một tiến trình chuyển tiếp hoạt động; hàng được gửi theo `seq` tăng dần; một lần gửi hỏng làm dừng lô (0025 điểm 13). Cấu hình: `walletplatform.outbox.poll-interval` (mặc định 1 giây), `walletplatform.outbox.batch-size` (mặc định 100), `walletplatform.outbox.send-timeout` (mặc định 5 giây).
 
 - [ ] **Step 1: Tra tài liệu**
@@ -721,7 +722,7 @@ git commit -m "feat: publish transfer events through a transactional outbox"
 
 ### Task 11: Schema registry và chế độ tương thích
 
-Task này chỉ làm khi chủ dự án chọn registry chạy từ chặng 1 (0020, mục "Câu hỏi cho chủ dự án"). Nếu chủ dự án chọn chặng 3: bỏ task, ghi một dòng vào bản ghi của Task 10; `walletplatform.outbox.serializer` giữ `plain`, và các task sau dùng message Protobuf không có khung của registry.
+Task này làm theo đề xuất của 0020 (mục "Câu hỏi cho chủ dự án"): registry chạy từ chặng 1. Nếu trước task này chủ dự án đã chọn chặng 3: bỏ task, ghi một dòng vào bản ghi của Task 10; `walletplatform.outbox.serializer` giữ `plain`, và các task sau dùng message Protobuf không có khung của registry.
 
 **Files:**
 
@@ -980,7 +981,7 @@ Tra thêm, ghi nguồn cho từng câu:
 
 - `fetch` ở phía server của Next.js (hoặc client HTTP mà trang quyết định chọn) có cho đặt header `Host` không. Có: `apiFetch` đặt nó. Không: dừng và báo (lựa chọn 19).
 - Next.js có tự so `Origin` với `Host` cho Server Action không, trả gì khi khác, và có áp cho Route Handler không. Phần nào không có thì `src/security/` tự kiểm.
-- Thuộc tính `SameSite` của cookie phiên có giữ được phiên khi trình duyệt quay lại từ trang đăng nhập của Keycloak ở gốc khác không, với `Lax` và với `Strict`. Kết quả tra quyết giá trị (lựa chọn 20): `Strict` giữ được phiên thì ghi lại và báo để chủ dự án chọn; chỉ `Lax` giữ được thì giữ `Lax` và ghi nguồn; cả hai đều không thì dừng và báo.
+- Thuộc tính `SameSite` của cookie phiên có giữ được phiên khi trình duyệt quay lại từ trang đăng nhập của Keycloak ở gốc khác không, với `Lax` và với `Strict`. Kết quả tra quyết giá trị (lựa chọn 20): `Strict` giữ được phiên thì ghi lại và báo, phiên điều phối chọn và ghi lại theo 0027; chỉ `Lax` giữ được thì giữ `Lax` và ghi nguồn; cả hai đều không thì dừng và báo.
 - Cách đặt giới hạn thời gian cho lời gọi phía server tới cổng và tới Keycloak.
 - Tài liệu Playwright về cài trình duyệt và biến môi trường đặt nơi lưu trình duyệt.
 
@@ -1066,7 +1067,7 @@ git commit -m "feat: add balance, transfer and notification pages"
 
 ### Task 18: Danh sách quyền IAM và bảng chi phí cho buổi dựng
 
-Task này phải xong trong tuần 3, vì chủ dự án cần danh sách quyền để tạo tài khoản IAM trước tuần 4 (thiết kế mục 15).
+Task này phải xong trước Task 26, vì chủ dự án cần danh sách quyền để tạo tài khoản IAM (thiết kế mục 15). Khi task đã merge, phiên điều phối gửi chủ dự án yêu cầu thứ nhất của chặng, gom mọi việc cần đứng tên chủ dự án mà lúc đó đã làm được. Các yêu cầu được gom lại, ít lần nhất có thể. Bản ghi NS cho tên miền con thuộc yêu cầu thứ hai, vì giá trị của nó chỉ có sau khi Task 27 Step 4 tạo vùng Route 53; phần cập nhật chính sách IAM, nếu Task 27 thấy thiếu quyền, cũng đi cùng yêu cầu đó.
 
 **Files:**
 
@@ -1075,11 +1076,11 @@ Task này phải xong trong tuần 3, vì chủ dự án cần danh sách quyề
 
 **Interfaces:**
 
-- Produces: một chính sách IAM chỉ gồm các hành động mà Task 26, 27, 28 cần, giới hạn theo vùng `ap-southeast-1` và theo nhãn tài nguyên của dự án ở chỗ dịch vụ cho phép; một ranh giới quyền `wallet-platform-session-boundary` mà mọi vai trò do buổi dựng tạo (vai trò của hàm chặn, vai trò của máy EC2) phải mang; danh sách việc chủ dự án làm một lần (tạo người dùng IAM, tạo chính sách ranh giới từ file, gắn chính sách, đặt bản ghi NS cho tên miền con, xác nhận địa chỉ nhận cảnh báo); bảng chi phí mỗi giờ đã đọc lại. Theo 0025 điểm 18, chính sách không có quyền nào cho CI đẩy image lên ECR.
+- Produces: một chính sách IAM chỉ gồm các hành động mà Task 26, 27, 28 cần, giới hạn theo vùng `ap-southeast-1` và theo nhãn tài nguyên của dự án ở chỗ dịch vụ cho phép; một ranh giới quyền `wallet-platform-session-boundary` mà mọi vai trò do buổi dựng tạo (vai trò của hàm chặn, vai trò của máy EC2) phải mang; danh sách việc chủ dự án làm, chia theo hai yêu cầu: yêu cầu thứ nhất (tạo người dùng IAM, tạo chính sách ranh giới từ file, gắn chính sách, xác nhận địa chỉ nhận cảnh báo, và cho biết nơi quản lý tên miền gốc có cho đặt bản ghi NS cho tên miền con không), yêu cầu thứ hai sau Task 27 Step 4 (đặt bản ghi NS, và cập nhật chính sách IAM nếu cần); bảng chi phí mỗi giờ đã đọc lại. Theo 0025 điểm 18, chính sách không có quyền nào cho CI đẩy image lên ECR.
 
 - [ ] **Step 1: Liệt kê tài nguyên**
 
-Từ thiết kế mục 7.2 và 12.2 và 0024: ngân sách và cảnh báo, hàm chặn và đường kích hoạt nó, nơi lưu trạng thái Terraform, VPC, subnet, Security Group, máy EC2, ổ EBS, Elastic IP, vùng Route 53 và bản ghi, kho ECR (đẩy image từ máy của agent trong buổi dựng, kéo từ máy EC2), quyền Systems Manager cho máy, vai trò của hàm chặn và của máy EC2. Thêm quyền đọc danh sách máy, ổ, snapshot, địa chỉ IP trong vùng mà không lọc theo nhãn, cho `leftovers` của Task 27. Không thêm tài nguyên thiết kế không nêu; nếu thấy thiếu một thứ bắt buộc (ví dụ đường từ cảnh báo ngân sách tới hàm chặn, điều 0024 ghi là thiết kế chưa nêu), ghi thành câu hỏi cho chủ dự án kèm đề xuất.
+Từ thiết kế mục 7.2 và 12.2 và 0024: ngân sách và cảnh báo, hàm chặn và đường kích hoạt nó, nơi lưu trạng thái Terraform, VPC, subnet, Security Group, máy EC2, ổ EBS, Elastic IP, vùng Route 53 và bản ghi, kho ECR (đẩy image từ máy của agent trong buổi dựng, kéo từ máy EC2), quyền Systems Manager cho máy, vai trò của hàm chặn và của máy EC2. Thêm quyền đọc danh sách máy, ổ, snapshot, địa chỉ IP trong vùng mà không lọc theo nhãn, cho `leftovers` của Task 27. Không thêm tài nguyên thiết kế không nêu; nếu thấy thiếu một thứ bắt buộc (ví dụ đường từ cảnh báo ngân sách tới hàm chặn, điều 0024 ghi là thiết kế chưa nêu), báo phiên điều phối kèm đề xuất (0027).
 
 - [ ] **Step 2: Tra quyền của từng dịch vụ**
 
@@ -1464,7 +1465,7 @@ git commit -m "ci: test affected projects, scan images and run end-to-end checks
 
 **Interfaces:**
 
-- Consumes: tài khoản IAM quyền hẹp do chủ dự án tạo từ chính sách và ranh giới quyền của Task 18. Chưa có tài khoản: làm tới hết Step 4 rồi dừng, báo.
+- Consumes: tài khoản IAM quyền hẹp do chủ dự án tạo từ chính sách và ranh giới quyền của Task 18 (yêu cầu gửi khi Task 18 đã merge). Chưa có tài khoản: làm tới hết Step 4 rồi dừng, báo.
 - Produces: ngân sách tháng 20 USD có cảnh báo ở 50% và 80%; ở 100% hàm chặn chạy, theo đường kích hoạt mà Step 1 tìm thấy trong tài liệu AWS; hàm chặn dừng và huỷ mọi tài nguyên mang nhãn của dự án mà buổi dựng tạo ra; nhãn chuẩn `project = wallet-platform` và `lifecycle = session` hoặc `permanent`. Vai trò của hàm có tên bắt đầu bằng `wallet-platform-` và mang ranh giới `wallet-platform-session-boundary`. Biến `alert_email`, `project_domain` nhận từ file biến bị git bỏ qua. `changes/stage-1/aws-sessions.md` ghi mọi buổi dùng AWS từ buổi đầu ở Task 26 (thiết kế mục 7.2); Task 27, 28 thêm dòng.
 
 - [ ] **Step 1: Tra tài liệu, chọn ngôn ngữ của hàm chặn**
@@ -1492,9 +1493,9 @@ Không tên miền, mã tài khoản hay email nào trong file được commit.
 Run: `mise exec -- terraform -chdir=infra/aws/guardrails fmt -check && mise exec -- terraform -chdir=infra/aws/guardrails validate` (tra cú pháp cờ của phiên bản đang khoá trước khi chạy) và `mise exec -- trivy config infra/aws`.
 Expected: không lỗi. Phát hiện của Trivy: sửa, hoặc ghi lý do bỏ qua từng mục.
 
-- [ ] **Step 5: Áp lên AWS, có chủ dự án**
+- [ ] **Step 5: Áp lên AWS**
 
-Đây là hành động đầu tiên trên AWS. Chủ dự án có mặt. Chạy `plan`, dán bản tóm tắt đã che theo Global Constraints (mã tài khoản, ARN, tên miền của dự án, email, địa chỉ IP công khai, đường dẫn thư mục người dùng), chủ dự án đồng ý rồi mới `apply`. Expected: ngân sách và hai cảnh báo có trong tài khoản; email xác nhận đăng ký cảnh báo tới địa chỉ của chủ dự án.
+Đây là hành động đầu tiên trên AWS. Phiên điều phối báo chủ dự án trước khi bắt đầu; không chờ duyệt (0027). Chạy `plan`, dán bản tóm tắt đã che theo Global Constraints (mã tài khoản, ARN, tên miền của dự án, email, địa chỉ IP công khai, đường dẫn thư mục người dùng), phiên điều phối đối chiếu bản tóm tắt với Step 3 và trần 20 USD rồi mới cho `apply`. Expected: ngân sách và hai cảnh báo có trong tài khoản; email xác nhận đăng ký cảnh báo tới địa chỉ của chủ dự án (việc bấm xác nhận nằm trong yêu cầu đã gom ở Task 18). Sau bước này phiên điều phối báo chủ dự án thời gian và chi phí.
 
 - [ ] **Step 6: Thử hàm chặn thật**
 
@@ -1528,7 +1529,7 @@ Tra và ghi nguồn cho từng câu:
 - Cài k3s bằng script với `INSTALL_K3S_VERSION` (0021); truy cập máy qua Systems Manager không mở cổng SSH; uỷ quyền tên miền con cho một vùng Route 53.
 - Chế độ tín dụng CPU của dòng máy đã chọn: thuộc tính Terraform nào đặt nó, và giá trị mặc định của tài khoản là gì (0024 ghi là chưa xác nhận). Không đặt rõ được bằng Terraform: dừng và báo.
 - ECR: đẩy image, kéo từ máy EC2 bằng vai trò của máy, cú pháp quy tắc vòng đời giữ N image gần nhất.
-- Lệnh đọc của AWS CLI (hoặc API) liệt kê máy, ổ, snapshot do tài khoản sở hữu, địa chỉ IP công khai và giao diện mạng trong một vùng, không lọc theo nhãn; nhãn có truyền từ máy sang ổ gốc và snapshot không. Quyền đọc cần cho các lệnh đó đã có trong chính sách của Task 18; thiếu thì cập nhật Task 18 và báo chủ dự án.
+- Lệnh đọc của AWS CLI (hoặc API) liệt kê máy, ổ, snapshot do tài khoản sở hữu, địa chỉ IP công khai và giao diện mạng trong một vùng, không lọc theo nhãn; nhãn có truyền từ máy sang ổ gốc và snapshot không. Quyền đọc cần cho các lệnh đó đã có trong chính sách của Task 18; thiếu thì cập nhật file chính sách của Task 18 và đưa việc cập nhật vào yêu cầu thứ hai gửi chủ dự án (Step 4); quyền thiếu chặn chính Step 4 thì gửi phần đó trước.
 
 - [ ] **Step 2: Chọn cách có chứng chỉ TLS wildcard bằng trang quyết định**
 
@@ -1550,16 +1551,16 @@ Chứng minh: biến mẫu thử với `cpu_credits = "unlimited"` làm script t
 
 - [ ] **Step 4: Viết Terraform và `aws-session.sh`**
 
-`down` chạy được cả khi `up` hỏng giữa chừng. `leftovers` dùng các lệnh đọc đã tra ở Step 1, không dựa vào trạng thái Terraform, và không lọc theo nhãn ở phần máy, ổ, snapshot, địa chỉ IP. Áp `infra/aws/permanent/` một lần, có chủ dự án, theo cách của Task 26 Step 5; thêm dòng vào `changes/stage-1/aws-sessions.md`.
+`down` chạy được cả khi `up` hỏng giữa chừng. `leftovers` dùng các lệnh đọc đã tra ở Step 1, không dựa vào trạng thái Terraform, và không lọc theo nhãn ở phần máy, ổ, snapshot, địa chỉ IP. Áp `infra/aws/permanent/` một lần, theo cách của Task 26 Step 5; thêm dòng vào `changes/stage-1/aws-sessions.md`. Sau đó phiên điều phối gửi chủ dự án yêu cầu thứ hai của chặng: đặt bản ghi NS của tên miền con theo giá trị của vùng Route 53 vừa tạo, và cập nhật chính sách IAM nếu Step 1 thấy thiếu quyền. Giá trị gửi ngoài repo. Step 5 và Step 6 không cần bản ghi NS; Task 28 cần.
 
 - [ ] **Step 5: Thử huỷ sạch trên bản dựng chỉ có mạng (trước khi dựng máy)**
 
-Đây là "lệnh huỷ sạch đã thử" mà thiết kế mục 7.2 đòi trước lần dựng đầy đủ đầu tiên. Chủ dự án có mặt.
+Đây là "lệnh huỷ sạch đã thử" mà thiết kế mục 7.2 đòi trước lần dựng đầy đủ đầu tiên. Phiên điều phối báo chủ dự án trước khi bắt đầu, và báo thời gian cùng chi phí sau Step 5 và sau Step 6.
 
 1. Run: `bash scripts/aws-session.sh up --network-only && bash scripts/aws-session.sh down && bash scripts/aws-session.sh leftovers`. Expected: `leftovers` thoát 0.
 2. Chạy lại `up --network-only`, ngắt giữa chừng (Ctrl-C sau khi VPC đã tạo), rồi `down` và `leftovers`. Expected: `leftovers` thoát 0.
 
-Ghi lệnh và kết quả vào bản ghi (đã che theo Global Constraints) và thêm dòng vào `changes/stage-1/aws-sessions.md`. Một lần không thoát 0: dừng, không làm Step 6, báo chủ dự án.
+Ghi lệnh và kết quả vào bản ghi (đã che theo Global Constraints) và thêm dòng vào `changes/stage-1/aws-sessions.md`. Một lần không thoát 0: dừng, không làm Step 6, báo phiên điều phối; Step 6 chỉ làm khi cả hai lần đã thoát 0.
 
 - [ ] **Step 6: Dựng máy, đo, huỷ**
 
@@ -1592,7 +1593,7 @@ git commit -m "feat: add terraform for a disposable k3s session on AWS"
 
 - [ ] **Step 1: Kiểm trước buổi dựng**
 
-Ba điều thiết kế mục 7.2 đòi: cảnh báo ngân sách đang bật (Task 26), lệnh huỷ sạch đã thử (Task 27 Step 5), bảng chi phí theo giá hiện hành (Task 18; đọc lại nếu đã quá 14 ngày). Chi phí từ đầu tháng tới giờ cộng với ước tính của buổi này phải dưới 20 USD; ghi phép tính. Chủ dự án có mặt ở buổi dựng đầy đủ đầu tiên. Tra và ghi nguồn: cách chép image từ registry của GitHub sang ECR (kéo rồi đẩy bằng Docker, hay một công cụ chép registry); công cụ nào cần thêm vào `mise.toml` thì thêm và khoá phiên bản. Tra cách `seed-identity.sh aws` tới Admin API của Keycloak khi `/admin` bị chặn ở lớp biên: mặc định là `kubectl port-forward` tới Service của Keycloak qua đường kết nối Systems Manager mà Task 27 dùng cho kubeconfig, không bao giờ là một route công khai; cách đó không chạy được thì dừng và báo.
+Ba điều thiết kế mục 7.2 đòi: cảnh báo ngân sách đang bật (Task 26), lệnh huỷ sạch đã thử (Task 27 Step 5), bảng chi phí theo giá hiện hành (Task 18; đọc lại nếu đã quá 14 ngày). Chi phí từ đầu tháng tới giờ cộng với ước tính của buổi này phải dưới 20 USD; ghi phép tính. Không dưới: dừng và hỏi chủ dự án. Bản ghi NS của yêu cầu thứ hai (Task 27 Step 4) đã có hiệu lực: tra NS của tên miền con từ DNS công khai; chưa có thì dừng và báo. Phiên điều phối báo chủ dự án trước buổi dựng đầy đủ đầu tiên; không chờ duyệt. Tra và ghi nguồn: cách chép image từ registry của GitHub sang ECR (kéo rồi đẩy bằng Docker, hay một công cụ chép registry); công cụ nào cần thêm vào `mise.toml` thì thêm và khoá phiên bản. Tra cách `seed-identity.sh aws` tới Admin API của Keycloak khi `/admin` bị chặn ở lớp biên: mặc định là `kubectl port-forward` tới Service của Keycloak qua đường kết nối Systems Manager mà Task 27 dùng cho kubeconfig, không bao giờ là một route công khai; cách đó không chạy được thì dừng và báo.
 
 - [ ] **Step 2: Dựng, chép image, triển khai, đo trỏ DNS**
 
@@ -1621,7 +1622,7 @@ Expected: thoát 0. Chạy `leftovers` lần nữa sau 10 phút. Expected: thoá
 
 - [ ] **Step 7: Ghi thời gian và chi phí (Proof IT-28)**
 
-Thời lượng buổi dựng từ nhật ký; chi phí ước tính theo bảng giá; chi phí thật từ công cụ chi phí của AWS khi dữ liệu có (ghi ngày đọc; dữ liệu chi phí tới trễ, nên dòng "chi phí thật" được bổ sung ở Task 30). Tổng tháng so với 20 USD. Ghi vào bản ghi dưới tiêu đề `### Proof IT-28` và thêm dòng vào `changes/stage-1/aws-sessions.md`.
+Thời lượng buổi dựng từ nhật ký; chi phí ước tính theo bảng giá; chi phí thật từ công cụ chi phí của AWS khi dữ liệu có (ghi ngày đọc; dữ liệu chi phí tới trễ, nên dòng "chi phí thật" được bổ sung ở Task 30). Tổng tháng so với 20 USD. Ghi vào bản ghi dưới tiêu đề `### Proof IT-28` và thêm dòng vào `changes/stage-1/aws-sessions.md`. Phiên điều phối báo chủ dự án thời gian và chi phí của buổi.
 
 - [ ] **Step 8: Tài liệu, kiểm, commit**
 
@@ -1657,7 +1658,7 @@ Tra và ghi nguồn: tbls có trong registry của mise không, hay chạy bằn
 
 - [ ] **Step 3: Cập nhật mô hình C4**
 
-Mô hình thêm các quan hệ mà chặng 1 đã quyết và đã chạy: giao diện tới Keycloak theo 0019, cổng tới thông báo, phía server của giao diện tới cổng; công nghệ của từng container theo thứ đã dùng; schema registry nếu có. Run: `bash scripts/c4.sh export && bash scripts/c4.sh check`. Sơ đồ container khó đọc ở độ rộng mặc định (bản ghi đơn vị 10 của chặng 0): nếu chủ dự án đã quyết tách, thêm một view chỉ gồm các container của chặng 1.
+Mô hình thêm các quan hệ mà chặng 1 đã quyết và đã chạy: giao diện tới Keycloak theo 0019, cổng tới thông báo, phía server của giao diện tới cổng; công nghệ của từng container theo thứ đã dùng; schema registry nếu có. Run: `bash scripts/c4.sh export && bash scripts/c4.sh check`. Sơ đồ container khó đọc ở độ rộng mặc định (bản ghi đơn vị 10 của chặng 0): chủ dự án đã quyết tách hay không thì theo đó; chưa quyết thì phiên điều phối quyết có thêm một view chỉ gồm các container của chặng 1 hay không, và ghi lại theo 0027.
 
 - [ ] **Step 4: Đối chiếu 28 tiêu chí**
 
@@ -1665,7 +1666,7 @@ Trong trang tính năng, mỗi IT-01 đến IT-28 có: đường dẫn test ho�
 
 - [ ] **Step 5: Soát 43 trang kiến thức của chặng 1, trạng thái tính năng**
 
-Mỗi trang ghi ở dòng **Topics** của các task đã có nội dung và trạng thái đúng trong phần khai báo; `docs/STATUS.md` sinh lại. Trang `nginx` theo quyết định của chủ dự án ở điểm 15. Trang nào còn thiếu thì liệt kê trong bản ghi, không đánh dấu xong.
+Mỗi trang ghi ở dòng **Topics** của các task đã có nội dung và trạng thái đúng trong phần khai báo; `docs/STATUS.md` sinh lại. Trang `nginx` theo điểm 15 của 0025: lùi sang chặng 4, trừ khi chủ dự án đã bác. Trang nào còn thiếu thì liệt kê trong bản ghi, không đánh dấu xong.
 
 Trạng thái trong `feature.yaml`: `internal-transfer` là `done` chỉ khi cả 28 tiêu chí đạt ở Step 4, nếu không thì `in-progress`; `wallet-ledger` và `notifications` giữ `in-progress` (các chặng sau còn thêm năng lực cho chúng). Run: `mise exec -- pnpm docs:gen`. Expected: `docs/STATUS.md` có đúng ba trạng thái đó.
 
@@ -1682,13 +1683,14 @@ git commit -m "docs: add runtime view for internal transfer and update architect
 
 **Files:**
 
-- Create: `changes/stage-1/stage-record.md`, `changes/stage-1/units/30-close-stage.md`, trang `nginx` mỏng nếu chủ dự án bác điểm 15 của 0025
+- Create: `changes/stage-1/stage-record.md`, `changes/stage-1/study-guide.md` (hướng dẫn học), `changes/stage-1/summary.md` (trang tóm tắt cho điểm dừng), `changes/stage-1/units/30-close-stage.md`, trang `nginx` mỏng nếu chủ dự án đã bác điểm 15 của 0025
 - Modify: `changes/stage-1/aws-sessions.md` (chi phí thật)
 
 **Interfaces:**
 
-- Consumes: mọi bản ghi đơn vị của chặng 1, có số giờ review thật của chủ dự án; `scripts/check-it-coverage.sh` của Task 29.
-- Produces: bản ghi chặng 1 mà Task 31 dùng làm đầu vào.
+- Consumes: mọi bản ghi đơn vị của chặng 1; `scripts/check-it-coverage.sh` của Task 29.
+- Produces: bản ghi chặng 1 mà Task 31 dùng làm đầu vào; hướng dẫn học của chặng; trang tóm tắt và demo chuyển tiền mà chủ dự án dùng ở điểm dừng (0027).
+- Chặng 1 "đã xây" khi Task 31 đã merge, vòng soát cuối cho cả chặng đã làm và các phát hiện của nó đã xử lý; khi đó phiên điều phối tạo tag `stage-1-built` trên `main`. Chặng 1 "đóng" chỉ khi chủ dự án đã review nó.
 
 - [ ] **Step 1: Kiểm tiêu chí xong của chặng trên bản clone mới**
 
@@ -1696,7 +1698,7 @@ Clone repo vào một thư mục tạm ở ổ không phải ổ hệ thống. �
 
 - [ ] **Step 2: Viết bản ghi chặng**
 
-Mỗi đơn vị một dòng: số giờ review thật, kết quả tự kiểm, liên kết pull request. Tổng giờ, số tuần thật, số tuần lệch so với 4 tuần kế hoạch. Số giờ review trung bình của một đơn vị, và từ đó tính lại số tuần của các chặng 2 đến 7 và ngày kết thúc dự kiến mới (thiết kế mục 11.3); ghi phép tính. Số liệu nào chủ dự án chưa điền thì ghi là chưa tính được, không ước lượng thay. Liệt kê việc còn mở và việc chờ chủ dự án, như bản ghi chặng 0.
+Mỗi đơn vị một dòng: liên kết pull request, kết quả CI, `Review hours` và `Owner result` (ghi "Chưa có" khi chủ dự án chưa review). Các mốc theo git. Số giờ review trung bình, số tuần lệch và ngày kết thúc dự kiến mới (thiết kế mục 11.3) ghi là chưa tính được cho tới khi chủ dự án review, không ước lượng thay. Liệt kê mọi quyết định của phiên điều phối theo mục "Dừng và báo" của Global Constraints (quyết gì, vì sao, cái giá nếu sai, bản ghi đơn vị nào), các trang còn `proposed`, việc còn mở và việc chờ chủ dự án, như bản ghi chặng 0. Đọc kết quả gần nhất của workflow `links` và xử lý liên kết hỏng.
 
 - [ ] **Step 3: Đo ổ đĩa và ghi chi phí AWS thật (Proof IT-28)**
 
@@ -1704,9 +1706,15 @@ Run: `bash scripts/slice.sh disk-usage`. Ghi tổng dung lượng của dự án
 
 - [ ] **Step 4: Trang `nginx` nếu điểm 15 bị bác**
 
-Chủ dự án nhận điểm 15 (`nginx` lùi sang chặng 4): bỏ bước này. Bác: viết trang `nginx` mỏng theo mẫu trang kiến thức, trạng thái `draft`, với nguồn chính thức.
+Chủ dự án chưa bác điểm 15 (`nginx` lùi sang chặng 4): bỏ bước này. Đã bác: viết trang `nginx` mỏng theo mẫu trang kiến thức, trạng thái `draft`, với nguồn chính thức.
 
-- [ ] **Step 5: Tài liệu, kiểm, commit, mở pull request**
+- [ ] **Step 5: Hướng dẫn học, trang tóm tắt, demo cho điểm dừng**
+
+`changes/stage-1/study-guide.md`: thứ tự đọc, chạy gì, đọc bản ghi đơn vị và trang quyết định nào, các câu hỏi tự kiểm gom từ các bản ghi. Mở đầu bằng lệnh checkout tag `stage-1-built`.
+
+`changes/stage-1/summary.md`: chặng 1 đã xây gì, cách chạy demo chuyển tiền (bật lát, đăng nhập hai người dùng mẫu, chuyển, xem thông báo và trace), kết quả năm tiêu chí xong, các quyết định của phiên điều phối, việc còn mở, và chi phí AWS thật. Demo cùng trang này đọc xong trong khoảng một giờ; đây không phải review từng task. Chạy demo đúng từng lệnh như trang viết và dán kết quả vào bản ghi. Expected: mọi lệnh cho kết quả trang nêu.
+
+- [ ] **Step 6: Tài liệu, kiểm, commit, mở pull request**
 
 Run: `mise exec -- pnpm docs:gen && bash scripts/check.sh`
 Expected: thoát 0.
@@ -1723,8 +1731,8 @@ git commit -m "docs: close stage 1"
 
 **Interfaces:**
 
-- Consumes: `changes/stage-1/stage-record.md` của Task 30 (số giờ review trung bình, số đo của máy, việc còn mở).
-- Produces: kế hoạch chặng 2 chờ chủ dự án duyệt.
+- Consumes: `changes/stage-1/stage-record.md` của Task 30 (mức dùng của lát, kết quả so với ngưỡng, việc còn mở).
+- Produces: kế hoạch chặng 2, được soát độc lập, không cần chủ dự án duyệt (0027). Chặng 2 không bắt đầu khi chủ dự án chưa nói làm tiếp.
 
 - [ ] **Step 1: Trang quyết định cho chặng 2**
 
@@ -1732,9 +1740,9 @@ Thiết kế mục 11.1 và 14 để lại cho chặng 2: phương án lược �
 
 - [ ] **Step 2: Viết kế hoạch chặng 2**
 
-Dùng skill `superpowers:writing-plans` với thiết kế mục 11.1 dòng chặng 2, các trang ở Step 1 và số đo trong bản ghi chặng 1. Số đơn vị mỗi tuần tính từ số giờ review trung bình của chặng 1; chưa có số đó thì ghi là chưa tính được. Lưu vào `changes/stage-2/plan.md`.
+Dùng skill `superpowers:writing-plans` với thiết kế mục 11.1 dòng chặng 2, các trang ở Step 1 và số đo trong bản ghi chặng 1. Các task làm lần lượt, không có giới hạn số đơn vị mỗi tuần. Lưu vào `changes/stage-2/plan.md`.
 
-- [ ] **Step 3: Tài liệu, kiểm, commit, mở pull request, chờ chủ dự án duyệt**
+- [ ] **Step 3: Tài liệu, kiểm, commit, mở pull request**
 
 Run: `mise exec -- pnpm docs:gen && bash scripts/check.sh`
 Expected: thoát 0.
@@ -1742,6 +1750,10 @@ Expected: thoát 0.
 ```bash
 git commit -m "docs: add stage 2 decisions and plan"
 ```
+
+- [ ] **Step 4: Điểm dừng (phiên điều phối làm, sau khi merge)**
+
+Vòng soát cuối cho cả chặng; phát hiện phải sửa thì sửa qua một đơn vị mới. Rồi phiên điều phối tạo tag `stage-1-built` trên `main`, gửi chủ dự án `changes/stage-1/summary.md` và dừng. Không task nào của chặng 2 bắt đầu khi chủ dự án chưa nói làm tiếp.
 
 ---
 

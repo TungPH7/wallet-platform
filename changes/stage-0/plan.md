@@ -1070,7 +1070,7 @@ Cột "Chặng" là chặng đầu tiên chạm tới mục đó. Mức theo thi
 | gitleaks-action v3, tài khoản cá nhân không cần khoá giấy phép | <https://github.com/gitleaks/gitleaks-action> |
 | lychee: `--offline`, `--root-dir`, action v2 | <https://lychee.cli.rs/guides/cli/> ; <https://github.com/lycheeverse/lychee-action> |
 | Bảo vệ nhánh có trên repo công khai của GitHub Free; nội dung lệnh PUT | <https://docs.github.com/en/rest/branches/branch-protection> |
-| `gh repo create --public --source --remote --push`; `gh pr checks --watch`; `gh run view --log`; chỗ giữ `{owner}` và `{repo}` của `gh api` | `--help` của gh 2.103.3 chạy trên máy ngày 2026-12-11 |
+| `gh repo create --public --source --remote --push`; `gh pr checks --watch`; `gh run view --log`; chỗ giữ `{owner}` và `{repo}` của `gh api` | `--help` của gh, đọc ngày 2026-12-11 |
 | Structurizr 2026.09.19: image, `validate`, `export -format mermaid`, từ khoá DSL | <https://docs.structurizr.com/binaries> ; <https://docs.structurizr.com/validate> ; <https://docs.structurizr.com/export> ; <https://docs.structurizr.com/dsl/language> |
 | MADR 4.0.0 và các tiêu đề của mẫu | <https://adr.github.io/madr/> |
 | Docusaurus 3.10 và VitePress 1.6.4 | <https://docusaurus.io/docs/api/plugins/@docusaurus/plugin-content-docs> ; <https://docusaurus.io/docs/markdown-features/diagrams> ; <https://docusaurus.io/docs/search> ; <https://docusaurus.io/docs/markdown-features> ; <https://vitepress.dev/reference/site-config> ; <https://vitepress.dev/reference/default-theme-search> ; <https://github.com/emersonbottero/vitepress-plugin-mermaid> ; <https://starlight.astro.build/manual-setup/> |

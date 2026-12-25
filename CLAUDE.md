@@ -21,8 +21,8 @@
 - Không có bí mật trong repo. `raw-expectiation.txt` và `.claude/settings.local.json` nằm trong `.gitignore`. Không file nào được theo dõi chứa đường dẫn thư mục người dùng trên máy.
 - Agent không dọn, không chuyển dữ liệu Docker, không cài MCP server, không sửa repo khác.
 - Trước khi nêu một điều về công cụ (lệnh, cờ, phiên bản), tra tài liệu chính thức hoặc chạy `--help`, và ghi nguồn vào trang quyết định liên quan.
-- Nói một bước là đạt thì dán lệnh đã chạy và kết quả của nó vào bản ghi đơn vị review. Chưa chạy thì ghi là chưa chạy.
-- Khi một bước kiểm tra không cho kết quả mong đợi: dừng, ghi lại kết quả thật, báo chủ dự án. Không tự đổi sang công cụ khác.
+- Nói một bước là đạt thì dán lệnh đã chạy và kết quả của nó vào bản ghi đơn vị review; đầu ra có số đo của máy thì tóm thành kết quả so với ngưỡng (dòng "Số đo của máy" ở trên). Chưa chạy thì ghi là chưa chạy.
+- Khi một bước kiểm tra không cho kết quả mong đợi: agent làm task dừng, ghi lại kết quả thật, báo phiên điều phối. Phiên điều phối quyết trong phạm vi thiết kế, ghi quyết định, lý do và cái giá nếu sai vào bản ghi đơn vị (lựa chọn đáng kể thì thêm trang quyết định `proposed`) và vào danh sách của bản ghi chặng, rồi làm tiếp. Không nới hay bỏ một kiểm tra, không lặng lẽ đổi công cụ.
 - Trang quyết định theo mẫu MADR 4.0.0. Trạng thái của mỗi trang kiến thức chỉ ghi ở phần khai báo đầu file của chính nó.
 
 ## Bốn điều cấm của sản phẩm
@@ -34,21 +34,25 @@ Thiết kế tổng mục 2.3. Vi phạm một điều là dự án thất bại
 3. **Mạo danh.** Bộ giả lập không dùng tên, logo hay giao diện của ngân hàng và Napas thật trên bản công khai.
 4. **Tự nhận là dịch vụ được cấp phép.** Mọi giao diện công khai ghi rõ đây là môi trường thử nghiệm.
 
-Các điều khác ở mục 2.3 (không đi tắt kiểu demo, không có code chủ dự án không giải thích được, tài liệu không lệch với code, không có hoá đơn AWS bất ngờ, không cắt phạm vi, không chép quyết định chưa kiểm chứng) cũng áp dụng.
+Các điều khác ở mục 2.3 (không đi tắt kiểu demo, không có code chủ dự án không giải thích được, tài liệu không lệch với code, không có hoá đơn AWS bất ngờ, không cắt phạm vi, không chép quyết định chưa kiểm chứng) cũng áp dụng; điều về code chủ dự án không giải thích được là mục tiêu của đợt review về sau, không phải cổng chặn việc xây.
 
 ## Quyền và giới hạn của agent
 
-Thiết kế tổng mục 10.3.
+Thiết kế tổng mục 10.3; quyết định ngày 2026-12-26 ở `docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md`.
 
-- Agent được làm khi chủ dự án không ngồi máy, nhưng không chạy trước quá lượng việc chủ dự án review kịp trong tuần đó. Việc chưa review không được tính là xong.
-- Agent được commit, đẩy nhánh và mở pull request. Pull request được merge khi vòng soát độc lập kết luận đạt và các kiểm tra bắt buộc của CI (`check`, `gitleaks`) qua trên commit mới nhất; người merge là phiên điều phối, không phải agent làm task. Chủ dự án review và tự kiểm sau khi merge, dựa trên bản ghi đơn vị review.
+- Agent xây mọi chặng theo thứ tự, các task lần lượt, không chờ chủ dự án review đơn vị, duyệt kế hoạch chặng hay nhận trang quyết định. Kế hoạch chặng được soát độc lập rồi thực hiện. Trang quyết định do agent viết giữ `proposed`; chỉ chủ dự án đổi sang `accepted` hoặc `rejected`.
+- Một điểm dừng: khi chặng 1 đã xây, agent dừng; chặng 2 chỉ bắt đầu khi chủ dự án nói làm tiếp.
+- Cuối mỗi chặng: vòng soát cả chặng, bản ghi chặng, hướng dẫn học `changes/stage-<n>/study-guide.md`, và tag `stage-<n>-built` trên `main` do phiên điều phối tạo.
+- Agent được commit, đẩy nhánh và mở pull request. Pull request được merge khi vòng soát độc lập kết luận đạt và các kiểm tra bắt buộc của CI (`check`, `gitleaks`) qua trên commit mới nhất; người merge là phiên điều phối, không phải agent làm task. Chủ dự án review theo từng chặng sau khi mọi chặng đã xây.
 - Agent được cài công cụ phát triển vào ổ không phải ổ hệ thống mà không hỏi từng lần, và báo lại đã cài gì.
 
 Ba giới hạn:
 
 1. Nhánh `main` được bảo vệ: không đẩy thẳng, phải qua pull request và CI.
 2. Không đụng tới thứ nằm ngoài dự án khi chưa hỏi: dữ liệu Docker, repo khác, cấu hình hệ thống, MCP server.
-3. Trên AWS, chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo (thiết kế mục 7.2).
+3. Trên AWS, chỉ dùng tài khoản IAM quyền hẹp do chủ dự án tạo; toàn bộ hoá đơn một tháng không quá 20 USD. Phiên điều phối báo chủ dự án trước buổi dựng đầu tiên, và báo thời gian, chi phí thực tế sau mỗi buổi (thiết kế mục 7.2).
+
+Vẫn phải dừng và hỏi chủ dự án: chi vượt trần AWS; điều chạm tới bốn điều cấm của sản phẩm; tài khoản phải đứng tên chủ dự án (gom lại, ít yêu cầu nhất có thể mỗi chặng); thứ nằm ngoài dự án (giới hạn 2); viết lại lịch sử git; đổi bảo vệ nhánh.
 
 Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra để được kết quả xanh.
 
@@ -108,7 +112,8 @@ changes/                            lịch sử theo chặng, không thuộc doc
   _templates/review-unit.md         mẫu bản ghi đơn vị review
   stage-0/plan.md, stage-0/units/   kế hoạch và bản ghi đơn vị của chặng 0
   stage-0/stage-record.md           bản ghi chặng 0: đơn vị, việc còn mở, việc chờ chủ dự án
-  stage-1/plan.md                   kế hoạch chặng 1, chờ chủ dự án duyệt
+  stage-1/plan.md                   kế hoạch chặng 1, đã soát độc lập, thực hiện theo trang quyết định 0027
+  <chặng>/study-guide.md            hướng dẫn học của chặng, có khi chặng đã xây (chưa chặng nào có)
 ```
 
 Dự kiến, chưa có: `services/<tên>/` (chặng 1).
@@ -125,7 +130,7 @@ Mỗi task của kế hoạch là một đơn vị review, đủ nhỏ để ch�
 6. Commit (móc git phải qua), đẩy nhánh, mở pull request đích `main` với mô tả tiếng Việt: thay đổi gì, bằng chứng, điều chủ dự án cần xem trước.
 7. Chờ `check` và `gitleaks` qua; hỏng thì đọc log, sửa nguyên nhân. Thêm liên kết pull request và kết quả CI vào bản ghi.
 
-Một đơn vị xong khi qua mọi cổng chất lượng, bằng chứng có đủ, tài liệu đã cập nhật, và chủ dự án tự trả lời được các câu hỏi (thiết kế mục 10.1).
+Hai trạng thái (thiết kế mục 10.1): "Đã xây và kiểm chứng" khi đơn vị đã merge theo quy tắc merge ở trên; "Chủ dự án đã review" khi chủ dự án đã học và tự trả lời được các câu hỏi. Đơn vị sau không chờ trạng thái thứ hai của đơn vị trước.
 
 ## Đọc tiếp
 

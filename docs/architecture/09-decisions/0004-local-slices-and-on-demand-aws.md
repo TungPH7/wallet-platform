@@ -1,9 +1,11 @@
 ---
 title: "0004. Nơi chạy: từng lát trên máy, AWS dựng theo đợt rồi huỷ trong 20 USD mỗi tháng"
 status: accepted
-date: 2026-12-11
+date: 2026-12-26
 decision-makers: chủ dự án
 ---
+
+Cập nhật 2026-12-26: [0027](0027-build-all-stages-before-owner-review.md) đổi một điều của trang này: chủ dự án được báo trước buổi dựng đầu tiên thay cho việc phải có mặt. Mục "Điều kiện của AWS" ghi quy tắc hiện hành.
 
 ## Context and Problem Statement
 
@@ -51,7 +53,7 @@ Môi trường (thiết kế mục 7.1):
 - Kafka, PostgreSQL, Redis chạy trong cụm, không dùng dịch vụ managed đắt tiền. Oracle chỉ chạy trên máy.
 - Dịch vụ AWS dùng thật: S3 và CloudFront, ECR, Route 53, SES, CloudWatch, Systems Manager, Lambda.
 - Tên miền: một tên miền con của một tên miền có sẵn, uỷ quyền cho một vùng Route 53 bằng bản ghi NS; tên miền gốc và các bản ghi khác của nó không bị đụng tới. Chứng chỉ TLS wildcard chỉ phủ một cấp tên miền con, nên tenant nằm ngay dưới tên miền con của dự án. Tên miền là giá trị cấu hình, không viết cứng trong code hay Terraform.
-- Agent chạy lệnh dựng và huỷ bằng tài khoản IAM quyền hẹp do chủ dự án tạo; chủ dự án có mặt trong buổi dựng đầu tiên; thông tin đăng nhập nằm trên máy phát triển, không vào repo.
+- Agent chạy lệnh dựng và huỷ bằng tài khoản IAM quyền hẹp do chủ dự án tạo; phiên điều phối báo chủ dự án trước buổi dựng đầu tiên và báo thời gian cùng chi phí thực tế sau mỗi buổi (từ ngày 2026-12-26, [0027](0027-build-all-stages-before-owner-review.md)); thông tin đăng nhập nằm trên máy phát triển, không vào repo.
 
 K8s trên AWS đi hai bước (bản phân phối gọn nhẹ trên EC2, rồi EKS từ chặng 4): xem [0007](0007-kubernetes-on-ec2-then-eks.md).
 

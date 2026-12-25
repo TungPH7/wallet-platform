@@ -1,9 +1,11 @@
 ---
 title: "0015. Khi trễ: không cắt phạm vi, các mốc lùi theo"
 status: accepted
-date: 2026-12-11
+date: 2026-12-26
 decision-makers: chủ dự án
 ---
+
+Cập nhật 2026-12-26: theo [0027](0027-build-all-stages-before-owner-review.md), việc xây không còn chờ chủ dự án review, nên số tuần chỉ cho biết thứ tự của các chặng và mốc; số giờ review thật, số tuần lệch và ngày kết thúc dự kiến mới được tính khi chủ dự án review, không phải sau chặng 1 hay cuối mỗi chặng. Điều không cắt phạm vi giữ nguyên.
 
 ## Context and Problem Statement
 
@@ -34,8 +36,8 @@ Loại "Hạn 5 tháng cứng; cắt phạm vi khi trễ", vì cắt phạm vi �
 Cụ thể (thiết kế mục 11.3):
 
 - Chặng nào trễ thì các chặng sau và các mốc ở mục 11.2 lùi theo đúng số tuần đó. Mốc ở cuối tuần 13 gắn với việc xong chặng 3, không gắn với ngày.
-- Sau chặng 1, đo số giờ thực tế cho một đơn vị review và tính lại các chặng sau.
-- Cuối mỗi chặng ghi số tuần thực tế, số tuần lệch, và ngày kết thúc dự kiến mới của cả dự án vào `changes/<chặng>/`.
+- Sau chặng 1, đo số giờ thực tế cho một đơn vị review và tính lại các chặng sau. (Từ ngày 2026-12-26: đo khi chủ dự án review, [0027](0027-build-all-stages-before-owner-review.md).)
+- Cuối mỗi chặng ghi số tuần thực tế, số tuần lệch, và ngày kết thúc dự kiến mới của cả dự án vào `changes/<chặng>/`. (Từ ngày 2026-12-26: tính khi chủ dự án review; bản ghi cuối chặng ghi các mốc theo git, [0027](0027-build-all-stages-before-owner-review.md).)
 
 Bên trong chặng 0 và 1, khi trễ thì các việc sau được làm muộn hơn theo thứ tự này; không việc nào bị bỏ:
 

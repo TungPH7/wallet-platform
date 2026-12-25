@@ -4,7 +4,7 @@ title: "4. Chiến lược giải pháp"
 
 Mục 4 của tài liệu kiến trúc theo arc42: các quyết định nền định hình mọi phần còn lại. Mỗi dòng một quyết định, liên kết tới trang quyết định của nó; lý do, phương án đã loại và trạng thái nằm ở trang đó, không chép lại ở đây. Nguồn của các quyết định là [thiết kế tổng](../../changes/00-overall/design.md) mục 4, 6, 7, 9 và 11; mục lục mọi trang quyết định ở [09-decisions](09-decisions/README.md).
 
-Trạng thái của từng quyết định nằm ở cột trạng thái của mục lục đó, sinh từ phần khai báo đầu mỗi trang. Trang ở trạng thái `proposed` là đề xuất chờ chủ dự án chấp nhận hoặc bác, chưa phải quyết định đã chốt, dù nó có một dòng trong các bảng dưới đây.
+Trạng thái của từng quyết định nằm ở cột trạng thái của mục lục đó, sinh từ phần khai báo đầu mỗi trang. Trang ở trạng thái `proposed` là đề xuất chờ chủ dự án chấp nhận hoặc bác, chưa phải quyết định đã chốt, dù nó có một dòng trong các bảng dưới đây. Việc xây đi theo trang `proposed` mà không chờ; trang bị bác về sau thì phần việc liên quan được làm lại ([0027](09-decisions/0027-build-all-stages-before-owner-review.md)).
 
 ## Sản phẩm và cách chia hệ thống
 

@@ -161,7 +161,7 @@ Ngoài phạm vi (thiết kế mục 2.2):
 3. **Mạo danh.** Bộ giả lập không dùng tên, logo hay giao diện của ngân hàng và Napas thật trên bản công khai.
 4. **Tự nhận là dịch vụ được cấp phép.** Mọi giao diện công khai ghi rõ đây là môi trường thử nghiệm.
 5. **Đi tắt kiểu demo:** tài khoản viết cứng, bỏ qua xác thực, tenant viết cứng trong code.
-6. **Code mà chủ dự án không giải thích được.** Một phần việc chưa qua tự kiểm thì chưa xong.
+6. **Code mà chủ dự án không giải thích được.** Đây là mục tiêu của đợt chủ dự án review sau khi hệ thống được xây xong, không phải cổng chặn việc xây (thiết kế mục 2.3 điểm 6).
 7. **Tài liệu lệch với code,** hoặc trạng thái ghi tay ở nhiều nơi.
 8. **Hoá đơn AWS bất ngờ.** Không dựng hạ tầng AWS khi chưa có cảnh báo ngân sách và lệnh huỷ sạch.
 9. **Cắt phạm vi để kịp hạn.** Nếu trễ thì các mốc lùi theo, phạm vi giữ nguyên (thiết kế mục 11.3).
@@ -181,7 +181,7 @@ Nguồn: thiết kế mục 6.6. Áp dụng cho mọi năng lực.
 
 Những điều một PRD thường có mà thiết kế chưa nói tới. Trang này không tự quyết; mỗi điều được quyết ở chặng cần nó, ghi vào thiết kế của chặng hoặc một trang quyết định, rồi trang này cập nhật theo.
 
-- Chỉ số thành công của sản phẩm (số tenant, số người dùng, số giao dịch). Thiết kế đo tiến độ bằng lượng việc đã được review (mục 1), không đặt chỉ số sản phẩm.
+- Chỉ số thành công của sản phẩm (số tenant, số người dùng, số giao dịch). Thiết kế đo mục tiêu học bằng lượng việc đã được review (mục 1) và báo tiến độ theo ba trạng thái (mục 11.3), không đặt chỉ số sản phẩm.
 - Ngưỡng hiệu năng (độ trễ, thông lượng). Thiết kế chỉ nói số đo tải làm trên hạ tầng nhỏ và báo cáo đúng như đo được (mục 2.2).
 - Ví mẫu và số dư ban đầu của hai người dùng nạp sẵn: mỗi người có mấy ví, và số dư đầu tiên đến từ đâu. Mục 12.2 nạp sẵn một tenant và hai người dùng nhưng không nhắc ví hay số dư; giao diện chặng 1 không có chức năng nạp tiền (mục 12.2), và mục 2.3 điểm 1 cấm nạp, rút với tài khoản ngân hàng thật. IT-01, IT-03 và IT-04 cần câu trả lời này.
 - Tenant thứ hai chỉ là dữ liệu của test (fixture) hay được nạp sẵn như tenant thứ nhất. Mục 12.2 chỉ nạp sẵn một tenant; IT-11 và IT-17 cần tenant thứ hai.

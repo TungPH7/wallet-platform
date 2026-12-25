@@ -14,7 +14,7 @@ Dự án nhằm ba việc (1):
 2. Có một dự án mẫu để tham khảo cho các dự án sau.
 3. Minh hoạ việc dùng AI coding agent một cách có kỷ luật trong toàn bộ vòng đời phát triển.
 
-Toàn bộ code do agent viết; chủ dự án review và kiểm chứng. Thước đo tiến độ là lượng công việc đã được review và giải thích được, không phải lượng code được sinh ra (1).
+Toàn bộ code do agent viết; chủ dự án review và kiểm chứng. Thước đo của mục tiêu học là lượng công việc đã được review và giải thích được, không phải lượng code được sinh ra (1). Việc xây không chờ review của chủ dự án ([0027](09-decisions/0027-build-all-stages-before-owner-review.md)).
 
 Mục tiêu (2.1):
 
@@ -53,7 +53,7 @@ Ba mục tiêu chất lượng hàng đầu. Thiết kế không xếp hạng gi
 
 | Bên | Quan tâm gì tới kiến trúc | Nguồn |
 | --- | --- | --- |
-| Chủ dự án | Review và kiểm chứng mọi đơn vị việc; phải tự giải thích được từng phần của hệ thống | 1, 2.3, 10.1 |
+| Chủ dự án | Review và kiểm chứng mọi đơn vị việc, theo từng chặng sau khi mọi chặng đã xây; phải tự giải thích được từng phần của hệ thống | 1, 2.3, 10.1 |
 | Agent viết code | Viết toàn bộ code và tài liệu theo thiết kế, kèm bằng chứng cho mỗi đơn vị review | 1, 10.2 |
 | Người đọc dự án mẫu | Đọc repo công khai để tham khảo cho dự án sau: cần tài liệu kiến trúc đọc được từ bên ngoài | 1, 3, 11.2 |
 | Người dùng của sản phẩm: người vận hành nền tảng, nhân viên của tenant, người dùng ví, merchant, bên thứ ba | Năng lực nghiệp vụ và giao diện của vai mình; xem [bối cảnh và phạm vi](03-context-and-scope.md) | 5.1, 5.2 |

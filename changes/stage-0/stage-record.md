@@ -22,33 +22,45 @@ Cột CI là kết quả của hai kiểm tra bắt buộc `check` và `gitleaks
 | [10](units/10-arc42-c4.md) | [#10](https://github.com/TungPH7/wallet-platform/pull/10) | arc42 mục 1 đến 4, mô hình C4 và `scripts/c4.sh` | `a821756`: đạt, [run 48883723612](https://github.com/TungPH7/wallet-platform/actions/runs/48883723612) | Chưa có | Chưa có |
 | [11](units/11-docs-site.md) | [#11](https://github.com/TungPH7/wallet-platform/pull/11) | Trang web tài liệu bằng Docusaurus | `2df8235`: đạt, [run 48899142513](https://github.com/TungPH7/wallet-platform/actions/runs/48899142513) | Chưa có | Chưa có |
 | [12](units/12-close-stage.md) | [#12](https://github.com/TungPH7/wallet-platform/pull/12) | Kiểm tiêu chí xong trên bản clone mới, bản ghi chặng này, trang quyết định 0018 đến 0024 | `1a1ccad`: đạt, [run 48914714591](https://github.com/TungPH7/wallet-platform/actions/runs/48914714591); merge commit `b9fb9df` | Chưa có | Chưa có |
-| [13](units/13-final-review-fixes.md) | [#13](https://github.com/TungPH7/wallet-platform/pull/13) | Sửa các phát hiện của vòng soát cuối chặng: thiết lập Nx (Cloud, analytics, cache trong repo), lối vào của docs-tools, hai kiểm tra mới trong `check.sh`, kiểm tra an toàn công khai không phân biệt hoa thường, không có danh sách cho qua (trang quyết định 0026), cột trạng thái của mục lục trang quyết định, sửa bản ghi và kế hoạch chặng 1 | Chưa merge; `81fb8f9`: đạt, [run 48926487877](https://github.com/TungPH7/wallet-platform/actions/runs/48926487877); commit sau ghi ở bản ghi đơn vị | Chưa có | Chưa có |
-| [14](units/14-generalize-owner-info.md) | [#14](https://github.com/TungPH7/wallet-platform/pull/14) | Áp quyết định ngày 2026-12-12 về thông tin gắn với chủ dự án và máy (điều 9 của "Chủ dự án cần quyết"): quỹ giờ mỗi tuần thay số giờ, kết quả so với ngưỡng thay số đo ổ đĩa và Docker, chỗ giữ `<tools-dir>` thay đường dẫn thư mục công cụ, bỏ phiên bản phần mềm có trên máy; quy tắc mới trong `CLAUDE.md` và kế hoạch chặng 1 | Chưa merge; `e61af78`: đạt, [run 48949273127](https://github.com/TungPH7/wallet-platform/actions/runs/48949273127); các commit khác ghi ở bản ghi đơn vị | Chưa có | Chưa có |
+| [13](units/13-final-review-fixes.md) | [#13](https://github.com/TungPH7/wallet-platform/pull/13) | Sửa các phát hiện của vòng soát cuối chặng: thiết lập Nx (Cloud, analytics, cache trong repo), lối vào của docs-tools, hai kiểm tra mới trong `check.sh`, kiểm tra an toàn công khai không phân biệt hoa thường, không có danh sách cho qua (trang quyết định 0026), cột trạng thái của mục lục trang quyết định, sửa bản ghi và kế hoạch chặng 1 | `d090511`: đạt, [run 48928082946](https://github.com/TungPH7/wallet-platform/actions/runs/48928082946); merge commit `eaa22fd` | Chưa có | Chưa có |
+| [14](units/14-generalize-owner-info.md) | [#14](https://github.com/TungPH7/wallet-platform/pull/14) | Áp quyết định ngày 2026-12-12 về thông tin gắn với chủ dự án và máy (điều 9 của "Chủ dự án cần quyết"): quỹ giờ mỗi tuần thay số giờ, kết quả so với ngưỡng thay số đo ổ đĩa và Docker, chỗ giữ `<tools-dir>` thay đường dẫn thư mục công cụ, bỏ phiên bản phần mềm có trên máy; quy tắc mới trong `CLAUDE.md` và kế hoạch chặng 1 | `32db33f`: đạt, [run 48949642420](https://github.com/TungPH7/wallet-platform/actions/runs/48949642420); merge commit `a39d619` | Chưa có | Chưa có |
+| [15](units/15-build-first-mode.md) | [#15](https://github.com/TungPH7/wallet-platform/pull/15) | Ghi quyết định ngày 2026-12-26 (xây xong mọi chặng rồi chủ dự án review; trang quyết định 0027) vào thiết kế, quy tắc và kế hoạch chặng 1; sửa bản ghi đã cũ; sửa liên kết ngoài hỏng của workflow `links` | Đang chờ vòng soát; `fc048ed`: đạt, [run 51822896942](https://github.com/TungPH7/wallet-platform/actions/runs/51822896942); các commit khác ghi ở bản ghi đơn vị | Chưa có | Chưa có |
 
-Lần chạy CI trên `main` sau khi merge đơn vị 11 (commit `4909813`): đạt, [run 48900230444](https://github.com/TungPH7/wallet-platform/actions/runs/48900230444). Sau khi merge đơn vị 12 (commit `b9fb9df`): đạt, [run 48916176246](https://github.com/TungPH7/wallet-platform/actions/runs/48916176246).
+Lần chạy CI trên `main` sau khi merge đơn vị 11 (commit `4909813`): đạt, [run 48900230444](https://github.com/TungPH7/wallet-platform/actions/runs/48900230444). Sau khi merge đơn vị 12 (commit `b9fb9df`): đạt, [run 48916176246](https://github.com/TungPH7/wallet-platform/actions/runs/48916176246). Sau khi merge đơn vị 13 (commit `eaa22fd`): đạt, [run 48928562909](https://github.com/TungPH7/wallet-platform/actions/runs/48928562909). Sau khi merge đơn vị 14 (commit `a39d619`): đạt, [run 48950357538](https://github.com/TungPH7/wallet-platform/actions/runs/48950357538).
 
 ## Thời gian theo git
 
 - Commit đầu tiên: `0da6b4f`, 2026-12-11T16:36:44Z.
-- Merge cuối cùng trước đơn vị 13: `b9fb9df` (pull request #12), 2026-12-12T01:57:44Z. Dòng này lúc viết ở đơn vị 12 ghi merge cuối trước đơn vị 12 là `4909813` (pull request #11), 2026-12-11T23:43:36Z; đơn vị 13 cập nhật.
-- Thời điểm merge của từng pull request (UTC): ngày 2026-12-11: #1 16:55:45, #2 17:17:07, #3 17:45:41, #4 18:23:05, #5 19:54:31, #8 20:30:35, #9 21:14:04, #10 21:57:34, #11 23:43:37; ngày 2026-12-12: #12 01:57:44.
+- Merge cuối cùng trước đơn vị 15: `a39d619` (pull request #14), 2026-12-12T08:05:18Z.
+- Thời điểm merge của từng pull request (UTC): ngày 2026-12-11: #1 16:55:45, #2 17:17:07, #3 17:45:41, #4 18:23:05, #5 19:54:31, #8 20:30:35, #9 21:14:04, #10 21:57:34, #11 23:43:37; ngày 2026-12-12: #12 01:57:44, #13 04:03:21, #14 08:05:18.
 
 Các mốc này là lúc agent làm, không phải lúc chủ dự án review. Chúng không cho biết số giờ review.
 
 ## Các mục của thiết kế 11.3
 
-1. **Số giờ thực tế cho một đơn vị review.** Chưa tính được. Lý do: mục `Review hours` của mọi đơn vị là "Chưa có" (đơn vị 01 không có mục này). Công thức khi có số: tổng `Review hours` của các đơn vị chia cho số đơn vị. Mục 11.3 đòi đo số này sau chặng 1; chặng 0 chỉ ghi lại rằng chưa có.
+1. **Số giờ thực tế cho một đơn vị review.** Chưa tính được. Lý do: mục `Review hours` của mọi đơn vị là "Chưa có" (đơn vị 01 không có mục này). Công thức khi có số: tổng `Review hours` của các đơn vị chia cho số đơn vị. Theo mục 11.3 (sửa ngày 2026-12-26), số này được đo khi chủ dự án review.
 2. **Số tuần thực tế của chặng 0.** Chưa tính được. Lý do: chặng chưa đóng (mục "Chặng 0 chưa đóng" dưới đây). Theo mục 11.4, tuần 1 bắt đầu khi thiết kế được duyệt và chỗ trống ổ đĩa đạt mức của mục 3; thiết kế ghi đã duyệt ngày 2026-12-11, và bản ghi đơn vị 01 ghi cổng chỗ trống đạt ngày 2026-12-11 theo ngưỡng đã sửa. Công thức: số tuần thực tế = (ngày chủ dự án đóng chặng 0 − ngày bắt đầu tuần 1) / 7, làm tròn lên.
 3. **Số tuần lệch.** Chưa tính được, vì phụ thuộc mục 2. Công thức: số tuần thực tế − 1 (mục 11.1 xếp chặng 0 vào tuần 1).
 4. **Ngày kết thúc dự kiến mới của cả dự án.** Chưa tính được, vì phụ thuộc mục 3. Công thức: ngày kết thúc tuần 22 theo ngày bắt đầu tuần 1, cộng số tuần lệch × 7 ngày. Mục 11.4 chỉ cho một ví dụ (nếu tuần 1 là tuần của ngày 2026-12-14 thì tuần 22 kết thúc ngày 2027-05-16); chủ dự án chưa ghi tuần 1 là tuần nào.
 5. **Các việc được làm muộn khi trễ (chặng 0 và 1).** Không việc nào phải lùi trong chặng 0: trang web tài liệu đã có (đơn vị 11); các trang kiến thức chỉ có khai báo đầu file, đúng mức tối thiểu mà mục này cho phép (đơn vị 06). Bản dịch tiếng Anh của giao diện và lần dựng thử trên AWS thuộc chặng 1.
 
+Từ ngày 2026-12-26, số tuần chỉ cho biết thứ tự của các chặng (thiết kế mục 11.1), và các mục 1 đến 4 được tính khi chủ dự án review ([0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md)).
+
 ## Chặng 0 chưa đóng
 
-- **Chủ dự án chưa review đơn vị 04 đến 14.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
+Theo [0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md) (chủ dự án quyết ngày 2026-12-26), "đã xây" và "đóng" là hai trạng thái khác nhau, và chặng 0 chưa đóng không chặn chặng 1.
+
+Để chặng 0 ở trạng thái "đã xây":
+
+- Đã có: đơn vị 01 đến 14 đều ở trên `main` (01 và 02 không có pull request, 03 đến 14 qua pull request đã merge); vòng soát cuối cho cả chặng (đơn vị 13 sửa các phát hiện của nó); bản ghi chặng này; chỗ trống ổ đĩa đạt ngưỡng ở lần đo ngày 2026-12-26 (mục dưới).
+- Còn thiếu: đơn vị 15 được merge; hướng dẫn học `changes/stage-0/study-guide.md` và tag `stage-0-built`, là việc của một đơn vị sau. Các việc nhỏ ở mục cuối của bản ghi này vẫn mở.
+
+Để chặng 0 "đóng", chủ dự án phải review nó. Hiện nay:
+
+- **Chủ dự án chưa review đơn vị 04 đến 15.** `Owner result` và `Review hours` là "Chưa có". Đơn vị 02 và 03 có kết quả của chủ dự án nhưng phần tự kiểm chưa làm.
 - **Các trang quyết định chờ chủ dự án:** 0009, 0012, 0014, 0017, 0018 đến 0024 và 0026 ở trạng thái `proposed` (danh sách ở mục "Chủ dự án cần quyết").
-- **Điều kiện "Docker lưu dữ liệu ở ổ có đủ chỗ trống" chưa đạt** (mục dưới). Đây là gạch đầu dòng đầu tiên trong danh sách "Phải có khi kết thúc" của thiết kế mục 12.1, nên chặng 0 chưa đóng được; nó cũng chặn chặng 1 (kế hoạch chặng 1, Task 1 Step 2).
-- **Kế hoạch chặng 1** ở [changes/stage-1/plan.md](../stage-1/plan.md) chờ chủ dự án duyệt. Nó viết theo phương án đề xuất của các trang 0018 đến 0024 và tự chọn một số điều thiết kế để mở (mục "Lựa chọn của người viết kế hoạch, cần chủ dự án soát" của kế hoạch).
+
+**Kế hoạch chặng 1** ở [changes/stage-1/plan.md](../stage-1/plan.md) đã được soát độc lập ở đơn vị 12 và 13 và được thực hiện theo 0027, không chờ chủ dự án duyệt. Nó viết theo phương án đề xuất của các trang 0018 đến 0024 và tự chọn một số điều thiết kế để mở (mục "Lựa chọn của người viết kế hoạch, cần chủ dự án soát" của kế hoạch).
 
 ## Chỗ trống ổ đĩa
 
@@ -65,16 +77,28 @@ Số đo của máy (chỗ trống của từng ổ, các con số của `docker
 | Đơn vị 01, lần một (2026-12-11) | Đạt | Đạt theo ngưỡng đã sửa | [01-disk-gate.md](units/01-disk-gate.md) |
 | Đơn vị 01, lần hai (2026-12-12) | Đạt | Đạt | [01-disk-gate.md](units/01-disk-gate.md) |
 | Bản ghi này (2026-12-12) | Không đạt, dưới ngưỡng | Không đạt, dưới ngưỡng | lệnh ở trên |
+| Phiên điều phối (2026-12-26) | Đạt | Đạt | lệnh ở trên |
 
-Theo bản ghi đơn vị 01, dữ liệu Docker nằm trên ổ hệ thống, nên một ổ chịu cả hai ngưỡng. Ổ đó dưới cả hai ngưỡng: **điều kiện "Docker lưu dữ liệu ở ổ có đủ chỗ trống" không đạt**. Điều kiện này là gạch đầu dòng đầu tiên của thiết kế mục 12.1 ("Phải có khi kết thúc" chặng 0), nên chặng 0 chưa đóng; kế hoạch chặng 1 đo lại ổ đĩa ở Task 1 Step 2 và dừng khi dưới ngưỡng, nên nó cũng chặn chặng 1. Chủ dự án dọn chỗ trống; agent không dọn, không chuyển dữ liệu Docker. Bản ghi này lúc viết ở đơn vị 12 gọi nó là cổng chỗ trống của chặng 1 và dẫn mục 11.4; đơn vị 13 sửa cách dẫn, kết quả giữ nguyên.
+Theo lần đo ngày 2026-12-26, **điều kiện "Docker lưu dữ liệu ở ổ có đủ chỗ trống" đạt** kể từ ngày đó. Ngưỡng này vẫn là một cổng: kế hoạch chặng 1 đo lại ở Task 1 Step 2 và dừng khi dưới ngưỡng. Phần còn lại của mục này là ghi chép của lần đo ngày 2026-12-12.
+
+Theo bản ghi đơn vị 01, dữ liệu Docker nằm trên ổ hệ thống, nên một ổ chịu cả hai ngưỡng. Ở lần đo ngày 2026-12-12, ổ đó dưới cả hai ngưỡng: điều kiện "Docker lưu dữ liệu ở ổ có đủ chỗ trống" không đạt lúc đó. Điều kiện này là gạch đầu dòng đầu tiên của thiết kế mục 12.1 ("Phải có khi kết thúc" chặng 0), nên khi đó nó chặn cả việc đóng chặng 0 lẫn chặng 1. Chủ dự án dọn chỗ trống; agent không dọn, không chuyển dữ liệu Docker. Bản ghi này lúc viết ở đơn vị 12 gọi nó là cổng chỗ trống của chặng 1 và dẫn mục 11.4; đơn vị 13 sửa cách dẫn, kết quả giữ nguyên.
 
 Để chủ dự án xem khi dọn, `docker system df` được chạy cùng lúc; đầu ra của nó được báo cho chủ dự án ngoài repo. So với lần đo hai của đơn vị 01, dung lượng của image và của bộ nhớ đệm build đều tăng, nhưng hai khoản đó chỉ giải thích một phần chỗ trống mà ổ hệ thống mất thêm; phần còn lại chưa rõ nguồn và chưa được tìm.
 
 Thiết kế mục 3 còn ghi "Chặng 0 đo dung lượng thật sau khi kéo đủ image của chặng 1 và ghi lại, kèm lệnh dọn định kỳ". Kế hoạch chặng 0 không có bước này và chặng 0 không làm; nó là việc phải làm trước hoặc đầu chặng 1.
 
+## Quyết định của phiên điều phối
+
+Các quyết định đưa ra theo điểm 10 của [0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md), để chủ dự án xem khi review:
+
+1. **Bỏ số phiên bản của phần mềm chỉ cài trên máy khỏi các dòng dẫn nguồn** (đơn vị 15): gh, git và mise. Giữ nguồn là lệnh nào in ra điều đó và ngày tra. Lý do: quyết định của chủ dự án ngày 2026-12-12 (điều 9 dưới đây) không ghi phiên bản phần mềm có trên máy. Cái giá nếu sai: người đọc không biết câu trích đến từ bản nào của công cụ; tra lại bằng cách chạy lại lệnh.
+2. **Hướng dẫn học và tag của chặng 0 không chặn Task 1 của chặng 1** (đơn vị 15, vòng sửa 1). Cổng duy nhất vào chặng 1 là chỗ trống ổ đĩa. Lý do: quyết định ngày 2026-12-26 chỉ bỏ bớt điều kiện của chặng 1; hướng dẫn và tag do một đơn vị riêng làm. Cái giá nếu sai: chặng 1 có thể bắt đầu khi chặng 0 chưa có hướng dẫn học; giá thấp, vì hướng dẫn là tài liệu về phần việc đã merge.
+
 ## Chủ dự án cần quyết
 
-Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 13 và PRD để lại cho chủ dự án; bản ghi đơn vị 14 áp quyết định của điều 9 và không để lại điều chờ quyết mới. Mỗi mục trỏ tới chỗ ghi đầy đủ; danh sách không thêm quyết định mới. Bản ghi đơn vị 01 đến 03 không còn điều chờ quyết (đơn vị 01 đã có quyết định về ngưỡng ổ đĩa; đơn vị 02 và 03 đã có kết quả của chủ dự án, phần tự kiểm chưa làm). Bản ghi đơn vị 04, 06 và 08 không có danh sách gửi chủ dự án.
+Theo [0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md), không điều nào dưới đây chặn việc xây: việc xây đi theo đề xuất của từng trang, và điều bị bác khi review thì phần việc liên quan được làm lại.
+
+Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 13 và PRD để lại cho chủ dự án; bản ghi đơn vị 14 áp quyết định của điều 9 và không để lại điều chờ quyết mới; đơn vị 15 áp quyết định ngày 2026-12-26, và một chỗ là cách đọc của người viết trong đó ghi ở 0027. Mỗi mục trỏ tới chỗ ghi đầy đủ; danh sách không thêm quyết định mới. Bản ghi đơn vị 01 đến 03 không còn điều chờ quyết (đơn vị 01 đã có quyết định về ngưỡng ổ đĩa; đơn vị 02 và 03 đã có kết quả của chủ dự án, phần tự kiểm chưa làm). Bản ghi đơn vị 04, 06 và 08 không có danh sách gửi chủ dự án.
 
 1. Chấp nhận hoặc bác [0009](../../docs/architecture/09-decisions/0009-monorepo-tooling-nx.md) (Nx với `@nx/maven`), cùng ba chỗ khác mà [đơn vị 07](units/07-java-nx-trial.md#what-changed-and-why) đưa ra trong mục "Chỗ cần chủ dự án quyết": điều kiện đặt `MAVEN_HOME` trên Windows (nếu coi là không đạt thì phương án tiếp theo là `@nx/gradle`); đổi kho Maven cục bộ cho task chạy qua Nx phải đi qua `JAVA_TOOL_OPTIONS` vì plugin không đọc `MAVEN_ARGS`; Maven Central trả 429 trong CI; job `check` lưu kho Maven bằng `actions/cache`, cache giảm số lần tải nhưng không bỏ hẳn: lần chạy đầu khi chưa có cache nào dùng được vẫn tải đủ (câu chữ của đơn vị 07).
 2. Chấp nhận hoặc bác [0012](../../docs/architecture/09-decisions/0012-diagram-tooling.md) (công cụ vẽ bản đồ miền nghiệp vụ), cùng bốn lựa chọn của người viết ở [đơn vị 09](units/09-prd-glossary-context-map.md#what-changed-and-why): BFF xếp vào ngữ cảnh Cổng và biên; Cổng và biên là ngữ cảnh hỗ trợ; quan hệ Kết nối ngân hàng và Điều phối thanh toán gọi là Customer/Supplier; các tên tiếng Anh ghi "đề xuất" trong bảng thuật ngữ.
@@ -89,7 +113,7 @@ Danh sách gom mọi điều mà bản ghi của đơn vị 01 đến 13 và PRD
    - Viết lại thành dạng chung: số giờ mỗi tuần thành quỹ giờ mỗi tuần của chủ dự án, có hạn và giữ ngoài repo (thiết kế mục 3 và 4.4, `02-architecture-constraints.md`, 0003, 0005, 0015, kế hoạch chặng 0 và chặng 1); tên ổ thành vai trò của ổ, các ngưỡng và mức bộ nhớ của một lát giữ nguyên như yêu cầu của dự án (thiết kế mục 3 và 13); phiên bản phần mềm có sẵn trên máy bỏ số phiên bản (bản ghi đơn vị 01, 02, 10, `setup-machine.md`); đường dẫn thật của thư mục công cụ thành chỗ giữ `<tools-dir>` (`setup-machine.md`, bản ghi đơn vị 02, kế hoạch chặng 0); số đo ổ đĩa và Docker thành kết quả so với ngưỡng (bản ghi đơn vị 01 và 12, bản ghi này).
    - Lịch sử git không được viết lại: các bản cũ trong lịch sử vẫn giữ văn bản đã gỡ; chủ dự án quyết không viết lại lịch sử.
    - Quy tắc từ nay ghi ở `CLAUDE.md` (mục "Ràng buộc chung") và Global Constraints của kế hoạch chặng 1.
-10. Các đầu vào cho kế hoạch chặng 1, mỗi câu có mặc định đề xuất ở [bản ghi đơn vị 12](units/12-close-stage.md#đầu-vào-cho-kế-hoạch-chặng-1): mở ví và số dư cho hai người dùng nạp sẵn; tenant thứ hai là dữ liệu của test hay dữ liệu nạp sẵn; schema registry chạy từ chặng nào ([0020](../../docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md)); đường đăng nhập của giao diện ([0019](../../docs/architecture/09-decisions/0019-ui-login-through-nextjs-server.md)); địa chỉ IPv4 công khai trả lại cuối mỗi buổi dựng AWS hay giữ cả tháng như thiết kế mục 7.2 ([0024](../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md); mặc định đề xuất: trả cuối mỗi buổi; giữ cả tháng thêm 3,60 USD mỗi tháng trong tháng 30 ngày).
+10. Các đầu vào cho kế hoạch chặng 1, mỗi câu có mặc định đề xuất ở [bản ghi đơn vị 12](units/12-close-stage.md#đầu-vào-cho-kế-hoạch-chặng-1): mở ví và số dư cho hai người dùng nạp sẵn; tenant thứ hai là dữ liệu của test hay dữ liệu nạp sẵn; schema registry chạy từ chặng nào ([0020](../../docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md)); đường đăng nhập của giao diện ([0019](../../docs/architecture/09-decisions/0019-ui-login-through-nextjs-server.md)); địa chỉ IPv4 công khai trả lại cuối mỗi buổi dựng AWS hay giữ cả tháng như thiết kế mục 7.2 ([0024](../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md); mặc định đề xuất: trả cuối mỗi buổi; giữ cả tháng thêm 3,60 USD mỗi tháng trong tháng 30 ngày). Việc xây dùng các mặc định này; với địa chỉ IPv4 là trả cuối mỗi buổi.
 11. Chấp nhận hoặc bác [0026](../../docs/architecture/09-decisions/0026-public-safety-check.md) (kiểm tra an toàn công khai không phân biệt hoa thường, không có danh sách cho qua; việc cho qua thư mục home của tài khoản dịch vụ còn mở, quyết trước Dockerfile đầu tiên), trang của [đơn vị 13](units/13-final-review-fixes.md). Cùng đơn vị đó: bộ đệm Nx cũ ở thư mục `.nx` trong thư mục người dùng không còn được dùng và chủ dự án xoá được nếu muốn (agent không xoá).
 
 ## Chặng 0 cho thấy điều gì thay đổi các chặng sau

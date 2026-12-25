@@ -75,6 +75,6 @@ Nguồn, đọc ngày 2026-12-12:
 - Mã hoá state của OpenTofu: <https://opentofu.org/docs/language/state/encryption/> ("OpenTofu supports encrypting state and plan files at rest, both for local storage and when using a backend").
 - Action: `hashicorp/setup-terraform` v4.0.1 (<https://github.com/hashicorp/setup-terraform/releases>); `opentofu/setup-opentofu` v2.0.2 (<https://github.com/opentofu/setup-opentofu/releases>).
 - Terragrunt: bản mới nhất v1.2.4; README của <https://github.com/gruntwork-io/terragrunt> có nhãn hỗ trợ OpenTofu từ 1.6.0 và Terraform từ 0.12.0.
-- Registry của mise: lệnh `mise registry` (mise 2026.12.4) có `terraform` và `opentofu`.
+- Registry của mise: lệnh `mise registry` có `terraform` và `opentofu`.
 - Quyết định liên quan: [0004](0004-local-slices-and-on-demand-aws.md), [0007](0007-kubernetes-on-ec2-then-eks.md), [0013](0013-pin-toolchain-with-mise.md), [0024](0024-aws-hourly-prices-singapore.md).
 - Thiết kế tổng mục 7.5, 11.1, 12.2, 14: [design.md](../../../changes/00-overall/design.md).
