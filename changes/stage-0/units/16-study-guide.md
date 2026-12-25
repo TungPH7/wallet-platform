@@ -11,7 +11,7 @@ title: "Đơn vị 16: hướng dẫn học chặng 0, chặng 0 đã xây"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/16>. Commit và kết quả CI ở mục [Commit và CI](#commit-và-ci).
 
 ## What changed and why
 
@@ -63,7 +63,7 @@ $ for f in $files; do grep -oE '\]\([^)# ]+' "$f" | sed 's/^..//' | grep -vE '^(
 Neo (`#...`) được kiểm bằng một script `node` tạm, không vào repo: script tính neo của mọi tiêu đề ở file đích theo cách của GitHub (viết thường, bỏ dấu câu, khoảng trắng thành `-`) rồi so với liên kết.
 
 ```text
-anchors checked: 44, bad: 0
+anchors checked: 45, bad: 0
 ```
 
 ### `check.sh`
@@ -97,7 +97,17 @@ exit=0 elapsed=93s
 
 ## Commit và CI
 
-Chưa có.
+Các commit, theo thứ tự:
+
+- `dcf41e8` docs: add study guide template and stage 0 study guide (mọi sửa của đơn vị và bản ghi này).
+- `a7b8ba7` docs: fix link check command in unit 16 record (lệnh kiểm liên kết ở bản đầu tự khớp với chính dòng lệnh dán trong bản ghi và báo một `MISSING` giả; đổi cách viết `sed` rồi chạy lại, 132 liên kết đạt).
+- Commit sau: pull request và kết quả CI vào bản ghi này và bản ghi chặng.
+
+| Commit | Lần chạy CI | `check` | `gitleaks` |
+| --- | --- | --- | --- |
+| `a7b8ba7` | [51827252520](https://github.com/TungPH7/wallet-platform/actions/runs/51827252520) | đạt, 1 phút 54 giây | đạt, 8 giây |
+
+Hai commit đầu được đẩy cùng lúc, nên CI chỉ chạy trên commit thứ hai. Kết quả CI của commit ghi bảng này xem ở trang pull request.
 
 ## Docs touched
 
