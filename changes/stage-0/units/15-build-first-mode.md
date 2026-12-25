@@ -195,11 +195,17 @@ exit=0 elapsed=72s
 Các commit, theo thứ tự:
 
 - `fc048ed` docs: build all stages before owner review and fix stale records (mọi sửa của đơn vị và bản ghi này).
-- Commit sau: pull request, kết quả CI và kết quả workflow `links` vào bản ghi này, bản ghi chặng và dòng "Sửa sau khi duyệt" của thiết kế.
+- `f3d69e3` docs: record PR, CI and link check for unit 15 (pull request, kết quả CI và kết quả workflow `links` vào bản ghi này, bản ghi chặng và dòng "Sửa sau khi duyệt" của thiết kế).
+- `9439763` docs: apply review fixes for unit 15 (vòng sửa 1).
+- Commit sau: kết quả CI của vòng sửa 1 vào bản ghi này.
 
 | Commit | Lần chạy CI | `check` | `gitleaks` |
 | --- | --- | --- | --- |
 | `fc048ed` | [51822896942](https://github.com/TungPH7/wallet-platform/actions/runs/51822896942) | đạt, 2 phút 17 giây | đạt, 7 giây |
+| `f3d69e3` | [51823408502](https://github.com/TungPH7/wallet-platform/actions/runs/51823408502) | đạt, 2 phút 2 giây | đạt, 7 giây |
+| `9439763` | [51824887426](https://github.com/TungPH7/wallet-platform/actions/runs/51824887426) | đạt, 2 phút 14 giây | đạt, 7 giây |
+
+Vòng sửa 1: `bash scripts/check.sh` chạy trên cây của `9439763` trước khi commit, dòng cuối `== all checks passed`, `exit=0 elapsed=96s`, trang web tài liệu build thật (`0/1 hit`). Workflow `links` ở `9439763`: đạt, [run 51824887253](https://github.com/TungPH7/wallet-platform/actions/runs/51824887253).
 
 Kết quả CI của commit ghi bảng này xem ở trang pull request.
 
