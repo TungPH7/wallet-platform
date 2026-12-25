@@ -14,7 +14,8 @@ Trang này gom 22 điểm. Tất cả là lựa chọn của người viết [k�
 Chủ dự án nên xem trước:
 
 - **Điểm 12**: hai chỗ khác thiết kế mục 6.6.
-- **Điểm 7** và **điểm 20**: các chỗ khác khuyến nghị của tài liệu chuẩn bên ngoài.
+- **Điểm 7**: lệnh bị từ chối không giữ khoá chống trùng, và rủi ro đi kèm; ba chỗ khác bản nháp của IETF.
+- **Điểm 20**: ba chỗ khác RFC 10017 và OWASP.
 
 ## Decision Drivers
 
@@ -104,21 +105,34 @@ Loại "(c) Mỗi điểm một trang quyết định riêng", vì đa số đi�
 
 **Quyết định.** Header `Idempotency-Key`, bắt buộc, 1 đến 64 ký tự thuộc `[A-Za-z0-9_-]`. Duy nhất theo bộ (tenant, người gọi, khoá).
 
+Chỉ lệnh đã ghi mới giữ khoá. Lệnh bị từ chối hoặc gặp lỗi không giữ khoá: gửi lại cùng khoá thì lệnh được xét lại từ đầu, kể cả khi nội dung đã đổi. Lần gửi đồng thời đang chờ một lần đầu bị từ chối cũng được xét lại như vậy.
+
 | Trường hợp | Kết quả |
 | --- | --- |
 | Lần đầu, thành công | 201 |
-| Gửi lại cùng khoá, cùng nội dung | 200, kết quả của lần đầu, header `Idempotent-Replayed: true` |
-| Cùng khoá, khác nội dung | 422 `IDEMPOTENCY_KEY_REUSED` |
+| Lần đầu đã ghi; gửi lại cùng khoá, cùng nội dung | 200, kết quả của lần đầu, header `Idempotent-Replayed: true` |
+| Lần đầu đã ghi; cùng khoá, khác nội dung | 422 `IDEMPOTENCY_KEY_REUSED` |
+| Lần đầu bị từ chối hoặc gặp lỗi; gửi lại cùng khoá, nội dung bất kỳ | Xét lại từ đầu, như một lần đầu |
 | Thiếu khoá | 400 `IDEMPOTENCY_KEY_REQUIRED` |
 
-**Phương án khác.** Service tự nhận ra lệnh trùng bằng cách so nội dung trong một khoảng thời gian; khoá nằm trong thân của yêu cầu; gửi lại thì báo lỗi "đã xử lý" thay vì trả lại kết quả.
+**Phương án khác.** Service tự nhận ra lệnh trùng bằng cách so nội dung trong một khoảng thời gian; khoá nằm trong thân của yêu cầu; gửi lại thì báo lỗi "đã xử lý" thay vì trả lại kết quả; lưu cả lệnh bị từ chối và trả lại đúng lời từ chối đó khi gửi lại.
 
-**Lý do.** Hai lệnh giống hệt nhau có thể đều là ý muốn thật của người dùng, nên chỉ bên gọi biết đâu là gửi lại. Trả lại kết quả của lần đầu cho phép bên gọi thử lại khi mất kết nối mà không cần nhánh xử lý riêng. Thêm người gọi vào bộ khoá để khoá của người này không đụng khoá của người khác.
+**Lý do.** Hai lệnh giống hệt nhau có thể đều là ý muốn thật của người dùng, nên chỉ bên gọi biết đâu là gửi lại. Trả lại kết quả của lệnh đã ghi cho phép bên gọi thử lại khi mất kết nối mà không sợ bị trừ tiền hai lần. Thêm người gọi vào bộ khoá để khoá của người này không đụng khoá của người khác.
 
-**So với bản nháp chuẩn của IETF** [S3], là bản nháp, chưa phải RFC. Mã 400 khi thiếu khoá và 422 khi khoá dùng lại với nội dung khác là đúng khuyến nghị của nó. Hai chỗ khác:
+Lệnh bị từ chối không giữ khoá (phiên điều phối quyết ngày 2026-12-26) vì hai lẽ:
+
+- Hàng giữ khoá và các bút toán nằm trong cùng một giao dịch cơ sở dữ liệu, nên một lệnh bị từ chối không ghi gì, kể cả khoá.
+- Ứng dụng ví giữ một khoá cho mỗi biểu mẫu tới khi chuyển thành công. Nếu lời từ chối được lưu, người dùng gặp `INSUFFICIENT_FUNDS` rồi giảm số tiền sẽ nhận `IDEMPOTENCY_KEY_REUSED`.
+
+Lưu lời từ chối còn cần một bảng thứ hai, một lần ghi sống sót khi giao dịch chính bị huỷ, một quy tắc lỗi nào được lưu, và sửa sáu task.
+
+**Rủi ro đã chấp nhận, chủ dự án cần biết.** Một bản gửi trùng tới trễ của một lệnh đã bị từ chối có thể thành công về sau, nếu trong lúc đó ví gửi đã nhận thêm tiền. Mỗi khoá vẫn chỉ có tối đa một lệnh được ghi.
+
+**So với bản nháp chuẩn của IETF** [S3], là bản nháp, chưa phải RFC. Mã 400 khi thiếu khoá và 422 khi khoá dùng lại với nội dung khác là đúng khuyến nghị của nó. Ba chỗ khác:
 
 - *Cú pháp.* Bản nháp quy định giá trị là một chuỗi của Structured Fields, tức nằm trong dấu ngoặc kép. Ở đây giá trị viết trần, và dấu ngoặc kép nằm ngoài tập ký tự cho phép, nên bên gọi theo đúng bản nháp sẽ bị từ chối. Đổi lại, khoá dễ kiểm và dễ gõ bằng tay.
-- *Gửi lại khi lần đầu chưa xong.* Bản nháp khuyên trả 409. Ở đây lần sau chờ rồi nhận kết quả của lần đầu (kế hoạch, mục "Review Focus" điểm 2), nên danh mục mã lỗi không có 409. Lệnh chuyển là một giao dịch cơ sở dữ liệu ngắn, và thời gian chờ có giới hạn của điểm 12.
+- *Gửi lại khi lần đầu chưa xong.* Bản nháp khuyên trả 409. Ở đây lần sau chờ lần đầu kết thúc: lần đầu được ghi thì nhận kết quả của nó, lần đầu bị từ chối thì được xét lại từ đầu (kế hoạch, mục "Review Focus" điểm 2). Vì vậy danh mục mã lỗi không có 409. Lệnh chuyển là một giao dịch cơ sở dữ liệu ngắn, và thời gian chờ có giới hạn của điểm 12.
+- *Thời hạn của khoá.* Mục 2.3 của bản nháp khuyên bên cung cấp định ra và công bố khi nào khoá hết hạn. Ở chặng 1, khoá của lệnh đã ghi không hết hạn, vì nó nằm trong hàng giao dịch chỉ-ghi-thêm của sổ cái. Chính sách hết hạn là việc còn mở, chờ chủ dự án.
 
 **Nguồn.** Thiết kế mục 6.6 "Mọi lệnh ghi tiền nhận một khoá chống trùng do bên gọi cấp"; PRD, "Thiết kế chưa quyết": lệnh gửi lại lần hai (IT-16) và lệnh thiếu khoá (IT-15).
 
@@ -166,10 +180,10 @@ Loại "(c) Mỗi điểm một trang quyết định riêng", vì đa số đi�
 
 **Quyết định.** Ở chặng 1 mọi lời gọi ra ngoài tiến trình có giới hạn thời gian đặt bằng cấu hình: cổng tới service; service tới cơ sở dữ liệu, Kafka, Keycloak, schema registry; phía server của giao diện tới cổng, Keycloak và bộ thu trace. Mỗi chặng gọi có một test "phụ thuộc chậm thì trả lỗi có mã trong thời gian đã cấu hình".
 
-Thử lại chỉ có ở hai nơi, với số lần và khoảng chờ là cấu hình:
+Thử lại chỉ có ở hai nơi:
 
-- *Tiến trình chuyển tiếp outbox* thử lại ở chu kỳ sau.
-- *Bên nghe Kafka* hết số lần thử thì dừng tiến trình mà không ghi nhận offset, để hệ điều phối bật lại nó.
+- *Tiến trình chuyển tiếp outbox* thử lại ở chu kỳ sau. Chu kỳ là cấu hình; không có số lần tối đa.
+- *Bên nghe Kafka* có số lần thử và khoảng chờ là cấu hình. Hết số lần thử thì dừng tiến trình mà không ghi nhận offset, để hệ điều phối bật lại nó.
 
 **Giới hạn thứ nhất: message hỏng thì bỏ qua, phụ thuộc hỏng thì không.** Một message không giải mã được hoặc không qua kiểm tra nội dung sẽ không bao giờ thành công khi thử lại. Bên nghe ghi log topic, partition và offset của nó, đếm nó trong một metric, rồi bỏ qua. Một message hỏng vì phụ thuộc không chạy (MongoDB, schema registry) thì không bao giờ bị bỏ qua. Topic chứa message hỏng (dead-letter) vào ở chặng 3.
 
@@ -277,9 +291,13 @@ Lát Compose không có lớp biên: mỗi thành phần mở cổng riêng trê
 
 **Phương án khác.** Chỉ dựa vào `SameSite`; token chống CSRF gửi kèm biểu mẫu (anti-forgery); header riêng kết hợp CORS.
 
-**Lý do.** RFC 10017 nói `SameSite` không đủ khi các ứng dụng nằm chung một site [S5], và các tenant ở đây là tên miền con của cùng một tên miền. So `Origin` phân biệt được hai tenant và không cần giữ thêm trạng thái; OWASP nêu nó trong các cách chống CSRF [S6].
+**Lý do.** RFC 10017 nói `SameSite` không đủ khi các ứng dụng nằm chung một site [S5], và các tenant ở đây là tên miền con của cùng một tên miền. So `Origin` phân biệt được hai tenant và không cần giữ thêm trạng thái; OWASP nêu nó ở nhóm phòng thủ theo chiều sâu, không phải biện pháp chính [S6].
 
-**So với RFC 10017** [S5]. Mục 6.1.3.2 của RFC khuyên `SameSite=Strict`, còn điểm này khởi đầu bằng `Lax`. Mục 6.1.3.3 đòi có cách chống CSRF nhưng không liệt kê việc so `Origin` trong các cách nó mô tả (`SameSite`, CORS, anti-forgery).
+**So với tài liệu chuẩn, ba chỗ khác:**
+
+- *Giá trị `SameSite`.* RFC 10017 mục 6.1.3.2 khuyên `Strict`; điểm này khởi đầu bằng `Lax` [S5].
+- *Cách chống CSRF.* Kiểm `Origin` cùng `Lax` là toàn bộ lớp chống CSRF ở đây. Mục 6.1.3.3 của RFC không liệt kê việc so `Origin` trong các cách nó mô tả (`SameSite`, CORS, anti-forgery) [S5]. OWASP xếp cả hai vào phòng thủ theo chiều sâu; biện pháp chính mà OWASP nêu là cơ chế có sẵn của framework, token chống CSRF hoặc Fetch Metadata [S6].
+- *Tên cookie.* Mục 6.1.3.2 của RFC khuyên đặt tên cookie bắt đầu bằng một tiền tố như `__Host-Http-`, để cookie không dùng chung với tên miền con và tránh bị gán phiên (session fixation) [S5]. Điều này đáng kể ở đây vì các tenant là tên miền con ngang hàng. Điểm này chưa chọn tiền tố; Task 16a tra rồi quyết.
 
 **Nguồn.** [0019](0019-ui-login-through-nextjs-server.md) để lại việc chống CSRF cho phía server của Next.js; thiết kế mục 6.4 về tên miền con của tenant. Cookie `Secure` dùng được ở `http://alpha.localhost` hay không **chưa xác nhận** (Task 16b).
 
@@ -367,10 +385,10 @@ Nguồn ngoài, đọc ngày 2026-12-26:
 
 - [S1] MDN, `Number.MAX_SAFE_INTEGER`: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER>. Giá trị 9007199254740991 (2^53 − 1).
 - [S2] RFC 8259 mục 6: <https://www.rfc-editor.org/rfc/rfc8259#section-6>. Số nguyên trong khoảng [-(2^53)+1, (2^53)-1] được mọi bên đọc JSON kiểu số thực 64 bit hiểu giống nhau.
-- [S3] Bản nháp IETF `draft-ietf-httpapi-idempotency-key-header-09` (tháng 11 năm 2026): <https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header>. Mục 2.1 (cú pháp), 2.6 và 2.7 (mã 400, 409, 422).
+- [S3] Bản nháp IETF `draft-ietf-httpapi-idempotency-key-header-09` (tháng 11 năm 2026): <https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header>. Mục 2.1 (cú pháp), 2.3 (thời hạn của khoá), 2.6 và 2.7 (mã 400, 409, 422).
 - [S4] RFC 6761 mục 6.3: <https://www.rfc-editor.org/rfc/rfc6761#section-6.3>. Tên dưới `.localhost` trả về địa chỉ loopback.
 - [S5] RFC 10017 mục 6.1.3.2 và 6.1.3.3: <https://www.rfc-editor.org/rfc/rfc10017#section-6.1.3.3>.
-- [S6] OWASP, Cross-Site Request Forgery Prevention Cheat Sheet, mục "Using Standard Headers to Verify Origin": <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>.
+- [S6] OWASP, Cross-Site Request Forgery Prevention Cheat Sheet, mục "Defense In Depth Techniques", phần "Using Standard Headers to Verify Origin": <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>.
 
 Trong repo:
 
