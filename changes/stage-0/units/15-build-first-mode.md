@@ -11,7 +11,7 @@ title: "Đơn vị 15: xây xong mọi chặng trước, sửa bản ghi cũ và
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/15>. Commit và kết quả CI ở mục [Commit và CI](#commit-và-ci).
 
 ## What changed and why
 
@@ -126,7 +126,20 @@ $ curl -sI $R/a821756c86dfba7223c2457e9ab88c1d3af07e9e/docs/architecture/c4-view
 HTTP/1.1 200 OK
 ```
 
-Workflow `links` trên nhánh này: chưa chạy (cần nhánh đã đẩy).
+Workflow `links` chạy trên nhánh này ở commit `fc048ed`: đạt, [run 51822895782](https://github.com/TungPH7/wallet-platform/actions/runs/51822895782).
+
+```text
+$ gh workflow run links --ref stage-0/15-build-first-mode
+$ gh run view 51822895782 --json conclusion --jq .conclusion
+success
+$ gh run view 51822895782 --log    # bảng tóm tắt của lychee, lược mốc thời gian
+Total       | 1098
+Successful  | 1098
+Timeouts    | 0
+Redirected  | 13
+Excluded    | 0
+Errors      | 0
+```
 
 ### Chỗ trống ổ đĩa
 
@@ -134,11 +147,45 @@ Dòng ngày 2026-12-26 ở bản ghi chặng là kết quả phiên điều ph�
 
 ### `check.sh`
 
-Kết quả ghi ở commit sau.
+Chạy trên cây của commit `fc048ed`, trước khi commit (dòng `==` và dòng kết quả của từng bước; đầu ra khác lược đi). Lần chạy ngay trước đó, khi bản ghi này mới có tiêu đề, build trang web tài liệu thật (`0/1 hit`) và cũng thoát 0.
+
+```text
+$ bash scripts/check.sh
+== tools: mise install --locked
+== dependencies: pnpm install --frozen-lockfile
+== public safety: self-test
+self-test passed: 54 cases
+== public safety: tracked files
+public-safety: no violations
+== markdown lint
+Summary: 0 issues in 0 files
+== nx: every package script and Maven module is an Nx target
+check-nx-projects: ok, 7 project targets present (3 Maven modules)
+== nx: lint, typecheck, test (all projects)
+ NX   55 tasks: 55 succeeded, 51 cached
+== java: format check (spotless)
+== docs: generated files, manifest and links
+docs-tools check: ok, 122 topic and lab pages, 11 features, 50 other pages, 25 generated files up to date
+== c4: diagrams match the Structurizr model
+c4.sh: docs/architecture/c4-views.md matches the model
+== docs site: build
+  Cache:             1/1 hit (100%)
+== all checks passed
+exit=0 elapsed=72s
+```
 
 ## Commit và CI
 
-Chưa có; ghi sau khi mở pull request.
+Các commit, theo thứ tự:
+
+- `fc048ed` docs: build all stages before owner review and fix stale records (mọi sửa của đơn vị và bản ghi này).
+- Commit sau: pull request, kết quả CI và kết quả workflow `links` vào bản ghi này, bản ghi chặng và dòng "Sửa sau khi duyệt" của thiết kế.
+
+| Commit | Lần chạy CI | `check` | `gitleaks` |
+| --- | --- | --- | --- |
+| `fc048ed` | [51822896942](https://github.com/TungPH7/wallet-platform/actions/runs/51822896942) | đạt, 2 phút 17 giây | đạt, 7 giây |
+
+Kết quả CI của commit ghi bảng này xem ở trang pull request.
 
 ## Docs touched
 
