@@ -58,7 +58,7 @@ Merge chưa phải là xong theo nghĩa này, nhưng đơn vị và chặng sau 
 
 Theo thiết kế mục 10.3: agent làm task commit, đẩy nhánh và mở pull request, nhưng không tự merge. Phiên điều phối merge bằng merge commit khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và hai kiểm tra bắt buộc `check`, `gitleaks` qua trên commit mới nhất. Nhánh `main` được bảo vệ, nên không ai đẩy thẳng lên đó được.
 
-Chủ dự án review theo từng chặng, sau khi mọi chặng đã xây. Với mỗi chặng: checkout tag `stage-<n>-built` để có hệ thống đúng như nó ở chặng đó, rồi theo `changes/stage-<n>/study-guide.md` (thứ tự đọc, chạy gì, đọc bản ghi đơn vị và trang quyết định nào, các câu hỏi tự kiểm).
+Chủ dự án review theo từng chặng, sau khi mọi chặng đã xây. Với mỗi chặng: checkout tag `stage-<n>-built` để có hệ thống đúng như nó ở chặng đó, rồi theo `changes/stage-<n>/study-guide.md` (thứ tự đọc, chạy gì, đọc bản ghi đơn vị và trang quyết định nào, các câu hỏi tự kiểm). Mọi hướng dẫn học theo cùng một mẫu, [study-guide.md](../../changes/_templates/study-guide.md); hiện có hướng dẫn của [chặng 0](../../changes/stage-0/study-guide.md).
 
 Các bước chủ dự án làm cho mỗi đơn vị mà hướng dẫn học nêu:
 
