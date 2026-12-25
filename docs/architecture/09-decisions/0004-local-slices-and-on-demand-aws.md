@@ -1,9 +1,11 @@
 ---
-title: "0004. Nơi chạy: từng lát trên máy, AWS dựng theo đợt rồi huỷ trong 20 USD mỗi tháng"
+title: "0004. Nơi chạy: từng lát trên máy, AWS dựng theo đợt rồi huỷ trong 10 USD mỗi tháng"
 status: accepted
-date: 2026-12-11
+date: 2026-12-26
 decision-makers: chủ dự án
 ---
+
+Cập nhật 2026-12-26: [0027](0027-build-all-stages-before-owner-review.md) đổi hai điều của trang này. Trần hoá đơn AWS một tháng từ 20 USD xuống 10 USD, và chủ dự án được báo trước buổi dựng đầu tiên thay cho việc phải có mặt. Phần bối cảnh dưới đây giữ con số lúc quyết; mục "Điều kiện của AWS" ghi quy tắc hiện hành.
 
 ## Context and Problem Statement
 
@@ -45,13 +47,13 @@ Môi trường (thiết kế mục 7.1):
 
 Điều kiện của AWS (thiết kế mục 7.2):
 
-- 20 USD là toàn bộ hoá đơn AWS của một tháng, gồm cả khoản tồn tại thường trực (ECR, vùng Route 53, S3, địa chỉ IP công khai). Cảnh báo ở 50% và 80%; hàm chặn ngân sách bằng Lambda chạy ở 100% và tự huỷ tài nguyên.
+- 10 USD (từ ngày 2026-12-26, trước đó 20 USD; [0027](0027-build-all-stages-before-owner-review.md)) là toàn bộ hoá đơn AWS của một tháng, gồm cả khoản tồn tại thường trực (ECR, vùng Route 53, S3, địa chỉ IP công khai). Cảnh báo ở 50% và 80%; hàm chặn ngân sách bằng Lambda chạy ở 100% và tự huỷ tài nguyên.
 - Trước lần dựng đầu tiên phải có: cảnh báo ngân sách, lệnh huỷ sạch đã thử, và bảng tính chi phí mỗi giờ theo bảng giá hiện hành. Mỗi buổi dựng ghi lại thời gian và chi phí thực tế.
 - Không có bản demo chạy thường trực; bằng chứng là bản ghi demo và trang tài liệu.
 - Kafka, PostgreSQL, Redis chạy trong cụm, không dùng dịch vụ managed đắt tiền. Oracle chỉ chạy trên máy.
 - Dịch vụ AWS dùng thật: S3 và CloudFront, ECR, Route 53, SES, CloudWatch, Systems Manager, Lambda.
 - Tên miền: một tên miền con của một tên miền có sẵn, uỷ quyền cho một vùng Route 53 bằng bản ghi NS; tên miền gốc và các bản ghi khác của nó không bị đụng tới. Chứng chỉ TLS wildcard chỉ phủ một cấp tên miền con, nên tenant nằm ngay dưới tên miền con của dự án. Tên miền là giá trị cấu hình, không viết cứng trong code hay Terraform.
-- Agent chạy lệnh dựng và huỷ bằng tài khoản IAM quyền hẹp do chủ dự án tạo; chủ dự án có mặt trong buổi dựng đầu tiên; thông tin đăng nhập nằm trên máy phát triển, không vào repo.
+- Agent chạy lệnh dựng và huỷ bằng tài khoản IAM quyền hẹp do chủ dự án tạo; phiên điều phối báo chủ dự án trước buổi dựng đầu tiên và báo thời gian cùng chi phí thực tế sau mỗi buổi (từ ngày 2026-12-26, [0027](0027-build-all-stages-before-owner-review.md)); thông tin đăng nhập nằm trên máy phát triển, không vào repo.
 
 K8s trên AWS đi hai bước (bản phân phối gọn nhẹ trên EC2, rồi EKS từ chặng 4): xem [0007](0007-kubernetes-on-ec2-then-eks.md).
 

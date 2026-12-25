@@ -8,6 +8,7 @@
   - 2026-12-12, mục 9.2 điểm 4: "khoảng 12 nhóm" thành "15 nhóm". Mục 9.3, dòng "Kiến trúc hệ thống": công cụ đổi từ MCP server sang Structurizr CLI chạy trong Docker qua `scripts/c4.sh`. Commit `18cd892`, đơn vị 12.
   - Việc hạ ngưỡng chỗ trống của ổ chứa dữ liệu Docker từ 40 GB xuống 35 GB (mục 3 và mục 13 điều 19, theo quyết định của chủ dự án ngày 2026-12-11, [bản ghi đơn vị 01](../stage-0/units/01-disk-gate.md)) đã có trong commit đầu tiên `0da6b4f`, nên lịch sử git không chứa bản trước đó. Việc gỡ thông tin về chủ dự án khỏi thiết kế cũng không hiện trong lịch sử git: không commit nào sau `0da6b4f` làm việc này.
   - 2026-12-12, mục 3 (dòng "Thời gian" và đoạn "Mức cần có"), mục 4.4 (câu "Chọn A vì …"), mục 13 điều 19: số giờ mỗi tuần thay bằng quỹ giờ mỗi tuần của chủ dự án, có hạn và được giữ ngoài repo; ổ đĩa gọi theo vai trò (ổ hệ thống, ổ chứa dữ liệu Docker) thay cho ký tự ổ; các ngưỡng giữ nguyên. Theo quyết định của chủ dự án cùng ngày. Commit `2dc6982`, đơn vị 14 ([bản ghi](../stage-0/units/14-generalize-owner-info.md)).
+  - 2026-12-26, mục 1, 2.3 điểm 6, 3, 7.2, 10.1, 10.2, 10.3, 11.1 đến 11.4, 13 (điểm 14, 21, 23, thêm điểm 25 và 26), 15: agent xây xong mọi chặng rồi chủ dự án mới review theo từng chặng, với một điểm dừng sau chặng 1; trần hoá đơn AWS một tháng từ 20 USD xuống 10 USD; chủ dự án được báo trước buổi dựng đầu tiên thay cho việc phải có mặt; số tuần chỉ còn cho biết thứ tự. Theo quyết định của chủ dự án cùng ngày ([0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md)). Mã commit ghi ở bản ghi, đơn vị 15 ([bản ghi](../stage-0/units/15-build-first-mode.md)).
 - Phạm vi tài liệu: thiết kế tổng cho cả dự án, và chi tiết cho chặng 0 và chặng 1. Các chặng sau có thiết kế riêng khi tới lượt.
 - Nguồn yêu cầu gốc: `raw-expectiation.txt`, file làm việc không nằm trong repo công khai.
 
@@ -23,7 +24,7 @@ Dự án xây một hệ thống cỡ doanh nghiệp theo kế hoạch 5 tháng,
 2. Có một dự án mẫu để tham khảo cho các dự án sau.
 3. Minh hoạ việc dùng AI coding agent một cách có kỷ luật trong toàn bộ vòng đời phát triển.
 
-Toàn bộ code do agent viết. Chủ dự án review và kiểm chứng. Vì vậy thước đo tiến độ là lượng công việc đã được review và giải thích được, không phải lượng code được sinh ra.
+Toàn bộ code do agent viết. Chủ dự án review và kiểm chứng. Vì vậy thước đo của mục tiêu học là lượng công việc đã được review và giải thích được, không phải lượng code được sinh ra. Từ ngày 2026-12-26, việc xây và việc chủ dự án review là hai trạng thái riêng (mục 10.1), và tiến độ được báo theo cả hai (mục 11.3).
 
 Phần kiến thức ở mức kiến trúc giải pháp và vận hành chuyên sâu trong yêu cầu gốc được ghi nhận là hướng đi dài hạn, không phải mục tiêu của kế hoạch 5 tháng này (đã chốt).
 
@@ -55,7 +56,7 @@ Những điều sau làm dự án thất bại dù về kỹ thuật nó vẫn c
 3. **Mạo danh.** Bộ giả lập không dùng tên, logo hay giao diện của ngân hàng và Napas thật trên bản công khai.
 4. **Tự nhận là dịch vụ được cấp phép.** Mọi giao diện công khai ghi rõ đây là môi trường thử nghiệm.
 5. **Đi tắt kiểu demo:** tài khoản viết cứng, bỏ qua xác thực, tenant viết cứng trong code.
-6. **Code mà chủ dự án không giải thích được.** Một phần việc chưa qua tự kiểm thì chưa xong.
+6. **Code mà chủ dự án không giải thích được.** Đây là mục tiêu của đợt chủ dự án review sau khi hệ thống được xây xong: phần việc chưa qua tự kiểm thì chưa ở trạng thái "Chủ dự án đã review" (mục 10.1). Nó không phải cổng chặn việc xây.
 7. **Tài liệu lệch với code,** hoặc trạng thái ghi tay ở nhiều nơi.
 8. **Hoá đơn AWS bất ngờ.** Không dựng hạ tầng AWS khi chưa có cảnh báo ngân sách và lệnh huỷ sạch.
 9. **Cắt phạm vi để kịp hạn.** Ưu tiên là kiến thức, không phải xong sớm. Nếu trễ thì các mốc lùi theo, phạm vi giữ nguyên (mục 11.3).
@@ -66,10 +67,10 @@ Những điều sau làm dự án thất bại dù về kỹ thuật nó vẫn c
 | Ràng buộc | Giá trị |
 | --- | --- |
 | Thời gian | Kế hoạch 22 tuần; quỹ giờ mỗi tuần của chủ dự án có hạn và được giữ ngoài repo. Đây là ước lượng, không phải hạn cứng (mục 11.3) |
-| Người làm | Agent viết toàn bộ code; chủ dự án review |
+| Người làm | Agent viết toàn bộ code; chủ dự án review theo từng chặng sau khi mọi chặng được xây xong (mục 10.3) |
 | Máy phát triển | Một máy Windows 10. Không chạy cả hệ thống cùng lúc trên máy: mỗi lát làm việc nằm trong khoảng 8 GB RAM cho container |
 | Môi trường làm việc | Windows gốc, dùng Git Bash. Container là Linux chạy qua Docker Desktop. CI chạy Linux |
-| Ngân sách AWS | 20 USD mỗi tháng. Không giả định có free tier hay credit |
+| Ngân sách AWS | 10 USD mỗi tháng, tới khi chủ dự án nâng (mục 7.2). Không giả định có free tier hay credit |
 | Repo | Công khai trên GitHub (đã chốt). Mọi thứ trong repo ai cũng đọc được, kể cả ghi chú học |
 | Tên miền | Dự án dùng một tên miền con của một tên miền có sẵn (mục 7.2) |
 | Pháp lý | Dự án không thuộc tổ chức nào có giấy phép trung gian thanh toán |
@@ -297,13 +298,13 @@ Next.js làm khung chính và ứng dụng ví. React, Vue, Angular là các ph�
 
 Mỗi lát bật bằng một lệnh. Phiên bản công cụ được khoá. Mỗi hướng dẫn chạy ghi ngày gần nhất nó được chạy thành công.
 
-### 7.2 AWS trong ngân sách 20 USD
+### 7.2 AWS trong ngân sách 10 USD
 
-- 20 USD là toàn bộ hoá đơn AWS của một tháng, gồm cả các khoản tồn tại thường trực (ECR, vùng Route 53, S3, địa chỉ IP công khai). Cảnh báo ở 50% và 80%; hàm chặn ngân sách chạy ở 100%. Phần chưa tiêu không cộng dồn sang tháng sau (lựa chọn của người viết).
+- 10 USD là toàn bộ hoá đơn AWS của một tháng, gồm cả các khoản tồn tại thường trực (ECR, vùng Route 53, S3, địa chỉ IP công khai). Mức này thay cho 20 USD từ ngày 2026-12-26 và giữ tới khi chủ dự án nâng; lời của chủ dự án là "10$ trước đã", còn hiểu nó là hoá đơn tháng là cách đọc của người viết. Cảnh báo ở 50% và 80%; hàm chặn ngân sách chạy ở 100%, tính trên trần mới. Phần chưa tiêu không cộng dồn sang tháng sau (lựa chọn của người viết).
 - K8s trên AWS đi hai bước (đã chốt ngày 2026-12-11):
   - Chặng 1 đến 3: bản phân phối K8s gọn nhẹ tự cài trên EC2. Giai đoạn đầu cần ít thành phần để học K8s từ nền, và môi trường này giống môi trường trên máy. Nó cũng dùng thẳng EC2, EBS, Security Group, Elastic IP, Systems Manager trong yêu cầu gốc.
   - Từ chặng 4: môi trường AWS chuyển sang EKS như một phần chính thức, kèm trang so sánh hai cách. Lý do: EKS là thứ các công ty dùng AWS chạy thật.
-  - Phí control plane của EKS là 0,10 USD mỗi cụm mỗi giờ khi phiên bản K8s còn trong hỗ trợ chuẩn, và 0,60 USD khi sang hỗ trợ mở rộng. Dựng rồi huỷ theo đợt thì khoản này nằm trong 20 USD; luôn dùng phiên bản còn trong hỗ trợ chuẩn. Tài liệu AWS chỉ ghi việc tạo cụm mất "vài phút"; thời gian dựng và huỷ thật được đo ở chặng 4.
+  - Phí control plane của EKS là 0,10 USD mỗi cụm mỗi giờ khi phiên bản K8s còn trong hỗ trợ chuẩn, và 0,60 USD khi sang hỗ trợ mở rộng. Dựng rồi huỷ theo đợt thì riêng khoản này nằm trong 10 USD (0,40 USD cho một buổi 4 giờ); tổng chi phí của một buổi có EKS chưa tính, phải tính trước buổi đầu ở chặng 4. Luôn dùng phiên bản còn trong hỗ trợ chuẩn. Tài liệu AWS chỉ ghi việc tạo cụm mất "vài phút"; thời gian dựng và huỷ thật được đo ở chặng 4.
   - Mục tiêu học là dùng K8s làm nền chạy ứng dụng, không phải quản trị cụm ở mức kubeadm.
 - Không có bản demo chạy thường trực. Bằng chứng là bản ghi demo và trang tài liệu.
 - Kafka, PostgreSQL, Redis chạy trong cụm. Không dùng dịch vụ managed đắt tiền.
@@ -311,8 +312,8 @@ Mỗi lát bật bằng một lệnh. Phiên bản công cụ được khoá. M�
 - Oracle chỉ chạy trên máy.
 - Trước lần dựng đầu tiên phải có: cảnh báo ngân sách, lệnh huỷ sạch đã thử, và bảng tính chi phí mỗi giờ theo bảng giá hiện hành. Mọi con số chi phí nêu trong buổi trao đổi là ước tính thô chưa kiểm.
 - Mỗi buổi dựng ghi lại thời gian và chi phí thực tế.
-- Tên miền: dùng một tên miền con của một tên miền có sẵn (đã chốt). Tên miền con này được uỷ quyền cho một vùng Route 53 bằng bản ghi NS đặt ở nơi đang quản lý tên miền gốc; tên miền gốc và các bản ghi khác của nó không bị đụng tới. Vùng Route 53 tồn tại thường trực nên phí của nó tính vào 20 USD. Chứng chỉ TLS dạng wildcard chỉ phủ một cấp tên miền con, nên tenant phải nằm ngay dưới tên miền con của dự án. Tên miền là giá trị cấu hình, không viết cứng trong code hay Terraform.
-- Ai chạy (đã chốt): agent chạy lệnh dựng và huỷ bằng một tài khoản IAM quyền hẹp do chủ dự án tạo. Chủ dự án có mặt trong buổi dựng đầu tiên. Thông tin đăng nhập nằm trên máy phát triển, không vào repo.
+- Tên miền: dùng một tên miền con của một tên miền có sẵn (đã chốt). Tên miền con này được uỷ quyền cho một vùng Route 53 bằng bản ghi NS đặt ở nơi đang quản lý tên miền gốc; tên miền gốc và các bản ghi khác của nó không bị đụng tới. Vùng Route 53 tồn tại thường trực nên phí của nó tính vào 10 USD. Chứng chỉ TLS dạng wildcard chỉ phủ một cấp tên miền con, nên tenant phải nằm ngay dưới tên miền con của dự án. Tên miền là giá trị cấu hình, không viết cứng trong code hay Terraform.
+- Ai chạy (đã chốt): agent chạy lệnh dựng và huỷ bằng một tài khoản IAM quyền hẹp do chủ dự án tạo. Phiên điều phối báo chủ dự án trước khi buổi dựng đầu tiên bắt đầu, và báo thời gian cùng chi phí thực tế sau mỗi buổi dựng; không buổi nào phải chờ chủ dự án duyệt khi còn trong trần (quyết ngày 2026-12-26; đây là cách người viết đọc câu "không cần tôi approve" của chủ dự án). Thông tin đăng nhập nằm trên máy phát triển, không vào repo.
 
 ### 7.3 CI/CD
 
@@ -449,18 +450,33 @@ Công việc được chia thành các đơn vị review: mỗi đơn vị đủ
 
 Một đơn vị xong khi: qua mọi cổng chất lượng (lint, test, độ phủ test, build), bằng chứng có đủ, tài liệu đã cập nhật, và chủ dự án tự trả lời được các câu hỏi.
 
-Mỗi đơn vị để lại một bản ghi trong `changes/<chặng>/`: số giờ review thực tế, kết quả tự kiểm, liên kết tới thay đổi. Bản ghi này có từ đơn vị đầu tiên, vì nó là nguồn để tính lại lộ trình sau chặng 1 và là một phần của bộ bằng chứng về quy trình làm việc với agent. Bản ghi phiên làm việc thô của agent không đưa vào repo (lựa chọn của người viết).
+Từ ngày 2026-12-26 có hai trạng thái riêng ([0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md)):
+
+- **Đã xây và kiểm chứng:** đơn vị đã merge theo quy tắc merge ở mục 10.3 (vòng soát độc lập đạt, `check` và `gitleaks` qua trên commit mới nhất).
+- **Chủ dự án đã review:** chủ dự án đã học đơn vị và trả lời được các câu hỏi tự kiểm. Câu "Một đơn vị xong khi" ở trên định nghĩa trạng thái này.
+
+Một chặng là "đã xây" khi mọi task của nó đã merge, vòng soát cuối cho cả chặng đã làm, và bản ghi chặng, hướng dẫn học `changes/stage-<n>/study-guide.md` cùng tag `stage-<n>-built` đã có. Một chặng "đóng" chỉ khi chủ dự án đã review nó.
+
+Mỗi đơn vị để lại một bản ghi trong `changes/<chặng>/`: số giờ review thực tế, kết quả tự kiểm, liên kết tới thay đổi. Hai mục đầu ghi "Chưa có" cho tới khi chủ dự án review. Bản ghi này có từ đơn vị đầu tiên, vì nó là nguồn để tính số giờ review (mục 11.3) và là một phần của bộ bằng chứng về quy trình làm việc với agent. Bản ghi phiên làm việc thô của agent không đưa vào repo (lựa chọn của người viết).
 
 ### 10.2 Quy trình với agent
 
-Mỗi chặng đi qua: trao đổi yêu cầu, thiết kế, kế hoạch, xây, review. Thiết kế và kế hoạch của chặng lưu trong `changes/<chặng>/`. Mọi lựa chọn công nghệ phải được tra tài liệu chính thức trước khi quyết. Quy trình này được viết thành tài liệu ở chặng 0 và là một phần của bộ bằng chứng.
+Mỗi chặng đi qua: trao đổi yêu cầu, thiết kế, kế hoạch, xây, review. Từ ngày 2026-12-26, kế hoạch của chặng do agent viết, được soát độc lập rồi thực hiện mà không chờ chủ dự án duyệt; bước review của chủ dự án làm theo từng chặng sau khi mọi chặng đã xây (mục 10.3). Thiết kế và kế hoạch của chặng lưu trong `changes/<chặng>/`.
+
+Khi một bước kiểm tra không cho kết quả mong đợi, agent làm task dừng và báo phiên điều phối. Phiên điều phối quyết trong phạm vi thiết kế, ghi quyết định, lý do và cái giá nếu sai vào bản ghi đơn vị (lựa chọn đáng kể thì thêm một trang quyết định `proposed`), rồi làm tiếp. Bản ghi chặng liệt kê các quyết định này cho chủ dự án. Không bao giờ nới hay bỏ một kiểm tra, không lặng lẽ đổi công cụ.
+
+Cuối mỗi chặng, phiên điều phối tạo tag git `stage-<n>-built` trên `main`, và chặng có hướng dẫn học `changes/stage-<n>/study-guide.md`: thứ tự đọc, chạy gì, đọc bản ghi đơn vị và trang quyết định nào, các câu hỏi tự kiểm. Chủ dự án checkout tag để học hệ thống đúng như nó ở chặng đó.
+
+Mọi lựa chọn công nghệ phải được tra tài liệu chính thức trước khi quyết. Quy trình này được viết thành tài liệu ở chặng 0 và là một phần của bộ bằng chứng.
 
 ### 10.3 Quyền của agent
 
 Đã chốt:
 
-- Agent được làm khi chủ dự án không ngồi máy, nhưng không chạy trước quá lượng việc chủ dự án review kịp trong tuần đó. Việc chưa review không được tính là xong.
-- Agent được commit, đẩy nhánh và mở pull request. Agent làm task không tự merge. Phiên điều phối merge pull request bằng merge commit khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và hai kiểm tra bắt buộc `check`, `gitleaks` qua trên commit mới nhất (chủ dự án quyết ngày 2026-12-11, thay cho quy tắc trước đó là chỉ chủ dự án merge). Chủ dự án review và tự kiểm sau khi merge, dựa trên bản ghi đơn vị review.
+- Agent xây mọi chặng (0 đến 7) theo thứ tự, không chờ chủ dự án review đơn vị, duyệt kế hoạch chặng hay nhận trang quyết định. Chủ dự án review theo từng chặng sau khi mọi chặng đã xây (chủ dự án quyết ngày 2026-12-26, thay cho quy tắc trước đó giới hạn việc của agent theo lượng chủ dự án review được mỗi tuần; [0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md)). Các task làm lần lượt, không song song.
+- Có một điểm dừng: khi chặng 1 đã xây, agent dừng. Chủ dự án chạy demo chuyển tiền và đọc một trang tóm tắt (khoảng một giờ, không phải review từng task). Chặng 2 không bắt đầu khi chủ dự án chưa nói làm tiếp.
+- Trang quyết định do agent viết giữ trạng thái `proposed` và việc xây đi theo nó; chỉ chủ dự án chuyển một trang sang `accepted` hoặc `rejected`. Trang bị bác về sau thì phần việc liên quan được làm lại lúc đó.
+- Agent được commit, đẩy nhánh và mở pull request. Agent làm task không tự merge. Phiên điều phối merge pull request bằng merge commit khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và hai kiểm tra bắt buộc `check`, `gitleaks` qua trên commit mới nhất (chủ dự án quyết ngày 2026-12-11, thay cho quy tắc trước đó là chỉ chủ dự án merge). Chủ dự án review và tự kiểm về sau, theo từng chặng, dựa trên hướng dẫn học và bản ghi đơn vị review.
 - Agent được cài công cụ phát triển (ví dụ Terraform, Helm, K8s trên máy) vào ổ không phải ổ hệ thống mà không hỏi từng lần, và báo lại đã cài gì.
 
 Giới hạn (lựa chọn của người viết):
@@ -468,6 +484,15 @@ Giới hạn (lựa chọn của người viết):
 - Nhánh chính được bảo vệ: không đẩy thẳng, phải qua pull request và CI.
 - Agent không đụng tới thứ nằm ngoài dự án khi chưa hỏi: dữ liệu Docker, repo khác, cấu hình hệ thống, MCP server.
 - Trên AWS, agent chỉ dùng tài khoản IAM quyền hẹp ở mục 7.2.
+
+Vẫn phải dừng và hỏi chủ dự án (chủ dự án quyết ngày 2026-12-26):
+
+- chi vượt trần ở mục 7.2;
+- bất cứ điều gì chạm tới bốn điều cấm của sản phẩm (mục 2.3 điểm 1 đến 4);
+- tài khoản phải đứng tên chủ dự án; agent gom chúng thành một yêu cầu cho mỗi chặng;
+- thứ nằm ngoài dự án: dữ liệu Docker của dự án khác, repo khác, cấu hình hệ thống, MCP server;
+- viết lại lịch sử git;
+- đổi bảo vệ nhánh.
 
 ### 10.4 Phân bổ giờ
 
@@ -488,9 +513,13 @@ Khoảng 60% cho Java lõi, hệ phân tán và cơ sở dữ liệu; 25% cho K8
 | 6. Merchant và QR | 19 đến 20 | Service .NET, thanh toán QR, kết nối sandbox của một nhà cung cấp thanh toán, BFF GraphQL, micro frontend với React, Vue, Angular. Nhật ký kiểm toán cho thao tác quản trị. Lab Turborepo trên phần JS/TS |
 | 7. Cho vay và API mở | 21 đến 22 | Service cho vay trên Oracle, API mở theo chuẩn Thông tư 64. Lab Apache APISIX |
 
-Số tuần ở bảng trên được ước lượng trước khi thêm các việc ngày 2026-12-11 (EKS và pipeline Jenkins ở chặng 4, lab Turborepo ở chặng 6, lab APISIX ở chặng 7). Các chặng đó sẽ dài hơn con số ghi trong bảng; số tuần mới được tính lại sau chặng 1 theo mục 11.3.
+Số tuần ở bảng trên được ước lượng trước khi thêm các việc ngày 2026-12-11 (EKS và pipeline Jenkins ở chặng 4, lab Turborepo ở chặng 6, lab APISIX ở chặng 7). Các chặng đó sẽ dài hơn con số ghi trong bảng; số tuần mới được tính lại khi chủ dự án review, theo mục 11.3.
+
+Từ ngày 2026-12-26, số tuần ở mục 11.1, 11.2 và 11.4 chỉ còn cho biết thứ tự của các chặng và các mốc. Chúng là ước lượng gắn với thời gian review của chủ dự án, và việc xây không còn chờ review (mục 10.3).
 
 ### 11.2 Các mốc
+
+Số tuần trong bảng cho biết thứ tự (mục 11.1); mỗi mốc gắn với việc xong chặng tương ứng.
 
 | Mốc | Có trong tay |
 | --- | --- |
@@ -506,8 +535,10 @@ Không cắt gì khi trễ (đã chốt ngày 2026-12-11). Mọi chặng, mọi 
 
 Để việc lùi luôn nhìn thấy được:
 
-- Số tuần mỗi chặng là ước lượng chưa có số đo. Sau chặng 1, đo số giờ thực tế cho một đơn vị review và tính lại các chặng sau.
-- Cuối mỗi chặng ghi số tuần thực tế, số tuần lệch, và ngày kết thúc dự kiến mới của cả dự án vào `changes/<chặng>/`.
+- Số tuần mỗi chặng là ước lượng chưa có số đo. Khi chủ dự án review, đo số giờ thực tế cho một đơn vị review và tính lại lịch.
+- Số tuần thực tế, số tuần lệch và ngày kết thúc dự kiến mới của cả dự án cũng được tính lúc đó và ghi vào `changes/<chặng>/`. Lúc xây xong một chặng, bản ghi chặng ghi các mốc theo git.
+- Chủ dự án hỏi tiến độ lúc nào cũng được. Phiên điều phối trả lời theo ba trạng thái (đã merge, đã soát độc lập, chủ dự án đã review) và các vấn đề còn mở.
+- Ngưỡng chỗ trống ổ đĩa ở mục 3 vẫn là một cổng: dưới ngưỡng thì dừng.
 
 Bên trong chặng 0 và 1, khi trễ thì các việc sau được làm muộn hơn theo thứ tự dưới đây; không việc nào bị bỏ (lựa chọn của người viết):
 
@@ -519,6 +550,8 @@ Bên trong chặng 0 và 1, khi trễ thì các việc sau được làm muộn 
 Không lùi: luồng chuyển tiền chạy trọn trên máy với trace liền, test các tầng, Helm và K8s trên máy, CI. K8s là phần nền mà mọi chặng sau dựa vào nên không được đẩy ra sau.
 
 ### 11.4 Ngày bắt đầu và Tết
+
+Các ngày dưới đây là ước lượng lúc viết thiết kế, không còn là lịch của việc xây (mục 11.1).
 
 Tuần 1 bắt đầu khi tài liệu này được duyệt và chỗ trống ổ đĩa đã đạt mức ở mục 3. Nếu tuần 1 là tuần của ngày 2026-12-14 thì tuần 13 kết thúc ngày 2027-03-14 và tuần 22 kết thúc ngày 2027-05-16.
 
@@ -571,6 +604,8 @@ Tiêu chí xong: kịch bản E2E qua trên máy và trên AWS; gửi lại cùn
 
 ## 13. Lựa chọn của người viết, cần chủ dự án soát
 
+Không điểm nào dưới đây chặn việc xây (mục 10.3). Chủ dự án soát khi review; điểm bị bác thì phần việc liên quan được làm lại.
+
 1. (Đã chốt sau khi hỏi) Tên `wallet-platform`.
 2. (Đã chốt sau thảo luận) Cổng ứng dụng là Spring Cloud Gateway, lớp biên dùng Gateway API, APISIX là lab ở chặng 7 (mục 6.1).
 3. (Đã chốt sau thảo luận) K8s gọn nhẹ trên EC2 ở chặng 1 đến 3, chuyển sang EKS từ chặng 4 (mục 7.2).
@@ -584,17 +619,19 @@ Tiêu chí xong: kịch bản E2E qua trên máy và trên AWS; gửi lại cùn
 11. Nếu Axon vướng giấy phép hoặc không vừa RAM ở chặng 3: tự cài event sourcing và saga trên PostgreSQL và Kafka, và hạ Axon xuống thành lab.
 12. REST qua cổng API là hợp đồng lâu dài; chuyển tiền nội bộ không đi qua service điều phối thanh toán (mục 6.1).
 13. Tenant xác định theo tên miền con; danh tính người dùng độc lập giữa các tenant (mục 6.4).
-14. 20 USD là toàn bộ hoá đơn tháng; dùng bản phân phối K8s gọn nhẹ; không có bản demo chạy thường trực (mục 7.2).
+14. 10 USD (trước ngày 2026-12-26: 20 USD) là toàn bộ hoá đơn tháng; dùng bản phân phối K8s gọn nhẹ; không có bản demo chạy thường trực (mục 7.2).
 15. Xác thực bổ sung khi chuyển tiền và nhật ký kiểm toán chống sửa đặt ở chặng 2; thông báo đẩy, email và RabbitMQ đặt ở chặng 5; nhật ký thao tác quản trị đặt ở chặng 6 (mục 11.1).
 16. Thứ tự lùi bên trong chặng 0 và 1 (mục 11.3).
 17. Script chạy được trên cả Git Bash và Linux; 8 GB cho một lát là mức hướng dẫn (mục 3).
 18. Mỗi đơn vị review để lại bản ghi số giờ và kết quả tự kiểm; không đưa bản ghi phiên thô của agent vào repo (mục 10.1).
 19. Mức chỗ trống cần có: 35 GB ở ổ chứa dữ liệu Docker và 15 GB ở ổ hệ thống. Đây là ước tính, chưa đo (mục 3). Ngưỡng ban đầu 40 GB được hạ xuống 35 GB theo quyết định của chủ dự án ngày 2026-12-11.
 20. Ba giới hạn thêm cho agent: nhánh chính được bảo vệ, không đụng thứ ngoài dự án khi chưa hỏi, AWS chỉ qua tài khoản IAM quyền hẹp (mục 10.3).
-21. Kế hoạch không cộng thêm tuần cho Tết; hụt giờ thì các mốc lùi (mục 11.4). Cuối mỗi chặng ghi số tuần lệch và ngày kết thúc dự kiến mới (mục 11.3).
+21. Kế hoạch không cộng thêm tuần cho Tết; hụt giờ thì các mốc lùi (mục 11.4). Số tuần lệch và ngày kết thúc dự kiến mới được tính khi chủ dự án review (mục 11.3).
 22. Trần 5 USD cho lời gọi Claude API ở chặng 5; test dùng bản giả (mục 7.7).
-23. Tenant nằm ngay dưới tên miền con của dự án; vùng Route 53 tồn tại thường trực và tính vào 20 USD (mục 7.2).
+23. Tenant nằm ngay dưới tên miền con của dự án; vùng Route 53 tồn tại thường trực và tính vào 10 USD (mục 7.2).
 24. (Đã chốt sau khi hỏi) `raw-expectiation.txt` nằm trong `.gitignore` (mục 12.1).
+25. Cách đọc câu "10$ trước đã" của chủ dự án: 10 USD là trần của toàn bộ hoá đơn AWS một tháng, không phải của một buổi dựng (mục 7.2).
+26. Cách đọc câu "không cần tôi approve" của chủ dự án với AWS: phiên điều phối báo trước buổi dựng đầu tiên và báo thời gian, chi phí sau mỗi buổi, không chờ duyệt (mục 7.2).
 
 Các mục 2 đến 6 đã được chủ dự án chốt ngày 2026-12-11 sau khi thảo luận. Các mục còn lại chủ dự án chưa xác nhận riêng.
 
@@ -619,11 +656,11 @@ Các mục 2 đến 6 đã được chủ dự án chốt ngày 2026-12-11 sau k
 
 ## 15. Việc còn chờ chủ dự án
 
-Tám câu hỏi của bản trước đã được trả lời ngày 2026-12-11 và ghi vào các mục 3, 5, 7.2, 7.7, 10.3, 11.4. Còn một việc, không chặn việc duyệt tài liệu này:
+Tám câu hỏi của bản trước đã được trả lời ngày 2026-12-11 và ghi vào các mục 3, 5, 7.2, 7.7, 10.3, 11.4. Còn một việc, không chặn việc duyệt tài liệu này; nó thuộc loại tài khoản phải đứng tên chủ dự án (mục 10.3), nên agent gom vào một yêu cầu của chặng 1:
 
 | Việc | Chặn gì | Hạn |
 | --- | --- | --- |
-| Chủ dự án tạo tài khoản IAM quyền hẹp theo danh sách quyền agent đưa | Lần dựng AWS ở chặng 1 | Tuần 4 |
+| Chủ dự án tạo tài khoản IAM quyền hẹp theo danh sách quyền agent đưa | Lần dựng AWS ở chặng 1 | Trước hành động đầu tiên trên AWS của chặng 1 |
 
 ## 16. Nguồn đã tra cho các quyết định ngày 2026-12-11
 

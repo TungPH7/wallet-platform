@@ -77,5 +77,5 @@ Nguồn của ba tài khoản dịch vụ đã xét, đọc ngày 2026-12-12:
 - Image Node.js chính thức: <https://github.com/nodejs/docker-node/blob/main/docs/BestPractices.md> ("The node images provide the `node` user with uid 1000 for such purpose."; ví dụ dùng thư mục làm việc `app` trong home của `node`).
 - Image distroless: <https://github.com/GoogleContainerTools/distroless/blob/main/common/variables.bzl> (`USERS = ["root", "nonroot"]`, `NONROOT = 65532`) và <https://github.com/GoogleContainerTools/distroless/blob/main/common/BUILD.bazel> (dòng passwd của `nonroot` có `"home"` là thư mục `nonroot` trong home của Linux).
 - Máy chạy GitHub: <https://docs.github.com/en/actions/reference/workflows-and-actions/variables> (ví dụ của `GITHUB_WORKSPACE` là thư mục `work/my-repo-name/my-repo-name` trong home của tài khoản `runner`).
-- Cờ của `git grep` (`-i`, `-l`, `--cached`, `-I`): phần hướng dẫn mà git 2.52.0 in ra khi gọi `git grep` không kèm mẫu tìm.
+- Cờ của `git grep` (`-i`, `-l`, `--cached`, `-I`): phần hướng dẫn mà git in ra khi gọi `git grep` không kèm mẫu tìm.
 - Hướng dẫn chạy kiểm tra: [Chạy kiểm tra và đọc lỗi](../../how-to/run-checks.md).

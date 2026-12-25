@@ -7,6 +7,8 @@ decision-makers: chủ dự án
 
 Trang theo mẫu MADR 4.0.0. Trạng thái `proposed`: chủ dự án chấp nhận hoặc bác khi review đơn vị 12. Mọi giá ở trang này đọc từ bảng giá công khai của AWS ngày 2026-12-12; chưa có buổi dựng nào, nên chưa có hoá đơn thật để đối chiếu.
 
+Cập nhật 2026-12-26: [0027](0027-build-all-stages-before-owner-review.md) hạ trần hoá đơn AWS một tháng từ 20 USD xuống 10 USD. Các con số tính theo 20 USD dưới đây là của trần lúc viết; phép tính theo trần hiện hành ở mục [Tính lại với trần 10 USD](#tính-lại-với-trần-10-usd). Giá và lựa chọn của trang không đổi. Việc xây đi theo đề xuất của trang (trả địa chỉ IPv4 cuối mỗi buổi) mà không chờ chủ dự án nhận.
+
 ## Context and Problem Statement
 
 Thiết kế mục 7.2 đòi, trước lần dựng AWS đầu tiên, "bảng tính chi phí mỗi giờ theo bảng giá hiện hành", cùng cảnh báo ngân sách và lệnh huỷ sạch đã thử. Ngân sách là 20 USD cho toàn bộ hoá đơn một tháng, kể cả các khoản thường trực (ECR, vùng Route 53, S3, địa chỉ IP công khai); cảnh báo ở 50% và 80%, hàm chặn ngân sách chạy ở 100%. Mục 14 để lại cho người xây "bảng giá AWS hiện hành cho mọi tài nguyên trước khi dựng". Vùng AWS là Singapore (thiết kế mục 13 điểm 7, một lựa chọn của người viết thiết kế đang chờ chủ dự án soát).
@@ -119,6 +121,20 @@ Với ngân sách 20 USD: cảnh báo 50% ở 10 USD, cảnh báo 80% ở 16 USD
 Tháng 31 ngày có 744 giờ; khi đó cách (b) tốn 0,005 × 744 = 3,72 USD cho địa chỉ, nên con số ở trên là của tháng 30 ngày, khớp cách tính EBS của trang này.
 
 Nếu máy chạy ở chế độ Unlimited và dùng hết 4 vCPU suốt 4 giờ, phí tín dụng vượt không vượt quá 4 × 0,05 × 4 = 0,80 USD mỗi buổi (giới hạn trên, chưa trừ mức nền), theo giá T3 vì giá T3a chưa xác nhận.
+
+### Tính lại với trần 10 USD
+
+Tính ngày 2026-12-26 từ chính các con số ở trên (giá đọc ngày 2026-12-12, chưa đọc lại). Cảnh báo 50% ở 5 USD, cảnh báo 80% ở 8 USD, hàm chặn ở 10 USD. Một buổi dựng 4 giờ cộng khoản thường trực của cả tháng nằm trong trần ở cả hai cách:
+
+| | (a) Trả địa chỉ cuối mỗi buổi (đề xuất) | (b) Giữ một địa chỉ cả tháng |
+| --- | --- | --- |
+| Khoản thường trực cộng một buổi | 0,825 + 0,9921 = 1,8171 USD | 4,425 + 0,9721 = 5,3971 USD |
+| Còn lại dưới 10 USD | 8,1829 USD | 4,6029 USD |
+| Số buổi trước cảnh báo 50% (5 USD) | (5 − 0,825) / 0,9921 ≈ 4,21, tức 4 buổi | (5 − 4,425) / 0,9721 ≈ 0,59, tức 0 buổi |
+| Số buổi trước cảnh báo 80% (8 USD) | (8 − 0,825) / 0,9921 ≈ 7,23, tức 7 buổi | (8 − 4,425) / 0,9721 ≈ 3,68, tức 3 buổi |
+| Số buổi trước mức 100% (10 USD) | (10 − 0,825) / 0,9921 ≈ 9,25, tức 9 buổi | (10 − 4,425) / 0,9721 ≈ 5,73, tức 5 buổi |
+
+Với cách (b), riêng địa chỉ IPv4 là 36% của trần, và ngay buổi đầu tiên đã vượt cảnh báo 50%. Phép tính chưa gồm thuế và dùng các giả định của ví dụ 4 giờ ở trên.
 
 ### Khoản vẫn tính tiền nếu không huỷ
 

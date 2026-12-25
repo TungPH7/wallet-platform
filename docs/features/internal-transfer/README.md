@@ -35,6 +35,6 @@ Mỗi dòng là một tiêu chí chấp nhận của [PRD, mục chuyển tiền
 - [ ] IT-25: Có một bảng theo dõi tần suất, lỗi và độ trễ của luồng.
 - [ ] IT-26: Có test unit, test integration với cơ sở dữ liệu và Kafka thật trong container, một contract test cho sự kiện, và một kịch bản E2E.
 - [ ] IT-27: Kịch bản E2E qua trên máy và trên AWS.
-- [ ] IT-28: Chi phí buổi dựng AWS để chạy IT-27 nằm trong ngân sách 20 USD của tháng đó.
+- [ ] IT-28: Chi phí buổi dựng AWS để chạy IT-27 nằm trong ngân sách 10 USD của tháng đó.
 
 Hạn mức, giữ tiền và xác thực bổ sung khi chuyển tiền không thuộc chặng 1 (thiết kế mục 12.2), nên không có tiêu chí ở đây; xem [mục tương ứng của PRD](../prd.md#không-thuộc-tiêu-chí-của-chuyển-tiền-nội-bộ-ở-chặng-1).

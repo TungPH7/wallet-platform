@@ -14,7 +14,7 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0001. Ghi quyết định đáng kể thành trang riêng theo mẫu MADR](0001-record-decisions-with-madr.md) | `accepted` |
 | [0002. Miền nghiệp vụ: ví điện tử trắng nhãn, tenant là công ty fintech](0002-domain-white-label-wallet.md) | `accepted` |
 | [0003. Độ sâu: lõi Java đạt mức production, service vệ tinh mỏng](0003-deep-java-core-thin-satellites.md) | `accepted` |
-| [0004. Nơi chạy: từng lát trên máy, AWS dựng theo đợt rồi huỷ trong 20 USD mỗi tháng](0004-local-slices-and-on-demand-aws.md) | `accepted` |
+| [0004. Nơi chạy: từng lát trên máy, AWS dựng theo đợt rồi huỷ trong 10 USD mỗi tháng](0004-local-slices-and-on-demand-aws.md) | `accepted` |
 | [0005. Thứ tự xây: một luồng tiền xuyên suốt trước, rồi mở rộng](0005-one-money-flow-first.md) | `accepted` |
 | [0006. Cổng API hai lớp: Spring Cloud Gateway và Gateway API ở biên cụm](0006-two-layer-api-gateway.md) | `accepted` |
 | [0007. K8s trên AWS hai bước: bản phân phối gọn nhẹ trên EC2, rồi EKS từ chặng 4](0007-kubernetes-on-ec2-then-eks.md) | `accepted` |
@@ -36,3 +36,4 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0023. Công cụ hạ tầng dạng code: Terraform](0023-terraform-for-infrastructure-as-code.md) | `proposed` |
 | [0024. Bảng giá theo giờ cho buổi dựng AWS ở Singapore, máy t3a.xlarge](0024-aws-hourly-prices-singapore.md) | `proposed` |
 | [0026. Kiểm tra an toàn công khai: luật đường dẫn thư mục người dùng không phân biệt hoa thường, không có danh sách cho qua](0026-public-safety-check.md) | `proposed` |
+| [0027. Xây xong mọi chặng trước, chủ dự án review theo từng chặng sau](0027-build-all-stages-before-owner-review.md) | `accepted` |

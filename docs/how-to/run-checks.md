@@ -12,6 +12,8 @@ bash scripts/check.sh
 
 Script tự chuyển về thư mục gốc của repo, chạy lần lượt từng bước, in `== <tên bước>` trước mỗi bước, và dừng ở bước đầu tiên thất bại (`set -euo pipefail`). Mọi bước qua thì dòng cuối là `== all checks passed` và mã thoát là 0. CI chạy đúng lệnh này trong job `check`.
 
+Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/workflows/links.yml` kiểm chúng hằng tuần và không chặn merge. Phiên điều phối đọc kết quả của nó khi đóng việc xây của một chặng.
+
 ## Mỗi bước kiểm gì
 
 | Bước | Lệnh | Kiểm gì |

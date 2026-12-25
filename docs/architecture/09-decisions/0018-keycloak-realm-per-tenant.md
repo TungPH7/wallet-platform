@@ -61,7 +61,7 @@ Chưa có kiểm tra nào trong repo. Chặng 1 kiểm bằng các test sau, ch�
 - Test của cổng API: token lấy từ realm của tenant A, gửi tới tên miền con của tenant A thì qua; gửi tới tên miền con của tenant B thì bị từ chối; token của một issuer không có trong danh sách tin cậy bị từ chối.
 - Các test này nằm trong CI cùng tiêu chí của chặng 1 (thiết kế mục 12.2, PRD IT-11).
 
-Nếu một trong ba điều trên không làm được với mỗi tenant một realm, dừng và báo chủ dự án trước khi chọn phương án khác.
+Nếu một trong ba điều trên không làm được với mỗi tenant một realm, dừng và báo chủ dự án trước khi chọn phương án khác. (Từ ngày 2026-12-26: agent làm task báo phiên điều phối, và phiên điều phối quyết rồi ghi lại, [0027](0027-build-all-stages-before-owner-review.md).)
 
 ## Pros and Cons of the Options
 

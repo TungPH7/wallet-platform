@@ -80,6 +80,6 @@ File móc do lefthook sinh ra gọi chương trình `lefthook` đầu tiên tìm
 - Cài mise, lệnh winget và `mise.run`: <https://mise.jdx.dev/installing-mise.html>.
 - Thư mục của mise và biến `MISE_DATA_DIR`, `MISE_CACHE_DIR`, giá trị mặc định trên Windows: <https://mise.en.dev/directories.html>.
 - `setx` chỉ có tác dụng với cửa sổ mở sau: <https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/setx>, mục Remarks.
-- mise tự tin cậy cấu hình khi chạy `mise install` và `mise exec`: `mise trust --help` của mise 2026.12.4.
+- mise tự tin cậy cấu hình khi chạy `mise install` và `mise exec`: `mise trust --help`, đọc ngày 2026-12-11.
 - `cacheDirectory` của `nx.json` và vị trí mặc định của cache: <https://nx.dev/docs/reference/nx-json>, đọc ngày 2026-12-12.
 - Thứ tự tìm lefthook và biến `LEFTHOOK_BIN`: file `.git/hooks/pre-commit` do lefthook 2.3.2 sinh ra.
