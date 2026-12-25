@@ -26,9 +26,9 @@ Kế hoạch viết theo phương án đề xuất của các trang 0018 đến 
 
 | Trang | Kế hoạch giả định | Nếu chủ dự án bác |
 | --- | --- | --- |
-| 0018 | Mỗi tenant một realm Keycloak; tenant của token suy ra từ issuer | Viết lại Task 5a, 5b, 9, 12 và phần xác thực của Task 14 |
+| 0018 | Mỗi tenant một realm Keycloak; tenant của token suy ra từ issuer | Viết lại Task 5a, 5b, 9, 12, phần `TenantDirectory.byIssuer` của Task 6a, phần xác thực của Task 14, và phần issuer cùng route `/realms/<id>` của Task 23a |
 | 0019 | Phía server của Next.js làm OAuth client | Viết lại Task 16a, 16b, 17, phần trình duyệt của Task 20 và các kiểm tra phiên ở Task 19 |
-| 0020 | Sự kiện Protobuf; Confluent Schema Registry chạy từ chặng 1 | Định dạng: viết lại Task 2, 3, 10, 13, 15. Registry lùi sang chặng 3: bỏ Task 11 và phần registry của Task 23b; Task 10 dùng `PlainProtobufTransferEventSerializer` |
+| 0020 | Sự kiện Protobuf; Confluent Schema Registry chạy từ chặng 1 | Định dạng: viết lại Task 2, 3, 10, 13, 15. Registry lùi sang chặng 3: bỏ Task 11, deserializer có registry cùng test `slowSchemaRegistryIsRetriedNotSkipped` của Task 13, và phần registry của Task 23b; Task 10 dùng `PlainProtobufTransferEventSerializer` |
 | 0021 | k3d trên máy, k3s trên EC2 | Viết lại Task 24, 27b |
 | 0022 | Traefik có sẵn trong k3s làm lớp biên Gateway API | Viết lại phần lớp biên của Task 23a, 24, 28 và phần TLS của Task 27b |
 | 0023 | Terraform | Đổi công cụ ở Task 26, 27a, 27b, 28 |
@@ -83,7 +83,7 @@ Thiết kế và PRD để mở các điều dưới đây (PRD mục "Thiết k
 - Script điều phối viết bằng shell không có bộ unit test riêng: shellcheck (Task 4), lần chạy ghi trong bản ghi đơn vị và E2E trong CI kiểm chúng.
 - Task nào tạo một service hay ứng dụng thì tạo luôn `README.md` cạnh mã của nó (thiết kế mục 9.1): nó làm gì, cách chạy và chạy test, cấu trúc bên trong, biến cấu hình.
 - Bốn điều cấm của thiết kế mục 2.3: không tiền thật, không dữ liệu cá nhân thật, không mạo danh ngân hàng hay mạng chuyển mạch thật, mọi giao diện công khai ghi rõ là môi trường thử nghiệm.
-- Không có bí mật trong repo. Mật khẩu, bí mật của client, khoá AWS nằm trong file bị git bỏ qua hoặc trong kho bí mật của cụm, sinh lúc chạy, theo mục "Bí mật" của "Hợp đồng dùng chung giữa các task". Không realm nào dưới `deploy/` bật cấp token bằng mật khẩu (direct access grant); chỉ client thử `test-token` của `test-fixtures/two-tenants/`, nạp trong container của test, có nó. Không bước nào của kế hoạch lấy token bằng tay trên lát đang chạy.
+- Không có bí mật trong repo. Mật khẩu, bí mật của client, khoá AWS nằm trong file bị git bỏ qua hoặc trong kho bí mật của cụm, sinh lúc chạy, theo mục "Bí mật" của "Hợp đồng dùng chung giữa các task". Không client nào trong một realm của `deploy/keycloak/realms/`, khi realm đó đang chạy, có cấp token bằng mật khẩu (direct access grant) bật, kể cả client mà Keycloak tự thêm lúc nhập; Task 5a kiểm điều này qua Admin API trên realm đang chạy, không chỉ trên file. Chỉ các client thử của `test-fixtures/two-tenants/`, nạp trong container của test, có nó. Realm `master` do Keycloak tự tạo, không thuộc `deploy/`: `seed-identity.sh` dùng tài khoản quản trị ở đó, và lớp biên không mở nó ra ngoài. Không bước nào của kế hoạch lấy token của người dùng ví bằng tay trên lát đang chạy.
 - Không file nào chứa thông tin về chủ dự án: tên, kinh nghiệm, mục tiêu cá nhân, lịch làm việc, cấu hình máy, tài khoản. Tên miền của dự án, mã tài khoản AWS và địa chỉ email nhận cảnh báo là giá trị cấu hình nằm ngoài repo.
 - Một lát chạy trong khoảng 8 GB bộ nhớ (thiết kế mục 3). Task nào thêm container vào lát thì đo bằng `docker stats` và ghi mức dùng của từng container cùng tổng của lát.
 - Ổ đĩa: task nào tải image mới thì đo chỗ trống của ổ chứa dữ liệu Docker trước và sau, và dừng nếu dưới ngưỡng của thiết kế mục 3. Agent không dọn, không chuyển dữ liệu Docker.
@@ -155,6 +155,7 @@ scripts/images.sh                           build and scan the four application 
 scripts/seed-identity.sh                    sample users, passwords, client secret and redirect address in Keycloak
 scripts/lib/secrets.sh                      list and generator of credentials, cluster Secret from one environment file
 scripts/lib/deploy-slice.sh                 installs the slice chart; shared by cluster.sh and aws-session.sh
+scripts/lib/helm-inputs.sh                  chart arguments: third-party images and files kept outside the chart
 scripts/lib/port-forward.sh                 opens and closes port-forwards to services in a cluster
 scripts/smoke.sh                            smoke check, one script for k3d and AWS
 scripts/cluster.sh                          create, deploy, smoke, e2e, status, delete for the local k3d cluster
@@ -179,8 +180,8 @@ Các tên dưới đây cố định cho cả chặng. Task nào tạo ra chúng
 | Địa chỉ issuer | `<scheme>://<host>[:<cổng công khai>]/realms/<id>`; bỏ phần cổng khi nó là cổng mặc định của scheme. Ở lát Compose cổng đó là `KEYCLOAK_PORT`; trong cụm là `global.publicPort`, và một hàm mẫu duy nhất của chart, `slice.publicOrigin`, dựng `<scheme>://<host>[:<cổng>]` cho mọi nơi cần | Task 5a (Compose), Task 23a (Helm) |
 | Dữ liệu mẫu | `deploy/tenants/sample-data.yaml` (chỉ `alpha`): mỗi tenant có `tenantId` và `users[]` với `id` (UUID, nguồn duy nhất của `sub`), `username`, `email` (dưới `.test`), `displayName`, `walletNumber`, `openingBalance`. Sổ cái đọc file ở `WALLETPLATFORM_SAMPLE_DATA_FILE` và chỉ nạp các tenant ở `walletplatform.sample-data.tenants` khi `walletplatform.sample-data.enabled` là `true` | Task 5a, Task 6a |
 | Tenant mẫu | `alpha`; tên máy trên máy là `alpha.localhost` | Task 5a |
-| Dữ liệu hai tenant cho test | `test-fixtures/two-tenants/`: `tenants.yaml` (`alpha`, `beta`, cùng lược đồ), `sample-data.yaml` (`alpha` có `an`, `binh`; `beta` có một người dùng cũng tên `an`, cùng địa chỉ email và cùng `walletNumber` với `an` của `alpha`, khác `id`), `test-token-client.json` (client `test-token`, có direct access grant và cùng audience với `wallet-web`). Mọi test cần hai tenant dùng thư mục này; không test nào tự viết file tenant hay người dùng riêng. Hàm hỗ trợ test chỉ thay địa chỉ Keycloak trong `issuer`, `issuerInternalUrl` bằng địa chỉ của container đang chạy | Task 5a; dùng ở Task 5b, 6a, 9, 12, 14 |
-| Hàm hỗ trợ test | TypeScript, gói `@wallet-platform/test-support`: `containerImage(name: string): string` đọc `deploy/versions.env`; `startTwoTenantKeycloak(options: { withUsers: boolean }): Promise<TwoTenantKeycloak>` với `TwoTenantKeycloak { baseUrl, adminPassword, tenantsFile, tokenFor(tenantId, username): Promise<string>, stop(): Promise<void> }`. Java, artifact `dev.walletplatform:test-support`: `String ContainerImages.get(String name)`; lớp `TwoTenantKeycloak` cùng khả năng (`tenantsFile()`, `tokenFor(String tenantId, String username)`). Hai project này chỉ được khai là phụ thuộc của test, và không tính vào cổng độ phủ | Task 5a (TypeScript); Task 6a (`ContainerImages`), Task 9 (`TwoTenantKeycloak` của Java) |
+| Dữ liệu hai tenant cho test | `test-fixtures/two-tenants/`: `tenants.yaml` (`alpha`, `beta`, cùng lược đồ), `sample-data.yaml` (`alpha` có `an`, `binh`; `beta` có một người dùng cũng tên `an`, cùng địa chỉ email và cùng `walletNumber` với `an` của `alpha`, khác `id`), `test-token-clients.json` (ba client, đều có direct access grant: `test-token` có cùng audience với `wallet-web`; `test-token-no-audience` không có audience của tenant; `test-token-short-lived` như `test-token` nhưng token truy cập sống 1 giây), `untrusted-realm.json` (realm `untrusted` có client `test-token` và một người dùng, không có trong `tenants.yaml`). Mọi test cần hai tenant, token hết hạn, token thiếu audience hay token của issuer lạ dùng thư mục này; không test nào tự viết file tenant, realm hay người dùng riêng. Hàm hỗ trợ test chỉ thay địa chỉ Keycloak trong `issuer`, `issuerInternalUrl` bằng địa chỉ của container đang chạy | Task 5a; dùng ở Task 5b, 6a, 9, 12, 14 |
+| Hàm hỗ trợ test | TypeScript, gói `@wallet-platform/test-support`: `containerImage(name: string): string` đọc `deploy/versions.env`; `startTwoTenantKeycloak(options: { withUsers: boolean }): Promise<TwoTenantKeycloak>` với `TwoTenantKeycloak { baseUrl, adminPassword, tenantsFile, tokenFor(tenantId, username, variant?: 'valid' \| 'expired' \| 'no-audience'): Promise<string>, untrustedIssuerToken(): Promise<string>, stop(): Promise<void> }`; `variant` mặc định `valid`, còn `expired` lấy token sống 1 giây rồi chỉ trả nó khi đã quá `exp`. Java, artifact `dev.walletplatform:test-support`: `String ContainerImages.get(String name)`; lớp `TwoTenantKeycloak` cùng khả năng (`tenantsFile()`, `tokenFor(String tenantId, String username)`, `tokenFor(String tenantId, String username, TokenVariant variant)` với enum `TokenVariant { VALID, EXPIRED, NO_AUDIENCE }`, `untrustedIssuerToken()`). Hai project này chỉ được khai là phụ thuộc của test, và không tính vào cổng độ phủ | Task 5a (TypeScript); Task 6a (`ContainerImages`), Task 9 (`TwoTenantKeycloak` của Java) |
 | Biến image | `deploy/versions.env`, mỗi biến là `<tên>:<nhãn>@<digest>`: `POSTGRES_IMAGE`, `KAFKA_IMAGE`, `KEYCLOAK_IMAGE`, `MONGO_IMAGE` (Task 4); `LATENCY_PROXY_IMAGE` (Task 8, công cụ chèn độ trễ của test); `JAVA_BASE_IMAGE` (Task 6b); `SCHEMA_REGISTRY_IMAGE` (Task 11); `NODE_BASE_IMAGE` (Task 13); `ALLOY_IMAGE`, `TEMPO_IMAGE` (Task 20); `LOKI_IMAGE`, `PROMETHEUS_IMAGE`, `GRAFANA_IMAGE` (Task 21). Cùng file có phiên bản `K3S_VERSION` (Task 24) và cổng trên máy, đều chỉ mở ở loopback: `POSTGRES_PORT`, `KAFKA_PORT`, `KEYCLOAK_PORT`, `MONGO_PORT` (Task 4), `WALLET_WEB_PORT` (Task 5a), `API_GATEWAY_PORT` (Task 12), `TEMPO_PORT` (Task 20), `LOKI_PORT`, `PROMETHEUS_PORT`, `GRAFANA_PORT` (Task 21) | như ghi trong ô |
 | Bí mật sinh lúc chạy | xem mục "Bí mật" dưới bảng này | Task 4 và các task ghi ở đó |
 | Đầu vào của `seed-identity.sh` | `bash scripts/seed-identity.sh local\|k3d\|aws`; mỗi biến sau có mặc định theo đích và ghi đè được: `SEED_KEYCLOAK_URL` (địa chỉ Admin API; `local`: `http://127.0.0.1:<KEYCLOAK_PORT>`; `k3d`, `aws`: port-forward do script mở), `SEED_SECRETS_FILE` (file bí mật của đích), `SEED_SAMPLE_DATA_FILE` (`deploy/tenants/sample-data.yaml`), `SEED_TENANTS_FILE` (`local`: `deploy/tenants/tenants.local.yaml`; `k3d`, `aws`: file tenant đọc từ ConfigMap `tenants` của cụm), `SEED_PUBLIC_SCHEME` và `SEED_PUBLIC_PORT` (gốc công khai của ứng dụng ví; `local`: `http` và `WALLET_WEB_PORT`; `k3d`, `aws`: `global.publicScheme`, `global.publicPort` của file values). Script xử lý các tenant có mặt ở cả file tenant lẫn file dữ liệu mẫu | Task 5b; đích `k3d` ở Task 24, `aws` ở Task 28 |
@@ -190,7 +191,10 @@ Các tên dưới đây cố định cho cả chặng. Task nào tạo ra chúng
 | Kịch bản cần bộ quan sát | mang nhãn Playwright `@observability`. Với `E2E_OBSERVABILITY=off`, chúng hiện trong báo cáo là "skipped" với lý do `observability is off in this run (E2E_OBSERVABILITY=off)`; với `on` mà không gọi được địa chỉ quan sát thì chúng hỏng. Task nào chạy E2E ghi rõ dùng `on` hay `off` và số kịch bản bị bỏ qua mong đợi | Task 16b (cơ chế), Task 20, 21 (kịch bản) |
 | Điểm cuối chẩn đoán của cổng | `GET /internal/diagnostics/host` trả `{"host": "<Host cổng nhận>"}`; chỉ có khi `walletplatform.diagnostics.enabled` là `true` | Task 12 |
 | Kiểm tra khói | `scripts/smoke.sh`, một script cho cả k3d và AWS; đọc `KUBECONFIG`, `SMOKE_DOMAIN` (`global.domain`), `SMOKE_SCHEME`, `SMOKE_PORT` (rỗng là cổng mặc định), `SMOKE_EDGE_CHECK` (`on` khi cài với `values-edge-check.yaml`, `off` khi không); in mỗi kiểm tra một dòng, thoát khác 0 kèm tên các kiểm tra hỏng. `cluster.sh smoke` và `aws-session.sh smoke` đặt các biến rồi gọi nó | Task 24; phần chứng chỉ TLS (khi `SMOKE_SCHEME=https`) ở Task 28 |
-| Bộ quan sát trong cụm | giá trị Helm `global.observability.mode`: `in-cluster` (chart `observability`), `external` (gửi OTLP tới `global.observability.otlpEndpoint`, bộ quan sát chạy bằng Compose ngoài cụm), `off` | Task 23b; `external` dùng ở Task 24 |
+| Bộ quan sát trong cụm | giá trị Helm `global.observability.mode`: `in-cluster` (chart `observability`), `external` (gửi OTLP tới `global.observability.otlpEndpoint`, bộ quan sát chạy bằng Compose ngoài cụm), `off` | Task 23a (giá trị và cấu hình OTLP của bốn ứng dụng), Task 23b (chart `observability`); `external` dùng ở Task 24 |
+| Namespace của cụm | `wallet-platform`, cho cả k3d và AWS: bản cài Helm, Secret `slice-secrets`, Secret TLS, `Gateway`, `HTTPRoute`, port-forward, `smoke.sh` và `EnvironmentControl` bản `k8s` đều dùng nó. `deploy_slice` và `aws-session.sh tls` tạo nó khi chưa có. Template của chart dùng `.Release.Namespace`, không ghi tên | Task 24 (`deploy_slice`); Task 27b (`tls`) |
+| File values sinh lúc chạy | `deploy/.secrets/k3d-values.yaml`, `deploy/.secrets/aws-values.yaml` (git bỏ qua): giá trị chỉ biết lúc chạy hoặc không được commit, gồm `global.image.tag`, `global.image.registry`, và với AWS thêm `global.domain`. `cluster.sh deploy` và `aws-session.sh deploy` ghi lại file ở mỗi lần chạy và đưa nó vào `deploy_slice` ở vị trí cuối, nên nó thắng các file trước | Task 24, Task 28 |
+| Thứ tự bước của `check.sh` | (1) chuẩn bị và kiểm nhanh: công cụ, gói, an toàn công khai, markdown; (2) kiểm hợp đồng: `buf lint`, `buf breaking`, `oasdiff`; rồi, sau khi `MAVEN_HOME` được đặt và target Nx được kiểm, "contract: provider verifies the consumer pact"; (3) bước Nx `lint typecheck test`; (4) mọi bước khác, nối vào cuối theo thứ tự task thêm chúng. Lý do: `check.sh` dừng ở lỗi đầu tiên, nên một thay đổi phá hợp đồng phải được kiểm hợp đồng báo, không phải lỗi biên dịch hay một test khác | Task 3 (quy tắc, ba bước đầu của nhóm 2), Task 15 (bước Pact) |
 | Topic Kafka | `wallet.transfer-completed.v1` | Task 3 |
 | Message | `walletplatform.wallet.v1.TransferCompleted` | Task 3 |
 | Header của message | `event-type` (giá trị là tên đầy đủ của message, `walletplatform.wallet.v1.TransferCompleted`), `event-id` (cột `outbox_event.event_id`, bằng `event_id` trong message); `traceparent` (đúng một header, do instrumentation của bên phát đặt) | Task 10; `traceparent` ở Task 20 |
@@ -363,15 +367,17 @@ Module Maven `libs/java/contracts-events` sinh lớp Java từ `contracts/events
 
 Thêm thứ tự build vào `nx.json`. Tra tài liệu của Nx: `dependsOn` với `^build`, tên target sinh mã mà plugin `@nx/maven` đặt cho pha build, và khi `targetDefaults` có cả khoá theo executor (`nx:run-script`, `@nx/maven:maven` đang có) lẫn khoá theo tên target thì khoá nào thắng hay chúng gộp thế nào. Kiểm bằng `mise exec -- pnpm nx show project <tên> --json`: `lint`, `typecheck`, `test` có `dependsOn` mong muốn và vẫn giữ `inputs` đang có. Target `typecheck` của `@wallet-platform/contracts-events` phụ thuộc `build` của chính nó.
 
-Chứng minh trên bản checkout sạch: clone nhánh vào một thư mục tạm ở ổ không phải ổ hệ thống, rồi Run: `NX_SKIP_NX_CACHE=true bash scripts/check.sh`. Expected: thoát 0, và đầu ra cho thấy `build` của `contracts-events` chạy trước `typecheck` và `test` của nó. Thêm một project thử chỉ import `TransferCompleted` từ `@wallet-platform/contracts-events` (không commit vào nhánh của task) và chạy `typecheck` của nó sau khi xoá đầu ra sinh: đạt; gỡ `dependsOn` khỏi `nx.json` rồi chạy lại: hỏng vì thiếu mã sinh. Hoàn nguyên, dán cả ba kết quả. CI của chính pull request này chứng minh lần nữa trên máy sạch.
+Chứng minh trên bản checkout sạch: clone nhánh vào một thư mục tạm ở ổ không phải ổ hệ thống, rồi Run: `NX_SKIP_NX_CACHE=true bash scripts/check.sh`. Expected: thoát 0, và đầu ra cho thấy `build` của `contracts-events` chạy trước `typecheck` và `test` của nó. Thêm một project thử chỉ import `TransferCompleted` từ `@wallet-platform/contracts-events` (không commit vào nhánh của task) và chạy `typecheck` của nó sau khi xoá đầu ra sinh: đạt; gỡ `dependsOn` khỏi `nx.json` rồi chạy lại: hỏng vì thiếu mã sinh. Hoàn nguyên, dán cả ba kết quả. CI của chính pull request này chứng minh lần nữa trên máy sạch. Các lần chạy cả `check.sh` của step này làm sau Step 5 thì cũng được.
 
 - [ ] **Step 5: Thêm ba bước vào `check.sh`**
+
+Ba bước đứng sau bước markdown và trước đoạn đặt `MAVEN_HOME`, tức trước mọi bước Nx, theo dòng "Thứ tự bước của `check.sh`" của mục "Hợp đồng dùng chung giữa các task". Sửa luôn comment đầu file `scripts/check.sh` ("Later tasks append their steps at the end") thành quy tắc đó: kiểm hợp đồng trước, rồi Nx, rồi phần còn lại nối vào cuối.
 
 `buf lint`; `buf breaking` so với bản ở nhánh gốc; `oasdiff breaking` giữa bản ở nhánh gốc và bản đang làm với `--fail-on ERR` như 0010 ghi. Nhánh gốc là `$NX_BASE` khi biến này có (CI), không thì `origin/main`; không dùng `main` trần. Khi file chưa có ở nhánh gốc (lần đầu), bước so sánh in rõ là bỏ qua vì chưa có bản gốc, không báo đạt im lặng.
 
 - [ ] **Step 6: Chứng minh kiểm tra bắt được thay đổi phá vỡ (Proof IT-20)**
 
-Trên một nhánh thử, sau khi Step 2 đã ở `origin/main` của nhánh thử (đẩy nhánh thử lên rồi so với nó bằng `NX_BASE`): xoá trường `amount` mà không thêm `reserved`. Expected: `buf breaking` thoát khác 0 và nêu trường. Rồi thêm `reserved` cho số trường và tên của `amount`, chạy lại, và ghi đúng điều `buf breaking` báo với nhóm luật `FILE` của 0010 (thoát 0 hay khác 0, nêu luật nào); bước này không kết luận trước. Xoá `toWalletNumber` khỏi thân của `POST /v1/transfers`. Expected: oasdiff thoát khác 0. Dán kết quả vào bản ghi dưới tiêu đề `### Proof IT-20`, kèm dòng `Kết quả: đạt`; không merge nhánh thử.
+Trên một nhánh thử, sau khi Step 2 đã ở `origin/main` của nhánh thử (đẩy nhánh thử lên rồi so với nó bằng `NX_BASE`): xoá trường `amount` mà không thêm `reserved`. Expected: `buf breaking` thoát khác 0 và nêu trường. Chạy cả `bash scripts/check.sh` với thay đổi đó. Expected: thoát khác 0 ở bước `buf breaking`, trước mọi bước Nx. Rồi thêm `reserved` cho số trường và tên của `amount`, chạy lại riêng `buf breaking`, và ghi đúng điều nó báo với nhóm luật `FILE` của 0010 (thoát 0 hay khác 0, nêu luật nào); bước này không kết luận trước. Xoá `toWalletNumber` khỏi thân của `POST /v1/transfers`. Expected: oasdiff thoát khác 0. Dán kết quả vào bản ghi dưới tiêu đề `### Proof IT-20`, kèm dòng `Kết quả: đạt`; không merge nhánh thử.
 
 - [ ] **Step 7: Khai báo đầu vào cho Nx**
 
@@ -392,7 +398,7 @@ git commit -m "feat: add event and REST contracts with compatibility checks"
 
 **Interfaces:**
 
-- Produces: `bash scripts/slice.sh up|down|status|logs [<tên>]` (Task 6b thêm `up --all`, Task 20 thêm `--obs`, Task 24 thêm `up --obs-only`, `disk-usage` và `prune`). `up` thoát 0 khi mọi container báo khoẻ; `status` in mỗi container một dòng kèm trạng thái khoẻ; `down` dừng và giữ dữ liệu; `down --volumes` xoá dữ liệu của lát, chạy được cả khi không có `.env.local`. `up` dừng với mã khác 0 khi volume của lát đã có mà `deploy/compose/.env.local` thì không: mật khẩu mới sinh sẽ không khớp dữ liệu cũ; thông báo nêu cách xử lý (đưa file cũ về, hoặc `down --volumes`).
+- Produces: `bash scripts/slice.sh up|down|status|logs [<tên>]` (Task 6b thêm `up --all`, Task 10 thêm cách xử lý container chạy một lần, Task 20 thêm `--obs`, Task 24 thêm `up --obs-only`, `disk-usage` và `prune`). `up` thoát 0 khi mọi container báo khoẻ; `status` in mỗi container một dòng kèm trạng thái khoẻ; `down` dừng và giữ dữ liệu; `down --volumes` xoá dữ liệu của lát, chạy được cả khi không có `.env.local`. `up` dừng với mã khác 0 khi volume của lát đã có mà `deploy/compose/.env.local` thì không: mật khẩu mới sinh sẽ không khớp dữ liệu cũ; thông báo nêu cách xử lý (đưa file cũ về, hoặc `down --volumes`).
 - Produces: `deploy/versions.env` với `POSTGRES_IMAGE`, `KAFKA_IMAGE`, `KEYCLOAK_IMAGE`, `MONGO_IMAGE` và bốn cổng của dòng "Biến image"; đây là nơi duy nhất ghi tham chiếu image.
 - Produces: `scripts/lib/secrets.sh` với hàm `ensure_secrets <file>` và danh sách bí mật của mục "Bí mật"; task này thêm `POSTGRES_SUPERUSER_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `MONGO_ROOT_PASSWORD`. Keycloak lưu dữ liệu ở database `keycloak` của PostgreSQL trong lát.
 - Produces: bước "shell: shellcheck" trong `check.sh`, áp cho mọi file `.sh` được git theo dõi (gồm mọi script dưới `scripts/`), nên script của các task sau được kiểm mà không phải thêm gì.
@@ -436,15 +442,15 @@ git commit -m "feat: add local infrastructure slice started by one command"
 
 **Files:**
 
-- Create: `deploy/keycloak/realms/alpha-realm.json`, `deploy/keycloak/realms/beta-realm.json` (không chứa người dùng, mật khẩu hay bí mật; `beta` chỉ nạp trong test), `deploy/keycloak/themes/wallet-platform/` (theme trang đăng nhập có dòng môi trường thử nghiệm ở hai ngôn ngữ), `deploy/tenants/tenants.schema.json`, `deploy/tenants/tenants.local.yaml`, `deploy/tenants/sample-data.yaml`, `test-fixtures/two-tenants/` (`tenants.yaml`, `sample-data.yaml`, `test-token-client.json`), `libs/ts/test-support/` (gói `@wallet-platform/test-support`: `package.json`, `src/`, test), `deploy/package.json` (gói workspace `@wallet-platform/deploy` có target `lint`, `typecheck`, `test`), `deploy/test/realms.test.ts`, `deploy/test/tenants-files.test.ts`, `changes/stage-1/units/05a-keycloak-realms.md`
+- Create: `deploy/keycloak/realms/alpha-realm.json`, `deploy/keycloak/realms/beta-realm.json` (không chứa người dùng, mật khẩu hay bí mật; `beta` chỉ nạp trong test), `deploy/keycloak/themes/wallet-platform/` (theme trang đăng nhập có dòng môi trường thử nghiệm ở hai ngôn ngữ), `deploy/tenants/tenants.schema.json`, `deploy/tenants/tenants.local.yaml`, `deploy/tenants/sample-data.yaml`, `test-fixtures/two-tenants/` (`tenants.yaml`, `sample-data.yaml`, `test-token-clients.json`, `untrusted-realm.json`), `libs/ts/test-support/` (gói `@wallet-platform/test-support`: `package.json`, `src/`, test), `deploy/package.json` (gói workspace `@wallet-platform/deploy` có target `lint`, `typecheck`, `test`), `deploy/test/realms.test.ts`, `deploy/test/tenants-files.test.ts`, `changes/stage-1/units/05a-keycloak-realms.md`
 - Modify: `pnpm-workspace.yaml` (thêm `deploy`), `deploy/compose/infra.yaml` (nạp realm `alpha` và theme), `deploy/versions.env` (`WALLET_WEB_PORT`), `docs/how-to/run-the-slice.md`
 
 **Interfaces:**
 
 - Consumes: `deploy/versions.env`, `slice.sh` của Task 4.
-- Produces: realm `alpha` với client bảo mật `wallet-web` (chỉ authorization code, không direct access grant), tự đăng ký tắt, theme `wallet-platform` cho trang đăng nhập; realm `beta` cùng cấu hình. Bí mật và địa chỉ quay lại của client `wallet-web` không nằm trong file realm; Task 5b đặt chúng.
+- Produces: realm `alpha` với client bảo mật `wallet-web` (chỉ authorization code, không direct access grant), không client nào khác có direct access grant khi realm chạy (kể cả client Keycloak tự thêm, xem Step 1), tự đăng ký tắt, theme `wallet-platform` cho trang đăng nhập; realm `beta` cùng cấu hình. Bí mật và địa chỉ quay lại của client `wallet-web` không nằm trong file realm; Task 5b đặt chúng.
 - Produces: `deploy/tenants/tenants.schema.json`, `deploy/tenants/tenants.local.yaml`, `deploy/tenants/sample-data.yaml` theo các dòng "Cấu hình tenant", "Địa chỉ issuer" và "Dữ liệu mẫu" của bảng "Hợp đồng dùng chung" (người dùng `an`, `binh` của `alpha`).
-- Produces: `test-fixtures/two-tenants/` và gói `@wallet-platform/test-support` (`containerImage`, `startTwoTenantKeycloak`) đúng như hai dòng "Dữ liệu hai tenant cho test" và "Hàm hỗ trợ test". `startTwoTenantKeycloak` nạp hai file realm của `deploy/keycloak/realms/`, thêm client `test-token`, và ghi một bản `tenants.yaml` tạm có địa chỉ của container; với `withUsers: true` nó nạp thêm người dùng của `sample-data.yaml` với đúng `id` và mật khẩu sinh ngẫu nhiên.
+- Produces: `test-fixtures/two-tenants/` và gói `@wallet-platform/test-support` (`containerImage`, `startTwoTenantKeycloak`) đúng như hai dòng "Dữ liệu hai tenant cho test" và "Hàm hỗ trợ test". `startTwoTenantKeycloak` nạp hai file realm của `deploy/keycloak/realms/` và realm `untrusted` của fixture, thêm ba client của `test-token-clients.json` vào `alpha` và `beta`, và ghi một bản `tenants.yaml` tạm có địa chỉ của container; với `withUsers: true` nó nạp thêm người dùng của `sample-data.yaml` với đúng `id` và mật khẩu sinh ngẫu nhiên.
 - Produces: token truy cập có `iss` bằng `issuer`, `aud` chứa `audience` của tenant. Project Nx `@wallet-platform/deploy` và `@wallet-platform/test-support` mà `check.sh` chạy test; `deploy/`, `test-fixtures/` là đầu vào Nx của các project dùng chúng.
 
 - [ ] **Step 1: Tra tài liệu Keycloak**
@@ -453,7 +459,8 @@ Tra và ghi nguồn cho từng câu:
 
 - Định dạng file realm và cách nhập lúc khởi động; người dùng trong file nhập có giữ `id` không (cho `withUsers: true`). Không giữ: dừng và báo.
 - Cấu hình tên máy để `issuer` trong cấu hình OIDC và trong token là địa chỉ công khai, kể cả khi service gọi Keycloak qua `issuerInternalUrl`.
-- Cách thêm audience vào token.
+- Client mà Keycloak tự thêm khi nhập một file realm không khai chúng (ứng viên: `admin-cli`), và direct access grant của chúng bật hay tắt. Tra tài liệu chính thức, rồi chạy container của phiên bản đang khoá, nhập một file realm thử và liệt kê mọi client cùng thuộc tính đó qua Admin API; dán kết quả vào bản ghi. Client nào được thêm với direct access grant bật thì khai nó trong cả hai file realm với thuộc tính đó tắt.
+- Cách thêm audience vào token, và cách đặt thời gian sống của token truy cập cho riêng một client.
 - Thuộc tính realm tắt tự đăng ký, và đường dẫn trang đăng ký mà trang đăng nhập trỏ tới khi tự đăng ký bật.
 - Cách viết theme trang đăng nhập kế thừa theme mặc định để thêm một dòng thông báo, và cách theme có câu chữ theo hai ngôn ngữ (chọn ngôn ngữ bằng tham số nào của trang đăng nhập).
 - Đường dẫn của trang quản trị và của realm `master`; cách tách trang quản trị sang tên máy hoặc cổng khác (Task 23a, 28 dùng câu trả lời này để không mở chúng ra Internet).
@@ -461,16 +468,19 @@ Tra và ghi nguồn cho từng câu:
 
 - [ ] **Step 2: Viết test (hỏng trước)**
 
+Trước tiên, kiểm tra an toàn công khai: task này viết những lời gọi Admin API đầu tiên của repo, và luật `unix-home-path` có thể khớp đường dẫn tài nguyên người dùng của API đó. `git add` bản nháp đầu tiên của `startTwoTenantKeycloak` và `realms.test.ts`, rồi Run: `bash scripts/check-public-safety.sh`. Expected: không có vi phạm. Có vi phạm: dừng và báo phiên điều phối kèm dòng bị bắt (trang 0026 để mở chính sách cho qua); không đổi cách viết chuỗi để tránh kiểm tra.
+
 `libs/ts/test-support`:
 
 - `containerImageReadsVersionsFile`: `containerImage('KEYCLOAK_IMAGE')` bằng giá trị trong `deploy/versions.env`; tên không có trong file thì ném lỗi nêu tên.
 - `twoTenantKeycloakIssuesTokens`: với `withUsers: true`, `tokenFor('alpha', 'an')` và `tokenFor('beta', 'an')` trả hai token có `iss` bằng `issuer` của đúng tenant trong `tenantsFile`, `sub` bằng `id` trong `test-fixtures/two-tenants/sample-data.yaml`, `aud` chứa `audience` của tenant.
+- `twoTenantKeycloakIssuesInvalidVariants`: biến thể `expired` có `exp` đã qua; biến thể `no-audience` có `aud` không chứa `audience` của tenant; `untrustedIssuerToken()` có `iss` không thuộc tenant nào trong `tenantsFile`.
 
 `deploy/test/realms.test.ts`, Keycloak thật trong container (`startTwoTenantKeycloak({ withUsers: false })`):
 
 - `realmsDoNotAllowSelfRegistration_IT08`: biểu diễn realm của `alpha` và `beta` qua Admin API có thuộc tính tắt tự đăng ký (tên tra ở Step 1) bằng `false`; HTML trang đăng nhập của `alpha` không chứa đường dẫn trang đăng ký.
 - `loginPageShowsTestEnvironmentNotice_IT07`: HTML trang đăng nhập của `alpha` chứa câu thông báo môi trường thử nghiệm tiếng Việt khi chọn `vi` và câu tiếng Anh khi chọn `en`; câu lấy từ file thông điệp của theme, test không chép câu.
-- `noDeployedRealmAllowsPasswordGrant`: mọi client trong mọi file của `deploy/keycloak/realms/` có direct access grant tắt.
+- `noRunningDeployedRealmAllowsPasswordGrant`: với realm `alpha` và `beta` đang chạy, liệt kê mọi client qua Admin API: danh sách khác rỗng, và không client nào có direct access grant bật, trừ đúng ba client của `test-token-clients.json` mà hàm hỗ trợ test thêm vào. Chứng minh test bắt được: bỏ một client khai ở Step 1 khỏi file realm (hoặc, khi Keycloak không tự thêm client nào có grant bật, bật grant của `wallet-web`), chạy lại, test hỏng và nêu client; hoàn nguyên.
 - `realmFilesHoldNoUserOrSecret`: không file nào của `deploy/keycloak/realms/` có người dùng, mật khẩu hay bí mật của client.
 
 `deploy/test/tenants-files.test.ts`:
@@ -485,7 +495,7 @@ Thêm `deploy` vào `pnpm-workspace.yaml`. Lát nạp realm `alpha` và theme kh
 
 - [ ] **Step 4: Kiểm issuer từ hai phía**
 
-Run: `bash scripts/slice.sh down --volumes && bash scripts/slice.sh up`. Lấy cấu hình OIDC của realm `alpha` ở `issuer` từ máy chủ (ngoài container) và ở `issuerInternalUrl` từ một container trong mạng của lát. Expected: giá trị `issuer` của hai lần giống nhau từng ký tự và bằng `issuer` trong `tenants.local.yaml`. Khác nhau: sửa cấu hình tên máy theo tài liệu, không nới kiểm tra issuer ở resource server.
+Run: `bash scripts/slice.sh down --volumes && bash scripts/slice.sh up`. Lấy cấu hình OIDC của realm `alpha` ở `issuer` từ máy chủ (ngoài container) và ở `issuerInternalUrl` từ một container trong mạng của lát. Expected: giá trị `issuer` của hai lần giống nhau từng ký tự và bằng `issuer` trong `tenants.local.yaml`. Khác nhau: sửa cấu hình tên máy theo tài liệu, không nới kiểm tra issuer ở resource server. Trên cùng lát, liệt kê client của realm `alpha` qua Admin API. Expected: không client nào có direct access grant bật (ở đây không có client thử nào).
 
 - [ ] **Step 5: Chạy test trong `check.sh`, tài liệu, commit**
 
@@ -518,7 +528,7 @@ Tra và ghi nguồn cho từng câu:
 
 - [ ] **Step 2: Viết đoạn gọi Admin API đầu tiên, chạy kiểm tra an toàn công khai ngay**
 
-Luật `unix-home-path` của `scripts/check-public-safety.sh` có thể khớp đường dẫn tài nguyên người dùng của Admin API. `git add` bản nháp đầu tiên của `seed-identity.sh` và test của nó, rồi Run: `bash scripts/check-public-safety.sh`. Expected: không có vi phạm. Có vi phạm: dừng và báo phiên điều phối kèm dòng bị bắt (trang 0026 để mở chính sách cho qua); không đổi cách viết chuỗi để tránh kiểm tra.
+Như Task 5a Step 2, lần này cho script shell: luật `unix-home-path` của `scripts/check-public-safety.sh` có thể khớp đường dẫn tài nguyên người dùng của Admin API. `git add` bản nháp đầu tiên của `seed-identity.sh` và test của nó, rồi Run: `bash scripts/check-public-safety.sh`. Expected: không có vi phạm. Có vi phạm: dừng và báo phiên điều phối kèm dòng bị bắt (trang 0026 để mở chính sách cho qua); không đổi cách viết chuỗi để tránh kiểm tra.
 
 - [ ] **Step 3: Viết test (hỏng trước)**
 
@@ -745,7 +755,7 @@ git commit -m "feat: add double-entry posting with balance and append-only invar
 **Files:**
 
 - Create: `contracts/errors/error-codes.yaml`, `libs/java/platform-support/src/main/java/dev/walletplatform/support/errors/` (`ErrorCatalog`, `ErrorEntry`), `services/wallet-ledger/src/main/java/dev/walletplatform/ledger/web/ProblemAdvice.java`, `.../ledger/web/LedgerErrorCode.java`, `services/wallet-ledger/src/main/java/dev/walletplatform/ledger/transfer/` (`TransferService`, `TransferCommand`, `TransferResult`, `TransferController`, `WalletController`), `.../ledger/security/CallerContext.java`, test dưới `src/test/java/dev/walletplatform/ledger/transfer/`, `.../ledger/web/` và dưới `libs/java/platform-support/src/test/`, `changes/stage-1/units/08-transfer-api.md`
-- Modify: `libs/java/platform-support/pom.xml` (khai `contracts/errors/` là thư mục tài nguyên), cấu hình Nx của `dev.walletplatform:platform-support` (`contracts/errors/` là đầu vào), `deploy/versions.env` (`LATENCY_PROXY_IMAGE`)
+- Modify: `services/wallet-ledger/pom.xml` và `libs/java/platform-parent/pom.xml` (thư viện kiểm OpenAPI, công cụ chèn độ trễ), `libs/java/platform-support/pom.xml` (khai `contracts/errors/` là thư mục tài nguyên), cấu hình Nx của `dev.walletplatform:platform-support` (`contracts/errors/` là đầu vào), `deploy/versions.env` (`LATENCY_PROXY_IMAGE`)
 
 **Interfaces:**
 
@@ -756,11 +766,11 @@ git commit -m "feat: add double-entry posting with balance and append-only invar
   - `TransferResult(UUID transferId, boolean replayed, String fromWalletNumber, String toWalletNumber, long amount, String currency, String note, Instant createdAt)`; khi gửi lại, mọi trường đọc từ giao dịch đã ghi, kể cả `note`;
   - `POST /v1/transfers` và `GET /v1/wallets/me` đúng như file OpenAPI. Ở task này tenant và người gọi lấy từ `CallerContext(String tenantId, String subject)` mà test tự đặt; không có `CallerContext` thì trả 401 `UNAUTHENTICATED`, không có giá trị mặc định. Task 9 nối nó với token.
   - `contracts/errors/error-codes.yaml` với mọi mã của dòng "Danh mục mã lỗi"; `ErrorCatalog.load()`, `int ErrorCatalog.status(String code)`, `String ErrorCatalog.message(String code, Locale locale)` trong artifact `dev.walletplatform:platform-support`. Mọi lỗi của sổ cái ra dạng `application/problem+json` với `code` qua `ProblemAdvice`; mã trạng thái lấy từ danh mục; `title` và `detail` theo `Accept-Language`, mặc định tiếng Việt. Enum `LedgerErrorCode` liệt kê mọi mã sổ cái có thể trả. Task 9, 12 và 14 dùng lại các thứ này.
-  - Giới hạn thời gian của lời gọi tới PostgreSQL là cấu hình `walletplatform.database.statement-timeout` (mặc định 2 giây); quá hạn thì trả 503 `DEPENDENCY_TIMEOUT`.
+  - Giới hạn thời gian của lời gọi tới PostgreSQL gồm hai cấu hình: `walletplatform.database.statement-timeout` (mặc định 2 giây), do máy chủ PostgreSQL áp, chặn câu lệnh chạy lâu hay chờ khoá; `walletplatform.database.socket-timeout` (mặc định 3 giây), do driver ở phía service áp, chặn mạng hay máy chủ không trả lời, điều giới hạn thứ nhất không thấy được. Quá một trong hai thì trả 503 `DEPENDENCY_TIMEOUT`.
 
 - [ ] **Step 1: Tra tài liệu**
 
-Tra và ghi nguồn: cách đặt giới hạn thời gian cho câu lệnh và cho việc chờ khoá của PostgreSQL qua cấu hình nguồn dữ liệu của Spring Boot; công cụ mà Testcontainers đề xuất để chèn độ trễ giữa service và một phụ thuộc chạy trong container (dùng ở test này và ở Task 9, 10, 11, 12, 13, 14), ghi image của nó vào `LATENCY_PROXY_IMAGE`; thư viện kiểm câu trả lời theo OpenAPI cho Java; tài liệu Spring về Problem Details; tài liệu Maven Resources Plugin về khai một thư mục ngoài module làm tài nguyên.
+Tra và ghi nguồn: cách đặt giới hạn thời gian cho câu lệnh và cho việc chờ khoá của PostgreSQL qua cấu hình nguồn dữ liệu của Spring Boot; cách đặt giới hạn thời gian đọc socket của driver PostgreSQL, đơn vị của nó, và điều xảy ra với kết nối cùng giao dịch đang mở khi quá hạn; công cụ mà Testcontainers đề xuất để chèn độ trễ giữa service và một phụ thuộc chạy trong container (dùng ở test này và ở Task 9, 10, 11, 12, 13, 14), ghi image của nó vào `LATENCY_PROXY_IMAGE`; thư viện kiểm câu trả lời theo OpenAPI cho Java; tài liệu Spring về Problem Details; tài liệu Maven Resources Plugin về khai một thư mục ngoài module làm tài nguyên.
 
 - [ ] **Step 2: Viết test của service (hỏng trước)**
 
@@ -785,7 +795,8 @@ Tra và ghi nguồn: cách đặt giới hạn thời gian cho câu lệnh và c
 - `callWithoutCallerContextIs401`: 401 `UNAUTHENTICATED`.
 - `errorsAreLocalised_IT06`: cùng một lỗi `INSUFFICIENT_FUNDS` trả `title` tiếng Việt khi không có `Accept-Language`, tiếng Anh với `Accept-Language: en`; `code` giống nhau; câu chữ bằng câu trong `error-codes.yaml`.
 - `everyEmittedCodeIsInCatalog`: mỗi giá trị của `LedgerErrorCode` có trong danh mục; mã trạng thái mà sổ cái trả cho mã đó bằng `status` của danh mục.
-- `slowDatabaseReturnsDependencyTimeoutWithinConfiguredTime`: `statement-timeout` đặt 1 giây trong test; độ trễ 3 giây chèn giữa service và PostgreSQL bằng công cụ của Step 1. Khẳng định: câu trả lời 503 `DEPENDENCY_TIMEOUT` tới trong không quá 1,5 giây; số hàng của `ledger_entry` không đổi.
+- `lockWaitBeyondStatementTimeoutReturnsDependencyTimeout`: `statement-timeout` đặt 1 giây; một giao dịch khác giữ khoá hàng số dư của ví gửi. Khẳng định: 503 `DEPENDENCY_TIMEOUT` trong không quá 1,5 giây; số hàng của `ledger_entry` không đổi.
+- `slowDatabaseReturnsDependencyTimeoutWithinConfiguredTime`: `socket-timeout` đặt 1 giây trong test, `statement-timeout` giữ mặc định; độ trễ 3 giây chèn giữa service và PostgreSQL bằng công cụ của Step 1. Khẳng định: câu trả lời 503 `DEPENDENCY_TIMEOUT` tới trong không quá 1,5 giây; số hàng của `ledger_entry` không đổi.
 - `responsesMatchOpenApi`: mỗi câu trả lời của các test trên hợp lệ theo `wallet-ledger-v1.yaml`.
 - `walletMeReturnsOwnBalance_IT03`.
 
@@ -815,24 +826,24 @@ git commit -m "feat: add transfer command with idempotency key and error catalog
 **Files:**
 
 - Create: cấu hình bảo mật và bộ dựng `CallerContext` từ token trong `services/wallet-ledger/src/main/java/dev/walletplatform/ledger/security/`, `libs/java/test-support/src/main/java/dev/walletplatform/testsupport/TwoTenantKeycloak.java`, test dưới `services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/` và dưới `libs/java/test-support/src/test/`, `changes/stage-1/units/09-ledger-security.md`
-- Modify: `services/wallet-ledger/pom.xml`, `libs/java/test-support/pom.xml`, `.../ledger/web/ProblemAdvice.java` và `LedgerErrorCode.java` của Task 8 (lỗi xác thực và Keycloak quá hạn), `services/wallet-ledger/README.md`
+- Modify: `services/wallet-ledger/pom.xml`, `libs/java/test-support/pom.xml`, `libs/java/platform-parent/pom.xml` (phiên bản thư viện mới, nếu có), `.../ledger/web/ProblemAdvice.java` và `LedgerErrorCode.java` của Task 8 (lỗi xác thực và Keycloak quá hạn), `services/wallet-ledger/README.md`
 
 **Interfaces:**
 
 - Consumes: `TenantDirectory` của Task 6a; `CallerContext`, `ErrorCatalog`, `ProblemAdvice`, `LedgerErrorCode` của Task 8; hai file realm và `test-fixtures/two-tenants/` của Task 5a.
-- Produces: lớp `TwoTenantKeycloak` của `dev.walletplatform:test-support` theo dòng "Hàm hỗ trợ test": nạp hai file realm của `deploy/keycloak/realms/`, client `test-token` và người dùng của `test-fixtures/two-tenants/` vào một container, mật khẩu sinh ngẫu nhiên trong tiến trình test. Task 12 dùng lại nó.
+- Produces: lớp `TwoTenantKeycloak` của `dev.walletplatform:test-support` theo dòng "Hàm hỗ trợ test": nạp hai file realm của `deploy/keycloak/realms/`, cùng realm `untrusted`, ba client thử và người dùng của `test-fixtures/two-tenants/` vào một container, mật khẩu sinh ngẫu nhiên trong tiến trình test. Task 12 dùng lại nó.
 - Produces: `CallerContext(String tenantId, String subject)` dựng từ token đã xác thực: `tenantId` là tenant có `issuer` bằng `iss` của token; `subject` là `sub`. Khoá công khai được tải qua `issuerInternalUrl` của tenant; giới hạn thời gian của lời gọi tới Keycloak là cấu hình `walletplatform.identity.fetch-timeout` (mặc định 2 giây), quá hạn thì 503 `DEPENDENCY_TIMEOUT`. Lỗi do Spring Security sinh ra (401) cũng đi qua `ErrorCatalog` và có cùng định dạng với lỗi khác.
 
 - [ ] **Step 1: Tra tài liệu**
 
-Tra và ghi nguồn: tài liệu Spring Security về resource server với nhiều issuer tin cậy (0018 nêu `fromTrustedIssuers` cho bản phản ứng; tìm bản tương ứng cho ứng dụng servlet), kiểm audience, giới hạn thời gian khi tải khoá công khai; và việc dựng bộ giải mã cho mỗi issuer tin cậy tải khoá ở một địa chỉ khác `issuer` (`issuerInternalUrl`) mà vẫn so `iss` với `issuer`. Làm được: dùng cách đó. Không làm được: dừng và báo (lựa chọn 19).
+Tra và ghi nguồn: tài liệu Spring Security về resource server với nhiều issuer tin cậy (0018 nêu `fromTrustedIssuers` cho bản phản ứng; tìm bản tương ứng cho ứng dụng servlet), kiểm audience, độ lệch đồng hồ cho phép khi kiểm `exp`, giới hạn thời gian khi tải khoá công khai; và việc dựng bộ giải mã cho mỗi issuer tin cậy tải khoá ở một địa chỉ khác `issuer` (`issuerInternalUrl`) mà vẫn so `iss` với `issuer`. Làm được: dùng cách đó. Không làm được: dừng và báo (lựa chọn 19).
 
 - [ ] **Step 2: Viết test (hỏng trước), với Keycloak thật từ `TwoTenantKeycloak`**
 
 - `tokenFromAlphaResolvesTenantAlpha`.
-- `tokenFromUntrustedIssuerIs401`: token ký bởi một realm không có trong danh sách.
-- `tokenWithoutExpectedAudienceIs401`.
-- `expiredTokenIs401`.
+- `tokenFromUntrustedIssuerIs401`: `untrustedIssuerToken()`, token ký bởi một realm không có trong danh sách.
+- `tokenWithoutExpectedAudienceIs401`: biến thể `NO_AUDIENCE`.
+- `expiredTokenIs401`: biến thể `EXPIRED`; độ lệch đồng hồ cho phép của bộ kiểm đặt bằng 0 trong test (tra cách đặt ở Step 1).
 - `noTokenIs401_IT09`: mã lỗi `UNAUTHENTICATED`.
 - `callerOnlySeesOwnWallet`: token của Bình gọi `GET /v1/wallets/me` thấy ví của Bình.
 - `everyRepositoryQueryFiltersByTenant`: với dữ liệu của `test-fixtures/two-tenants/`, nơi hai người dùng `an` của `alpha` và `beta` có cùng số ví, token của `alpha` không bao giờ đọc được hàng của `beta` (lặp qua mọi phương thức đọc công khai của kho dữ liệu).
@@ -842,9 +853,11 @@ Tra và ghi nguồn: tài liệu Spring Security về resource server với nhi�
 
 `test-support`:
 
-- `twoTenantKeycloakIssuesTokens`: như test cùng tên của `@wallet-platform/test-support` ở Task 5a.
+- `twoTenantKeycloakIssuesTokens`, `twoTenantKeycloakIssuesInvalidVariants`: như hai test cùng tên của `@wallet-platform/test-support` ở Task 5a.
 
 - [ ] **Step 3: Viết `TwoTenantKeycloak` và cấu hình bảo mật**
+
+Chạy `bash scripts/check-public-safety.sh` ngay khi có bản nháp đầu tiên của `TwoTenantKeycloak` trong vùng chờ commit; có vi phạm thì xử lý như Task 5a Step 2.
 
 Danh sách issuer tin cậy đọc từ `TenantDirectory`; không có đường nào tin một issuer ngoài danh sách. Các test của Task 8 vẫn đạt.
 
@@ -868,12 +881,13 @@ git commit -m "feat: resolve tenant from token issuer in the ledger"
 **Files:**
 
 - Create: `services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/` (`OutboxWriter`, `OutboxRelay`, `TransferCompletedMapper`, `TransferEventSerializer`, `PlainProtobufTransferEventSerializer`), test dưới `src/test/java/dev/walletplatform/ledger/outbox/`, `deploy/kafka/create-topics.sh`, `changes/stage-1/units/10-outbox-kafka.md`
-- Modify: `services/wallet-ledger/pom.xml` và `libs/java/platform-parent/pom.xml` (Spring for Apache Kafka, `contracts-events`), `TransferService` (ghi outbox trong cùng giao dịch), `deploy/compose/infra.yaml` (chạy `create-topics.sh` sau khi Kafka khoẻ), `deploy/compose/services.yaml` (địa chỉ Kafka của `wallet-ledger`), `services/wallet-ledger/README.md`
+- Modify: `services/wallet-ledger/pom.xml` và `libs/java/platform-parent/pom.xml` (Spring for Apache Kafka, `contracts-events`), `TransferService` (ghi outbox trong cùng giao dịch), `deploy/compose/infra.yaml` (chạy `create-topics.sh` sau khi Kafka khoẻ), `deploy/compose/services.yaml` (địa chỉ Kafka của `wallet-ledger`), `scripts/slice.sh` (container chạy một lần), `services/wallet-ledger/README.md`, `docs/how-to/run-the-slice.md`
 
 **Interfaces:**
 
 - Consumes: `TransferCompleted` của Task 3; bảng `outbox_event` của Task 6a; mục `wallet-ledger` của lát (Task 6b). Task này chưa cần registry: Task 11 thêm nó sau cấu hình `walletplatform.outbox.serializer`.
 - Produces: `deploy/kafka/create-topics.sh` tạo topic `wallet.transfer-completed.v1`, chạy bằng công cụ có trong `KAFKA_IMAGE`, đọc địa chỉ từ `KAFKA_BOOTSTRAP_SERVERS`, chạy lại không đổi gì. Task 23b chạy đúng script này trong cụm.
+- Produces: quy ước cho container chạy một lần của lát, mang nhãn Compose `wallet-platform.one-shot=true` (ở đây là container tạo topic; Task 11 thêm container đăng ký lược đồ). `slice.sh up` chờ mọi container thường báo khoẻ và mọi container chạy một lần kết thúc với mã 0, trong cùng giới hạn thời gian; mã khác 0 thì `up` thoát khác 0, nêu tên container và in log của nó. `slice.sh status` in container chạy một lần là "đã xong" hoặc "hỏng (mã N)".
 - Produces: mỗi lệnh chuyển thành công có đúng một hàng `outbox_event` với `event_type` là `walletplatform.wallet.v1.TransferCompleted`, `message_key` là `<tenant_id>:<to_wallet_number>`, `payload` là message Protobuf đã mã hoá không có khung, `trace_parent` để trống (Task 20 điền). `OutboxRelay` gửi hàng chưa phát lên topic `wallet.transfer-completed.v1` kèm header `event-id` (giá trị là cột `outbox_event.event_id`, cũng là `event_id` trong message; `OutboxWriter` sinh UUID một lần và ghi nó vào cả cột lẫn message) và `event-type` (bằng `event_type`), không đặt header `traceparent`, rồi ghi `published_at`. Giá trị của message là đầu ra của `byte[] TransferEventSerializer.serialize(byte[] payload)`; bản cài chọn bằng cấu hình `walletplatform.outbox.serializer`: `plain` (`PlainProtobufTransferEventSerializer`, trả nguyên `payload`) ở task này, `registry` do Task 11 thêm khi registry chạy từ chặng 1. Bảo đảm: ít nhất một lần; `event_id` không đổi giữa các lần gửi lại; mỗi lúc một tiến trình chuyển tiếp hoạt động; hàng được gửi theo `seq` tăng dần; một lần gửi hỏng làm dừng lô (0025 điểm 13). Cấu hình: `walletplatform.outbox.poll-interval` (mặc định 1 giây), `walletplatform.outbox.batch-size` (mặc định 100), `walletplatform.outbox.send-timeout` (mặc định 5 giây).
 
 - [ ] **Step 1: Tra tài liệu**
@@ -901,7 +915,7 @@ Tiến trình chuyển tiếp không cập nhật bảng sổ cái; nó chỉ c�
 - [ ] **Step 4: Chạy test, đo độ trễ phát, tài liệu, commit**
 
 Run: `mise exec -- mvn -q -pl services/wallet-ledger -am verify`
-Expected: đạt; ghi trung vị và giá trị lớn nhất mà `publishLatencyStaysWithinPollIntervalPlusSendTimeout` in; vượt thì dừng và báo. Phép đo nằm trong test tích hợp vì lát không có cách lấy token ngoài đăng nhập bằng trình duyệt. Run: `bash scripts/slice.sh up --all`. Expected: `wallet-ledger` khoẻ; danh sách topic của Kafka có `wallet.transfer-completed.v1`; log của `wallet-ledger` không có lỗi nối Kafka.
+Expected: đạt; ghi trung vị và giá trị lớn nhất mà `publishLatencyStaysWithinPollIntervalPlusSendTimeout` in; vượt thì dừng và báo. Phép đo nằm trong test tích hợp vì lát không có cách lấy token ngoài đăng nhập bằng trình duyệt. Run: `bash scripts/slice.sh up --all`. Expected: thoát 0; `wallet-ledger` khoẻ; `status` in container tạo topic là "đã xong"; danh sách topic của Kafka có `wallet.transfer-completed.v1`; log của `wallet-ledger` không có lỗi nối Kafka. Cho `create-topics.sh` thoát 1 trên bản làm việc rồi chạy lại `up`. Expected: thoát khác 0 và nêu container đó; hoàn nguyên.
 
 ```bash
 git commit -m "feat: publish transfer events through a transactional outbox"
@@ -914,7 +928,7 @@ Task này làm theo đề xuất của 0020 (mục "Câu hỏi cho chủ dự á
 **Files:**
 
 - Create: `contracts/registry/register-schemas.sh`, `services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/RegistryTransferEventSerializer.java`, test dưới `services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/registry/`, `changes/stage-1/units/11-schema-registry.md`
-- Modify: `deploy/compose/infra.yaml` (dịch vụ schema registry, rồi chạy `register-schemas.sh` khi nó khoẻ và topic đã có), `deploy/compose/services.yaml` (`walletplatform.outbox.serializer=registry` và địa chỉ registry của `wallet-ledger`), `deploy/versions.env` (`SCHEMA_REGISTRY_IMAGE`), `services/wallet-ledger/pom.xml`, `libs/java/platform-parent/pom.xml` (phiên bản serializer; kho Maven của Confluent nếu tài liệu ghi gói không có trên Maven Central), `services/wallet-ledger/README.md`, `docs/how-to/run-the-slice.md`
+- Modify: `deploy/compose/infra.yaml` (dịch vụ schema registry; một container chạy một lần theo quy ước của Task 10, chạy `register-schemas.sh` khi registry khoẻ và topic đã có), `deploy/compose/services.yaml` (`walletplatform.outbox.serializer=registry` và địa chỉ registry của `wallet-ledger`), `deploy/versions.env` (`SCHEMA_REGISTRY_IMAGE`), `services/wallet-ledger/pom.xml`, `libs/java/platform-parent/pom.xml` (phiên bản serializer; kho Maven của Confluent nếu tài liệu ghi gói không có trên Maven Central), `services/wallet-ledger/README.md`, `docs/how-to/run-the-slice.md`
 
 **Interfaces:**
 
@@ -939,7 +953,7 @@ Tra tài liệu Confluent Schema Registry (image, cấu hình tối thiểu vớ
 
 - [ ] **Step 3: Nối vào lát, đo bộ nhớ**
 
-Run: `bash scripts/slice.sh down --volumes && bash scripts/slice.sh up --all`. Expected: mọi container khoẻ; subject của topic có trong registry với chế độ `BACKWARD_TRANSITIVE`. Ghi mức dùng bộ nhớ của container registry khi rỗi và tổng mới của lát (mục "Số đo của máy" của Global Constraints). Nếu lát vượt khoảng 8 GB: ghi số đo, báo; không tự bỏ thành phần nào.
+Run: `bash scripts/slice.sh down --volumes && bash scripts/slice.sh up --all`. Expected: mọi container khoẻ, hai container chạy một lần "đã xong"; subject của topic có trong registry với chế độ `BACKWARD_TRANSITIVE`. Ghi mức dùng bộ nhớ của container registry khi rỗi và tổng mới của lát (mục "Số đo của máy" của Global Constraints). Nếu lát vượt khoảng 8 GB: ghi số đo, báo; không tự bỏ thành phần nào.
 
 - [ ] **Step 4: Chạy test, tài liệu, commit**
 
@@ -956,7 +970,7 @@ git commit -m "feat: add schema registry with backward-transitive compatibility"
 **Files:**
 
 - Create: `services/api-gateway/pom.xml`, `services/api-gateway/src/main/java/dev/walletplatform/gateway/` (`GatewayApplication`, `TenantResolver`, `TenantIssuerFilter`, `HostDiagnosticsEndpoint`, `GatewayErrorCode`, cấu hình route, cấu hình bảo mật, xử lý lỗi), test dưới `src/test/java/dev/walletplatform/gateway/`, `services/api-gateway/Dockerfile` (tối thiểu, như Task 6b), `services/api-gateway/README.md`, `changes/stage-1/units/12-api-gateway.md`
-- Modify: `pom.xml`, `deploy/compose/services.yaml` (thêm mục `api-gateway`), `deploy/versions.env` (`API_GATEWAY_PORT`), `scripts/slice.sh`, `CLAUDE.md`
+- Modify: `pom.xml`, `libs/java/platform-parent/pom.xml` (Spring Cloud), `deploy/compose/services.yaml` (thêm mục `api-gateway`), `deploy/versions.env` (`API_GATEWAY_PORT`), `scripts/slice.sh`, `CLAUDE.md`
 
 **Interfaces:**
 
@@ -973,7 +987,7 @@ Tra phiên bản Spring Cloud tương thích với Spring Boot đang khoá, tài
 - `validTokenForMatchingHostIsForwarded`: máy chủ giả nhận đúng `Authorization` và `Host` gốc.
 - `noTokenIsRejectedBeforeReachingBackend_IT09`: máy chủ giả không nhận yêu cầu nào.
 - `tokenOfOtherTenantIsRejected_IT10`: token của `beta` gửi tới `alpha.localhost`: 403 `TENANT_MISMATCH`; máy chủ giả không nhận gì.
-- `untrustedIssuerIsRejected`.
+- `untrustedIssuerIsRejected`: `untrustedIssuerToken()`.
 - `hostIsMatchedCaseInsensitivelyAndWithoutPort` (Review Focus 4): `ALPHA.localhost:8080` khớp `alpha`.
 - `unknownHostIs404`: 404 `UNKNOWN_TENANT_HOST`.
 - `clientSuppliedForwardedHostIsIgnored` (Review Focus 4): `Host` là `alpha.localhost`, `X-Forwarded-Host` là `beta.localhost`, token của `beta`: 403 `TENANT_MISMATCH`. Ghi trong trang `api-gateway` cấu hình nào của Spring Cloud Gateway làm cổng không đọc `X-Forwarded-Host`.
@@ -993,7 +1007,7 @@ Không giới hạn tần suất, không ngắt mạch (thiết kế mục 12.2 
 - [ ] **Step 4: Chạy test, nối vào lát, tài liệu, commit**
 
 Run: `mise exec -- mvn -q -pl services/api-gateway -am verify`
-Expected: đạt; độ phủ không dưới ngưỡng. Run: `bash scripts/slice.sh up --all`, rồi gọi `GET /v1/wallets/me` ở `http://alpha.localhost:<API_GATEWAY_PORT>` không có token, và cùng đường dẫn ở một tên máy lạ. Expected: `api-gateway` khoẻ; 401 `UNAUTHENTICATED`; 404 `UNKNOWN_TENANT_HOST`. Đường có token hợp lệ được chứng minh bằng test của Step 2, và trên lát bằng trình duyệt ở Task 17 Step 4: không realm nào dưới `deploy/` cho lấy token bằng mật khẩu.
+Expected: đạt; độ phủ không dưới ngưỡng. Run: `bash scripts/slice.sh up --all`, rồi gọi `GET /v1/wallets/me` ở `http://alpha.localhost:<API_GATEWAY_PORT>` không có token, và cùng đường dẫn ở một tên máy lạ. Expected: `api-gateway` khoẻ; 401 `UNAUTHENTICATED`; 404 `UNKNOWN_TENANT_HOST`. Đường có token hợp lệ được chứng minh bằng test của Step 2, và trên lát bằng trình duyệt ở Task 17 Step 4: không client nào của realm `alpha` đang chạy cho lấy token bằng mật khẩu (Task 5a kiểm).
 
 ```bash
 git commit -m "feat: add api gateway with token and tenant checks"
@@ -1006,14 +1020,16 @@ git commit -m "feat: add api gateway with token and tenant checks"
 **Files:**
 
 - Create: `services/notification/package.json`, `services/notification/src/` (`main.ts`, `app.module.ts`, `transfer-events/transfer-events.consumer.ts`, `notifications/notification.repository.ts`, `notifications/notification.model.ts`, `config/`), test cạnh mã (`*.spec.ts`) và test tích hợp dưới `services/notification/test/`, `services/notification/Dockerfile` (tối thiểu; image nền chính thức cho Node, tag và digest trong `NODE_BASE_IMAGE` của `deploy/versions.env`), `services/notification/README.md`, `deploy/mongodb/init/01-notification.js`, `docs/architecture/09-decisions/00NN-node-kafka-client.md`, `changes/stage-1/units/13-notification-consumer.md`
-- Modify: `deploy/compose/services.yaml` (thêm mục `notification`), `deploy/compose/infra.yaml` (script khởi tạo của MongoDB), `scripts/lib/secrets.sh` (`NOTIFICATION_DB_APP_PASSWORD`), `deploy/versions.env`, `scripts/slice.sh`, `CLAUDE.md`, `scripts/check.sh` (độ phủ của TypeScript), `docs/how-to/run-checks.md`, `docs/architecture/09-decisions/00NN-test-coverage-gate.md` (phần TypeScript), `docs/features/notifications/feature.yaml` (`status: in-progress`)
+- Modify: `deploy/compose/services.yaml` (thêm mục `notification`, với chính sách khởi động lại khi thoát khác 0), `deploy/compose/infra.yaml` (script khởi tạo của MongoDB), `scripts/lib/secrets.sh` (`NOTIFICATION_DB_APP_PASSWORD`), `deploy/versions.env`, `scripts/slice.sh`, `CLAUDE.md`, `scripts/check.sh` (độ phủ của TypeScript), `docs/how-to/run-checks.md`, `docs/architecture/09-decisions/00NN-test-coverage-gate.md` (phần TypeScript), `docs/features/notifications/feature.yaml` (`status: in-progress`)
 
 **Interfaces:**
 
 - Consumes: topic, message và dòng "Bên nghe Kafka của thông báo" của bảng "Hợp đồng dùng chung"; gói `@wallet-platform/contracts-events`; `containerImage` của `@wallet-platform/test-support` (Task 5a); định dạng khung của registry nếu Task 11 đã làm.
 - Produces: người dùng `notification_app` của MongoDB, chỉ có quyền đọc và ghi trên database `notification`, tạo bởi `deploy/mongodb/init/01-notification.js`; service chỉ dùng người dùng này.
 - Produces: `GET /health/live` và `GET /health/ready` của `notification`, không cần token; `ready` trả 503 khi MongoDB không trả lời hoặc bên nghe chưa vào nhóm.
-- Produces: giới hạn thời gian của mọi thao tác MongoDB là `NOTIFICATION_MONGO_TIMEOUT_MS` (mặc định 2000), của lời gọi tới schema registry là `NOTIFICATION_SCHEMA_REGISTRY_TIMEOUT_MS` (mặc định 2000); quá hạn là một lần thử hỏng. Metric `notification_events_skipped_total` đếm message hỏng đã bỏ qua, có nhãn topic và lý do; Task 21 đưa metric ra Prometheus.
+- Produces: giới hạn thời gian của mọi thao tác MongoDB là `NOTIFICATION_MONGO_TIMEOUT_MS` (mặc định 2000), của lời gọi tới schema registry là `NOTIFICATION_SCHEMA_REGISTRY_TIMEOUT_MS` (mặc định 2000); quá hạn là một lần thử hỏng.
+- Produces: metric đếm message hỏng đã bỏ qua, tạo bằng Metrics API của OpenTelemetry (`@opentelemetry/api`) với tên `notification.events.skipped` và nhãn `topic`, `reason` (`undecodable`, `invalid_content`); tên của nó trong Prometheus là `notification_events_skipped_total`. Lúc khởi động service cộng 0 cho từng `reason`, để chuỗi dữ liệu có mặt trước khi có message hỏng. Task này chỉ dùng API: chưa có bộ xuất nào thì API không làm gì, test đọc giá trị bằng bộ đọc trong bộ nhớ của SDK. Task 20 gắn SDK, Task 21 đưa metric ra Prometheus và kiểm tên.
+- Produces: mục `notification` của lát tự khởi động lại khi tiến trình thoát với mã khác 0 (0025 điểm 12: hết số lần thử thì dừng để hệ điều phối bật lại); `slice.sh down` và `EnvironmentControl.stop` của Task 19 vẫn giữ nó dừng.
 - Produces: collection `notifications` với tài liệu `{ _id: <event_id>, tenantId, recipientSubject, type: "TRANSFER_RECEIVED", amount, currency, fromWalletNumber, createdAt }`, trong đó `createdAt` là `occurred_at` của sự kiện, `amount` lưu bằng kiểu số nguyên 64 bit của BSON (`long`); `NotificationRepository.insertIfAbsent(notification): Promise<boolean>` và `NotificationRepository.listForRecipient(tenantId, recipientSubject, limit): Promise<Notification[]>`, với `Notification.amount` kiểu `number`. Message có `amount` lớn hơn 9007199254740991, hoặc có `event_id`, `tenant_id`, `recipient_subject` rỗng, được xử lý như message hỏng. Bước đo độ phủ của TypeScript trong `check.sh`, áp cho mọi project TypeScript có mã chạy thật, kể cả project của các task sau.
 
 - [ ] **Step 1: Chọn client Kafka cho Node bằng trang quyết định**
@@ -1030,6 +1046,8 @@ Tra và ghi nguồn:
 - Tên cấu hình nơi bắt đầu đọc khi nhóm chưa có offset của client đã chọn, để đặt `earliest`.
 - Cách đặt giới hạn thời gian cho thao tác của driver MongoDB và cho client HTTP của deserializer có registry, và cách phân biệt lỗi "không giải mã được" với lỗi "registry không trả lời"; công cụ chèn độ trễ của Testcontainers cho Node dùng `LATENCY_PROXY_IMAGE`.
 - Cách image MongoDB chạy script khởi tạo khi thư mục dữ liệu trống.
+- Metrics API của OpenTelemetry cho Node: tạo bộ đếm, bộ đọc trong bộ nhớ cho test, và một bộ đếm được cộng 0 có xuất chuỗi dữ liệu không; quy tắc đổi tên sang Prometheus.
+- Chính sách khởi động lại của Compose: giá trị nào chỉ bật lại khi mã thoát khác 0, và nó làm gì khi container bị dừng bằng tay.
 - Công cụ đo độ phủ cho Vitest; thêm phần TypeScript vào trang `00NN-test-coverage-gate.md` với cùng ngưỡng như Java hoặc lý do khác.
 
 Thêm project vào Nx với các target `lint`, `typecheck`, `test`, `build`.
@@ -1045,6 +1063,7 @@ Thêm project vào Nx với các target `lint`, `typecheck`, `test`, `build`.
 - `slowMongoWriteTimesOutAndCountsAsFailedAttempt`: `NOTIFICATION_MONGO_TIMEOUT_MS=1000`, độ trễ 3 giây tới MongoDB. Khẳng định: lần ghi hỏng trong không quá 1,5 giây, offset không được ghi nhận, message được thử lại; gỡ độ trễ thì thông báo được lưu đúng một lần.
 - `slowSchemaRegistryIsRetriedNotSkipped`: `NOTIFICATION_SCHEMA_REGISTRY_TIMEOUT_MS=1000`, độ trễ 3 giây tới registry, lược đồ chưa có trong bộ đệm. Khẳng định: message không bị bỏ qua, metric `notification_events_skipped_total` không tăng; gỡ độ trễ thì thông báo được lưu. Bỏ test này nếu Task 11 đã bị bỏ.
 - `malformedMessageDoesNotBlockThePartition`: một message không giải mã được bị ghi log lỗi kèm topic, partition và offset, làm `notification_events_skipped_total` tăng 1, và bị bỏ qua; message sau vẫn được xử lý. Ghi trong trang `kafka` rằng hàng đợi thư chết chưa có ở chặng 1.
+- `skippedMetricStartsAtZero`: ngay sau khi khởi động, bộ đọc metric thấy cả hai `reason` với giá trị 0.
 - `requiredIdsMustBeNonEmpty`: message có `recipient_subject` rỗng, hoặc `event_id` rỗng, hoặc `tenant_id` rỗng: không có tài liệu nào được lưu, log lỗi nêu trường cùng topic, partition, offset, metric tăng, message sau vẫn được xử lý.
 - `amountIsStoredAsInt64`: sau khi lưu một thông báo có `amount` 150000, truy vấn `{ amount: { $type: "long" } }` trả đúng tài liệu đó; `listForRecipient` trả `amount` là `number` 150000.
 - `amountAboveSafeIntegerIsTreatedAsMalformed`: `amount` bằng 9007199254740992: không lưu, log lỗi; `amount` bằng 9007199254740991: lưu, đọc lại đúng giá trị.
@@ -1065,7 +1084,7 @@ Bước "coverage: typescript" đo độ phủ của mọi project TypeScript c�
 - [ ] **Step 6: Chạy test, nối vào lát, đo bộ nhớ, tài liệu, commit**
 
 Run: `mise exec -- pnpm nx run-many -t lint typecheck test -p notification`
-Expected: đạt; độ phủ không dưới ngưỡng. Run: `bash scripts/slice.sh down --volumes && bash scripts/slice.sh up --all`. Expected: `notification` khoẻ; công cụ xem nhóm bên nghe của Kafka cho thấy nhóm của `notification` đã nhận partition của `wallet.transfer-completed.v1`. Đường từ một lệnh chuyển tới thông báo trên lát được chứng minh bằng trình duyệt ở Task 17 Step 4. Ghi mức dùng bộ nhớ của container `notification`.
+Expected: đạt; độ phủ không dưới ngưỡng. Run: `bash scripts/slice.sh down --volumes && bash scripts/slice.sh up --all`. Expected: `notification` khoẻ; công cụ xem nhóm bên nghe của Kafka cho thấy nhóm của `notification` đã nhận partition của `wallet.transfer-completed.v1`; `docker inspect` cho thấy container `notification` có chính sách khởi động lại đã chọn. Đường từ một lệnh chuyển tới thông báo trên lát được chứng minh bằng trình duyệt ở Task 17 Step 4. Ghi mức dùng bộ nhớ của container `notification`.
 
 ```bash
 git commit -m "feat: add notification service consuming transfer events"
@@ -1100,7 +1119,7 @@ Tra cách xác thực JWT với nhiều issuer tin cậy trong NestJS (thư vi�
 - `returnsOwnNotificationsNewestFirst_IT05`.
 - `doesNotReturnOtherUsersNotifications`.
 - `doesNotReturnOtherTenantsNotifications`: cùng `recipientSubject` ở `beta`.
-- `noTokenIs401`, `untrustedIssuerIs401`, `wrongAudienceIs401`: 401 `UNAUTHENTICATED`.
+- `noTokenIs401`, `untrustedIssuerIs401` (`untrustedIssuerToken()`), `wrongAudienceIs401` (biến thể `no-audience`): 401 `UNAUTHENTICATED`.
 - `limitOutOfRangeIs400`: `limit=0` và `limit=101`: 400 `INVALID_LIMIT`; `limit=100`: 200.
 - `slowMongoReturnsDependencyTimeoutWithinConfiguredTime`: `NOTIFICATION_MONGO_TIMEOUT_MS=1000`; độ trễ 3 giây chèn giữa service và MongoDB bằng công cụ của Task 13 Step 2. Khẳng định: 503 `DEPENDENCY_TIMEOUT` trong không quá 1,5 giây.
 - `slowKeyFetchReturnsDependencyTimeoutWithinConfiguredTime`: `NOTIFICATION_IDENTITY_FETCH_TIMEOUT_MS=1000`, độ trễ 3 giây tới Keycloak, chưa có khoá trong bộ đệm: 503 `DEPENDENCY_TIMEOUT` trong không quá 1,5 giây.
@@ -1129,13 +1148,14 @@ git commit -m "feat: add notification read API"
 
 - Create: `services/notification/test/contract/transfer-completed.consumer.pact.spec.ts`, `services/wallet-ledger/src/test/java/dev/walletplatform/ledger/contract/TransferCompletedProviderPactTest.java`, `changes/stage-1/units/15-event-contract-test.md`
 - Delete: `spikes/pact-protobuf/`
-- Modify: `services/wallet-ledger/pom.xml` (nhãn và profile của Step 2), cấu hình Nx của hai project, `scripts/check.sh` (bước "contract: provider verifies the consumer pact"), `docs/how-to/run-checks.md`, `.github/workflows/ci.yml` (gỡ job `pact-protobuf-spike` của Task 2)
+- Modify: `services/wallet-ledger/pom.xml` (nhãn và profile của Step 2), cấu hình Nx của hai project, `scripts/check.sh` (bước "contract: provider verifies the consumer pact", đứng ngay sau bước "nx: every package script and Maven module is an Nx target" và trước bước Nx `lint typecheck test`), `docs/how-to/run-checks.md`, `.github/workflows/ci.yml` (gỡ job `pact-protobuf-spike` của Task 2)
 
 **Interfaces:**
 
 - Consumes: cách cấu hình và các gói đã thử ở Task 2; quy tắc "message hỏng" của Task 13 (`event_id`, `tenant_id`, `recipient_subject` không rỗng).
 - Produces: file hợp đồng do test của bên nghe sinh ra, ở một đường dẫn đầu ra của project `notification` mà project `wallet-ledger` khai là đầu vào; target `pact-verify` của `dev.walletplatform:wallet-ledger` phụ thuộc target `pact-generate` của `notification`.
 - Produces: test bên phát chỉ chạy ở nơi có file hợp đồng. Nó mang nhãn JUnit `pact-provider`; `mvn verify` và target `test` thường loại nhãn này, nên chúng chạy được khi chưa có file; profile Maven `pact-provider` chỉ chạy nhãn này, và target `pact-verify` gọi profile đó. Thiếu file hợp đồng khi chạy `pact-verify` thì hỏng, không bỏ qua.
+- Produces: bước Pact chạy được ở vị trí trước bước Nx chính vì nó tự lo điều kiện của mình: `pact-verify` phụ thuộc `pact-generate` và target build của các project nó dùng; `pact-generate` phụ thuộc `build` của các gói nó dùng (gồm `@wallet-platform/contracts-events`). Cả hai không phụ thuộc target `test` của `wallet-ledger` hay `notification`: nếu có, test tích hợp sẽ hỏng trước và che bước này.
 
 - [ ] **Step 1: Viết test của bên nghe**
 
@@ -1150,11 +1170,11 @@ Phương thức `verifyTransferCompletedContract_IT21` trong `TransferCompletedP
 - [ ] **Step 3: Chạy theo đồ thị của Nx**
 
 Run: xoá file hợp đồng, rồi `mise exec -- mvn -q -pl services/wallet-ledger -am verify`. Expected: đạt, không chạy test bên phát. Run: `mise exec -- pnpm nx affected -t pact-verify --base=origin/main`
-Expected: `pact-generate` của `notification` chạy trước, `pact-verify` của `wallet-ledger` chạy sau và đạt. Bước mới của `check.sh` chạy cùng target đó: `nx affected` khi có `NX_BASE`, `nx run-many` khi không, như các bước Nx khác.
+Expected: `pact-generate` của `notification` chạy trước, `pact-verify` của `wallet-ledger` chạy sau và đạt. Bước mới của `check.sh` chạy cùng target đó: `nx affected` khi có `NX_BASE`, `nx run-many` khi không, như các bước Nx khác. Kiểm vị trí của nó: trên bản checkout sạch (không có đầu ra sinh, `NX_SKIP_NX_CACHE=true`), `bash scripts/check.sh` thoát 0; đầu ra cho thấy bước Pact chạy sau các kiểm hợp đồng của Task 3, trước bước Nx `lint typecheck test`, và không chạy target `test` của hai service.
 
 - [ ] **Step 4: Chứng minh CI bắt được (Proof IT-21)**
 
-Trên máy trước: sửa `TransferCompletedMapper` để bỏ không gán `recipient_subject` (message mang chuỗi rỗng), chạy bước xác minh. Expected: hỏng và nêu `recipient_subject`. Lặp lại với `event_id` và `tenant_id`. Expected: mỗi lần hỏng và nêu đúng trường. Rồi trên một nhánh thử chỉ có thay đổi với `recipient_subject`: đẩy lên, mở pull request thử. Expected: job `check` hỏng ở bước xác minh và nêu trường; các bước trước nó trong `check.sh` (kể cả `buf breaking`) đạt, vì `.proto` không đổi. Dán kết quả và liên kết lần chạy vào bản ghi dưới tiêu đề `### Proof IT-21`, kèm dòng `Kết quả: đạt`; đóng pull request thử không merge.
+Trên máy trước: sửa `TransferCompletedMapper` để bỏ không gán `recipient_subject` (message mang chuỗi rỗng), chạy bước xác minh. Expected: hỏng và nêu `recipient_subject`. Lặp lại với `event_id` và `tenant_id`. Expected: mỗi lần hỏng và nêu đúng trường. Rồi trên một nhánh thử chỉ có thay đổi với `recipient_subject`: đẩy lên, mở pull request thử. Expected: job `check` hỏng ở bước "contract: provider verifies the consumer pact" và nêu trường; các bước trước nó trong `check.sh` (kể cả `buf breaking`) đạt, vì `.proto` không đổi. Bước này phải đứng trước bước Nx chính, vì `relayPublishesProtobufWithHeaders_IT20` của Task 10 cũng hỏng với thay đổi đó. Dán kết quả và liên kết lần chạy vào bản ghi dưới tiêu đề `### Proof IT-21`, kèm dòng `Kết quả: đạt`; đóng pull request thử không merge.
 
 - [ ] **Step 5: Chứng minh sửa hợp đồng làm chạy lại bên phát**
 
@@ -1238,7 +1258,7 @@ git commit -m "feat: add wallet web app with server-side login and two languages
 **Interfaces:**
 
 - Consumes: `wallet-web` trong lát (Task 16a); file bí mật với `SAMPLE_PASSWORD_ALPHA_AN` (Task 5b); `sample-data.yaml` (Task 5a).
-- Produces: project Nx `e2e` (`apps/e2e`) chạy bằng `mise exec -- pnpm nx e2e e2e` với một lát đang chạy, đọc các biến của dòng "Biến của bộ E2E" (Task 19 thêm `E2E_ENVIRONMENT`, Task 20 và 21 thêm bốn địa chỉ quan sát). `check.sh` chạy `lint` và `typecheck` của project này, không chạy target `e2e`. Task 19, 20, 21, 22, 24, 25, 28 dùng project này.
+- Produces: project Nx `e2e` (`apps/e2e`) chạy bằng `mise exec -- pnpm nx e2e e2e` với một lát đang chạy, đọc các biến của dòng "Biến của bộ E2E" (Task 19 thêm `E2E_ENVIRONMENT`, Task 20 và 21 thêm bốn địa chỉ quan sát). `check.sh` chạy `lint` và `typecheck` của project này, không chạy target `e2e`. Target `e2e` chỉ gồm kịch bản dưới `apps/e2e/tests/`; test của lớp điều khiển môi trường nằm ở target riêng `e2e-control` (Task 19). Task 19, 20, 21, 22, 24, 25, 28 dùng project này.
 - Produces: `apps/e2e/fixtures/test.ts` xuất `test`, `expect`; mọi kịch bản import từ đây. Kịch bản mang nhãn `@observability` theo đúng dòng "Kịch bản cần bộ quan sát".
 - Produces: `passwordOf(tenantId, username)` và `sampleUser(tenantId, username)` trong `credentials.ts`: mật khẩu từ `E2E_CREDENTIALS_FILE`, số ví và tên hiển thị từ `deploy/tenants/sample-data.yaml`.
 
@@ -1373,17 +1393,18 @@ git commit -m "docs: add narrow IAM policy and cost sheet for AWS sessions"
 
 **Files:**
 
-- Create: `apps/e2e/tests/internal-transfer.spec.ts`, `apps/e2e/tests/session-security.spec.ts`, `apps/e2e/tests/public-notice.spec.ts`, `apps/e2e/tests/resilience.spec.ts`, `apps/e2e/fixtures/environment.ts` (lớp điều khiển môi trường: dừng và bật một thành phần), `apps/e2e/fixtures/environment-compose.ts` (bản cài cho lát Compose), `changes/stage-1/units/19-e2e.md`
-- Modify: `apps/e2e/playwright.config.ts`, `docs/how-to/run-the-slice.md`
+- Create: `apps/e2e/tests/internal-transfer.spec.ts`, `apps/e2e/tests/session-security.spec.ts`, `apps/e2e/tests/public-notice.spec.ts`, `apps/e2e/tests/resilience.spec.ts`, `apps/e2e/fixtures/environment.ts` (lớp điều khiển môi trường: dừng và bật một thành phần), `apps/e2e/fixtures/environment-compose.ts` (bản cài cho lát Compose), `apps/e2e/control/environment-compose.spec.ts`, `apps/e2e/playwright.control.config.ts`, `changes/stage-1/units/19-e2e.md`
+- Modify: `apps/e2e/package.json` (target `e2e-control`), `apps/e2e/playwright.config.ts`, `docs/how-to/run-the-slice.md`
 
 **Interfaces:**
 
 - Consumes: project `e2e`, `apps/e2e/fixtures/test.ts` và các biến ở dòng "Biến của bộ E2E" (Task 16b); đăng xuất, kiểm `Origin` của Task 16a; biểu mẫu có khoá chống trùng của Task 17; lát đầy đủ bật bằng `bash scripts/slice.sh up --all` (Task 6b; mục của từng service ở Task 6b, 12, 13, 16a).
 - Produces: `mise exec -- pnpm nx e2e e2e` chạy mọi kịch bản với một lát đang chạy; thoát khác 0 khi một kịch bản hỏng. Interface `EnvironmentControl { stop(component: 'notification' | 'kafka' | 'wallet-ledger'): Promise<void>; start(component): Promise<void> }`, chọn bản cài bằng `E2E_ENVIRONMENT` (`compose` mặc định; Task 24 thêm `k8s`). Task 21, 24, 28 dùng lại các test này.
+- Produces: target Nx `e2e-control` của project `e2e`, dùng `playwright.control.config.ts`: tự kiểm lớp điều khiển môi trường, chạy file `apps/e2e/control/environment-<E2E_ENVIRONMENT>.spec.ts`. Nó không phải kịch bản: target `e2e` không chạy nó và không đếm nó, kể cả trong số bị bỏ qua. Task này chạy nó trên Compose; Task 24 thêm bản `k8s`.
 
 - [ ] **Step 1: Viết lớp điều khiển môi trường**
 
-`environment-compose.ts` dừng và bật một container của lát bằng `docker compose` với đúng file của `deploy/compose/`, và chờ kiểm khoẻ có giới hạn thời gian. Test `composeControlStopsAndStartsNotification`: sau `stop('notification')`, `slice.sh status` báo container dừng; sau `start`, báo khoẻ.
+`environment-compose.ts` dừng và bật một container của lát bằng `docker compose` với đúng file của `deploy/compose/`, và chờ kiểm khoẻ có giới hạn thời gian. Test `composeControlStopsAndStartsNotification` trong `apps/e2e/control/environment-compose.spec.ts`: sau `stop('notification')`, `slice.sh status` báo container dừng; sau `start`, báo khoẻ. Run: `bash scripts/slice.sh up --all && mise exec -- pnpm nx e2e-control e2e`. Expected: 1 test đạt.
 
 - [ ] **Step 2: Viết kịch bản chính (hỏng trước)**
 
@@ -1397,7 +1418,7 @@ git commit -m "docs: add narrow IAM policy and cost sheet for AWS sessions"
 - `logoutEndsTheSession`: sau khi `an` đăng xuất, mở `/wallet` dẫn tới trang đăng nhập của Keycloak và trang đó đòi mật khẩu.
 - `gatewayRejectsCallWithoutToken_IT09`: `GET /v1/wallets/me` ở `E2E_GATEWAY_URL` không có token nhận 401 `UNAUTHENTICATED` (0019 mục Confirmation).
 
-Không kịch bản nào lấy hay gửi token: mọi hành vi của cổng cần token đã được chứng minh bằng test tích hợp của Task 8, 9 và 12.
+Không kịch bản nào lấy hay gửi token (realm đang chạy không cho lấy bằng mật khẩu, Task 5a kiểm): mọi hành vi của cổng cần token đã được chứng minh bằng test tích hợp của Task 8, 9 và 12.
 
 `public-notice.spec.ts`, test `publicPagesShowTestNoticeAndNoSignUp_IT07_IT08`: trang chủ của ứng dụng ví và trang đăng nhập của Keycloak mà nó chuyển tới đều có dòng môi trường thử nghiệm, ở `vi` và ở `en`; không trang nào có liên kết đăng ký.
 
@@ -1412,7 +1433,7 @@ Không kịch bản nào lấy hay gửi token: mọi hành vi của cổng cầ
 - [ ] **Step 5: Chạy ba lần liền (Proof IT-27 trên máy)**
 
 Run: `bash scripts/slice.sh up --all && mise exec -- pnpm nx e2e e2e`
-Expected: đạt ba lần liên tiếp, không kịch bản nào bị bỏ qua (chưa có kịch bản `@observability`). Test nào chập chờn thì sửa nguyên nhân, không thêm lần thử lại vô điều kiện. Dán đầu ra của lần thứ ba vào bản ghi dưới tiêu đề `### Proof IT-27 (máy)`, kèm dòng `Kết quả: đạt`.
+Expected: target `e2e` đạt ba lần liên tiếp, không kịch bản nào bị bỏ qua (chưa có kịch bản `@observability`). Test nào chập chờn thì sửa nguyên nhân, không thêm lần thử lại vô điều kiện. Dán đầu ra của lần thứ ba vào bản ghi dưới tiêu đề `### Proof IT-27 (máy)`, kèm dòng `Kết quả: đạt`.
 
 - [ ] **Step 6: Đo bộ nhớ của lát đầy đủ, tài liệu, commit**
 
@@ -1453,7 +1474,7 @@ Tra và ghi nguồn cho từng câu:
 
 - [ ] **Step 3: Gắn OpenTelemetry vào từng thành phần**
 
-Địa chỉ nhận OTLP, tên service, tỉ lệ lấy mẫu là cấu hình. Khi bộ quan sát không chạy, các thành phần vẫn chạy bình thường (kiểm ở Step 5: `slice.sh up --all` không có `--obs`). Test của Route Handler, viết trước, với Alloy giả; ở bốn test đầu Alloy giả không nhận gì:
+Địa chỉ nhận OTLP, tên service, tỉ lệ lấy mẫu là cấu hình. Khi bộ quan sát không chạy, các thành phần vẫn chạy bình thường (kiểm ở Step 5: `slice.sh up --all` không có `--obs`). Test của Route Handler, viết trước, với Alloy giả; mỗi lần yêu cầu bị từ chối (401, 403, 415, 413) Alloy giả không nhận gì:
 
 - `telemetryRouteRequiresSession`: không có phiên: 401 `UNAUTHENTICATED`.
 - `telemetryRouteRejectsForeignOrigin`: `Origin: http://evil.localhost`, có phiên: 403 `ORIGIN_NOT_ALLOWED`.
@@ -1508,7 +1529,7 @@ Tra: Alloy thu log (từ container hay nhận OTLP) và gửi Loki; Prometheus n
 - `logsOfAllServicesCarryTheTraceId_IT24`: sau một lệnh chuyển, hỏi Loki theo mã trace: có ít nhất một dòng của mỗi service trên luồng.
 - `logsNeverContainTokens`: lấy log của lần chạy cho từng service trong `wallet-web`, `api-gateway`, `wallet-ledger`, `notification`. Khẳng định: mỗi service có ít nhất một dòng (kết quả rỗng làm test hỏng), và không dòng nào chứa chuỗi có dạng JWT hay header `Authorization`.
 - `requestRateErrorRateAndLatencyAreQueryable_IT25`: 20 lệnh chuyển gửi bằng biểu mẫu của ứng dụng ví: 10 lệnh thành công; 5 lệnh với số tiền lớn hơn số dư (422 `INSUFFICIENT_FUNDS`); 5 lệnh từ các biểu mẫu mở sẵn, gửi trong lúc `wallet-ledger` bị dừng bằng `EnvironmentControl` của Task 19 (cổng trả 503 `UPSTREAM_UNAVAILABLE` hoặc 504 `UPSTREAM_TIMEOUT`), rồi bật lại `wallet-ledger`; `binh` mở trang thông báo 5 lần. Khẳng định: ba truy vấn mà bảng dùng (tần suất, tỉ lệ lỗi, độ trễ) trả dữ liệu khác rỗng cho cả cổng, sổ cái và thông báo; tỉ lệ lỗi của cổng lớn hơn 0; tỉ lệ lỗi của sổ cái bằng 0, vì 5 lỗi 422 là lỗi của người gọi; tỉ lệ lỗi của thông báo bằng 0.
-- `skippedEventsMetricIsQueryable`: truy vấn `notification_events_skipped_total` trong Prometheus trả một chuỗi dữ liệu, kể cả khi giá trị bằng 0.
+- `skippedEventsMetricIsQueryable`: truy vấn `notification_events_skipped_total` trong Prometheus trả chuỗi dữ liệu cho cả hai `reason`, kể cả khi giá trị bằng 0 (Task 13 khởi tạo chúng).
 - `dashboardFileLoadsWithoutErrors`: API của Grafana trả bảng với đủ ba hàng.
 
 - [ ] **Step 3: Cấu hình log, metric, bảng**
@@ -1536,7 +1557,7 @@ git commit -m "feat: add trace-correlated logs, metrics and a RED dashboard"
 **Interfaces:**
 
 - Consumes: bốn Dockerfile tối thiểu và mục của chúng trong `deploy/compose/services.yaml`; các đường dẫn ở dòng "Điểm kiểm khoẻ".
-- Produces: bước "images: trivy config scan" trong `check.sh`: Trivy quét cấu hình của các Dockerfile và của `deploy/`, thoát khác 0 theo mức đã chọn; Task 23a, 23b được nó quét chart mà không phải thêm gì. Quét image không nằm trong `check.sh`; nó chạy trong job `images` của CI (Task 25).
+- Produces: bước "images: trivy config scan" trong `check.sh`: Trivy quét cấu hình của các Dockerfile và của `deploy/`, thoát khác 0 theo mức đã chọn. Lúc này `deploy/` chưa có chart; Task 23a, 23b lo giá trị mà việc quét chart cần và chứng minh chart được quét thật. Quét image không nằm trong `check.sh`; nó chạy trong job `images` của CI (Task 25).
 - Produces: `bash scripts/images.sh build|scan [<tên>]`. `build` dựng bốn image với tên `wallet-platform/<thành phần>` và nhãn là mã commit; `scan` chạy Trivy trên từng image và thoát khác 0 khi có lỗ hổng từ mức đã chọn trở lên có bản vá. Task 23a, 24, 25, 28 dùng đúng tên image này.
 
 - [ ] **Step 1: Chọn cách dựng image bằng trang quyết định**
@@ -1576,12 +1597,12 @@ git commit -m "build: add container images and trivy scanning"
 **Files:**
 
 - Create: `deploy/helm/wallet-ledger/`, `deploy/helm/api-gateway/`, `deploy/helm/notification/`, `deploy/helm/wallet-web/`, `deploy/helm/slice/` (chart gom: `Chart.yaml`, `values.yaml`, `values-local.yaml`, `templates/_helpers.tpl`, mẫu ConfigMap `tenants` và ConfigMap `sample-data`, `templates/gateway.yaml`, `templates/httproutes.yaml`), `deploy/helm/check-rendered.sh` (kiểm đầu ra đã dựng), `deploy/test/helm-tenants.test.ts`, `deploy/test/helm-routes.test.ts`, `changes/stage-1/units/23a-application-charts.md`
-- Modify: `mise.toml` và `mise.lock` (Helm, công cụ kiểm manifest), `scripts/check.sh` (bước "helm: lint and rendered manifests"), `docs/how-to/run-checks.md`, `CLAUDE.md`
+- Modify: `mise.toml` và `mise.lock` (Helm, công cụ kiểm manifest), `scripts/check.sh` (bước "helm: lint and rendered manifests"; bước "images: trivy config scan" nhận giá trị cho chart), `docs/how-to/run-checks.md`, `CLAUDE.md`
 
 **Interfaces:**
 
-- Consumes: lược đồ `deploy/tenants/tenants.schema.json` và `sample-data.yaml` của Task 5a; tên image của Task 22; các dòng "Điểm kiểm khoẻ" và "Địa chỉ issuer" cùng mục "Bí mật" của "Hợp đồng dùng chung".
-- Produces: chart `slice` dựng bốn ứng dụng, file tenant, dữ liệu mẫu và route. Task 23b thêm phụ thuộc và bộ quan sát vào chính chart này; Task 24 cài nó lên cụm. Giá trị: `global.domain` (tên miền gốc của lát; tenant nằm ngay dưới nó), `global.tenants[]` (mỗi mục `id`, `displayName`, `audience`, `webClientId`), `global.publicScheme`, `global.publicPort` (lựa chọn 20), `global.image.registry`, `global.image.tag`, `global.secretName` (mặc định `slice-secrets`), `global.tls.enabled` và `global.tls.secretName` (listener HTTPS của `Gateway`; tắt ở `values-local.yaml`), `global.edge.enabled` (tắt được `Gateway` và mọi `HTTPRoute`), `walletLedger.sampleData.enabled`, `walletLedger.sampleData.tenants` (chart chuyển thành `walletplatform.sample-data.enabled` và `walletplatform.sample-data.tenants`; `values-local.yaml` bật cho `alpha`), `global.sampleData.file` (nội dung của `sample-data.yaml`), `apiGateway.diagnostics.enabled` (mặc định `false`).
+- Consumes: bước "images: trivy config scan" của Task 22; cấu hình OTLP của bốn ứng dụng (Task 20); lược đồ `deploy/tenants/tenants.schema.json` và `sample-data.yaml` của Task 5a; tên image của Task 22; các dòng "Điểm kiểm khoẻ" và "Địa chỉ issuer" cùng mục "Bí mật" của "Hợp đồng dùng chung".
+- Produces: chart `slice` dựng bốn ứng dụng, file tenant, dữ liệu mẫu và route. Task 23b thêm phụ thuộc và bộ quan sát vào chính chart này; Task 24 cài nó lên cụm. Giá trị: `global.domain` (tên miền gốc của lát; tenant nằm ngay dưới nó), `global.tenants[]` (mỗi mục `id`, `displayName`, `audience`, `webClientId`), `global.publicScheme`, `global.publicPort` (lựa chọn 20), `global.image.registry`, `global.image.tag`, `global.secretName` (mặc định `slice-secrets`), `global.tls.enabled` và `global.tls.secretName` (listener HTTPS của `Gateway`; tắt ở `values-local.yaml`), `global.edge.enabled` (tắt được `Gateway` và mọi `HTTPRoute`), `walletLedger.sampleData.enabled`, `walletLedger.sampleData.tenants` (chart chuyển thành `walletplatform.sample-data.enabled` và `walletplatform.sample-data.tenants`; `values-local.yaml` bật cho `alpha`), `global.sampleData.file` (nội dung của `sample-data.yaml`), `apiGateway.diagnostics.enabled` (mặc định `false`), `global.observability.mode` (mặc định `in-cluster`) và `global.observability.otlpEndpoint` theo dòng "Bộ quan sát trong cụm": `in-cluster` cho bốn ứng dụng gửi OTLP tới Service `alloy`, `external` tới `otlpEndpoint`, `off` không gửi.
 - Produces: ConfigMap `tenants` chứa file tenant đúng lược đồ: `host` = `<id>.<global.domain>`, `issuer` theo dòng "Địa chỉ issuer", `issuerInternalUrl` = địa chỉ Service `keycloak` trong cụm; gắn vào mọi pod ứng dụng ở đường dẫn đặt trong `WALLETPLATFORM_TENANTS_FILE` (0025 điểm 21). Hàm mẫu `slice.publicOrigin` là nơi duy nhất ghép scheme, tên máy và cổng; ConfigMap `tenants` và biến của `wallet-web` dùng nó.
 - Produces: tên Service trong cụm: `wallet-ledger`, `api-gateway`, `notification`, `wallet-web`, và các tên mà ứng dụng gọi và Task 23b phải tạo: `postgresql`, `kafka`, `keycloak`, `mongodb`, `schema-registry`, `alloy`.
 - Produces: route của lớp biên, mỗi tenant một tên máy:
@@ -1600,6 +1621,8 @@ git commit -m "build: add container images and trivy scanning"
 
 Tra `helm lint`, `helm template`, test của chart, chart gom có chart con trong cùng repo, và một công cụ kiểm manifest theo lược đồ của K8s, kể cả lược đồ của CRD Gateway API. Tra đặc tả `Gateway`, `HTTPRoute`: khớp đường dẫn theo tiền tố và theo đúng giá trị, thứ tự ưu tiên khi nhiều luật cùng khớp, listener HTTPS trỏ tới một Secret; và đường dẫn tài nguyên theme mà trang đăng nhập của Keycloak tải (để route cho nó mà không mở `/admin`). Ghi nguồn.
 
+Tra tài liệu Trivy: nó quét chart Helm thế nào, làm gì khi chart không dựng được vì thiếu một giá trị bắt buộc (báo lỗi, hay lặng lẽ bỏ qua chart), và các cờ truyền giá trị, file values và file cho chart. Thử đúng trường hợp đó với một chart thử và dán kết quả. Lặng lẽ bỏ qua: bước quét phải tự hỏng khi `helm template` của cùng chart với cùng giá trị hỏng.
+
 Tra thêm trong tài liệu Helm: cách đưa file nằm ngoài thư mục chart vào cụm. Trang "Accessing Files Inside Templates" (đọc 2026-12-12) ghi "The `.Files` object only exposes files packaged with the chart" và "Charts must be smaller than 1M because of the storage limitations of Kubernetes objects"; trang `helm upgrade` ghi "You can use '--set-file' to set individual values from a file". Mặc định theo tài liệu: lệnh cài truyền `sample-data.yaml` bằng `--set-file global.sampleData.file=deploy/tenants/sample-data.yaml`, chart dựng ConfigMap từ giá trị đó; Task 23b làm tương tự với file realm và script. Không cách nào tránh được việc chép file vào chart: dừng và báo.
 
 - [ ] **Step 2: Viết kiểm tra (hỏng trước), thêm vào `check.sh`**
@@ -1608,12 +1631,15 @@ Tra thêm trong tài liệu Helm: cách đưa file nằm ngoài thư mục chart
 - `deploy/helm/check-rendered.sh` kiểm đầu ra đã dựng: mọi Deployment và StatefulSet có kiểm sẵn sàng và kiểm sống, có yêu cầu và giới hạn tài nguyên, chạy không phải root; bốn ứng dụng dùng đúng đường dẫn ở dòng "Điểm kiểm khoẻ"; không manifest nào chứa giá trị bí mật dạng chữ, và mọi tên khoá đọc từ Secret có trong danh sách của `scripts/lib/secrets.sh`; mọi tên máy đều suy ra từ `global.domain`; không `HTTPRoute` nào tới Keycloak có đường dẫn ngoài `/realms/<id>` của một tenant trong values và đường dẫn tài nguyên theme đã tra.
 - `helm-tenants.test.ts`, `renderedTenantsFileMatchesSchema`: dựng chart với `values-local.yaml`, lấy file tenant từ ConfigMap, kiểm theo `tenants.schema.json`.
 - `helm-tenants.test.ts`, `issuerOmitsOnlyTheDefaultPort`: `issuer` của `alpha` là `http://alpha.localhost:8080/realms/alpha` khi `publicScheme=http`, `publicPort=8080`; không có phần cổng khi `http` với `80`, `https` với `443`, và khi `publicPort` rỗng; gốc công khai trong biến của `wallet-web` khớp với gốc của `issuer`.
+- `helm-tenants.test.ts`, `observabilityModeSetsOtlpOfApplications`: với `in-cluster`, `external` và `off`, cấu hình OTLP của cả bốn ứng dụng đúng như Interfaces.
 - `helm-routes.test.ts`, `routesFollowTheTable`: với hai tenant, các route đã dựng đúng như bảng ở Interfaces.
 - `helm-tenants.test.ts`, `noLocalhostWhenDomainChanges`: dựng với `global.domain` đổi thành một giá trị khác: không còn chuỗi `localhost` nào trong đầu ra (kiểm việc không viết cứng tên miền).
 
 - [ ] **Step 3: Viết chart**
 
 Chứng minh `check-rendered.sh` bắt được: một bản sao thử thêm route `/admin` tới Keycloak làm script thoát 1 và nêu route đó; một bản sao thử bỏ kiểm sẵn sàng của một Deployment làm script thoát 1 và nêu Deployment đó.
+
+Bước "images: trivy config scan" quét `deploy/helm/slice` với `values-local.yaml`. Chứng minh: đặt `privileged: true` cho một container của chart `wallet-ledger` trên bản làm việc, chạy lệnh quét của bước đó. Expected: thoát khác 0 và nêu template đó; hoàn nguyên.
 
 - [ ] **Step 4: Kiểm, tài liệu, commit**
 
@@ -1629,13 +1655,13 @@ git commit -m "build: add helm charts and edge routes for the applications"
 **Files:**
 
 - Create: `deploy/helm/dependencies/` (PostgreSQL, Kafka, Keycloak, MongoDB, schema registry; và Job `register-contracts`), `deploy/helm/observability/` (Alloy, Tempo, Loki, Prometheus, Grafana), `scripts/lib/helm-inputs.sh`, `deploy/test/helm-dependencies.test.ts`, `docs/architecture/09-decisions/00NN-stateful-dependencies-on-kubernetes.md`, `changes/stage-1/units/23b-dependency-charts.md`
-- Modify: `deploy/helm/slice/` (`Chart.yaml`, `values.yaml`, `values-local.yaml`), `deploy/helm/check-rendered.sh`, `scripts/check.sh`, `docs/how-to/run-checks.md`
+- Modify: `deploy/helm/slice/` (`Chart.yaml`, `values.yaml`, `values-local.yaml`), `deploy/helm/check-rendered.sh`, `scripts/check.sh` (`helm lint`, `helm template` và Trivy nhận giá trị từ `helm-inputs.sh`), `docs/how-to/run-checks.md`
 
 **Interfaces:**
 
-- Consumes: chart `slice`, `check-rendered.sh` và tên các Service của Task 23a; image bên thứ ba trong `deploy/versions.env`; script khởi tạo `deploy/postgres/init/`, `deploy/mongodb/init/`; `deploy/kafka/create-topics.sh` (Task 10); `contracts/registry/register-schemas.sh` (Task 11); file realm và theme (Task 5a); cấu hình của `deploy/observability/` (Task 20, 21); mục "Bí mật".
+- Consumes: chart `slice`, `check-rendered.sh`, `global.observability.*` và tên các Service của Task 23a; image bên thứ ba trong `deploy/versions.env`; script khởi tạo `deploy/postgres/init/`, `deploy/mongodb/init/`; `deploy/kafka/create-topics.sh` (Task 10); `contracts/registry/register-schemas.sh` (Task 11); file realm và theme (Task 5a); cấu hình của `deploy/observability/` (Task 20, 21); mục "Bí mật".
 - Produces: `helm upgrade --install slice deploy/helm/slice -f <values>` dựng toàn bộ lát trên một cụm. Giá trị thêm: `global.thirdPartyImages.<tên>` với `<tên>` là tên biến của `deploy/versions.env` (`POSTGRES_IMAGE`, `KAFKA_IMAGE`, `KEYCLOAK_IMAGE`, `MONGO_IMAGE`, `SCHEMA_REGISTRY_IMAGE`, `ALLOY_IMAGE`, `TEMPO_IMAGE`, `LOKI_IMAGE`, `PROMETHEUS_IMAGE`, `GRAFANA_IMAGE`); không file nào trong `deploy/helm/` ghi tên hay nhãn image của bên thứ ba.
-- Produces: `scripts/lib/helm-inputs.sh`, hàm `helm_input_args` in các tham số `--set` và `--set-file` đưa vào chart mọi image từ `deploy/versions.env` và mọi file nằm ngoài chart (dữ liệu mẫu, file realm của các tenant nạp sẵn, theme, script khởi tạo, `create-topics.sh`, `register-schemas.sh` cùng lược đồ, cấu hình quan sát). Test của task này và lệnh `deploy` của Task 24, 28 dùng cùng hàm đó.
+- Produces: `scripts/lib/helm-inputs.sh`, hàm `helm_input_args` in các tham số `--set` và `--set-file` đưa vào chart mọi image từ `deploy/versions.env` và mọi file nằm ngoài chart (dữ liệu mẫu, file realm của các tenant nạp sẵn, theme, script khởi tạo, `create-topics.sh`, `register-schemas.sh` cùng lược đồ, cấu hình quan sát). Test của task này và lệnh `deploy` của Task 24, 28 dùng cùng hàm đó. Cùng file có `trivy_helm_args`, in đúng các giá trị ấy dưới dạng cờ của Trivy (Task 23a Step 1 tra).
 - Produces: Job `register-contracts` tạo topic bằng `create-topics.sh` rồi đăng ký lược đồ bằng `register-schemas.sh`, là đúng hai script của lát Compose; chạy lại ở mỗi lần cài, không đổi gì khi đã có, và thử lại cho tới khi Kafka và registry sẵn sàng, trong một giới hạn thời gian.
 - Produces: chart `observability` chạy mỗi công cụ ở chế độ một tiến trình, với cùng cấu hình và bảng của lát Compose; bật theo dòng "Bộ quan sát trong cụm". Không route công khai nào tới năm công cụ này.
 
@@ -1655,13 +1681,13 @@ Theme và cấu hình quan sát là thư mục nhiều file: tra xem truyền t�
 - `everyThirdPartyImageComesFromVersionsFile`: mọi image không phải của `wallet-platform/` bằng đúng một giá trị trong `deploy/versions.env`; thiếu `global.thirdPartyImages.SCHEMA_REGISTRY_IMAGE` thì `helm template` hỏng với thông báo nêu khoá.
 - `registerContractsJobUsesTheComposeScripts`: nội dung hai script trong Job bằng từng byte với file trong repo.
 - `databaseRolesComeFromTheSharedInitScripts`: script khởi tạo trong ConfigMap bằng từng byte với file trong `deploy/postgres/init/` và `deploy/mongodb/init/`.
-- `observabilityFollowsMode`: `in-cluster` dựng đủ năm công cụ, mỗi công cụ một bản sao; `external` không dựng công cụ nào và đặt địa chỉ OTLP của ứng dụng bằng `global.observability.otlpEndpoint`; `off` không dựng công cụ nào và ứng dụng không gửi trace.
+- `observabilityFollowsMode`: `in-cluster` dựng đủ năm công cụ, mỗi công cụ một bản sao; `external` và `off` không dựng công cụ nào (phần cấu hình của ứng dụng đã có test ở Task 23a).
 
 `check-rendered.sh` thêm: không file nào trong `deploy/helm/` chứa phần tên image của một biến `*_IMAGE` trong `deploy/versions.env` kèm nhãn (tìm chuỗi theo danh sách đó); mọi kiểm của Task 23a áp cho cả các chart mới. Thành phần bên thứ ba không chạy được bằng người dùng không phải root thì dừng và báo.
 
 - [ ] **Step 4: Viết chart**
 
-Chứng minh kiểm tra bắt được: ghi thẳng một image có nhãn vào một template thử: `check-rendered.sh` thoát 1 và nêu file; hoàn nguyên.
+Chứng minh kiểm tra bắt được: ghi thẳng một image có nhãn vào một template thử: `check-rendered.sh` thoát 1 và nêu file; hoàn nguyên. Đặt `privileged: true` cho một container của chart `dependencies`, chạy lệnh quét của bước "images: trivy config scan". Expected: thoát khác 0 và nêu template đó, tức chart có giá trị bắt buộc vẫn được quét; hoàn nguyên.
 
 - [ ] **Step 5: Kiểm, tài liệu, commit**
 
@@ -1678,14 +1704,14 @@ git commit -m "build: add helm charts for dependencies, schema registration and 
 
 **Files:**
 
-- Create: `deploy/k3d/cluster.yaml`, `scripts/cluster.sh`, `scripts/smoke.sh`, `scripts/lib/deploy-slice.sh`, `scripts/lib/port-forward.sh`, `deploy/helm/slice/values-edge-check.yaml` (thêm tenant `beta` vào `global.tenants[]` và bật điểm cuối chẩn đoán, chỉ dùng cho kiểm lớp biên), `apps/e2e/fixtures/environment-k8s.ts`, `deploy/test/slice-prune.test.ts`, `docs/how-to/run-on-local-kubernetes.md`, `changes/stage-1/units/24-local-kubernetes.md`
+- Create: `deploy/k3d/cluster.yaml`, `scripts/cluster.sh`, `scripts/smoke.sh`, `scripts/lib/deploy-slice.sh`, `scripts/lib/port-forward.sh`, `deploy/helm/slice/values-edge-check.yaml` (thêm tenant `beta` vào `global.tenants[]` và bật điểm cuối chẩn đoán, chỉ dùng cho kiểm lớp biên), `apps/e2e/fixtures/environment-k8s.ts`, `apps/e2e/control/environment-k8s.spec.ts`, `deploy/test/slice-prune.test.ts`, `docs/how-to/run-on-local-kubernetes.md`, `changes/stage-1/units/24-local-kubernetes.md`
 - Modify: `mise.toml` và `mise.lock` (k3d, kubectl), `deploy/versions.env` (`K3S_VERSION`, một nơi cho cả máy và EC2), `deploy/helm/slice/values-local.yaml` (cổng k3d mở ra máy, chế độ quan sát đã chọn ở Step 4), `scripts/lib/secrets.sh` (hàm `apply_cluster_secret`), `scripts/slice.sh` (thêm `up --obs-only`, `disk-usage` và `prune`), `scripts/seed-identity.sh` (đích `k3d`), `apps/e2e/fixtures/environment.ts` (chọn bản cài `k8s`), `docs/how-to/run-the-slice.md`
 
 **Interfaces:**
 
 - Consumes: chart `slice`, `gateway.yaml`, `httproutes.yaml` của Task 23a; chart phụ thuộc, chart quan sát và `helm_input_args` của Task 23b; image của Task 22; các kịch bản E2E và `EnvironmentControl` của Task 19, 20, 21; `seed-identity.sh` của Task 5b; điểm cuối chẩn đoán của Task 12.
-- Produces: `bash scripts/cluster.sh create|deploy|smoke|e2e|status|delete`. `create` tạo cụm k3d với image k3s đúng phiên bản `K3S_VERSION`, bật Gateway API của Traefik; `deploy [-f <values thêm>]` đưa image vào cụm rồi gọi `deploy_slice`; `smoke` gọi `scripts/smoke.sh`; `e2e` mở port-forward tới Tempo, Loki, Prometheus, Grafana (khi chúng ở trong cụm), đặt các biến `E2E_*` của cụm (`E2E_ENVIRONMENT=k8s`, `E2E_CREDENTIALS_FILE=deploy/.secrets/k3d.env`, `E2E_BASE_HOST`, `E2E_PORT`, `E2E_GATEWAY_URL` lấy từ `values-local.yaml`), chạy `mise exec -- pnpm nx e2e e2e`, rồi đóng port-forward.
-- Produces: `scripts/lib/deploy-slice.sh`, hàm `deploy_slice <file bí mật> <đích của seed-identity> <file values>...`, dùng chung với Task 28: gọi `ensure_secrets` cho file bí mật, tạo Secret `slice-secrets` bằng `apply_cluster_secret`, cài chart `slice` với `helm_input_args`, chờ mọi pod sẵn sàng có giới hạn thời gian, rồi chạy `seed-identity.sh <đích>`.
+- Produces: `bash scripts/cluster.sh create|deploy|smoke|e2e [<target>]|status|delete`. `create` tạo cụm k3d với image k3s đúng phiên bản `K3S_VERSION`, bật Gateway API của Traefik; `deploy [-f <values thêm>]` đưa image vào cụm, ghi `deploy/.secrets/k3d-values.yaml` rồi gọi `deploy_slice` với `values-local.yaml`, values thêm, và file vừa ghi; `smoke` gọi `scripts/smoke.sh`; `e2e` mở port-forward tới Tempo, Loki, Prometheus, Grafana (khi chúng ở trong cụm), đặt các biến `E2E_*` của cụm (`E2E_ENVIRONMENT=k8s`, `E2E_CREDENTIALS_FILE=deploy/.secrets/k3d.env`, `E2E_BASE_HOST`, `E2E_PORT`, `E2E_GATEWAY_URL` lấy từ `values-local.yaml`), chạy target Nx `<target>` của project `e2e` (mặc định `e2e`; giá trị khác là `e2e-control`), rồi đóng port-forward.
+- Produces: `scripts/lib/deploy-slice.sh`, hàm `deploy_slice <file bí mật> <đích của seed-identity> <file values>...`, dùng chung với Task 28: gọi `ensure_secrets` cho file bí mật, tạo Secret `slice-secrets` bằng `apply_cluster_secret`, cài chart `slice` vào namespace `wallet-platform` (tạo nó khi chưa có) với `helm_input_args` và các file values theo thứ tự đã cho, chờ mọi pod sẵn sàng có giới hạn thời gian, rồi chạy `seed-identity.sh <đích>`.
 - Produces: `scripts/smoke.sh` theo dòng "Kiểm tra khói" của bảng "Hợp đồng dùng chung" (0021 mục Confirmation: kiểm tra khói qua ở cả hai cụm). Các kiểm tra:
   - `Gateway` và mọi `HTTPRoute` có điều kiện `Accepted` và `Programmed` hoặc `ResolvedRefs` là `True`;
   - `GET /v1/wallets/me` không có token trả 401 `UNAUTHENTICATED`;
@@ -1697,7 +1723,7 @@ git commit -m "build: add helm charts for dependencies, schema registration and 
 - `seed-identity.sh k3d` (đích viết ở task này, theo dòng "Đầu vào của `seed-identity.sh`") gọi Admin API của Keycloak qua một port-forward tới Service của Keycloak trong cụm, không qua lớp biên, vì lớp biên chặn `/admin` (Step 1 tra); biến `K3S_VERSION` trong `deploy/versions.env` là giá trị Task 27b dùng cho `INSTALL_K3S_VERSION`.
 - Produces: `bash scripts/slice.sh up --obs-only` bật riêng bộ quan sát của lát Compose, cho chế độ `external`.
 - Produces: `bash scripts/slice.sh disk-usage` in tổng dung lượng image, volume và bộ đệm dựng của dự án (chỉ tính thứ của dự án: tên bắt đầu bằng `wallet-platform` và image trong `deploy/versions.env`; lệnh đo do Step 1 tra chọn), và kết quả so chỗ trống của ổ chứa dữ liệu Docker với ngưỡng của thiết kế mục 3 (đạt hay dưới ngưỡng, không in con số chỗ trống, để đầu ra dán được vào bản ghi theo mục "Số đo của máy" của Global Constraints); `bash scripts/slice.sh prune --dry-run` in những gì sẽ bị dọn (image của dự án không còn được dùng, image bên thứ ba không còn trong `deploy/versions.env`, volume của lát đã tắt) mà không xoá; `prune` không có `--dry-run` chỉ chủ dự án chạy (CLAUDE.md: agent không dọn dữ liệu Docker).
-- Produces: `EnvironmentControl` bản `k8s`, chọn bằng `E2E_ENVIRONMENT=k8s`, dừng và bật thành phần bằng cách đổi số bản sao của Deployment hoặc StatefulSet.
+- Produces: `EnvironmentControl` bản `k8s`, chọn bằng `E2E_ENVIRONMENT=k8s`, dừng và bật thành phần bằng cách đổi số bản sao của Deployment hoặc StatefulSet. Test tự kiểm của nó, `k8sControlStopsAndStartsNotification` trong `apps/e2e/control/environment-k8s.spec.ts`: sau `stop('notification')` không còn pod nào của `notification`; sau `start`, pod sẵn sàng. Test này thuộc target `e2e-control`, không thuộc target `e2e`.
 
 - [ ] **Step 1: Tra tài liệu**
 
@@ -1727,8 +1753,10 @@ Dán lệnh và kết quả vào bản ghi dưới tiêu đề `### Proof IT-10`
 
 - [ ] **Step 6: Chạy E2E trên cụm**
 
+Run: `bash scripts/cluster.sh e2e e2e-control`. Expected: `k8sControlStopsAndStartsNotification` đạt.
+
 Run: `E2E_OBSERVABILITY=on bash scripts/cluster.sh e2e`
-Expected: trọn bộ kịch bản của Task 16b, 19, 20 và 21 đạt, không cái nào bị bỏ qua, dù bộ quan sát ở trong cụm hay chạy bằng Compose; các kiểm tra bền vững dừng và bật pod qua `EnvironmentControl` bản `k8s`.
+Expected: target `e2e`, tức trọn bộ kịch bản của Task 16b, 19, 20 và 21, đạt, không cái nào bị bỏ qua, dù bộ quan sát ở trong cụm hay chạy bằng Compose; các kiểm tra bền vững dừng và bật pod qua `EnvironmentControl` bản `k8s`.
 
 - [ ] **Step 7: Đo ổ đĩa sau khi có đủ image của chặng 1 (thiết kế mục 3)**
 
@@ -1755,16 +1783,16 @@ git commit -m "feat: run the slice on local kubernetes behind gateway api"
 - Consumes: `images.sh` và bước "images: trivy config scan" của Task 22; bộ E2E và nhãn `@observability` của Task 16b, 19, 20, 21; bước kiểm hợp đồng của Task 3 và 15.
 - Produces: trong `ci.yml`, các job:
   - `static-checks`: chạy `bash scripts/check.sh` với phần bị ảnh hưởng (gồm test tích hợp với container, `buf breaking`, contract test, Trivy quét cấu hình); đây là nội dung của job `check` trước task này;
-  - `images`: dựng và quét bằng Trivy các image bị ảnh hưởng;
+  - `images`: dựng và quét bằng Trivy: trên pull request chỉ các image bị ảnh hưởng; trên `main` cả bốn image, ở mọi commit, rồi lưu bốn image đã quét làm tệp đính kèm (artifact) của lần chạy;
   - `e2e`: kịch bản E2E trên lát Compose;
   - `check`: job cuối, `needs` ba job trên, chạy cả khi chúng hỏng (`if: always()`), và hỏng khi một job có kết quả khác `success`. Tên kiểm tra bắt buộc giữ là `check`, nên E2E và quét image chặn được merge mà không phải đổi bảo vệ nhánh;
   - `gitleaks`: không đổi;
-  - `publish-images`: chỉ trên `main`, sau `check`, đẩy image lên registry của GitHub (`ghcr.io/<chủ repo>/wallet-platform/<thành phần>`) theo 0025 điểm 18. Mỗi commit của `main` có đủ bốn image mang nhãn là mã commit đó, kể cả khi commit không đổi thành phần nào; image được đẩy là image đã qua quét của chính lần chạy đó. CI không có quyền nào trên AWS. Task 28 chép image từ đây sang ECR trong buổi dựng.
+  - `publish-images`: chỉ trên `main`, sau `check`, đẩy image lên registry của GitHub (`ghcr.io/<chủ repo>/wallet-platform/<thành phần>`) theo 0025 điểm 18. Mỗi commit của `main` có đủ bốn image mang nhãn là mã commit đó, kể cả khi commit không đổi thành phần nào; job này không dựng lại: nó nạp bốn image từ tệp đính kèm của job `images` trong cùng lần chạy rồi đẩy chúng, nên image được đẩy đúng là image đã qua quét. CI không có quyền nào trên AWS. Task 28 chép image từ đây sang ECR trong buổi dựng.
 - Job `images` hay `e2e` không có việc phải làm (ví dụ pull request chỉ sửa tài liệu) thì vẫn chạy, in lý do và kết thúc `success`; không dùng điều kiện làm job bị bỏ qua, vì `check` coi `skipped` là hỏng.
 
 - [ ] **Step 1: Ghi cách đẩy image bằng trang quyết định**
 
-0025 điểm 18 đã chọn registry của GitHub cho chặng 1; trang quyết định `00NN-ci-image-registry.md` ghi lựa chọn đó, phương án bị loại (CI đẩy thẳng lên ECR qua OIDC) và lý do (ECR chỉ nhận image trong buổi dựng, sau hàng rào của Task 26). Tra và ghi nguồn: quyền tối thiểu của `GITHUB_TOKEN` để đẩy lên registry của GitHub; image của repo công khai có công khai mặc định không, và có cần đặt gì để máy EC2 hay máy của agent kéo được; pull request từ fork có đẩy được không. Image không kéo được mà không có khoá: dừng và báo, vì Task 28 cần kéo.
+0025 điểm 18 đã chọn registry của GitHub cho chặng 1; trang quyết định `00NN-ci-image-registry.md` ghi lựa chọn đó, phương án bị loại (CI đẩy thẳng lên ECR qua OIDC) và lý do (ECR chỉ nhận image trong buổi dựng, sau hàng rào của Task 26). Tra và ghi nguồn: quyền tối thiểu của `GITHUB_TOKEN` để đẩy lên registry của GitHub; image của repo công khai có công khai mặc định không, và có cần đặt gì để máy EC2 hay máy của agent kéo được; pull request từ fork có đẩy được không; giới hạn dung lượng và thời gian giữ của tệp đính kèm giữa hai job (đặt thời gian giữ ngắn nhất cho phép). Image không kéo được mà không có khoá: dừng và báo, vì Task 28 cần kéo.
 
 - [ ] **Step 2: Tra giới hạn của máy chạy CI và cách một job gom kết quả**
 
@@ -1931,7 +1959,7 @@ git commit -m "feat: add permanent AWS infrastructure and static plan rules"
 
 - Consumes: nhãn và hàm chặn của Task 26; vùng Route 53, kho ECR, nơi lưu trạng thái và `check-plan.sh` của Task 27a; `K3S_VERSION` của Task 24; loại máy và cách giữ địa chỉ IPv4 của 0024; ranh giới quyền và quyền xác minh DNS của Task 18; `scripts/lib/port-forward.sh` của Task 24; listener HTTPS của `Gateway` với `global.tls.enabled`, `global.tls.secretName` của Task 23a.
 - Produces: biến Terraform `instance_type` (mặc định `t3a.xlarge`), `cpu_credits` (mặc định `standard`), `keep_public_ip` (mặc định theo lựa chọn của chủ dự án ở 0024; chưa chọn thì `false`, tức trả địa chỉ cuối buổi). Vai trò của máy EC2 có tên bắt đầu bằng `wallet-platform-` và mang ranh giới `wallet-platform-session-boundary`; nó kéo được image từ ECR và chỉ sửa được bản ghi TXT `_acme-challenge` của vùng dự án.
-- Produces: `bash scripts/aws-session.sh up [--network-only]|tls [--staging]|status|down|leftovers`. `up` dựng hạ tầng và chờ k3s sẵn sàng; `up --network-only` chỉ dựng VPC, subnet và Security Group, không dựng máy và không tạo bản ghi DNS (chưa có địa chỉ nào để bản ghi trỏ tới); `tls` cài cơ chế chứng chỉ của `deploy/tls/` và chờ tới khi Secret `global.tls.secretName` có chứng chỉ cho `*.<project_domain>`, với `--staging` thì dùng địa chỉ thử của nơi cấp chứng chỉ; `down` huỷ mọi thứ mang `lifecycle = session`; `leftovers` liệt kê, trong vùng `ap-southeast-1` và không lọc theo nhãn, mọi máy EC2 chưa ở trạng thái đã huỷ, mọi ổ EBS, mọi snapshot do tài khoản sở hữu, mọi địa chỉ IPv4 công khai đã cấp (Elastic IP) và mọi giao diện mạng có địa chỉ công khai, cùng mọi tài nguyên mang nhãn dự án; thoát khác 0 nếu còn thứ gì ngoài danh sách thường trực (vùng Route 53, kho ECR, nơi lưu trạng thái Terraform, tài nguyên của Task 26, và đúng một địa chỉ khi `keep_public_ip = true`). Mỗi lệnh ghi thời điểm bắt đầu và kết thúc vào một file nhật ký buổi dựng bị git bỏ qua. Đầu ra: tên máy của lát, cách lấy kubeconfig qua Systems Manager.
+- Produces: `bash scripts/aws-session.sh up [--network-only]|tls [--staging]|status|down|leftovers`. `up` dựng hạ tầng và chờ k3s sẵn sàng; `up --network-only` chỉ dựng VPC, subnet và Security Group, không dựng máy và không tạo bản ghi DNS (chưa có địa chỉ nào để bản ghi trỏ tới); `tls` tạo namespace `wallet-platform` khi chưa có, cài cơ chế chứng chỉ của `deploy/tls/` và chờ tới khi Secret `global.tls.secretName` có chứng chỉ cho `*.<project_domain>`, với `--staging` thì dùng địa chỉ thử của nơi cấp chứng chỉ; `down` huỷ mọi thứ mang `lifecycle = session`; `leftovers` liệt kê, trong vùng `ap-southeast-1` và không lọc theo nhãn, mọi máy EC2 chưa ở trạng thái đã huỷ, mọi ổ EBS, mọi snapshot do tài khoản sở hữu, mọi địa chỉ IPv4 công khai đã cấp (Elastic IP) và mọi giao diện mạng có địa chỉ công khai, cùng mọi tài nguyên mang nhãn dự án; thoát khác 0 nếu còn thứ gì ngoài danh sách thường trực (vùng Route 53, kho ECR, nơi lưu trạng thái Terraform, tài nguyên của Task 26, và đúng một địa chỉ khi `keep_public_ip = true`). Mỗi lệnh ghi thời điểm bắt đầu và kết thúc vào một file nhật ký buổi dựng bị git bỏ qua. Đầu ra: tên máy của lát, cách lấy kubeconfig qua Systems Manager.
 
 - [ ] **Step 1: Tra tài liệu**
 
@@ -1974,7 +2002,7 @@ Ghi lệnh và kết quả vào bản ghi (đã che theo Global Constraints) và
 
 Trước khi dựng: đăng ký nhận cảnh báo ngân sách đã được xác nhận (Task 26 Step 5); chưa thì dừng và báo. Run: `bash scripts/aws-session.sh up`, rồi kiểm `kubectl get nodes` qua Systems Manager, phiên bản server bằng `K3S_VERSION`, loại máy bằng `t3a.xlarge` và chế độ tín dụng CPU bằng `standard` theo lệnh đọc của AWS, và một pod thử kéo được một image nhỏ đã đẩy lên một kho ECR (xoá image đó sau khi thử).
 
-Bản ghi NS đã có hiệu lực (tra từ DNS công khai): Run: `bash scripts/aws-session.sh tls --staging`. Expected: Secret có chứng chỉ cho `*.<project_domain>` do địa chỉ thử cấp. Chỉ khi lần thử đạt mới Run: `bash scripts/aws-session.sh tls`. Expected: chứng chỉ do nơi cấp thật cấp; giữ nó theo trang quyết định của Step 2. Bản ghi NS chưa có: không chạy phần này, ghi "chưa chạy" vào bản ghi; Task 28 Step 2 chạy `tls --staging` trước rồi mới tới chứng chỉ thật.
+Bản ghi NS đã có hiệu lực (tra từ DNS công khai): Run: `bash scripts/aws-session.sh tls --staging`. Expected: Secret có chứng chỉ cho `*.<project_domain>` do địa chỉ thử cấp. Chỉ khi lần thử đạt mới Run: `bash scripts/aws-session.sh tls`. Expected: chứng chỉ do nơi cấp thật cấp; giữ nó theo trang quyết định của Step 2. Bản ghi NS chưa có: không chạy phần này, ghi "chưa chạy" vào bản ghi; Task 28 Step 3 chạy `tls --staging` trước rồi mới tới chứng chỉ thật.
 
 Run: `bash scripts/aws-session.sh down && bash scripts/aws-session.sh leftovers`.
 Expected: `leftovers` thoát 0. Ghi thời gian dựng, thời gian huỷ và chi phí ước tính theo bảng của 0024 vào bản ghi và vào `changes/stage-1/aws-sessions.md`; đầu ra dán vào đã che theo Global Constraints.
@@ -1997,8 +2025,8 @@ git commit -m "feat: add terraform for a disposable k3s session on AWS"
 - Consumes: kho ECR của Task 27a; `aws-session.sh up|tls|down|leftovers` của Task 27b; chart và `check-rendered.sh` của Task 23a, 23b; `deploy_slice`, `smoke.sh`, `port-forward.sh`, `values-edge-check.yaml` của Task 24; image trên registry của GitHub do job `publish-images` của Task 25 đẩy; kịch bản E2E của Task 16b, 19, 20, 21 và `EnvironmentControl` bản `k8s` của Task 24; `seed-identity.sh` của Task 5b.
 - Produces: `values-aws.yaml`: `global.publicScheme` là `https`, `global.publicPort` rỗng, `global.tls.enabled` là `true`, `walletLedger.sampleData.enabled` là `true` với `walletLedger.sampleData.tenants` là `alpha` (bản demo công khai dùng tài khoản tạo sẵn, thiết kế mục 2.3 điểm 2; không có nó thì AWS không có ví nào), `apiGateway.diagnostics.enabled` là `false`.
 - Produces: `bash scripts/aws-session.sh push-images|deploy [-f <values thêm>]|smoke|e2e`.
-- Produces: `push-images` chép bốn image từ registry của GitHub sang kho ECR (0025 điểm 18), chỉ chạy được sau `up`. Nhãn là commit của `main` mà CI đã dựng và quét: `git merge-base HEAD origin/main`, sau khi `git fetch origin main`. Script dừng với thông báo nêu file khác nhau khi mã đi vào image khác nhau giữa commit đó và cây làm việc (`git diff` trên `services/`, `apps/wallet-web/`, `libs/`, `contracts/`, `pom.xml`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.base.json`), và khi registry thiếu một trong bốn image có nhãn đó. Chart và script lấy từ commit đang checkout, nên task này sửa được chúng mà không cần image mới. `deploy` đặt `global.image.tag` bằng đúng nhãn đó.
-- Produces: `deploy` gọi `deploy_slice deploy/.secrets/aws.env aws` với `values-aws.yaml`; `aws-session.sh` là nơi sinh duy nhất của `aws.env` (mục "Bí mật"). `e2e` như `cluster.sh e2e` của Task 24, với `E2E_SCHEME=https`, `E2E_PORT` rỗng, `E2E_BASE_HOST=alpha.<project_domain>`, `E2E_GATEWAY_URL` cùng gốc, `E2E_CREDENTIALS_FILE=deploy/.secrets/aws.env`.
+- Produces: `push-images` chép bốn image từ registry của GitHub sang kho ECR (0025 điểm 18), chỉ chạy được sau `up`. Nhãn là commit của `main` mà CI đã dựng và quét: `git merge-base HEAD origin/main`, sau khi `git fetch origin main`. Script dừng với thông báo nêu file khác nhau khi mã đi vào image khác nhau giữa commit đó và cây làm việc (`git diff` so với commit đó cho file được theo dõi, và `git status --porcelain` cho file chưa được theo dõi, trên `services/`, `apps/wallet-web/`, `libs/`, `contracts/`, `deploy/versions.env`, `pom.xml`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.base.json` và mọi file `.dockerignore`), và khi registry thiếu một trong bốn image có nhãn đó. Chart và script lấy từ commit đang checkout, nên task này sửa được chúng mà không cần image mới. `deploy` đặt `global.image.tag` bằng đúng nhãn đó.
+- Produces: `deploy` ghi `deploy/.secrets/aws-values.yaml` (`global.domain` từ `TF_VAR_project_domain`, địa chỉ kho ECR từ đầu ra Terraform, nhãn image ở trên) rồi gọi `deploy_slice deploy/.secrets/aws.env aws` với `values-aws.yaml`, values thêm, và file vừa ghi; `aws-session.sh` là nơi sinh duy nhất của `aws.env` (mục "Bí mật"). `e2e` như `cluster.sh e2e` của Task 24, với `E2E_SCHEME=https`, `E2E_PORT` rỗng, `E2E_BASE_HOST=alpha.<project_domain>`, `E2E_GATEWAY_URL` cùng gốc, `E2E_CREDENTIALS_FILE=deploy/.secrets/aws.env`.
 - Produces: `smoke` gọi `scripts/smoke.sh` với `SMOKE_SCHEME=https`; task này thêm vào script đó kiểm tra: khi scheme là `https`, chứng chỉ của tên máy tenant được kho chứng chỉ mặc định của máy tin, có tên khớp, và còn hạn.
 - `seed-identity.sh aws` (đích viết ở task này, theo dòng "Đầu vào của `seed-identity.sh`") gọi Admin API của Keycloak qua một port-forward tới Service của Keycloak, dùng kubeconfig lấy qua Systems Manager, không qua lớp biên hay một route công khai (Step 1 tra).
 
@@ -2006,9 +2034,18 @@ git commit -m "feat: add terraform for a disposable k3s session on AWS"
 
 Ba điều thiết kế mục 7.2 đòi: cảnh báo ngân sách đang bật và đăng ký đã được xác nhận (Task 26), lệnh huỷ sạch đã thử (Task 27b Step 5), bảng chi phí theo giá hiện hành (Task 18; đọc lại nếu đã quá 14 ngày). Chi phí từ đầu tháng tới giờ cộng với ước tính của buổi này phải dưới 20 USD; ghi phép tính. Không dưới: dừng và hỏi chủ dự án. Bản ghi NS của yêu cầu thứ hai (Task 27a Step 5) đã có hiệu lực: tra NS của tên miền con từ DNS công khai; chưa có thì dừng và báo. Phiên điều phối báo chủ dự án trước buổi dựng đầy đủ đầu tiên; không chờ duyệt. Tra và ghi nguồn: cách chép image từ registry của GitHub sang ECR (kéo rồi đẩy bằng Docker, hay một công cụ chép registry); công cụ nào cần thêm vào `mise.toml` thì thêm và khoá phiên bản. Tra cách `seed-identity.sh aws` tới Admin API của Keycloak khi `/admin` bị chặn ở lớp biên: mặc định là `kubectl port-forward` tới Service của Keycloak qua đường kết nối Systems Manager mà Task 27b dùng cho kubeconfig, không bao giờ là một route công khai; cách đó không chạy được thì dừng và báo.
 
-Thử `push-images` ngoài buổi dựng, không cần AWS: sửa một dòng trong `services/` mà không commit. Expected: script dừng trước mọi lời gọi tới AWS và nêu file; hoàn nguyên.
+- [ ] **Step 2: Viết các lệnh và `values-aws.yaml`, kiểm trên máy trước khi tốn tiền**
 
-- [ ] **Step 2: Dựng, cấp chứng chỉ, chép image, triển khai, đo trỏ DNS**
+Viết `values-aws.yaml`, bốn lệnh mới của `aws-session.sh`, đích `aws` của `seed-identity.sh` và kiểm chứng chỉ của `smoke.sh`. Mọi kiểm tra dưới đây không cần AWS và phải đạt trước Step 3:
+
+- Run: `bash scripts/check.sh`. Expected: thoát 0, gồm shellcheck, `check-rendered.sh` và Trivy với `values-aws.yaml` (thêm một file values thử có tên miền giả).
+- `push-images`: sửa một dòng trong `services/` mà không commit, rồi thử lại với một file mới chưa được theo dõi trong `libs/`. Expected: cả hai lần script dừng trước mọi lời gọi tới AWS và nêu file; hoàn nguyên.
+- Bốn image có nhãn `git merge-base HEAD origin/main` kéo được từ registry của GitHub. Expected: đủ bốn.
+- `smoke.sh` với `SMOKE_SCHEME=https` tới một máy chủ thử trên loopback có chứng chỉ tự ký. Expected: thoát khác 0 và nêu kiểm tra chứng chỉ.
+
+Commit và đẩy nhánh trước khi dựng. Lỗi thấy trong buổi dựng thì sửa, chạy lại các kiểm tra này rồi mới triển khai lại.
+
+- [ ] **Step 3: Dựng, cấp chứng chỉ, chép image, triển khai, đo trỏ DNS**
 
 Task 27b chưa chạy được phần chứng chỉ thì sau `up` chạy `bash scripts/aws-session.sh tls --staging` và chỉ đi tiếp khi nó đạt.
 
@@ -2017,11 +2054,13 @@ Expected: thoát 0, gồm kiểm tra chứng chỉ TLS. Ghi thời điểm từn
 
 Với cách trả địa chỉ IPv4 cuối buổi (0024 cách (a)): ghi thời gian từ lúc Terraform ghi bản ghi DNS tới lúc `smoke` gọi được qua tên miền, và chứng chỉ TLS có phải cấp lại không (0024 mục Confirmation). Bỏ bước này nếu chủ dự án đã chọn giữ địa chỉ.
 
-- [ ] **Step 3: Kiểm lớp biên trên k3s của EC2 (0022 mục Confirmation)**
+- [ ] **Step 4: Kiểm lớp biên trên k3s của EC2 (0022 mục Confirmation)**
 
-Kết quả của `smoke` ở Step 2 gồm kiểm hai tenant qua điểm cuối chẩn đoán. Ghi `kubectl top pod` của Traefik (mục "Số đo của máy" của Global Constraints). Rồi Run: `bash scripts/aws-session.sh deploy && bash scripts/aws-session.sh smoke`. Expected: thoát 0, với điểm cuối chẩn đoán trả 404 và `beta` không còn được phục vụ.
+Kết quả của `smoke` ở Step 3 gồm kiểm hai tenant qua điểm cuối chẩn đoán. Ghi `kubectl top pod` của Traefik (mục "Số đo của máy" của Global Constraints). Rồi Run: `bash scripts/aws-session.sh deploy && bash scripts/aws-session.sh smoke`. Expected: thoát 0, với điểm cuối chẩn đoán trả 404 và `beta` không còn được phục vụ.
 
-- [ ] **Step 4: Chạy E2E trên AWS (Proof IT-27, Proof IT-07, Proof IT-08)**
+- [ ] **Step 5: Chạy E2E trên AWS (Proof IT-27, Proof IT-07, Proof IT-08)**
+
+`aws-session.sh e2e` chạy target `e2e`, tức chỉ các kịch bản. Target `e2e-control` không chạy ở đây; bản `k8s` của nó đã đạt ở Task 24.
 
 Đo bộ nhớ còn lại của máy bằng `kubectl top node` khi lát và bộ quan sát (`global.observability.mode=in-cluster`) đang chạy.
 
@@ -2030,20 +2069,20 @@ Kết quả của `smoke` ở Step 2 gồm kiểm hai tenant qua điểm cuối 
 
 Cả hai trường hợp phải có `transferIsSeenByRecipient_IT02_IT03_IT04_IT05`, `session-security.spec.ts`, `resilience.spec.ts` và `publicPagesShowTestNoticeAndNoSignUp_IT07_IT08` đạt; một kịch bản hỏng thì dừng và báo. Dán đầu ra đã che (tên miền của dự án thay bằng `<tên miền con của dự án>`) vào bản ghi dưới ba tiêu đề `### Proof IT-27 (AWS)`, `### Proof IT-07 (AWS)`, `### Proof IT-08 (AWS)`, mỗi tiêu đề kèm dòng `Kết quả: đạt`; ảnh chụp màn hình để ngoài repo.
 
-- [ ] **Step 5: Ghi kết quả trace trên AWS (IT-23)**
+- [ ] **Step 6: Ghi kết quả trace trên AWS (IT-23)**
 
-Step 4 chạy với bộ quan sát: dán kết quả của `oneTraceSpansBrowserToNotification_IT23` dưới tiêu đề `### Proof IT-23 (AWS)`, kèm dòng `Kết quả: đạt`. Step 4 chạy không có bộ quan sát: ghi số đo đã làm lý do dưới tiêu đề `### Unproven IT-23 (AWS)`, và phiên điều phối đưa nó vào bản ghi chặng; IT-23 khi đó chỉ có bằng chứng trên máy (Task 20), và mục này không được tính là bằng chứng.
+Step 5 chạy với bộ quan sát: dán kết quả của `oneTraceSpansBrowserToNotification_IT23` dưới tiêu đề `### Proof IT-23 (AWS)`, kèm dòng `Kết quả: đạt`. Step 5 chạy không có bộ quan sát: ghi số đo đã làm lý do dưới tiêu đề `### Unproven IT-23 (AWS)`, và phiên điều phối đưa nó vào bản ghi chặng; IT-23 khi đó chỉ có bằng chứng trên máy (Task 20), và mục này không được tính là bằng chứng.
 
-- [ ] **Step 6: Huỷ và kiểm còn sót**
+- [ ] **Step 7: Huỷ và kiểm còn sót**
 
 Run: `bash scripts/aws-session.sh down && bash scripts/aws-session.sh leftovers`
 Expected: thoát 0. Chạy `leftovers` lần nữa sau 10 phút. Expected: thoát 0.
 
-- [ ] **Step 7: Ghi thời gian và chi phí (Proof IT-28)**
+- [ ] **Step 8: Ghi thời gian và chi phí (Proof IT-28)**
 
 Thời lượng buổi dựng từ nhật ký; chi phí ước tính theo bảng giá; chi phí thật từ công cụ chi phí của AWS khi dữ liệu có (ghi ngày đọc; dữ liệu chi phí tới trễ, nên dòng "chi phí thật" được bổ sung ở Task 30). Tổng tháng so với 20 USD. Ghi vào bản ghi dưới tiêu đề `### Proof IT-28` (kèm dòng `Kết quả: đạt` khi tổng ước tính của tháng dưới 20 USD) và thêm dòng vào `changes/stage-1/aws-sessions.md`. Phiên điều phối báo chủ dự án thời gian và chi phí của buổi.
 
-- [ ] **Step 8: Tài liệu, kiểm, commit**
+- [ ] **Step 9: Tài liệu, kiểm, commit**
 
 `aws-session.md` ghi ngày gần nhất các lệnh chạy thành công. Mọi đầu ra dán vào bản ghi đã che theo Global Constraints.
 
@@ -2282,3 +2321,7 @@ Các điều dưới đây kế hoạch nêu ra nhưng chưa được chạy hay
 31. Máy EC2 chạy k3s kéo được image từ ECR bằng vai trò của máy (Task 27b).
 32. Shellcheck cài được qua mise và khoá được trong `mise.lock` (Task 4).
 33. Lát kèm bộ quan sát trong cụm vừa khoảng 8 GB trên k3d, và vừa máy EC2 đã chọn (Task 24, 28).
+34. Keycloak tự thêm client nào khi nhập một realm, và chúng có direct access grant bật hay không (Task 5a).
+35. Trivy làm gì khi một chart Helm không dựng được vì thiếu giá trị (Task 23a).
+36. Driver PostgreSQL đặt được giới hạn thời gian đọc socket ở mức một giây (Task 8).
+37. Bốn image của chặng 1 vừa giới hạn tệp đính kèm giữa hai job của GitHub Actions (Task 25).

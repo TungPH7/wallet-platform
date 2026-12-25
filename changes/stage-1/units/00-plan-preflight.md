@@ -46,11 +46,11 @@ Các task sau vẫn lớn nhưng giữ nguyên. Nếu cần tách thêm, đây l
 - Task 20: trace giữa các service phía sau, kể cả qua outbox; rồi span của trình duyệt và đường `/telemetry`.
 - Task 21: log và Loki (IT-24); rồi metric, Prometheus và bảng Grafana (IT-25).
 - Task 24: cụm, triển khai, kiểm khói, lớp biên, E2E; rồi `disk-usage` và `prune`.
-- Task 28: các lệnh `push-images`, `deploy`, `smoke`, `e2e` cùng phần thử được ngoài AWS; rồi buổi dựng thật.
+- Task 28: các lệnh `push-images`, `deploy`, `smoke`, `e2e` cùng phần thử được ngoài AWS (Step 2); rồi buổi dựng thật (từ Step 3).
 
 ### Từng phát hiện
 
-Cột "Quyết định" là số quyết định của phiên điều phối cho đơn vị này. Cột "Ở đâu" ghi task và số dòng của kế hoạch ở commit đầu tiên của đơn vị.
+Cột "Quyết định" là số quyết định của phiên điều phối cho đơn vị này. Cột "Ở đâu" ghi task và số dòng của kế hoạch ở commit đầu tiên của đơn vị (`a62bd1f`); số dòng sau vòng soát ở mục [Vòng soát](#vòng-soát).
 
 | ID | Phát hiện, tóm tắt | Quyết định | Ở đâu trong kế hoạch |
 | --- | --- | --- | --- |
@@ -143,6 +143,84 @@ Các quyết định trên để mở vài chi tiết; kế hoạch cần tên c
 - Trạng thái Terraform vẫn chuyển lên AWS ở Task 27a, sau khi hàng rào chi phí đã có.
 - 0025 điểm 20 sửa một câu sai: lát Compose không có lớp biên, mỗi thành phần mở cổng riêng trên loopback.
 
+## Vòng soát
+
+Vòng soát độc lập đọc commit `0443aa6` và nêu 4 phát hiện mức Important, 16 mức Minor. Cả hai mươi được sửa trên cùng nhánh. Số dòng dưới đây là của kế hoạch sau khi sửa.
+
+| ID | Phát hiện, tóm tắt | Đã đổi gì | Ở đâu trong kế hoạch |
+| --- | --- | --- | --- |
+| I-1 | Bước Pact đứng sau bước Nx, nên `relayPublishesProtobufWithHeaders_IT20` hỏng trước và bước Pact không bao giờ được chứng minh | Bước Pact đứng trước bước Nx `lint typecheck test`; nêu nó phụ thuộc gì và không phụ thuộc target `test`; lần thử nêu đúng bước phải hỏng | Task 15 (1151, 1158, 1173, 1177) |
+| I-2 | Thay đổi `.proto` phá vỡ bị báo bằng lỗi biên dịch, không phải `buf breaking` | Ba kiểm hợp đồng đứng trước mọi bước Nx; comment đầu `check.sh` được sửa ở Task 3; quy tắc thứ tự ghi một lần ở hợp đồng dùng chung | Hợp đồng dùng chung (197); Task 3 (374, 380) |
+| I-3 | Quy tắc cấm direct access grant chỉ được kiểm trên file, trong khi Keycloak có thể tự thêm client có nó | Tra tài liệu và đo trên container; test đọc mọi client của realm đang chạy qua Admin API; client tự thêm có grant bật thì khai trong file realm với grant tắt | Global Constraints (86); Task 5a (451, 462, 483, 498); Task 12 (1010); Task 19 (1421); phụ lục C (2324) |
+| I-4 | Test tự kiểm của lớp điều khiển bị tính là kịch bản E2E | Target riêng `e2e-control`; Task 19 chạy bản Compose, Task 24 thêm và chạy bản `k8s`; Task 24 và 28 nêu target được chạy | Task 16b (1261); Task 19 (1396, 1403, 1407, 1436); Task 24 (1713, 1726, 1756, 1759); Task 28 (2063) |
+| Minor 1 | Lời gọi Admin API đầu tiên nằm ở Task 5a, không phải 5b | Chạy kiểm tra an toàn công khai sớm ở cả 5a, 5b và 9 | Task 5a (471); Task 5b (531); Task 9 (860) |
+| Minor 2 | Trivy và `helm lint` thiếu giá trị bắt buộc của chart | Tra cách Trivy xử lý; truyền giá trị; 23a và 23b chứng minh một lỗi cài sẵn trong chart bị bắt | Task 22 (1560); Task 23a (1600, 1624, 1642); Task 23b (1658, 1664, 1690) |
+| Minor 3 | `global.observability.*` được dùng trước khi được định nghĩa | Định nghĩa và test phần ứng dụng ở 23a; 23b chỉ dựng chart `observability` | Hợp đồng dùng chung (194); Task 23a (1605, 1634); Task 23b (1662, 1684) |
+| Minor 4 | `deploy_slice` không nhận được từng giá trị rời | File values sinh lúc chạy trong `deploy/.secrets/`, đứng cuối | Hợp đồng dùng chung (196); Task 24 (1713); Task 28 (2029) |
+| Minor 5 | Namespace của cụm không có tên | `wallet-platform`, tạo bởi `deploy_slice` và `tls` | Hợp đồng dùng chung (195); Task 24 (1714); Task 27b (1962) |
+| Minor 6 | Không rõ image nào được dựng trên `main`, và image tới job đẩy bằng cách nào | `main` dựng và quét cả bốn; pull request chỉ phần bị ảnh hưởng; chuyển qua tệp đính kèm của lần chạy | Task 25 (1786, 1790, 1795) |
+| Minor 7 | `notification` thoát mà không ai bật lại | Chính sách khởi động lại khi thoát khác 0, và bước kiểm nó | Task 13 (1023, 1032, 1050, 1087) |
+| Minor 8 | `up` và `status` không biết container chạy một lần | Quy ước nhãn; mã 0 là xong, mã khác 0 làm `up` hỏng; `slice.sh` vào Files của Task 10 | Task 4 (401); Task 10 (884, 890, 918); Task 11 (931, 956) |
+| Minor 9 | Giới hạn của câu lệnh không bắt được mạng chậm | Hai cấu hình: `statement-timeout` ở máy chủ, `socket-timeout` ở phía service; mỗi cái một test | Task 8 (769, 773, 798, 799) |
+| Minor 10 | Dữ liệu thử không tạo được token hết hạn, thiếu audience, issuer lạ | Mở rộng dữ liệu hai tenant một lần; các test nêu biến thể chúng dùng | Hợp đồng dùng chung (183, 184); Task 5a (445, 453, 477); Task 9 (834, 844 đến 846, 856); Task 12 (990); Task 14 (1122) |
+| Minor 11 | Metric không có API, và không có chuỗi dữ liệu khi chưa có lỗi | Metrics API của OpenTelemetry; cộng 0 cho từng `reason` lúc khởi động | Task 13 (1031, 1049, 1066); Task 21 (1532) |
+| Minor 12 | `push-images` bỏ sót file ảnh hưởng tới image | Thêm `deploy/versions.env`, `.dockerignore`, và file chưa được theo dõi | Task 28 (2028) |
+| Minor 13 | Danh sách file thiếu | Thêm POM vào Task 8, 9, 12; `helm-inputs.sh` vào cây thư mục | 158; Task 8 (758); Task 9 (829); Task 12 (973) |
+| Minor 14 | Bảng "nếu chủ dự án bác" thiếu task | 0018 thêm Task 6a, 23a; 0020 thêm deserializer của Task 13 | 29, 31 |
+| Minor 15 | Câu "bốn test đầu" trái với trường hợp đúng giới hạn | Nói theo yêu cầu bị từ chối | Task 20 (1477) |
+| Minor 16 | Lệnh của Task 28 không có bước viết và thử trước khi tốn tiền | Step 2 mới, chạy hết trên máy; các step sau đánh số lại, tham chiếu sửa theo | Task 28 (2037 đến 2048, 2057 đến 2085); Task 27b (2005) |
+
+### Lựa chọn của lần sửa này
+
+- **Hai kiểm tra có thể cho kết quả mà kế hoạch chưa biết.** Keycloak có tự thêm client có grant bật hay không (I-3), và Trivy có lặng lẽ bỏ qua chart thiếu giá trị hay không (Minor 2), đều chưa được chạy thử. Kế hoạch bắt Task 5a và 23a đo và ghi, thay vì chép điều chưa kiểm.
+- **Realm `master` nằm ngoài quy tắc của I-3**, vì Keycloak tự tạo nó, `seed-identity.sh` cần tài khoản quản trị ở đó, và lớp biên không mở nó.
+- **Token hết hạn** lấy từ một client thử có token sống 1 giây, không phải từ việc chỉnh đồng hồ hay tự ký token.
+- **Image tới job đẩy** qua tệp đính kèm của lần chạy, không dựng lại: thứ được đẩy đúng là thứ đã quét. Dung lượng cho phép thì Task 25 tra.
+- **`socket-timeout` mặc định 3 giây**, dài hơn 2 giây của `statement-timeout`, để khi máy chủ còn trả lời thì lỗi rõ hơn của máy chủ tới trước.
+- **Các bước không phải kiểm hợp đồng** vẫn nối vào cuối `check.sh`; chỉ bốn kiểm hợp đồng đứng trước Nx.
+
+### Tự kiểm sau khi sửa
+
+Số dòng trong các lệnh này là của kế hoạch sau khi sửa; các lệnh ở mục [Evidence](#evidence) là của `a62bd1f`. `$P` vẫn là `changes/stage-1/plan.md`. Lệnh thứ hai thay cho phần kiểm step của script tạm, để chạy lại được từ bản ghi.
+
+```text
+$ comm -23 <(grep -oE 'Task [0-9]+[ab]?' "$P" | sort -u) <(grep -oE '^### Task [0-9]+[ab]?' "$P" | sed 's/^### //' | sort -u)
+Task 6
+$ comm -23 <(grep -oE 'Task [0-9]+[ab]? Step [0-9]+' "$P" | sort -u) <(awk '/^### Task /{sub(/:$/,"",$3); t=$3} /^- \[ \] \*\*Step /{s=$5; sub(/:.*/,"",s); print "Task " t " Step " s}' "$P" | sort -u)
+Task 6 Step 6
+$ grep -nE 'Task 6([^0-9ab]|$)' "$P" | cut -d: -f1
+643
+$ for i in $(seq -w 1 28); do grep -qE "^\| IT-$i \|" "$P" || echo "missing IT-$i"; done
+$ grep -cE '^\| IT-[0-9]{2} \|' "$P"
+28
+$ sed -n '/^## Phụ lục B/,/^## Phụ lục C/p' "$P" | grep -c '^| 12\.2 '
+13
+$ grep -nE '(dừng và hỏi|nhờ) chủ dự án' "$P" | cut -d: -f1 | tr '\n' ' '
+76 92 1879 2035 2169
+$ grep -nE 'test-token-client\.json|noDeployedRealmAllows' "$P"
+```
+
+Dòng 643 vẫn là câu trích cố ý của trang 0026. Lệnh cuối tìm hai tên cũ đã đổi và không thấy gì. Tên dùng chung được liệt kê bằng ba lệnh dưới rồi đọc bằng mắt; không thấy hai cách viết của cùng một tên:
+
+```bash
+grep -oE '\b[A-Z][A-Z0-9]+(_[A-Z0-9]+)+\b' "$P" | sort | uniq -c
+grep -oE 'scripts/(lib/)?[a-z0-9-]+\.sh' "$P" | sort | uniq -c
+grep -oE '(global|walletLedger|apiGateway|walletplatform)(\.[A-Za-z-]+)+' "$P" | sort | uniq -c
+```
+
+`check.sh`, chạy trên cây có mọi sửa của vòng soát; sau lần chạy này chỉ thêm đoạn kết quả dưới đây, rồi chạy lại một lần trước khi commit. Các bước giống lần chạy ở mục Evidence; chỉ giữ vài dòng kết quả:
+
+```text
+$ mise exec -- pnpm docs:gen
+docs-tools gen: 0 file(s) written, 25 up to date
+$ bash scripts/check.sh
+public-safety: no violations
+Summary: 0 issues in 0 files
+docs-tools check: ok, 122 topic and lab pages, 11 features, 50 other pages, 25 generated files up to date
+== all checks passed
+exit=0 elapsed=71s
+```
+
 ## Evidence
 
 Ngày chạy: 2026-12-26, trong Git Bash. Đơn vị này chỉ sửa tài liệu; không lệnh nào của các task trong kế hoạch đã được chạy.
@@ -227,11 +305,13 @@ exit=0 elapsed=71s
 Các commit, theo thứ tự:
 
 - `a62bd1f` docs: resolve pre-flight conflicts in the stage 1 plan (mọi sửa của kế hoạch và bản ghi này).
-- Commit sau: liên kết pull request và kết quả CI vào bản ghi này. Kết quả CI của chính commit đó xem ở trang pull request.
+- `0443aa6` docs: record PR and CI for unit 00 (liên kết pull request và kết quả CI của `a62bd1f`).
+- `docs: apply review fixes for the stage 1 plan`: hai mươi sửa của vòng soát. Đây là commit cuối; kết quả CI của nó xem ở pull request #17.
 
 | Commit | Lần chạy CI | `check` | `gitleaks` |
 | --- | --- | --- | --- |
 | `a62bd1f` | [51832807495](https://github.com/TungPH7/wallet-platform/actions/runs/51832807495) | đạt, 51 giây | đạt, 10 giây |
+| `0443aa6` | [51833137293](https://github.com/TungPH7/wallet-platform/actions/runs/51833137293) | đạt, 1 phút 6 giây | đạt, 6 giây |
 
 ## Docs touched
 
@@ -247,6 +327,7 @@ Các commit, theo thứ tự:
 5. Buổi dựng AWS dùng image đã có của một commit trên `main` thay vì dựng lại. Việc đó bảo đảm điều gì, và script phải kiểm điều gì để bảo đảm ấy đúng?
 6. Một test đạt khi kết quả truy vấn rỗng thì chứng minh được gì? Tìm một ví dụ trong bảng ở trên.
 7. Vì sao mã sinh không commit làm một bản checkout sạch hỏng trong khi máy của người viết vẫn đạt?
+8. `check.sh` dừng ở lỗi đầu tiên. Vì sao điều đó buộc các kiểm hợp đồng phải đứng trước bước Nx, dù mọi bước đều được chạy khi không có lỗi?
 
 ## Owner result
 
