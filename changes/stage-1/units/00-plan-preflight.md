@@ -11,7 +11,7 @@ title: "Đơn vị 00: soát và sửa kế hoạch chặng 1 trước khi làm"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/17>. Kết quả CI ở mục [Commit và CI](#commit-và-ci).
 
 ## What changed and why
 
@@ -224,7 +224,14 @@ exit=0 elapsed=71s
 
 ## Commit và CI
 
-Chưa có.
+Các commit, theo thứ tự:
+
+- `a62bd1f` docs: resolve pre-flight conflicts in the stage 1 plan (mọi sửa của kế hoạch và bản ghi này).
+- Commit sau: liên kết pull request và kết quả CI vào bản ghi này. Kết quả CI của chính commit đó xem ở trang pull request.
+
+| Commit | Lần chạy CI | `check` | `gitleaks` |
+| --- | --- | --- | --- |
+| `a62bd1f` | [51832807495](https://github.com/TungPH7/wallet-platform/actions/runs/51832807495) | đạt, 51 giây | đạt, 10 giây |
 
 ## Docs touched
 
