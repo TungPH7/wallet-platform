@@ -22,6 +22,13 @@ Cuối chặng có những thứ trước đó chưa có:
 
 ## Lấy đúng trạng thái của chặng
 
+Lấy repo về, nếu chưa có:
+
+```bash
+git clone https://github.com/TungPH7/wallet-platform.git
+cd wallet-platform
+```
+
 Tag `stage-0-built` do phiên điều phối tạo trên merge commit của đơn vị 16, sau khi đơn vị này được merge. Hướng dẫn được viết trước lúc đó, nên lệnh checkout tag dưới đây là **chưa chạy**.
 
 ```bash
@@ -43,9 +50,13 @@ bash scripts/check.sh
 
 Kết quả: dòng cuối là `== all checks passed`, mã thoát 0. Mỗi bước kiểm gì và cách đọc lỗi ở [Chạy kiểm tra và đọc lỗi](../../docs/how-to/run-checks.md). Chặng 0 không có hệ thống nào để bật; thứ duy nhất mở được trên trình duyệt là trang web tài liệu ([buổi 9](#buổi-9-trang-web-tài-liệu)).
 
+Buổi 2 và buổi 12 dùng `gh` (GitHub CLI). mise không cài nó: cài theo trang chính thức <https://cli.github.com/>, rồi đăng nhập bằng `gh auth login` (chưa chạy khi viết: máy viết hướng dẫn đã đăng nhập sẵn); `gh auth status` thoát 0 là đã đăng nhập.
+
+**Xem trên GitHub thì chọn đúng tag.** GitHub mặc định hiện nhánh `main`, và `main` có thể đã chứa các chặng sau. Chọn tag `stage-0-built` trong ô chọn nhánh của trang repo; hai trang cần xem trên GitHub ở buổi 7 và 8 đã liên kết thẳng tới tag.
+
 ## Các buổi học
 
-Chặng có 16 đơn vị, chia thành 12 buổi. Buổi sau chỉ cần các buổi trước.
+Chặng có 16 đơn vị, chia thành 13 buổi. Buổi sau chỉ cần các buổi trước.
 
 | Buổi | Đơn vị | Nội dung |
 | --- | --- | --- |
@@ -60,9 +71,10 @@ Chặng có 16 đơn vị, chia thành 12 buổi. Buổi sau chỉ cần các bu
 | 9 | 11 | Trang web tài liệu |
 | 10 | 12 | Bảy quyết định công nghệ cho chặng 1 |
 | 11 | 13 | Kiểm tra cũng có thể sai: vòng soát cuối chặng |
-| 12 | 14, 15, 16 | Repo công khai và cách làm "xây trước, học sau" |
+| 12 | 14, 15 | Repo công khai và cách làm "xây trước, học sau" |
+| 13 | 16 | Nhìn lại cả chặng: việc còn mở, quyết định chờ |
 
-Mỗi buổi nhắm tới một lần ngồi không quá 2 giờ (thiết kế mục 10.1). Mức đó chưa được đo: chưa đơn vị nào có số giờ review thật. Quá giờ thì dừng ở ranh giới một đơn vị hoặc một trang quyết định và học tiếp lần sau. Buổi 6, 10 và 11 dài nhất, nên phần "Đọc" của chúng nói rõ đọc mục nào và bỏ qua mục nào.
+Mỗi buổi nhắm tới một lần ngồi không quá 2 giờ (thiết kế mục 10.1). Mức đó chưa được đo: chưa đơn vị nào có số giờ review thật. Quá giờ thì dừng ở ranh giới một đơn vị hoặc một trang quyết định và học tiếp lần sau. Buổi 6, 10, 11 và 12 có nhiều chữ để đọc nhất, nên phần "Đọc" của chúng nói rõ đọc mục nào.
 
 Cách làm mỗi buổi:
 
@@ -113,7 +125,7 @@ Các lệnh dưới đây chạy ở gốc repo, trong Git Bash hoặc shell Lin
   2. [ci.yml](../../.github/workflows/ci.yml): `permissions`, action ghim bằng mã commit, và việc job `check` chỉ gọi một script. Hai bước `actions/cache` và `nx-set-shas` là của buổi 5.
   3. [links.yml](../../.github/workflows/links.yml): vì sao kiểm liên kết ngoài không chặn merge.
   4. [0008](../../docs/architecture/09-decisions/0008-github-actions-with-jenkins-second-pipeline.md): GitHub Actions là đường chính, Jenkins vào ở chặng 4.
-- **Chạy** (cần `gh` đã đăng nhập bằng tài khoản có quyền quản trị repo):
+- **Chạy** (cần `gh`, đăng nhập bằng tài khoản có quyền quản trị repo):
 
   ```text
   $ gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '.required_status_checks.contexts, .required_status_checks.strict, .enforce_admins.enabled, .allow_force_pushes.enabled'
@@ -240,12 +252,13 @@ Các lệnh dưới đây chạy ở gốc repo, trong Git Bash hoặc shell Lin
 - **Mục tiêu:** giải thích được chuyển tiền nội bộ phải thoả điều gì, và vì sao hệ thống chia thành chín ngữ cảnh.
 - **Đơn vị:** [09](units/09-prd-glossary-context-map.md).
 - **Đọc, theo thứ tự:**
-  1. [prd.md](../../docs/features/prd.md): 28 tiêu chí `IT-01` đến `IT-28` là hợp đồng của chặng 1; đọc cả mục "Thiết kế chưa quyết".
-  2. [internal-transfer/README.md](../../docs/features/internal-transfer/README.md): cùng các tiêu chí đó ở dạng danh sách đánh dấu.
-  3. [context-map.md](../../docs/architecture/context-map.md): đọc sơ đồ, rồi bảng quan hệ kèm nguồn. Mở trên GitHub để thấy sơ đồ.
-  4. [12-glossary.md](../../docs/architecture/12-glossary.md): tra khi gặp từ lạ; để ý tên tiếng Anh nào còn ghi "đề xuất".
-  5. [0012](../../docs/architecture/09-decisions/0012-diagram-tooling.md): mất gì khi vẽ bằng Mermaid.
-  6. Bản ghi 09: bốn lựa chọn của người viết.
+  1. Thiết kế tổng mục 5.3 ([design.md](../00-overall/design.md)): ba nấc đưa vào dùng thật và yêu cầu thay đối tác bằng cấu hình; câu hỏi tự kiểm 2 dựa vào đây.
+  2. [prd.md](../../docs/features/prd.md): 28 tiêu chí `IT-01` đến `IT-28` là hợp đồng của chặng 1; đọc cả mục "Thiết kế chưa quyết".
+  3. [internal-transfer/README.md](../../docs/features/internal-transfer/README.md): cùng các tiêu chí đó ở dạng danh sách đánh dấu.
+  4. [context-map.md](../../docs/architecture/context-map.md): đọc sơ đồ, rồi bảng quan hệ kèm nguồn. Để thấy sơ đồ đã vẽ, mở [file này trên GitHub ở tag](https://github.com/TungPH7/wallet-platform/blob/stage-0-built/docs/architecture/context-map.md).
+  5. [12-glossary.md](../../docs/architecture/12-glossary.md): tra khi gặp từ lạ; để ý tên tiếng Anh nào còn ghi "đề xuất".
+  6. [0012](../../docs/architecture/09-decisions/0012-diagram-tooling.md): mất gì khi vẽ bằng Mermaid.
+  7. Bản ghi 09: bốn lựa chọn của người viết.
 - **Chạy:** hai con số phải bằng nhau.
 
   ```text
@@ -264,7 +277,7 @@ Các lệnh dưới đây chạy ở gốc repo, trong Git Bash hoặc shell Lin
 - **Đơn vị:** [10](units/10-arc42-c4.md).
 - **Đọc, theo thứ tự:**
   1. arc42 [mục 1](../../docs/architecture/01-introduction-and-goals.md), [mục 2](../../docs/architecture/02-architecture-constraints.md), [mục 3](../../docs/architecture/03-context-and-scope.md): mục tiêu chất lượng, ràng buộc, hệ thống ngoài. Các trang này ngắn.
-  2. [c4-views.md](../../docs/architecture/c4-views.md) trên GitHub: view `SystemContext` trước, `Containers` sau (phải phóng to mới đọc được).
+  2. [c4-views.md](../../docs/architecture/c4-views.md), mở [trên GitHub ở tag](https://github.com/TungPH7/wallet-platform/blob/stage-0-built/docs/architecture/c4-views.md) để thấy sơ đồ đã vẽ: view `SystemContext` trước, `Containers` sau (phải phóng to mới đọc được).
   3. [workspace.dsl](../../docs/architecture/workspace.dsl): thuộc tính `stage` của container, và chú thích ở các chỗ cố ý không vẽ.
   4. [scripts/c4.sh](../../scripts/c4.sh): `check` sinh ra thư mục tạm rồi so từng byte; vì sao có `--user`.
   5. [mục 4](../../docs/architecture/04-solution-strategy.md): một dòng cho mỗi quyết định, dùng để ôn buổi 6.
@@ -360,31 +373,49 @@ Các lệnh dưới đây chạy ở gốc repo, trong Git Bash hoặc shell Lin
 ### Buổi 12: repo công khai và cách làm "xây trước, học sau"
 
 - **Mục tiêu:** giải thích được điều gì không được vào repo công khai, và cách làm hiện tại đánh đổi điều gì lấy điều gì.
-- **Đơn vị:** [14](units/14-generalize-owner-info.md), [15](units/15-build-first-mode.md), [16](units/16-study-guide.md).
+- **Đơn vị:** [14](units/14-generalize-owner-info.md), [15](units/15-build-first-mode.md).
 - **Đọc, theo thứ tự:**
   1. Bản ghi 14: bảy điểm của quyết định và mục "Chủ dự án cần biết"; lướt danh sách file.
-  2. [0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md): đọc trọn trang, nhất là hai chỗ là cách đọc lời chủ dự án và phần Consequences.
-  3. Bản ghi 15: mục A, C và "Vòng sửa 1".
-  4. [Bản ghi chặng 0](stage-record.md): đọc trọn; nó gom mọi việc còn mở của các buổi trước.
-  5. Bản ghi 16 và [mẫu hướng dẫn học](../_templates/study-guide.md): các chặng sau dùng cùng hình dạng này.
+  2. [0027](../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md): đọc trọn trang, nhất là hai chỗ là cách đọc và phần Consequences.
+  3. Thiết kế tổng mục 7.2 ([design.md](../00-overall/design.md)): trần 20 USD, các mức cảnh báo và hàm chặn ngân sách; câu hỏi tự kiểm 4 của đơn vị 15 dựa vào đây.
+  4. Bản ghi 15: mục A, C và "Vòng sửa 1"; bỏ qua mục B và phần Evidence.
 - **Chạy:**
 
   ```text
-  $ gh run list --workflow links.yml --limit 3
+  $ gh run list --workflow links --limit 3
   completed  success  links  links  stage-0/15-build-first-mode  workflow_dispatch  51824887253
   completed  success  links  links  stage-0/15-build-first-mode  workflow_dispatch  51823402143
   completed  success  links  links  stage-0/15-build-first-mode  workflow_dispatch  51822895782
   ```
 
-  Danh sách sẽ khác vì workflow chạy hằng tuần; điều cần thấy là lần mới nhất đạt.
-- **Câu hỏi tự kiểm:** [đơn vị 14](units/14-generalize-owner-info.md#self-check-questions), [đơn vị 15](units/15-build-first-mode.md#self-check-questions), [đơn vị 16](units/16-study-guide.md#self-check-questions).
-- **Ghi lại:** `Owner result` và `Review hours` của 14, 15 và 16.
+  Đây là đầu ra ngày 2026-12-26; danh sách đổi theo từng tuần, và kết quả lần mới nhất không đoán trước được. Lịch sử để đối chiếu: hai lần chạy theo lịch trên `main` hỏng ([49363211021](https://github.com/TungPH7/wallet-platform/actions/runs/49363211021), [50777465988](https://github.com/TungPH7/wallet-platform/actions/runs/50777465988)); đơn vị 15 sửa liên kết; ba lần chạy tay ở trên, trên nhánh của đơn vị đó, đạt. Lần mới nhất hỏng thì mở log bằng `gh run view <số> --log` để xem liên kết nào.
+- **Câu hỏi tự kiểm:** [đơn vị 14](units/14-generalize-owner-info.md#self-check-questions), [đơn vị 15](units/15-build-first-mode.md#self-check-questions).
+- **Ghi lại:** `Owner result` và `Review hours` của 14 và 15.
+
+### Buổi 13: nhìn lại cả chặng
+
+- **Mục tiêu:** nói được chặng 0 để lại những việc nào còn mở, quyết định nào chờ, và cần gì để chặng "đóng".
+- **Đơn vị:** [16](units/16-study-guide.md).
+- **Đọc, theo thứ tự:**
+  1. [Bản ghi chặng 0](stage-record.md): đọc trọn; nó gom mọi việc còn mở của các buổi trước.
+  2. Hai mục [Quyết định chờ chủ dự án](#quyết-định-chờ-chủ-dự-án) và [Việc còn mở](#việc-còn-mở-và-điều-chưa-kiểm-được) của hướng dẫn này: đối chiếu với những gì đã chấp nhận hay bác ở các buổi trước.
+  3. Bản ghi 16 và [mẫu hướng dẫn học](../_templates/study-guide.md): các chặng sau dùng cùng hình dạng này.
+- **Chạy:** đếm bản ghi còn mục "Chưa có" ở phần của chủ dự án.
+
+  ```text
+  $ for f in changes/stage-0/units/*.md; do sed -n '/^## Owner result/,$p' "$f" | grep -q '^Chưa có' && echo "$f"; done | wc -l
+  15
+  ```
+
+  Lúc viết là 15: mọi đơn vị trừ 01, vì bản ghi 01 không có hai mục đó. Trên tag con số này không đổi; chạy trên nhánh ghi kết quả học thì nó giảm dần về 0.
+- **Câu hỏi tự kiểm:** [đơn vị 16](units/16-study-guide.md#self-check-questions).
+- **Ghi lại:** `Owner result` và `Review hours` của 16; rồi làm mục [Sau khi học xong chặng](#sau-khi-học-xong-chặng).
 
 ## Quyết định chờ chủ dự án
 
 ### Trang còn `proposed`
 
-Danh sách đầy đủ, kèm các lựa chọn nhỏ hơn của người viết từng đơn vị, ở [Chủ dự án cần quyết](stage-record.md#chủ-dự-án-cần-quyết). Bảng này chỉ nói phải làm lại gì nếu bác. Nó tính phần của chặng 0 và kế hoạch chặng 1; các chặng xây sau có thể đã dựa thêm vào cùng trang, xem hướng dẫn học của chúng.
+Danh sách đầy đủ, kèm các lựa chọn nhỏ hơn của người viết từng đơn vị, ở [Chủ dự án cần quyết](stage-record.md#chủ-dự-án-cần-quyết). Bảng này chỉ nói phải làm lại gì nếu bác. Nó tính phần của chặng 0 và kế hoạch chặng 1; các chặng xây sau có thể đã dựa thêm vào cùng trang, xem hướng dẫn học của chúng. Chặng 0 không có code nào theo các trang 0018 đến 0024; số Task ở bảy dòng đó là của [kế hoạch chặng 1](../stage-1/plan.md), chi tiết ở dòng cùng số trong bảng ở phần mở đầu của nó.
 
 | Trang | Bác thì làm lại gì |
 | --- | --- |
@@ -392,7 +423,13 @@ Danh sách đầy đủ, kèm các lựa chọn nhỏ hơn của người viết
 | [0012](../../docs/architecture/09-decisions/0012-diagram-tooling.md) bản đồ miền bằng Mermaid | Vẽ lại sơ đồ của `context-map.md` bằng công cụ khác; nội dung quan hệ giữ được |
 | [0014](../../docs/architecture/09-decisions/0014-docs-site-tool.md) Docusaurus | Thay `apps/docs-site/` và bước `docs site` của `check.sh`. Các trang trong `docs/` giữ nguyên vì không trang nào sửa theo Docusaurus |
 | [0017](../../docs/architecture/09-decisions/0017-java-25-spring-boot-4-maven.md) Java 25, Spring Boot 4.2.0, Maven | POM cha và module thử; mọi service Java kế thừa POM cha phải build và test lại. Bỏ Maven thì mở lại cả 0009 |
-| [0018](../../docs/architecture/09-decisions/0018-keycloak-realm-per-tenant.md) đến [0024](../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md) | Chặng 0 không có code nào theo bảy trang này. Task nào của chặng 1 phải viết lại khi bác từng trang: bảng ở phần mở đầu của [kế hoạch chặng 1](../stage-1/plan.md) |
+| [0018](../../docs/architecture/09-decisions/0018-keycloak-realm-per-tenant.md) mỗi tenant một realm Keycloak | Task 5, 9, 12 và phần xác thực của Task 14 |
+| [0019](../../docs/architecture/09-decisions/0019-ui-login-through-nextjs-server.md) phía server của Next.js đăng nhập và giữ token | Task 16, 17, phần trình duyệt của Task 20, các kiểm tra phiên ở Task 19 |
+| [0020](../../docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md) sự kiện Protobuf, Confluent Schema Registry | Bác định dạng: Task 2, 3, 10, 13, 15. Lùi registry sang chặng 3: bỏ Task 11, Task 10 dùng serializer không có registry |
+| [0021](../../docs/architecture/09-decisions/0021-lightweight-kubernetes-k3s-and-k3d.md) k3s trên EC2, k3d trên máy | Task 24, 27 |
+| [0022](../../docs/architecture/09-decisions/0022-gateway-api-traefik-bundled-with-k3s.md) Traefik có sẵn trong k3s làm lớp biên | Phần lớp biên của Task 23, 24, 28 |
+| [0023](../../docs/architecture/09-decisions/0023-terraform-for-infrastructure-as-code.md) Terraform | Đổi công cụ ở Task 26, 27, 28 |
+| [0024](../../docs/architecture/09-decisions/0024-aws-hourly-prices-singapore.md) máy t3a.xlarge ở Singapore, trả địa chỉ IPv4 cuối mỗi buổi | Bác loại máy: biến loại máy ở Task 27, bảng chi phí ở Task 18. Giữ địa chỉ IPv4 cả tháng: Task 18, 27, 28 |
 | [0026](../../docs/architecture/09-decisions/0026-public-safety-check.md) an toàn công khai, không có danh sách cho qua | Ba luật và tự kiểm của `check-public-safety.sh`. Muốn có danh sách cho qua thì phải chứng minh nó không để lọt, điều hai lần thử chưa làm được |
 
 ### Quyết định của phiên điều phối

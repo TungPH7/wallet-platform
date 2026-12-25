@@ -10,7 +10,7 @@ Mẫu hướng dẫn học một chặng. Chép file này thành `changes/stage-
 
 ## Lấy đúng trạng thái của chặng
 
-{Lệnh `git checkout stage-{n}-built`, cách về lại `main`, và các lệnh bật hệ thống của chặng hoặc chạy kiểm tra, mỗi lệnh kèm kết quả mong đợi. Trỏ tới trang trong `docs/how-to/` thay vì chép lại.}
+{Lệnh `git checkout stage-{n}-built`, cách về lại `main`, và các lệnh bật hệ thống của chặng hoặc chạy kiểm tra, mỗi lệnh kèm kết quả mong đợi. Trỏ tới trang trong `docs/how-to/` thay vì chép lại. Nêu lệnh clone, công cụ không do mise cài mà các buổi cần (và buổi nào cần). Nói rõ: GitHub mặc định hiện nhánh `main`, có thể đã chứa chặng sau; trang nào cần xem trên GitHub thì liên kết tới file ở tag `stage-{n}-built`.}
 
 ## Các buổi học
 

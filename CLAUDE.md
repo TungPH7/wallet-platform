@@ -114,7 +114,7 @@ changes/                            lịch sử theo chặng, không thuộc doc
   stage-0/plan.md, stage-0/units/   kế hoạch và bản ghi đơn vị của chặng 0
   stage-0/stage-record.md           bản ghi chặng 0: đơn vị, việc còn mở, việc chờ chủ dự án
   stage-1/plan.md                   kế hoạch chặng 1, đã soát độc lập, thực hiện theo trang quyết định 0027
-  stage-0/study-guide.md            hướng dẫn học chặng 0: 12 buổi, đọc gì, chạy gì, quyết định chờ chủ dự án
+  stage-0/study-guide.md            hướng dẫn học chặng 0: 13 buổi, đọc gì, chạy gì, quyết định chờ chủ dự án
   <chặng>/study-guide.md            hướng dẫn học của chặng, có khi chặng đã xây (hiện có: chặng 0)
 ```
 
