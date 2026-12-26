@@ -46,10 +46,12 @@ public final class SampleUsers {
             new User(
                 tenant.text("tenantId"),
                 user.text("id"),
+                user.text("username"),
                 user.text("walletNumber"),
                 user.wholeNumber("openingBalance")))
         .toList();
   }
 
-  public record User(String tenantId, String id, String walletNumber, long openingBalance) {}
+  public record User(
+      String tenantId, String id, String username, String walletNumber, long openingBalance) {}
 }

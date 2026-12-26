@@ -1,0 +1,387 @@
+package dev.walletplatform.ledger.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.PlainJWT;
+import com.nimbusds.jwt.SignedJWT;
+import dev.walletplatform.ledger.web.LedgerErrorCode;
+import dev.walletplatform.support.tenants.TenantDirectory;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.authentication.JwtIssuerAuthenticationManagerResolver;
+
+/** Which tokens are good, and when Keycloak is called for keys. */
+class TenantTokensTest {
+
+  private static final Duration LIMIT = Duration.ofSeconds(1);
+  private static final Duration CACHE_TIME = Duration.ofMinutes(5);
+  private static final Duration REFRESH_INTERVAL = Duration.ofSeconds(10);
+  private static final Duration SKEW = Duration.ofSeconds(5);
+
+  private final FakeIssuer issuer = new FakeIssuer();
+  private final CountDownLatch end = new CountDownLatch(1);
+
+  /** The time that the cache of the keys goes by. */
+  private final AtomicLong nanoTime = new AtomicLong();
+
+  private final AuthenticationManager tokens = manager(SKEW);
+
+  private AuthenticationManager manager(Duration skew) {
+    var properties = new IdentityProperties(LIMIT, CACHE_TIME, REFRESH_INTERVAL, skew);
+    return new JwtIssuerAuthenticationManagerResolver(
+            new TenantTokens(TenantDirectory.load(issuer.tenantsFile), properties, nanoTime::get))
+        .resolve(null);
+  }
+
+  @AfterEach
+  void stop() {
+    end.countDown();
+    issuer.close();
+  }
+
+  @Test
+  void callerIsTheSubjectInTheTenantOfTheIssuer() {
+    for (var tenant : List.of(issuer.first, issuer.second)) {
+      assertThat(callerOf(issuer.token(tenant)))
+          .isEqualTo(new CallerContext(tenant.id(), "some-user"));
+    }
+    assertThat(issuer.calls).containsExactly(issuer.first.keysPath(), issuer.second.keysPath());
+  }
+
+  static Stream<Arguments> wrongClaims() {
+    return Stream.of(
+        wrong("no audience", claims -> claims.audience((String) null)),
+        wrong("other audience", claims -> claims.audience("wallet")),
+        wrong("no end", claims -> claims.expirationTime(null)),
+        wrong("ended", claims -> claims.expirationTime(in(SKEW.negated().minusSeconds(2)))),
+        wrong("not valid yet", claims -> claims.notBeforeTime(in(SKEW.plusSeconds(60)))),
+        wrong("no subject", claims -> claims.subject(null)),
+        wrong("empty subject", claims -> claims.subject("")),
+        wrong("blank subject", claims -> claims.subject(" ")),
+        wrong("ID token", claims -> claims.claim("typ", "ID")),
+        wrong("refresh token", claims -> claims.claim("typ", "Refresh")),
+        wrong("no kind", claims -> claims.claim("typ", null)),
+        wrong("kind that is no text", claims -> claims.claim("typ", List.of("Bearer"))),
+        wrong("bound to a key", claims -> claims.claim("cnf", Map.of("jkt", "x"))),
+        wrong("bound to a certificate", claims -> claims.claim("cnf", Map.of("x5t#S256", "x"))));
+  }
+
+  private static Arguments wrong(String what, Consumer<JWTClaimsSet.Builder> change) {
+    return Arguments.of(what, change);
+  }
+
+  private static Date in(Duration time) {
+    return Date.from(Instant.now().plus(time));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("wrongClaims")
+  void tokenWithAWrongClaimIsRefused(String what, Consumer<JWTClaimsSet.Builder> change) {
+    assertRefused(issuer.token(issuer.first, change));
+  }
+
+  @Test
+  void clockSkewIsAllowedAfterTheEndAndCanBeZero() {
+    var token = issuer.token(issuer.first, claims -> claims.expirationTime(in(SKEW.dividedBy(-2))));
+    assertThat(callerOf(token)).isNotNull();
+
+    assertRefused(manager(Duration.ZERO), token);
+  }
+
+  @Test
+  void unsignedTokenIsRefused() {
+    assertRefused(new PlainJWT(FakeIssuer.claims(issuer.first).build()).serialize());
+  }
+
+  /** Everyone knows the public key, so nobody may use it as the secret of a signature. */
+  @Test
+  void publicKeyIsNoSecret() throws JOSEException {
+    var key = issuer.keyOf(issuer.first);
+    var der = key.toRSAPublicKey().getEncoded();
+    var pem =
+        "-----BEGIN PUBLIC KEY-----\n"
+            + Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII))
+                .encodeToString(der)
+            + "\n-----END PUBLIC KEY-----\n";
+    for (var secret : List.of(der, pem.getBytes(StandardCharsets.US_ASCII))) {
+      var header = new JWSHeader.Builder(JWSAlgorithm.HS256).keyID(key.getKeyID()).build();
+      var token = new SignedJWT(header, FakeIssuer.claims(issuer.first).build());
+      token.sign(new MACSigner(secret));
+      assertRefused(token.serialize());
+    }
+  }
+
+  @Test
+  void otherAlgorithmIsRefusedEvenWithTheRightKey() {
+    var key = issuer.keyOf(issuer.first);
+    assertRefused(
+        FakeIssuer.sign(
+            key,
+            new JWSHeader.Builder(JWSAlgorithm.RS512).keyID(key.getKeyID()),
+            FakeIssuer.claims(issuer.first)));
+  }
+
+  @Test
+  void changedClaimsBreakTheSignature() {
+    var parts = issuer.token(issuer.first).split("\\.");
+    var other = issuer.token(issuer.first, claims -> claims.subject("other")).split("\\.");
+    assertRefused(parts[0] + "." + other[1] + "." + parts[2]);
+  }
+
+  /** Each tenant has its own keys: the one of a tenant says nothing about another tenant. */
+  @Test
+  void keyOfAnotherTenantIsRefused() {
+    var token = FakeIssuer.sign(issuer.keyOf(issuer.second), FakeIssuer.claims(issuer.first));
+    assertThat(callerOf(issuer.token(issuer.second))).isNotNull();
+    assertRefused(token);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"x", "a.b", "a.b.c", "e30.e30.", "..", "a.b.c.d.e"})
+  void textThatIsNoTokenIsRefused(String token) {
+    assertRefused(token);
+    assertThat(issuer.calls).isEmpty();
+  }
+
+  /** The issuer named here would answer, with the very key that signed the token. */
+  @Test
+  void unknownIssuerIsRefusedWithoutAnyCall() {
+    var key = issuer.keyOf(issuer.first);
+    for (var name :
+        new String[] {
+          null,
+          "",
+          issuer.origin(),
+          issuer.origin() + "/realms/other",
+          issuer.first.issuer() + "/",
+          issuer.first.issuer().toUpperCase(java.util.Locale.ROOT),
+          "http://127.0.0.1:" + URI.create(issuer.origin()).getPort() + "/realms/first"
+        }) {
+      var claims = FakeIssuer.claims(issuer.first).issuer(name);
+      assertRefused(FakeIssuer.sign(key, withAddresses(key.getKeyID()), claims));
+    }
+    assertThat(issuer.calls).isEmpty();
+  }
+
+  /** Headers of a token can name the address of a key. Only the tenants file counts. */
+  @Test
+  void addressInATokenIsNotCalled() {
+    var foreign = FakeIssuer.newKey();
+    assertRefused(
+        FakeIssuer.sign(
+            foreign,
+            withAddresses(issuer.origin() + "/key-id").jwk(foreign.toPublicJWK()),
+            FakeIssuer.claims(issuer.first)));
+    assertThat(issuer.calls).containsExactly(issuer.first.keysPath());
+  }
+
+  private JWSHeader.Builder withAddresses(String keyId) {
+    return new JWSHeader.Builder(JWSAlgorithm.RS256)
+        .keyID(keyId)
+        .jwkURL(URI.create(issuer.origin() + "/jku"))
+        .x509CertURL(URI.create(issuer.origin() + "/x5u"));
+  }
+
+  @Test
+  void redirectOfTheKeysIsNotFollowed() {
+    issuer.handler =
+        exchange -> {
+          exchange.getResponseHeaders().add("Location", issuer.origin() + "/elsewhere");
+          FakeIssuer.send(exchange, 302, "");
+        };
+    assertNotChecked(issuer.token(issuer.first), LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertThat(issuer.calls).containsExactly(issuer.first.keysPath());
+  }
+
+  @Test
+  void keysAreLoadedOnceForTheCacheTime() {
+    callerOf(issuer.token(issuer.first));
+    pass(CACHE_TIME.minusSeconds(1));
+    callerOf(issuer.token(issuer.first));
+    assertThat(issuer.calls).hasSize(1);
+
+    pass(Duration.ofSeconds(2));
+    callerOf(issuer.token(issuer.first));
+    assertThat(issuer.calls).hasSize(2);
+  }
+
+  @Test
+  void newKeyIsFoundWithoutWaitingForTheCacheToEnd() {
+    var old = issuer.token(issuer.first);
+    callerOf(old);
+    issuer.rotate(issuer.first);
+    pass(REFRESH_INTERVAL.plusSeconds(1));
+
+    assertThat(callerOf(issuer.token(issuer.first))).isNotNull();
+    assertThat(callerOf(old)).isNotNull();
+    assertThat(issuer.calls).hasSize(2);
+  }
+
+  @Test
+  void inventedKeysCauseOneCallInEachInterval() {
+    callerOf(issuer.token(issuer.first));
+    for (var interval = 1; interval <= 3; interval++) {
+      for (var i = 0; i < 20; i++) {
+        assertRefused(FakeIssuer.sign(FakeIssuer.newKey(), FakeIssuer.claims(issuer.first)));
+      }
+      assertThat(issuer.calls).hasSize(interval);
+      pass(REFRESH_INTERVAL.plusSeconds(1));
+    }
+  }
+
+  @Test
+  void loadedKeysOutliveKeycloakUntilTheCacheEnds() {
+    callerOf(issuer.token(issuer.first));
+    var token = issuer.token(issuer.first);
+    issuer.handler = exchange -> FakeIssuer.send(exchange, 500, "");
+
+    pass(REFRESH_INTERVAL.plusSeconds(1));
+    assertThat(callerOf(token)).isNotNull();
+    // Nobody can tell whether this key is new or invented.
+    var unknown = FakeIssuer.sign(FakeIssuer.newKey(), FakeIssuer.claims(issuer.first));
+    assertNotChecked(unknown, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertNotChecked(unknown, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertThat(issuer.calls).hasSize(2);
+    assertThat(callerOf(token)).isNotNull();
+
+    pass(CACHE_TIME);
+    assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+
+    // The first request after Keycloak is back is answered; the failure is not remembered.
+    issuer.handler = null;
+    assertThat(callerOf(token)).isNotNull();
+  }
+
+  static Stream<Arguments> uselessAnswers() {
+    return Stream.of(
+        Arguments.of(404, "{\"keys\":[]}"), Arguments.of(200, "<html>"), Arguments.of(200, ""));
+  }
+
+  @ParameterizedTest
+  @MethodSource("uselessAnswers")
+  void answerWithoutKeysIsUnavailable(int status, String body) {
+    issuer.handler = exchange -> FakeIssuer.send(exchange, status, body);
+    assertNotChecked(issuer.token(issuer.first), LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+  }
+
+  @Test
+  void refusedConnectionIsUnavailable() {
+    var token = issuer.token(issuer.first);
+    issuer.close();
+    assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+  }
+
+  /** An answer that starts in time and then stops counts as slow too. */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void slowAnswerEndsAtTheLimit(boolean startsInTime) {
+    warmUp();
+    issuer.handler =
+        exchange -> {
+          if (startsInTime) {
+            exchange.sendResponseHeaders(200, 1_000);
+            exchange.getResponseBody().write('{');
+            exchange.getResponseBody().flush();
+          }
+          end.await();
+        };
+    assertThat(
+            timeOf(() ->
+                assertNotChecked(issuer.token(issuer.first), LedgerErrorCode.DEPENDENCY_TIMEOUT)))
+        .isBetween(LIMIT, LIMIT.multipliedBy(2));
+  }
+
+  /** One after another they would take twenty times the limit. */
+  @Test
+  void requestsThatWaitShareOneCallAndItsLimit() throws Exception {
+    warmUp();
+    issuer.calls.clear();
+    issuer.handler = exchange -> end.await();
+    var token = issuer.token(issuer.first);
+    try (var threads = Executors.newFixedThreadPool(20)) {
+      var times =
+          threads.invokeAll(
+              IntStream.range(0, 20)
+                  .<java.util.concurrent.Callable<Duration>>mapToObj(i ->
+                      () ->
+                          timeOf(() -> assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT)))
+                  .toList());
+      for (var time : times) {
+        assertThat(time.get()).isLessThan(LIMIT.multipliedBy(2));
+      }
+    }
+    assertThat(issuer.calls).containsExactly(issuer.first.keysPath());
+  }
+
+  /** The first call of a process also loads classes. Leaves the first tenant without keys. */
+  private void warmUp() {
+    callerOf(issuer.token(issuer.second));
+  }
+
+  private void pass(Duration time) {
+    nanoTime.addAndGet(time.toNanos());
+  }
+
+  private static Duration timeOf(Runnable action) {
+    var start = System.nanoTime();
+    action.run();
+    return Duration.ofNanos(System.nanoTime() - start);
+  }
+
+  private Object callerOf(String token) {
+    return tokens.authenticate(new BearerTokenAuthenticationToken(token)).getPrincipal();
+  }
+
+  private void assertRefused(String token) {
+    assertRefused(tokens, token);
+  }
+
+  private static void assertRefused(AuthenticationManager manager, String token) {
+    assertThat(failure(manager, token)).isInstanceOf(InvalidBearerTokenException.class);
+  }
+
+  /** The token may be good; the service cannot tell. */
+  private void assertNotChecked(String token, LedgerErrorCode code) {
+    Throwable cause = failure(tokens, token);
+    assertThat(cause).isNotInstanceOf(InvalidBearerTokenException.class);
+    while (!(cause instanceof KeysNotLoadedException)) {
+      assertThat(cause).isNotNull();
+      cause = cause.getCause();
+    }
+    assertThat(((KeysNotLoadedException) cause).code()).isEqualTo(code);
+  }
+
+  private static AuthenticationException failure(AuthenticationManager manager, String token) {
+    return catchThrowableOfType(
+        AuthenticationException.class,
+        () -> manager.authenticate(new BearerTokenAuthenticationToken(token)));
+  }
+}

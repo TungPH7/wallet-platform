@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 114 |
-| `in-progress` | 8 |
+| `planned` | 113 |
+| `in-progress` | 9 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -70,7 +70,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `log-shipping-alloy` | [Đẩy log bằng Grafana Alloy (thay Promtail)](topics/observability/log-shipping-alloy.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `loki` | [Loki](topics/observability/loki.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `mongodb` | [MongoDB](topics/data/mongodb.md) | `reference` | `planned` | `not-started` | chưa ôn |
-| `multi-tenant` | [Multi-tenant (đa tenant)](topics/architecture/multi-tenant.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `multi-tenant` | [Multi-tenant (đa tenant)](topics/architecture/multi-tenant.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `nestjs` | [NestJS](topics/backend-polyglot/nestjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `nextjs` | [Next.js](topics/frontend/nextjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `nginx` | [Nginx](topics/platform/nginx.md) | `reference` | `planned` | `not-started` | chưa ôn |

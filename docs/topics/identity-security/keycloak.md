@@ -35,9 +35,9 @@ Mỗi tenant là một **realm**: một vùng riêng có người dùng, client,
 | Theme trang đăng nhập | [footer.ftl](../../../deploy/keycloak/themes/wallet-platform/login/footer.ftl) và hai file câu chữ trong `messages/` |
 | Cấu hình tenant mà service đọc | [tenants.local.yaml](../../../deploy/tenants/tenants.local.yaml), lược đồ [tenants.schema.json](../../../deploy/tenants/tenants.schema.json) |
 | Nạp người dùng mẫu và bí mật | [seed-identity.sh](../../../scripts/seed-identity.sh) |
-| Test với Keycloak thật | [realms.test.ts](../../../deploy/test/realms.test.ts), [seed-identity.test.ts](../../../deploy/test/seed-identity.test.ts), [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
+| Test với Keycloak thật | [realms.test.ts](../../../deploy/test/realms.test.ts), [seed-identity.test.ts](../../../deploy/test/seed-identity.test.ts), [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts), [TwoTenantKeycloak.java](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/TwoTenantKeycloak.java) |
 
-Hiện realm, trang đăng nhập và người dùng mẫu đã chạy; chưa có service hay giao diện nào dùng token.
+Hiện realm, trang đăng nhập và người dùng mẫu đã chạy. Sổ cái kiểm access token ([Multi-tenant](../architecture/multi-tenant.md)); chưa có giao diện nào đăng nhập.
 
 ## Nạp realm từ file
 
@@ -74,6 +74,7 @@ Hai thiết lập tạo ra điều đó: `KC_HOSTNAME` là một URL đầy đ�
 ## Audience và thời gian sống của token
 
 - **`aud`** nói token dành cho ai. Client `wallet-web` có một mapper thêm `wallet-api` vào access token. Thiếu bước kiểm này, token cấp cho một ứng dụng khác trong cùng realm cũng gọi được API ví.
+- **Loại token**: Keycloak ký access token và ID token bằng cùng một khoá, và phần đầu của cả hai ghi `JWT`. Chúng khác nhau ở claim `typ`: `Bearer` và `ID`.
 - **Thời gian sống** của access token là thiết lập của realm; thuộc tính `access.token.lifespan` của client ghi đè nó. Client thử `test-token-short-lived` đặt 1 giây để test có token hết hạn thật.
 
 ## Hồ sơ người dùng

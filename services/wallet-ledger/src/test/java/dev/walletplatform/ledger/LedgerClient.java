@@ -9,6 +9,8 @@ import dev.walletplatform.ledger.posting.TestLedger;
 import dev.walletplatform.ledger.security.CallerContext;
 import dev.walletplatform.testsupport.RepositoryFiles;
 import jakarta.servlet.Filter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,9 +20,15 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.core.Ordered;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -48,22 +56,36 @@ public final class LedgerClient implements AutoCloseable {
         "http://localhost:" + application.getEnvironment().getProperty("local.server.port");
   }
 
-  /** Lets a test choose the caller of a request. For the application of a test only. */
+  /**
+   * Lets a test choose the caller of a request without a token. For the application of a test only.
+   * The filter runs before the security filters and leaves the caller where they look for one that
+   * is already known, in a request attribute that nothing in a request can set.
+   */
   public static void addCallerFilter(GenericApplicationContext application) {
+    var contexts = new RequestAttributeSecurityContextRepository();
+    Filter filter =
+        (request, response, chain) -> {
+          var caller = ((HttpServletRequest) request).getHeader(CALLER_HEADER);
+          if (caller != null) {
+            var parts = caller.split(" ");
+            var authentication =
+                UsernamePasswordAuthenticationToken.authenticated(
+                    new CallerContext(parts[0], parts[1]), null, List.of());
+            contexts.saveContext(
+                new SecurityContextImpl(authentication),
+                (HttpServletRequest) request,
+                (HttpServletResponse) response);
+          }
+          chain.doFilter(request, response);
+        };
     application.registerBean(
         "testCallerFilter",
-        Filter.class,
-        () ->
-            (request, response, chain) -> {
-              var caller =
-                  ((jakarta.servlet.http.HttpServletRequest) request).getHeader(CALLER_HEADER);
-              if (caller != null) {
-                var parts = caller.split(" ");
-                request.setAttribute(
-                    CallerContext.REQUEST_ATTRIBUTE, new CallerContext(parts[0], parts[1]));
-              }
-              chain.doFilter(request, response);
-            });
+        FilterRegistrationBean.class,
+        () -> {
+          var registration = new FilterRegistrationBean<>(filter);
+          registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+          return registration;
+        });
   }
 
   public static CallerContext caller(TestLedger ledger, TestLedger.Wallet wallet) {

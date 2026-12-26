@@ -39,17 +39,17 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 
 ## Test chạy container thật
 
-Test của `@wallet-platform/test-support` và `@wallet-platform/deploy` bật Keycloak thật, test của `dev.walletplatform:wallet-ledger` bật PostgreSQL thật, đều bằng Testcontainers. Vì vậy bước `nx` cần Docker đang chạy. Thiếu Docker thì test hỏng, không bị bỏ qua. Lần đầu nó tải image.
+Test của `@wallet-platform/test-support` và `@wallet-platform/deploy` bật Keycloak thật, test của `dev.walletplatform:test-support` bật Keycloak thật, test của `dev.walletplatform:wallet-ledger` bật PostgreSQL và Keycloak thật, đều bằng Testcontainers. Vì vậy bước `nx` cần Docker đang chạy. Thiếu Docker thì test hỏng, không bị bỏ qua. Lần đầu nó tải image.
 
 Testcontainers bật thêm một container phụ tên `testcontainers-ryuk-<mã>` (`RYUK_IMAGE` trong `deploy/versions.env`). Nó xoá các container của lần chạy test khi tiến trình test kết thúc mà chưa tự dọn. Nó chỉ xoá thứ mang nhãn phiên của chính lần chạy đó, rồi tự thoát.
 
-Giới hạn thời gian của test TypeScript là biến môi trường, tính bằng mili giây; máy chậm thì tăng:
+Giới hạn thời gian của test là biến môi trường (test Java chỉ đọc biến cuối), tính bằng mili giây; máy chậm thì tăng:
 
 | Biến | Mặc định | Giới hạn |
 | --- | --- | --- |
 | `TEST_DOCKER_ANSWER_TIMEOUT_MS` | 20000 | Chờ Docker trả lời |
 | `TEST_IMAGE_PULL_TIMEOUT_MS` | 300000 | Phần dành cho việc tải image |
-| `TEST_KEYCLOAK_START_TIMEOUT_MS` | 180000 | Từ lúc container chạy tới lúc Keycloak sẵn sàng |
+| `TEST_KEYCLOAK_START_TIMEOUT_MS` | 180000; test Java: 900000 | Từ lúc container chạy tới lúc Keycloak sẵn sàng |
 
 ## Độ phủ test
 

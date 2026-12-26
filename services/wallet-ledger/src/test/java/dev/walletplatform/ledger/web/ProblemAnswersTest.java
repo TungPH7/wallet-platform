@@ -40,6 +40,7 @@ class ProblemAnswersTest {
 
   private static final ErrorCatalog CATALOG = ErrorCatalog.load();
   private static final String SECRET = "secret_table";
+  private static final CallerContext CALLER = new CallerContext("tenant", "caller");
 
   private static ConfigurableApplicationContext application;
   private static LedgerClient client;
@@ -228,7 +229,7 @@ class ProblemAnswersTest {
     assertThat(client.transfer(caller, "K", body, "Accept", accept).status()).isEqualTo(201);
     assertProblem(client.transfer(caller, "K2", body, "Accept", accept), "INSUFFICIENT_FUNDS");
     assertProblem(
-        client.send("GET", "/controller/fails", null, BodyPublishers.noBody(), "Accept", accept),
+        client.send("GET", "/controller/fails", CALLER, BodyPublishers.noBody(), "Accept", accept),
         "INTERNAL_ERROR");
   }
 
@@ -307,8 +308,9 @@ class ProblemAnswersTest {
     }
   }
 
+  /** With a caller: the operations of this test need one, like every other operation. */
   private static Answer get(String path) {
-    return client.send("GET", path, null, BodyPublishers.noBody());
+    return client.send("GET", path, CALLER, BodyPublishers.noBody());
   }
 
   private static void assertProblem(Answer answer, String code) {
