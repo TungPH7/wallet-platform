@@ -55,7 +55,7 @@ Phạm vi của trang: chỉ người dùng ví của tenant. Nhân viên của 
 
 ### Confirmation
 
-Chưa có kiểm tra nào trong repo. Chặng 1 kiểm bằng các test sau, chạy với Keycloak thật trong container:
+Điểm đầu dưới đây có test từ đơn vị 05b của chặng 1: `realmsIsolateUsersWithTheSameEmail` trong `deploy/test/seed-identity.test.ts`. Hai điểm sau chưa có kiểm tra. Chặng 1 kiểm bằng các test sau, chạy với Keycloak thật trong container:
 
 - Trong test tích hợp, nạp hai realm từ file cấu hình (realm của tenant nạp sẵn và realm của tenant thứ hai; tenant thứ hai là dữ liệu của test hay được nạp sẵn là câu hỏi cho chủ dự án ở [PRD](../../features/prd.md), mục Thiết kế chưa quyết), mỗi realm có một người dùng cùng địa chỉ email; Admin API trả về hai người dùng khác `id`, và đăng nhập ở realm này bằng mật khẩu của realm kia thất bại.
 - Test của cổng API: token lấy từ realm của tenant A, gửi tới tên miền con của tenant A thì qua; gửi tới tên miền con của tenant B thì bị từ chối; token của một issuer không có trong danh sách tin cậy bị từ chối.

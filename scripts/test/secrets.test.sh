@@ -12,6 +12,9 @@ SECRET_NAMES=(FIRST SECOND THIRD)
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 file="$work/secrets.env"
+# No sample user at first; the tests of their passwords replace the file.
+export SEED_SAMPLE_DATA_FILE="$work/sample-data.yaml"
+printf 'tenants: []\n' >"$SEED_SAMPLE_DATA_FILE"
 failures=0
 
 # check <description> <command...>: the command must succeed.
@@ -70,6 +73,33 @@ check 'name twice: leaves the file alone' is_unchanged
 check 'name twice: names it' output_has FIRST
 check 'name twice: prints no value' output_lacks dummy
 
+# A password for every user of the sample data file, next to SECRET_NAMES.
+printf 'tenants:\n  - tenantId: one-a\n    users: [{username: an}, {username: binh}]\n  - tenantId: two\n    users: [{username: an}]\n' \
+  >"$SEED_SAMPLE_DATA_FILE"
+printf 'FIRST=dummy1\nSAMPLE_PASSWORD_TWO_AN=dummy2\n' >"$file"
+check 'sample users: succeeds' run 0
+check 'sample users: generates a password' is_generated SAMPLE_PASSWORD_ONE_A_AN
+check 'sample users: generates one for the next user' is_generated SAMPLE_PASSWORD_ONE_A_BINH
+check 'sample users: keeps an existing password' is_value SAMPLE_PASSWORD_TWO_AN dummy2
+check 'sample users: generates the other names too' is_generated THIRD
+
+# a-b with c and a with b-c lead to one name.
+printf 'tenants:\n  - tenantId: a-b\n    users: [{username: c}]\n  - tenantId: a\n    users: [{username: b-c}]\n' \
+  >"$SEED_SAMPLE_DATA_FILE"
+printf 'FIRST=dummy1\n' >"$file"
+check 'two users with one name: fails' run 1
+check 'two users with one name: leaves the file alone' is_unchanged
+check 'two users with one name: names it' output_has SAMPLE_PASSWORD_A_B_C
+
+printf 'tenants:\n  - tenantId: a\n    users: [{username: "b;c"}]\n' >"$SEED_SAMPLE_DATA_FILE"
+check 'username that fits no variable name: fails' run 1
+check 'username that fits no variable name: leaves the file alone' is_unchanged
+
+rm -f "$SEED_SAMPLE_DATA_FILE"
+check 'sample data file missing: fails' run 1
+check 'sample data file missing: leaves the file alone' is_unchanged
+printf 'tenants: []\n' >"$SEED_SAMPLE_DATA_FILE"
+
 # The new content is prepared in <file>.new. Whatever goes wrong, that file must not stay behind and
 # the old file must be as it was. The functions below replace a step of ensure_secrets, in a subshell.
 no_leftover() { [ ! -e "$file.new" ]; }
@@ -122,6 +152,13 @@ if [ "$open_mode" = 644 ] && [ "$(mode_of "$work/probe")" = 600 ]; then
   check 'permissions, name added to a 0600 file: succeeds' run_watched
   check 'permissions, name added to a 0600 file: only the owner can read it' is_private
   check 'permissions, name added to a 0600 file: nor was the temporary file open to others' was_private_throughout
+
+  # Made by hand, or by an older version of the script; nothing is missing, so it is not rewritten.
+  printf 'FIRST=dummy1\nSECOND=dummy2\nTHIRD=dummy3\n' >"$file"
+  chmod 644 "$file"
+  check 'permissions, complete 0644 file: succeeds' run 0
+  check 'permissions, complete 0644 file: only the owner can read it afterwards' is_private
+  check 'permissions, complete 0644 file: the content stays' is_unchanged
 
   # Left by a run that was killed outright, readable by everyone.
   printf 'FIRST=dummy1\n' >"$file"

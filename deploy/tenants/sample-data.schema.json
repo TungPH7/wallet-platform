@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sample data",
+  "description": "Shape of sample-data.yaml: the invented users and wallets of the test environment. scripts/seed-identity.sh reads the patterns from here and in tenants.schema.json, so they use only what JSON Schema and the regular expressions of yq have in common.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenants"],
+  "properties": {
+    "tenants": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/tenant" } }
+  },
+  "$defs": {
+    "tenant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenantId", "users"],
+      "properties": {
+        "tenantId": {
+          "description": "`id` of the tenant in the tenants file.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "users": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/user" } }
+      }
+    },
+    "user": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "username", "email", "displayName", "walletNumber", "openingBalance"],
+      "properties": {
+        "id": {
+          "description": "A UUID, the only source of the sub claim.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "username": {
+          "description": "At least two characters, as the user profile of the realm asks. Part of a variable name: SAMPLE_PASSWORD_<TENANT>_<USERNAME>.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]+$"
+        },
+        "email": {
+          "description": "Under .test, a top-level domain that never exists, so that no address is a real one.",
+          "type": "string",
+          "pattern": "^[a-z0-9.+-]+@([a-z0-9-]+\\.)+test$"
+        },
+        "displayName": { "type": "string", "pattern": "\\S" },
+        "walletNumber": { "type": "string", "pattern": "^[0-9]{10}$" },
+        "openingBalance": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      }
+    }
+  }
+}

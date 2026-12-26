@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The daily slice: the platform on this machine, in containers.
 #
-# Usage: bash scripts/slice.sh up                start, wait until every container is healthy
+# Usage: bash scripts/slice.sh up                start, wait until every container is healthy, seed Keycloak
 #        bash scripts/slice.sh status            one line per container: service, state, health
 #        bash scripts/slice.sh logs [<service>]  logs of every container, or of one
 #        bash scripts/slice.sh down              stop and remove the containers, keep the data
@@ -24,6 +24,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # other profiles. None of them is wanted here. DOCKER_HOST and DOCKER_CONTEXT stay: they choose the
 # daemon, for every call alike.
 unset "${!COMPOSE_@}"
+# The same for the inputs of seed-identity.sh: a left-over address would receive the admin password of the
+# slice. `up` sets every one of them. ensure_secrets reads the sample data file too.
+unset "${!SEED_@}"
+export SEED_SAMPLE_DATA_FILE=deploy/tenants/sample-data.yaml
 
 # shellcheck source=lib/secrets.sh
 . scripts/lib/secrets.sh
@@ -133,6 +137,9 @@ up() {
     status >&2
     fail "not every container became healthy (limit after the start: $wait_seconds seconds); see \"bash scripts/slice.sh logs <service>\""
   fi
+  SEED_KEYCLOAK_URL="http://127.0.0.1:$KEYCLOAK_PORT" SEED_SECRETS_FILE="$SECRETS_FILE" \
+    SEED_TENANTS_FILE=deploy/tenants/tenants.local.yaml SEED_PUBLIC_SCHEME=http SEED_PUBLIC_PORT="$WALLET_WEB_PORT" \
+    SEED_HTTP_TIMEOUT_SECONDS=30 bash scripts/seed-identity.sh local
 }
 
 command="${1:-}"

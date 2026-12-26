@@ -49,7 +49,7 @@
         "webClientId": {
           "description": "Client id of the wallet web application in the realm.",
           "type": "string",
-          "minLength": 1
+          "pattern": "^[A-Za-z0-9._-]+$"
         }
       }
     }

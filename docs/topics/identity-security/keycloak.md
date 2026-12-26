@@ -21,6 +21,7 @@ source_item: "Keycloak"
 5. Bạn sửa file realm rồi bật lại Keycloak mà không thấy gì đổi. Vì sao?
 6. Vì sao kiểm "không client nào cấp token bằng mật khẩu" phải hỏi realm đang chạy, không chỉ đọc file?
 7. Đặt `hostname-admin` đã đủ để giấu trang quản trị khỏi Internet chưa?
+8. Vì sao người dùng mẫu được tạo bằng nhập từng phần, không bằng lời gọi tạo người dùng?
 
 ## Keycloak ở dự án này
 
@@ -33,15 +34,25 @@ Mỗi tenant là một **realm**: một vùng riêng có người dùng, client,
 | Realm của hai tenant | [alpha-realm.json](../../../deploy/keycloak/realms/alpha-realm.json), [beta-realm.json](../../../deploy/keycloak/realms/beta-realm.json) (chỉ test nạp) |
 | Theme trang đăng nhập | [footer.ftl](../../../deploy/keycloak/themes/wallet-platform/login/footer.ftl) và hai file câu chữ trong `messages/` |
 | Cấu hình tenant mà service đọc | [tenants.local.yaml](../../../deploy/tenants/tenants.local.yaml), lược đồ [tenants.schema.json](../../../deploy/tenants/tenants.schema.json) |
-| Test với Keycloak thật | [realms.test.ts](../../../deploy/test/realms.test.ts), [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
+| Nạp người dùng mẫu và bí mật | [seed-identity.sh](../../../scripts/seed-identity.sh) |
+| Test với Keycloak thật | [realms.test.ts](../../../deploy/test/realms.test.ts), [seed-identity.test.ts](../../../deploy/test/seed-identity.test.ts), [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
 
-Hiện realm và trang đăng nhập đã chạy; chưa có service hay giao diện nào dùng token.
+Hiện realm, trang đăng nhập và người dùng mẫu đã chạy; chưa có service hay giao diện nào dùng token.
 
 ## Nạp realm từ file
 
 Keycloak chạy với `--import-realm` thì đọc mọi file `.json` trong `/opt/keycloak/data/import` trước khi báo sẵn sàng. **Realm đã có thì bị bỏ qua**, nên sửa file không đổi realm đang chạy.
 
 File realm không có người dùng, mật khẩu hay bí mật của client. Client `wallet-web` không khai bí mật thì Keycloak tự sinh một giá trị ngẫu nhiên. `id` ghi cho một người dùng trong file nhập được giữ nguyên, và `id` đó là `sub` trong token.
+
+## Nạp người dùng và bí mật sau khi nhập realm
+
+`seed-identity.sh` gọi Admin API bằng tài khoản `admin` của realm `master`. Access token của tài khoản này chỉ sống một phút, nên mỗi bước lấy token riêng.
+
+- **Người dùng** được tạo bằng nhập từng phần (`partialImport`), vì lời gọi tạo người dùng (`POST .../users`) bỏ qua `id` gửi lên và tự sinh `id` khác. Nhập từng phần giữ `id`, tức giữ `sub` của token.
+- **Khi người dùng đã có**, nhập từng phần có ba cách: `FAIL` báo lỗi, `SKIP` bỏ qua, `OVERWRITE` xoá rồi tạo lại. Script tự tìm người dùng trước, chỉ nhập người còn thiếu, và dùng `FAIL`. `SKIP` sẽ che việc một người cùng tên có `id` khác; `OVERWRITE` sẽ làm mất mật khẩu và phiên.
+- **Mật khẩu** được đặt bằng một lời gọi riêng, chỉ khi người dùng chưa có mật khẩu. Vì vậy chạy lại không đổi gì, và lần chạy bị ngắt giữa hai bước tự được làm nốt ở lần sau.
+- **Client `wallet-web`** nhận bí mật, `redirectUris` là `<gốc công khai>/*`, và `post.logout.redirect.uris` là đúng trang chủ. Để trống thuộc tính sau thì Keycloak dùng `redirectUris` cho cả đăng xuất.
 
 ## Client mà Keycloak tự thêm
 
@@ -103,7 +114,7 @@ Keycloak không có thiết lập nào để từ chối riêng chế độ `for
 - **`security-admin-console` tắt** trong hai realm tenant. Client này có sẵn một địa chỉ quay lại hợp lệ, nên trước đó ai cũng mở được trang qua nó.
 - **Tính năng `par` tắt** cho cả máy chủ (`KC_FEATURES_DISABLED`). Pushed authorization request cho gửi tham số trước, rồi trỏ tới bằng `request_uri`, nên lớp biên không thấy chế độ được xin.
 
-Với file realm trong repo, hôm nay không client nào của hai realm tenant mở được trang. Từ khi `wallet-web` có địa chỉ quay lại (Task 5b của chặng 1), trang mở được qua client đó bằng ba đường:
+Chỉ với file realm trong repo thì không client nào của hai realm tenant mở được trang. `seed-identity.sh` đặt địa chỉ quay lại cho `wallet-web`, và từ đó trang mở được qua client này bằng ba đường (đã thử trên lát đã nạp ngày 2026-12-26; hiện chỉ ở loopback):
 
 1. Tham số `response_mode` trên địa chỉ xin đăng nhập, hoặc trong thân `POST` tới đó. Trang hiện ngay khi yêu cầu có lỗi, hoặc sau khi người dùng đăng nhập xong.
 2. Cùng tham số đó bên trong JWT của tham số `request`: không ký, ký bằng bí mật của client, hoặc mã hoá bằng khoá công khai của realm.
@@ -136,4 +147,6 @@ Tài liệu Keycloak ở nhãn `26.8.4`, đọc ngày 2026-12-26:
 - Audience, thời gian sống của token, chọn ngôn ngữ, tự đăng ký: Server Administration Guide, <https://www.keycloak.org/docs/latest/server_admin/>.
 - Loại theme: <https://www.keycloak.org/ui-customization/themes>, mục "Theme types". Trang tài khoản: Server Administration Guide, "Account Console". Tài liệu đã đọc không nói cách tắt trang này theo realm; điều kiện nằm ở [`AccountLoader.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/account/AccountLoader.java), và đã kiểm bằng container.
 - Trang form_post: [`OIDCRedirectUriBuilder.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/protocol/oidc/utils/OIDCRedirectUriBuilder.java); `client_data`: [`SessionCodeChecks.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/SessionCodeChecks.java). Danh sách "Executor" của Client Policies (<https://www.keycloak.org/docs/latest/server_admin/#client_policies>) không có mục nào hạn chế `response_mode`; trang <https://www.keycloak.org/securing-apps/specifications> ghi chế độ này là "Supported". Tắt tính năng: <https://www.keycloak.org/server/features>, `par:v1`.
+- Nhập từng phần và ba giá trị của `ifResourceExists`, đặt mật khẩu, đổi bí mật của client: Server Administration Guide, mục "Admin CLI", <https://www.keycloak.org/docs/latest/server_admin/#admin-cli>. Tài liệu đã đọc không nói cách nào giữ `id`; đọc từ [`UsersResource.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/admin/UsersResource.java) (`createUser` không đọc `id`), [`UsersPartialImport.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/partialimport/UsersPartialImport.java) (`create` chỉ sinh `id` khi thiếu; `remove` xoá người dùng khi `OVERWRITE`), [`AbstractPartialImport.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/partialimport/AbstractPartialImport.java) (ba cách), và đã kiểm bằng container.
+- Địa chỉ quay lại: Server Administration Guide, "Basic settings" của client OIDC (dấu `*` chỉ ở cuối, còn lại so khớp từng ký tự). Địa chỉ sau đăng xuất: [`OIDCAdvancedConfigWrapper.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/protocol/oidc/OIDCAdvancedConfigWrapper.java), `getPostLogoutRedirectUris`, và [`OIDCConfigAttributes.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/server-spi-private/src/main/java/org/keycloak/protocol/oidc/OIDCConfigAttributes.java).
 - Client tự thêm: tài liệu đã đọc không liệt kê; đọc từ mã nguồn (`RealmManager.java`, `setupAdminCli`) và kiểm bằng container.

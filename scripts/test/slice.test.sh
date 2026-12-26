@@ -5,6 +5,7 @@
 #
 # It needs no Docker. A copy of the script runs in a scratch directory with a fake `docker` first on
 # PATH, which records each call. This proves what slice.sh asks for, not what Compose does with it.
+# seed-identity.sh is replaced too: it talks to Keycloak over HTTP and makes no Docker call.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -79,6 +80,17 @@ cp scripts/lib/secrets.sh "$work/repo/scripts/lib/"
 cp deploy/versions.env "$work/repo/deploy/"
 cp deploy/compose/infra.yaml "$work/repo/deploy/compose/"
 
+# Records its arguments and every SEED_* variable it is given.
+cat >"$work/repo/scripts/seed-identity.sh" <<'FAKE'
+{
+  printf 'call %s\n' "$*"
+  for name in $(compgen -e SEED_ | LC_ALL=C sort); do printf '%s=%s\n' "$name" "${!name}"; done
+} >>"$FAKE_SEED_LOG"
+FAKE
+# slice.sh uses mise only to read the sample users, and a scratch directory has no pinned tools.
+printf '#!/usr/bin/env bash\nprintf "alpha\\tan\\tsome-id\\n"\n' >"$work/bin/mise"
+chmod +x "$work/bin/mise"
+
 cat >"$work/bin/docker" <<'FAKE'
 #!/usr/bin/env bash
 {
@@ -91,10 +103,14 @@ case " $* " in *' config '*) printf '        published: "1"\n' ;; esac
 FAKE
 chmod +x "$work/bin/docker"
 
-export FAKE_DOCKER_LOG="$work/calls"
+export FAKE_DOCKER_LOG="$work/calls" FAKE_SEED_LOG="$work/seed-calls"
+: >"$FAKE_SEED_LOG"
 export PATH="$work/bin:$PATH"
 export COMPOSE_PROJECT_NAME=decoy COMPOSE_FILE=decoy.yaml COMPOSE_PROFILES=decoy \
   COMPOSE_ENV_FILES=decoy.env COMPOSE_REMOVE_ORPHANS=1 COMPOSE_STATUS_STDOUT=1
+# Left over from other work, these would send the admin password of the slice to another server.
+export SEED_KEYCLOAK_URL=http://decoy.test SEED_SECRETS_FILE=decoy.env SEED_TENANTS_FILE=decoy.yaml \
+  SEED_SAMPLE_DATA_FILE=decoy.yaml SEED_PUBLIC_SCHEME=decoy SEED_PUBLIC_PORT=1 SEED_HTTP_TIMEOUT_SECONDS=1 SEED_DECOY=1
 
 for arguments in up status logs 'logs kafka' down 'down --volumes'; do
   : >"$FAKE_DOCKER_LOG"
@@ -118,5 +134,19 @@ for arguments in up status logs 'logs kafka' down 'down --volumes'; do
   done <"$FAKE_DOCKER_LOG"
 done
 
+port_of() { sed -n "s/^$1=//p" deploy/versions.env; }
+cat >"$work/seed-expected" <<EXPECTED
+call local
+SEED_HTTP_TIMEOUT_SECONDS=30
+SEED_KEYCLOAK_URL=http://127.0.0.1:$(port_of KEYCLOAK_PORT)
+SEED_PUBLIC_PORT=$(port_of WALLET_WEB_PORT)
+SEED_PUBLIC_SCHEME=http
+SEED_SAMPLE_DATA_FILE=deploy/tenants/sample-data.yaml
+SEED_SECRETS_FILE=deploy/compose/.env.local
+SEED_TENANTS_FILE=deploy/tenants/tenants.local.yaml
+EXPECTED
+diff "$work/seed-expected" "$FAKE_SEED_LOG" ||
+  fail 'slice.sh must seed Keycloak once, in "up", with its own inputs only (expected <, got >)'
+
 [ "$failures" -eq 0 ] || { printf 'slice.test.sh: %d failed\n' "$failures" >&2; exit 1; }
-printf 'slice.test.sh: ok, every Docker call is limited to the project %s\n' "$PROJECT"
+printf 'slice.test.sh: ok, every Docker call is limited to the project %s and the seeding to its own inputs\n' "$PROJECT"
