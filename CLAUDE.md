@@ -98,7 +98,8 @@ scripts/                            check.sh, check-public-safety.sh, check-nx-p
                                     slice.sh (bật, tắt lát trên máy), lib/secrets.sh (danh sách và hàm sinh bí mật),
                                     test/ (<tên>.test.sh: test của phần bảo vệ dữ liệu và
                                     project Compose khác; bước "shell: tests" chạy mọi file)
-contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST)
+contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST;
+                                    oasdiff-warn-ignore.txt ghi cảnh báo của oasdiff được cho qua, kèm lý do)
 deploy/versions.env                 tham chiếu image container kèm digest và cổng trên máy, nơi duy nhất ghi chúng
 deploy/compose/                     file Docker Compose của lát; .env.local do slice.sh sinh, git bỏ qua
 deploy/postgres/init/               script tạo role và database, chạy khi thư mục dữ liệu còn trống

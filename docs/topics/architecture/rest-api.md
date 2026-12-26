@@ -92,7 +92,9 @@ Phiên bản nằm trong đường dẫn (`/v1`). Trong cùng một phiên bản
 
 Vì vậy hợp đồng chưa có trường `status` của lệnh chuyển: chặng 1 chỉ có một kết quả thành công, và thêm trường đó về sau là thay đổi tương thích.
 
-[scripts/check-contracts.sh](../../../scripts/check-contracts.sh) so mỗi file OpenAPI với bản ở nhánh gốc bằng oasdiff và dừng `check.sh` ở thay đổi mức `ERR`. **Giới hạn cần biết**: oasdiff xếp việc xoá một trường khỏi thân yêu cầu vào mức `WARN`, nên bước này in cảnh báo mà không chặn.
+[scripts/check-contracts.sh](../../../scripts/check-contracts.sh) so mỗi file OpenAPI với bản ở nhánh gốc bằng oasdiff và dừng `check.sh` ở thay đổi mức `error` hoặc `warning`. Mức `warning` là thay đổi mà chỉ đọc đặc tả thì không biết chắc có làm hỏng bên gọi hay không, ví dụ xoá một trường khỏi thân yêu cầu. Thay đổi mức này mà có chủ ý thì [được cho qua bằng một dòng kèm lý do](../../how-to/run-checks.md#cho-qua-một-cảnh-báo-của-oasdiff); mức `error` thì không.
+
+Mỗi hợp đồng là một file tự đủ: `$ref` chỉ trỏ vào chính file đó, còn `$ref` tới một URL hay một file khác làm hỏng bước kiểm. Nếu cho phép, nội dung sau URL có thể đổi và làm hỏng bên gọi mà file hợp đồng không đổi dòng nào. Tên file chỉ gồm chữ cái không dấu, chữ số, dấu chấm, gạch dưới, gạch nối, và có đuôi `.yaml`.
 
 ## Nguồn
 
@@ -102,4 +104,4 @@ Vì vậy hợp đồng chưa có trường `status` của lệnh chuyển: ch�
 - RFC 9457, Problem Details: <https://www.rfc-editor.org/rfc/rfc9457>.
 - RFC 8259 mục 6, độ chính xác của số trong JSON: <https://www.rfc-editor.org/rfc/rfc8259#section-6>.
 - OpenAPI 3.0.3: <https://spec.openapis.org/oas/v3.0.3.html>.
-- oasdiff, cách xếp mức thay đổi: <https://github.com/oasdiff/oasdiff/blob/main/docs/WHAT-IS-BREAKING.md>.
+- oasdiff, cách xếp mức thay đổi: <https://github.com/oasdiff/oasdiff/blob/main/docs/WHAT-IS-BREAKING.md>; nghĩa của từng mức: <https://github.com/oasdiff/oasdiff/blob/v1.46.0/docs/BREAKING-CHANGES.md>.
