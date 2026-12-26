@@ -199,6 +199,25 @@ class SampleDataTest {
     assertThat(count("ledger_transaction")).isEqualTo(1);
   }
 
+  /** Such a file does not pass the JSON schema, but the ledger must not depend on that check. */
+  @Test
+  void openingBalanceAboveTheWalletLimitIsRefused(@TempDir Path directory) throws IOException {
+    for (var balance : List.of("9007199254740992", "9007199254740993")) {
+      var file = edited(directory, "openingBalance: 200000", "openingBalance: " + balance);
+      assertThatThrownBy(() -> database.migrate(ENABLED, TENANTS + "alpha", FILE + file))
+          .rootCause()
+          .hasMessageContaining(file.toString())
+          .hasMessageContaining("tenants[0].users[1].openingBalance");
+    }
+    // Not even the tables: the file is read before the first migration.
+    var tables = app.sql("SELECT count(*) FROM pg_tables WHERE schemaname = 'public'");
+    assertThat(tables.query(Long.class).single()).isZero();
+
+    var highest = edited(directory, "openingBalance: 200000", "openingBalance: 9007199254740991");
+    database.migrate(ENABLED, TENANTS + "alpha", FILE + highest);
+    assertThat(balances("USER_WALLET")).containsValue(9007199254740991L);
+  }
+
   @Test
   void wrongSettingsStopTheStart(@TempDir Path directory) throws IOException {
     assertThatThrownBy(() -> database.migrate(ENABLED, TENANTS + "gamma", FILE + SAMPLE_DATA))

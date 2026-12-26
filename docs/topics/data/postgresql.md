@@ -51,6 +51,8 @@ Mặc định PostgreSQL cho mọi role kết nối vào mọi database; script 
 | `account_balance` | Đọc, chèn, sửa hai cột `balance`, `updated_at` |
 | `outbox_event` | Đọc, chèn, sửa cột `published_at` |
 
+`SELECT ... FOR UPDATE` cũng cần quyền `UPDATE` trên ít nhất một cột. Vì vậy `ledger_app` chỉ khoá được hàng của hai bảng cuối.
+
 ## Bút toán chỉ được ghi thêm
 
 Bút toán sai thì sửa bằng giao dịch đảo, không sửa hay xoá hàng cũ. Cơ sở dữ liệu giữ quy tắc này bằng hai lớp:
@@ -75,7 +77,11 @@ Trigger chạy theo câu lệnh (`FOR EACH STATEMENT`), không theo hàng. Nó t
 - **Giá trị trống không bằng nhau** trong khoá duy nhất. Nhờ vậy `(tenant_id, reverses_transaction_id)` cho nhiều giao dịch thường (cột trống) mà mỗi giao dịch chỉ bị đảo một lần.
 - **`CHECK`** giữ các luật của một hàng: `amount > 0`, loại giao dịch, `note` tối đa 140 ký tự, chỉ tài khoản `SYSTEM_TEST_FUNDS` được âm.
 
-`CHECK` chỉ nhìn một hàng. Tổng nợ bằng tổng có, và số dư không âm, là luật giữa nhiều hàng; mã của service giữ chúng.
+`CHECK` chỉ nhìn một hàng. Tổng nợ bằng tổng có, và số dư không âm, là luật giữa nhiều hàng; mã của service giữ chúng (trang [ACID transactions](acid-transactions.md)).
+
+## Cột thời gian của sổ cái
+
+`ledger_transaction.created_at`, `ledger_entry.created_at` và `account_balance.updated_at` lấy giá trị của `now()`, tức là lúc giao dịch cơ sở dữ liệu **bắt đầu**. Giao dịch mở trước mà ghi sau sẽ mang thời gian cũ hơn, nên `updated_at` của một ví có thể lùi lại. Không cột nào trong ba cột cho biết thứ tự các lần đổi số dư.
 
 ## Số thứ tự của outbox
 
@@ -91,4 +97,5 @@ Tài liệu PostgreSQL 18, đọc ngày 2026-12-26:
 
 - Trigger theo câu lệnh, `TRUNCATE`: <https://www.postgresql.org/docs/18/sql-createtrigger.html>.
 - Cột identity, giá trị trống trong khoá duy nhất: <https://www.postgresql.org/docs/18/sql-createtable.html>.
+- `now()` là lúc giao dịch bắt đầu: <https://www.postgresql.org/docs/18/functions-datetime.html>.
 - Quyền trên lược đồ `public`: <https://www.postgresql.org/docs/18/ddl-schemas.html>.
