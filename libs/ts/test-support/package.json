@@ -1,0 +1,39 @@
+{
+  "name": "@wallet-platform/test-support",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src test && prettier --check .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "nx": {
+    "namedInputs": {
+      "testEnvironment": [
+        "{workspaceRoot}/deploy/versions.env",
+        "{workspaceRoot}/deploy/compose/infra.yaml",
+        "{workspaceRoot}/deploy/keycloak/**/*",
+        "{workspaceRoot}/test-fixtures/two-tenants/**/*"
+      ],
+      "default": [
+        "{projectRoot}/**/*",
+        "sharedGlobals",
+        "testEnvironment"
+      ]
+    }
+  },
+  "dependencies": {
+    "testcontainers": "12.2.3",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

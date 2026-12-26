@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 121 |
-| `in-progress` | 1 |
+| `planned` | 120 |
+| `in-progress` | 2 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -64,7 +64,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `java-spring-boot` | [Java và Spring Boot](topics/backend-java/java-spring-boot.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `kafka` | [Apache Kafka](topics/messaging/kafka.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `kafkajs` | [KafkaJS](topics/backend-polyglot/kafkajs.md) | `reference` | `planned` | `not-started` | chưa ôn |
-| `keycloak` | [Keycloak](topics/identity-security/keycloak.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `keycloak` | [Keycloak](topics/identity-security/keycloak.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `kubernetes` | [Kubernetes (K8s)](topics/platform/kubernetes.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `linux-server` | [Linux server](topics/platform/linux-server.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `log-shipping-alloy` | [Đẩy log bằng Grafana Alloy (thay Promtail)](topics/observability/log-shipping-alloy.md) | `reference` | `planned` | `not-started` | chưa ôn |

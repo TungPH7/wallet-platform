@@ -1,0 +1,29 @@
+{
+  "name": "@wallet-platform/deploy",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint test && prettier --check .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "nx": {
+    "namedInputs": {
+      "default": [
+        "{projectRoot}/**/*",
+        "sharedGlobals",
+        "{workspaceRoot}/test-fixtures/**/*"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@wallet-platform/test-support": "workspace:*",
+    "ajv": "8.20.0",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}

@@ -1,0 +1,26 @@
+# Sample users of the two test tenants, same shape as deploy/tenants/sample-data.yaml. The people are
+# invented. `an` exists in both tenants with the same e-mail address and wallet number, but another id:
+# a test that mixes up two tenants finds the wrong person.
+tenants:
+  - tenantId: alpha
+    users:
+      - id: 4b8e6c1a-2f7d-4c39-9a45-1d0e7f3b6a01
+        username: an
+        email: an@wallet.test
+        displayName: Nguyễn An
+        walletNumber: '0000000001'
+        openingBalance: 1000000
+      - id: 9c2d5e7f-8a10-4b6e-b3f4-6e1a2c8d9b02
+        username: binh
+        email: binh@wallet.test
+        displayName: Trần Bình
+        walletNumber: '0000000002'
+        openingBalance: 200000
+  - tenantId: beta
+    users:
+      - id: e5a7b3c9-0d42-4e8f-8c16-3b9f5d2a7e04
+        username: an
+        email: an@wallet.test
+        displayName: Lê An
+        walletNumber: '0000000001'
+        openingBalance: 1000000

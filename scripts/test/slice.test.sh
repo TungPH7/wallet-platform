@@ -23,6 +23,7 @@ fail() {
 allowed=(
   # 'path/to/file' # reason
   'scripts/test/slice.test.sh' # the examples just below, which are never run
+  'pnpm-lock.yaml' # names the npm package docker-compose, a dependency of testcontainers; it runs nothing
 )
 # Finds docker, or docker.exe, then any global options, then compose; the words may be separate
 # arguments in quotes. Also the older command with a hyphen.

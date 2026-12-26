@@ -36,10 +36,18 @@ Mọi cổng chỉ mở ở `127.0.0.1`. Số cổng nằm trong `deploy/version
 | --- | --- | --- | --- |
 | PostgreSQL | `127.0.0.1:<POSTGRES_PORT>` | `postgres:5432` | `postgres`, mật khẩu `POSTGRES_SUPERUSER_PASSWORD` |
 | Kafka | `127.0.0.1:<KAFKA_PORT>` | `kafka:9092` | không có xác thực |
-| Keycloak | `http://127.0.0.1:<KEYCLOAK_PORT>` | `http://keycloak:8080` | `admin`, mật khẩu `KEYCLOAK_ADMIN_PASSWORD` |
+| Keycloak | `http://alpha.localhost:<KEYCLOAK_PORT>` | `http://keycloak:8080` | `admin`, mật khẩu `KEYCLOAK_ADMIN_PASSWORD` |
 | MongoDB | `127.0.0.1:<MONGO_PORT>` | `mongodb:27017` | `root`, mật khẩu `MONGO_ROOT_PASSWORD` |
 
 Kafka không tự tạo topic: gửi tới một topic chưa có thì nhận lỗi `UNKNOWN_TOPIC_OR_PARTITION`.
+
+## Keycloak: realm và địa chỉ issuer
+
+Lát nạp một realm, `alpha`, từ `deploy/keycloak/realms/alpha-realm.json`. Realm chưa có người dùng nào: file realm không chứa người dùng, mật khẩu hay bí mật.
+
+- **Sửa file realm** không đổi realm đã nạp, vì Keycloak bỏ qua realm đã có. Muốn nạp lại thì `down --volumes` rồi `up`: dữ liệu của lát mất. Sửa theme thì `down` rồi `up` là đủ.
+- **Issuer** luôn là `http://alpha.localhost:<KEYCLOAK_PORT>/realms/alpha`, kể cả khi một service gọi Keycloak qua `http://keycloak:8080`. Tên máy có ở `KC_HOSTNAME` của `deploy/compose/infra.yaml` và ở `deploy/tenants/tenants.local.yaml`; cổng có ở `KEYCLOAK_PORT` và ở `tenants.local.yaml`. Đổi thì sửa cả hai nơi; test của `@wallet-platform/deploy` hỏng khi chúng lệch.
+- **Trang quản trị** ở `/admin/`, đăng nhập bằng tài khoản `admin` của realm `master`; trang quản trị riêng của `alpha` đã tắt. Mở bằng `127.0.0.1` thì Keycloak chuyển sang `alpha.localhost`. Trình duyệt và `curl` tự hiểu tên `*.localhost` là máy này; chương trình khác có thể không, khi đó gọi Admin API qua `http://127.0.0.1:<KEYCLOAK_PORT>`.
 
 ## Mật khẩu
 

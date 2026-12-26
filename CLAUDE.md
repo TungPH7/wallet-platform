@@ -102,11 +102,17 @@ contracts/                          hợp đồng: events/ (Protobuf, cấu hìn
 deploy/versions.env                 tham chiếu image container kèm digest và cổng trên máy, nơi duy nhất ghi chúng
 deploy/compose/                     file Docker Compose của lát; .env.local do slice.sh sinh, git bỏ qua
 deploy/postgres/init/               script tạo role và database, chạy khi thư mục dữ liệu còn trống
+deploy/keycloak/realms/             file realm, không có người dùng và bí mật: alpha (lát nạp), beta (chỉ test nạp)
+deploy/keycloak/themes/             theme trang đăng nhập, có dòng môi trường thử nghiệm
+deploy/tenants/                     tenants.schema.json, tenants.local.yaml (lát), sample-data.yaml (người dùng, ví mẫu)
+deploy/package.json, deploy/test/   gói @wallet-platform/deploy: test của file realm, file tenant
+test-fixtures/two-tenants/          dữ liệu hai tenant alpha, beta; mọi test cần hai tenant dùng thư mục này
 tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh mục lục và STATUS.md; lối vào src/main.ts
 apps/docs-site/                     trang web tài liệu (Docusaurus) dựng từ docs/; build/ và .docusaurus/ do git bỏ qua
 libs/java/platform-parent/          POM cha cho mọi service Java
 libs/java/contracts-events/         lớp Java sinh từ contracts/events lúc build; mã sinh không commit
 libs/ts/contracts-events/           TypeScript sinh từ contracts/events bằng script build; mã sinh không commit
+libs/ts/test-support/               hàm cho test: đọc image từ versions.env, bật Keycloak hai tenant trong container
 libs/java/build-smoke/              module tạm, xoá khi service Java đầu tiên vào repo
 spikes/pact-protobuf/               lần thử Pact với message Protobuf; ngoài workspace pnpm và reactor Maven, có file khoá
                                     riêng; chạy bằng run.sh và job CI pact-protobuf-spike; Task 15 của chặng 1 gỡ

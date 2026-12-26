@@ -51,10 +51,11 @@ export MAVEN_HOME
 step "nx: every package script and Maven module is an Nx target"
 bash scripts/check-nx-projects.sh
 
-# CI sets NX_BASE and NX_HEAD (nrwl/nx-set-shas); then only the tasks a change reaches run.
+# CI sets NX_BASE and NX_HEAD (nrwl/nx-set-shas); then only the tasks a change reaches run. There the
+# output of every task is printed, so that the log shows which tests ran and which were skipped.
 if [ -n "${NX_BASE:-}" ]; then
   step "nx: lint, typecheck, test (affected since ${NX_BASE})"
-  mise exec -- pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+  mise exec -- pnpm nx affected -t lint typecheck test --output-style=static --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
 else
   step "nx: lint, typecheck, test (all projects)"
   mise exec -- pnpm nx run-many -t lint typecheck test

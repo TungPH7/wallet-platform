@@ -1,0 +1,17 @@
+# Sample users and wallets. The people are invented. `id` is the only source of the `sub` claim.
+# Passwords are generated at run time and are not here.
+tenants:
+  - tenantId: alpha
+    users:
+      - id: 4b8e6c1a-2f7d-4c39-9a45-1d0e7f3b6a01
+        username: an
+        email: an@alpha.test
+        displayName: Nguyễn An
+        walletNumber: '0000000001'
+        openingBalance: 1000000
+      - id: 9c2d5e7f-8a10-4b6e-b3f4-6e1a2c8d9b02
+        username: binh
+        email: binh@alpha.test
+        displayName: Trần Bình
+        walletNumber: '0000000002'
+        openingBalance: 200000

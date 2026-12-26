@@ -3,6 +3,7 @@ packages:
   - "apps/*"
   - "libs/ts/*"
   - "services/*"
+  - "deploy"
 
 # pnpm 11 replaced onlyBuiltDependencies with allowBuilds (pnpm v11.0.0 release notes).
 # A value of false keeps the package's install script from running and silences ERR_PNPM_IGNORED_BUILDS
@@ -16,6 +17,12 @@ allowBuilds:
   esbuild: false
   lefthook: true
   nx: true
+  # The next three are pulled in by testcontainers (libs/ts/test-support). protobufjs: its postinstall
+  # only warns about version ranges of dependents. ssh2 and cpu-features compile native speed-ups that
+  # ssh2 falls back from; Testcontainers uses ssh2 only for an SSH Docker host and for exposing host ports.
+  protobufjs: false
+  ssh2: false
+  cpu-features: false
 
 # Versions of the npm tools that the root and a workspace package both run, and of the libraries that
 # two or more workspace packages use. Each package.json says
@@ -27,3 +34,4 @@ catalog:
   prettier: 3.10.2
   typescript: 6.0.3
   vitest: 5.1.2
+  yaml: 2.9.1

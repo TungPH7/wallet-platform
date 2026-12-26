@@ -1,0 +1,11 @@
+# Tenants of the local slice (scripts/slice.sh). Shape: tenants.schema.json, next to this file.
+# The port in `issuer` is KEYCLOAK_PORT of deploy/versions.env; a test compares the two.
+walletplatform:
+  tenants:
+    - id: alpha
+      host: alpha.localhost
+      displayName: Alpha Wallet
+      issuer: http://alpha.localhost:18080/realms/alpha
+      issuerInternalUrl: http://keycloak:8080/realms/alpha
+      audience: wallet-api
+      webClientId: wallet-web
