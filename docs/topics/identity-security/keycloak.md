@@ -6,7 +6,7 @@ also_in: []
 tier: deep
 level: core
 stage: 1
-build_status: planned
+build_status: in-progress
 learn_status: not-started
 last_reviewed: null
 source_item: "Keycloak"
@@ -14,4 +14,82 @@ source_item: "Keycloak"
 
 ## Câu hỏi tự kiểm
 
-Chưa viết. Nội dung được viết khi chặng 1 chạm tới mục này.
+1. Vì sao mỗi tenant là một realm, thay vì một realm chung có thêm trường tenant?
+2. Service gọi Keycloak ở địa chỉ nội bộ, trình duyệt ở địa chỉ công khai. Vì sao `iss` vẫn phải là một giá trị duy nhất?
+3. File realm không khai `admin-cli`. Vì sao realm đang chạy vẫn có client đó, và rủi ro nằm ở đâu?
+4. Một token đúng chữ ký, đúng issuer, còn hạn. Vì sao resource server vẫn phải kiểm `aud`?
+5. Bạn sửa file realm rồi bật lại Keycloak mà không thấy gì đổi. Vì sao?
+6. Vì sao kiểm "không client nào cấp token bằng mật khẩu" phải hỏi realm đang chạy, không chỉ đọc file?
+7. Đặt `hostname-admin` đã đủ để giấu trang quản trị khỏi Internet chưa?
+
+## Keycloak ở dự án này
+
+Keycloak giữ tài khoản, hiện trang đăng nhập và cấp token. Service không tự kiểm mật khẩu; chúng chỉ kiểm token.
+
+Mỗi tenant là một **realm**: một vùng riêng có người dùng, client, khoá ký và trang đăng nhập riêng. Người dùng `an` của `alpha` và `an` của `beta` là hai người không liên quan, dù cùng địa chỉ email. Lý do chọn ở [0018](../../architecture/09-decisions/0018-keycloak-realm-per-tenant.md).
+
+| Thứ | Ở đâu |
+| --- | --- |
+| Realm của hai tenant | [alpha-realm.json](../../../deploy/keycloak/realms/alpha-realm.json), [beta-realm.json](../../../deploy/keycloak/realms/beta-realm.json) (chỉ test nạp) |
+| Theme trang đăng nhập | [footer.ftl](../../../deploy/keycloak/themes/wallet-platform/login/footer.ftl) và hai file câu chữ trong `messages/` |
+| Cấu hình tenant mà service đọc | [tenants.local.yaml](../../../deploy/tenants/tenants.local.yaml), lược đồ [tenants.schema.json](../../../deploy/tenants/tenants.schema.json) |
+| Test với Keycloak thật | [realms.test.ts](../../../deploy/test/realms.test.ts), [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
+
+Hiện realm và trang đăng nhập đã chạy; chưa có service hay giao diện nào dùng token.
+
+## Nạp realm từ file
+
+Keycloak chạy với `--import-realm` thì đọc mọi file `.json` trong `/opt/keycloak/data/import` trước khi báo sẵn sàng. **Realm đã có thì bị bỏ qua**, nên sửa file không đổi realm đang chạy.
+
+File realm không có người dùng, mật khẩu hay bí mật của client. Client `wallet-web` không khai bí mật thì Keycloak tự sinh một giá trị ngẫu nhiên. `id` ghi cho một người dùng trong file nhập được giữ nguyên, và `id` đó là `sub` trong token.
+
+## Client mà Keycloak tự thêm
+
+Mỗi realm được nạp có thêm sáu client không nằm trong file: `account`, `account-console`, `admin-cli`, `broker`, `realm-management`, `security-admin-console`. Trong đó `admin-cli` bật **direct access grant**: ai biết tên và mật khẩu của người dùng thì đổi thẳng lấy token, không qua trang đăng nhập.
+
+Hai file realm vì vậy khai `admin-cli` với `directAccessGrantsEnabled: false`. Test liệt kê client của realm đang chạy, nên cũng bắt được một client mà phiên bản Keycloak sau này tự thêm.
+
+## Một issuer, hai địa chỉ
+
+Trình duyệt tới Keycloak bằng địa chỉ công khai, service tới bằng địa chỉ nội bộ. Resource server so `iss` của token với issuer từng ký tự, nên issuer phải giống nhau từ cả hai phía:
+
+| Trong cấu hình OIDC | Hỏi từ ngoài | Hỏi từ container |
+| --- | --- | --- |
+| `issuer` | `http://alpha.localhost:18080/realms/alpha` | giống hệt |
+| `jwks_uri` (khoá công khai) | `http://alpha.localhost:18080/...` | `http://keycloak:8080/...` |
+
+Hai thiết lập tạo ra điều đó: `KC_HOSTNAME` là một URL đầy đủ, và `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` cho các địa chỉ gọi từ service đi theo tên máy của yêu cầu. `KC_HOSTNAME` áp cho cả máy chủ. Khi nhiều tenant có tên máy riêng cùng chạy trên một Keycloak, mỗi realm cần đặt địa chỉ công khai của nó (thuộc tính frontend URL của realm); dự án chưa làm điều này.
+
+## Audience và thời gian sống của token
+
+- **`aud`** nói token dành cho ai. Client `wallet-web` có một mapper thêm `wallet-api` vào access token. Thiếu bước kiểm này, token cấp cho một ứng dụng khác trong cùng realm cũng gọi được API ví.
+- **Thời gian sống** của access token là thiết lập của realm; thuộc tính `access.token.lifespan` của client ghi đè nó. Client thử `test-token-short-lived` đặt 1 giây để test có token hết hạn thật.
+
+## Hồ sơ người dùng
+
+Keycloak mặc định đòi tên đăng nhập ít nhất 3 ký tự và đòi cả họ lẫn tên. Người dùng mẫu `an` có 2 ký tự và một tên hiển thị duy nhất, nên file realm khai lại hồ sơ: tên đăng nhập từ 2 ký tự, không bắt buộc `lastName`, tên hiển thị nằm ở `firstName`. Chỉ quản trị viên sửa được các trường này.
+
+## Trang đăng nhập hai ngôn ngữ
+
+Theme `wallet-platform` kế thừa theme mặc định `keycloak.v2` và chỉ thay `footer.ftl`, chỗ Keycloak dành cho phần chân của hộp đăng nhập. Nhờ vậy nâng cấp Keycloak không phải chép lại cả trang.
+
+Ngôn ngữ được chọn theo thứ tự: người dùng chọn trên trang, hồ sơ người dùng, tham số `ui_locales` của ứng dụng, cookie, `Accept-Language`, rồi mặc định của realm (`vi`).
+
+## Đường dẫn không được mở ra Internet
+
+- `/admin/`: trang quản trị và Admin API.
+- `/realms/master/`: đăng nhập của tài khoản quản trị.
+- Cổng 9000: kiểm khoẻ và số đo.
+
+`hostname-admin` đưa trang quản trị sang một địa chỉ khác, nhưng tài liệu Keycloak ghi rõ nó không chặn Admin API ở địa chỉ công khai. Việc chặn phải làm ở lớp biên.
+
+## Nguồn
+
+Tài liệu Keycloak ở nhãn `26.8.4`, đọc ngày 2026-12-26:
+
+- Nhập realm: <https://www.keycloak.org/server/importExport>.
+- Tên máy, địa chỉ nội bộ, trang quản trị ở tên máy riêng: <https://www.keycloak.org/server/hostname>.
+- Đường dẫn nên và không nên mở: <https://www.keycloak.org/server/reverseproxy>.
+- Theme và câu chữ: <https://www.keycloak.org/ui-customization/themes>, <https://www.keycloak.org/ui-customization/localization>.
+- Audience, thời gian sống của token, chọn ngôn ngữ, tự đăng ký: Server Administration Guide, <https://www.keycloak.org/docs/latest/server_admin/>.
+- Client tự thêm: tài liệu đã đọc không liệt kê; đọc từ mã nguồn (`RealmManager.java`, `setupAdminCli`) và kiểm bằng container.

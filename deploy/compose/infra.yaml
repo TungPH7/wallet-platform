@@ -17,7 +17,7 @@ services:
       # Read by the scripts in deploy/postgres/init, which run once, on an empty data directory.
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/slice.sh}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:?run scripts/slice.sh}:5432"
+      - '127.0.0.1:${POSTGRES_PORT:?run scripts/slice.sh}:5432'
     volumes:
       # From version 18 on, the image keeps its data in a versioned directory below this one.
       - postgres-data:/var/lib/postgresql
@@ -25,7 +25,7 @@ services:
     healthcheck:
       # Over TCP: while the init scripts run, the server listens on its Unix socket only, so a check
       # on the socket would report healthy too early.
-      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
+      test: ['CMD', 'pg_isready', '--host=127.0.0.1', '--username=postgres']
       interval: 5s
       timeout: 5s
       retries: 12
@@ -48,7 +48,7 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       # A topic is created on purpose, never by the first client that misspells its name.
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
       # The internal topics default to three replicas; there is one broker.
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
@@ -57,7 +57,7 @@ services:
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
       KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
     ports:
-      - "127.0.0.1:${KAFKA_PORT:?run scripts/slice.sh}:29092"
+      - '127.0.0.1:${KAFKA_PORT:?run scripts/slice.sh}:29092'
     volumes:
       - kafka-data:/var/lib/kafka/data
     tmpfs:
@@ -78,7 +78,9 @@ services:
     image: ${KEYCLOAK_IMAGE:?run scripts/slice.sh}
     # Production mode, as in the cluster; the settings below are what it needs to run without TLS and
     # as a single node on the loopback address.
-    command: ["start"]
+    # --import-realm creates the realms of the import directory that do not exist yet. It never changes an
+    # existing realm: after an edit of a realm file, recreate the data of the slice.
+    command: ['start', '--import-realm']
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run scripts/slice.sh}
@@ -86,14 +88,20 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/slice.sh}
-      KC_HTTP_ENABLED: "true"
-      # The host name is taken from each request.
-      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: 'true'
+      # The issuer is always the public address, also for a service that calls http://keycloak:8080. Such a
+      # caller gets the addresses it calls itself (keys, tokens) under the host name it used. The value is
+      # the origin of `issuer` in deploy/tenants/tenants.local.yaml; a test compares the two.
+      KC_HOSTNAME: http://alpha.localhost:${KEYCLOAK_PORT:?run scripts/slice.sh}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
       KC_CACHE: local
       # Served on the management port 9000, which is not published.
-      KC_HEALTH_ENABLED: "true"
+      KC_HEALTH_ENABLED: 'true'
     ports:
-      - "127.0.0.1:${KEYCLOAK_PORT:?run scripts/slice.sh}:8080"
+      - '127.0.0.1:${KEYCLOAK_PORT:?run scripts/slice.sh}:8080'
+    volumes:
+      - ../keycloak/realms/alpha-realm.json:/opt/keycloak/data/import/alpha-realm.json:ro
+      - ../keycloak/themes/wallet-platform:/opt/keycloak/themes/wallet-platform:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -114,12 +122,12 @@ services:
   mongodb:
     image: ${MONGO_IMAGE:?run scripts/slice.sh}
     # Without this the cache may grow to half of the memory that mongod sees.
-    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    command: ['--wiredTigerCacheSizeGB', '0.25']
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?run scripts/slice.sh}
     ports:
-      - "127.0.0.1:${MONGO_PORT:?run scripts/slice.sh}:27017"
+      - '127.0.0.1:${MONGO_PORT:?run scripts/slice.sh}:27017'
     volumes:
       - mongodb-data:/data/db
     tmpfs:

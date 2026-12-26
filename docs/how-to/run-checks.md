@@ -27,13 +27,27 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 | `contracts: buf breaking` | `bash scripts/check-contracts.sh buf-breaking` | Hợp đồng sự kiện không phá tương thích so với nhánh gốc, nhóm luật `FILE`. Xem mục [Hợp đồng và nhánh gốc](#hợp-đồng-và-nhánh-gốc). |
 | `contracts: oasdiff breaking` | `bash scripts/check-contracts.sh oasdiff` | Mỗi file trong `contracts/openapi/` không có thay đổi mức `ERR` so với nhánh gốc, và không file nào bị xoá. Thư mục được liệt kê cả thư mục con; file không có đuôi `.yaml` làm hỏng bước. Thay đổi mức `WARN` được in ra nhưng không làm hỏng bước; dán cảnh báo vào bản ghi đơn vị kèm lý do. |
 | `nx: every package script and Maven module is an Nx target` | `bash scripts/check-nx-projects.sh` | Nx bỏ qua không báo lỗi một dự án đã mất target (in `No tasks were run` hoặc `0 tasks` rồi thoát 0), nên trước các bước Nx, script này đòi: mỗi module Maven trong `pom.xml` gốc và các thẻ `<module>` (đọc đệ quy) là dự án Nx `groupId:artifactId` có target `test`; mỗi gói của workspace (theo `pnpm -r ls`, trừ gói gốc) khai script `lint`, `typecheck`, `test` hoặc `build` thì là dự án Nx có target cùng tên. Thiếu thì in một dòng cho mỗi cặp dự án và target rồi thoát 1. Ngay trước bước này `check.sh` đặt `MAVEN_HOME`; không đọc được thư mục Maven từ `mise exec -- mvn --version` thì `check.sh` dừng và nói cách kiểm. |
-| `nx` | Không có biến `NX_BASE`: `mise exec -- pnpm nx run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `mise exec -- pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Lint, kiểm kiểu và test của các project Nx: `docs-tools`, `@wallet-platform/contracts-events` và các module Maven (`dev.walletplatform:build-smoke`, `dev.walletplatform:contracts-events`, `dev.walletplatform:platform-parent`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Cache task của Nx nằm ở `.nx/cache` trong repo (git bỏ qua). Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy `pnpm nx` bằng tay trên Windows cũng cần đặt biến này. |
+| `nx` | Không có biến `NX_BASE`: `mise exec -- pnpm nx run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `mise exec -- pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Lint, kiểm kiểu và test của các project Nx: `docs-tools`, `@wallet-platform/contracts-events`, `@wallet-platform/test-support`, `@wallet-platform/deploy` và các module Maven (`dev.walletplatform:build-smoke`, `dev.walletplatform:contracts-events`, `dev.walletplatform:platform-parent`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Cache task của Nx nằm ở `.nx/cache` trong repo (git bỏ qua). Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy `pnpm nx` bằng tay trên Windows cũng cần đặt biến này. |
 | `java: format check (spotless)` | `mise exec -- mvn -q spotless:check` | Mã Java đúng định dạng google-java-format. Lỗi thì in diff của từng file; sửa bằng `mise exec -- mvn -q spotless:apply`. |
 | `docs` | `mise exec -- pnpm docs:check` | Tài liệu trong `docs/`, xem mục dưới. |
 | `c4` | `bash scripts/c4.sh check` | Mô hình `docs/architecture/workspace.dsl` hợp lệ, và `docs/architecture/c4-views.md` giống từng byte với file sinh lại từ mô hình. Chạy Structurizr trong image Docker ghim trong script, nên cần Docker đang chạy; xem mục [Sơ đồ C4](#sơ-đồ-c4). |
 | `docs site` | Không có `NX_BASE`: `mise exec -- pnpm nx build docs-site`. Có `NX_BASE`: `mise exec -- pnpm nx affected -t build --exclude='*,!docs-site' --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Trang web tài liệu trong `apps/docs-site/` build được từ `docs/`: mọi trang đọc được, liên kết và neo không hỏng, sơ đồ Mermaid được đưa vào. Đầu ra ở `apps/docs-site/build/` (git bỏ qua). Đầu vào của target gồm `docs/**`, nên cache của Nx và `nx affected` thấy mọi thay đổi ở `docs/`; có `NX_BASE` thì bước này chỉ build khi `docs/`, `apps/docs-site/` hoặc file cấu hình chung đổi. Xem mục [Trang web tài liệu](#trang-web-tài-liệu). |
 | `shell: shellcheck` | `git ls-files -z -- '*.sh' \| xargs -0 mise exec -- shellcheck --format=gcc` | Mọi file `.sh` git đang theo dõi, theo luật mặc định của ShellCheck. File chưa `git add` thì chưa được kiểm. Cấu hình ở `.shellcheckrc`. Xem mục [Script shell](#script-shell). |
 | `shell: tests` | `bash scripts/test/<tên>.test.sh`, lần lượt từng file | `secrets.test.sh`: hàm sinh mật khẩu `ensure_secrets` giữ nguyên giá trị đã có, chỉ chủ file đọc được file, và không để lại file tạm; phần quyền file in `SKIP` khi hệ thống file không giữ quyền (Git Bash trên Windows). `slice.test.sh`: mọi lời gọi Docker của `slice.sh` chỉ nhắm vào project `wallet-platform`, kể cả khi shell có các biến `COMPOSE_*` trỏ đi nơi khác; và không file nào khác trong repo gọi `docker compose`, trừ file có trong danh sách cho phép của test. Test tìm theo chữ nên không thấy: lời gọi viết trên nhiều dòng, ghép từ biến, hay do một thư viện thực hiện; lời gọi trong file Markdown. Không cần Docker: test dùng một `docker` giả ghi lại lời gọi. |
+
+## Test chạy container thật
+
+Test của `@wallet-platform/test-support` và `@wallet-platform/deploy` bật Keycloak thật bằng Testcontainers, nên bước `nx` cần Docker đang chạy. Thiếu Docker thì test hỏng, không bị bỏ qua. Lần đầu nó tải image.
+
+Testcontainers bật thêm một container phụ tên `testcontainers-ryuk-<mã>` (`RYUK_IMAGE` trong `deploy/versions.env`). Nó xoá các container của lần chạy test khi tiến trình test kết thúc mà chưa tự dọn. Nó chỉ xoá thứ mang nhãn phiên của chính lần chạy đó, rồi tự thoát.
+
+Giới hạn thời gian là biến môi trường, tính bằng mili giây; máy chậm thì tăng:
+
+| Biến | Mặc định | Giới hạn |
+| --- | --- | --- |
+| `TEST_DOCKER_ANSWER_TIMEOUT_MS` | 20000 | Chờ Docker trả lời |
+| `TEST_IMAGE_PULL_TIMEOUT_MS` | 300000 | Phần dành cho việc tải image |
+| `TEST_KEYCLOAK_START_TIMEOUT_MS` | 180000 | Từ lúc container chạy tới lúc Keycloak sẵn sàng |
 
 ## Hợp đồng và nhánh gốc
 
@@ -133,6 +147,8 @@ Dạng chung là `file: rule: message`. `file` là đường dẫn tính từ g�
 | `group-mismatch` | Trường `group` khác thư mục chứa trang | Chuyển trang sang đúng thư mục nhóm, hoặc sửa `group`. |
 
 Một trang có lỗi khai báo bị bỏ khỏi mục lục và `STATUS.md`, nên lỗi đó thường kéo theo `manifest-missing-page` và vài dòng `generated-drift`. Sửa lỗi khai báo trước, rồi chạy `docs:gen`.
+
+Test chạy container thật hỏng với `Docker is not reachable (...)` khi Docker chưa bật hoặc không trả lời: bật Docker rồi chạy lại.
 
 Ba bước `contracts` hỏng khi:
 

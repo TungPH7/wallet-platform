@@ -1,0 +1,18 @@
+# Two tenants for tests. The test helpers replace the origin of `issuer` and `issuerInternalUrl` with
+# the address of the running Keycloak container and nothing else; the origin written here never resolves.
+walletplatform:
+  tenants:
+    - id: alpha
+      host: alpha.localhost
+      displayName: Alpha Wallet
+      issuer: http://keycloak.invalid/realms/alpha
+      issuerInternalUrl: http://keycloak.invalid/realms/alpha
+      audience: wallet-api
+      webClientId: wallet-web
+    - id: beta
+      host: beta.localhost
+      displayName: Beta Wallet
+      issuer: http://keycloak.invalid/realms/beta
+      issuerInternalUrl: http://keycloak.invalid/realms/beta
+      audience: wallet-api
+      webClientId: wallet-web
