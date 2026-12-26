@@ -1,0 +1,9 @@
+# Makes this directory its own pnpm workspace, so the spike keeps its own lock file and stays out
+# of the root workspace (and out of its Nx projects).
+packages:
+  - '.'
+
+allowBuilds:
+  # Its install script checks the platform binary that an optional dependency brings and downloads
+  # it only when it is missing (@bufbuild/buf/install.js).
+  '@bufbuild/buf': false

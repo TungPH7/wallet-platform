@@ -92,6 +92,8 @@ tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh m�
 apps/docs-site/                     trang web tài liệu (Docusaurus) dựng từ docs/; build/ và .docusaurus/ do git bỏ qua
 libs/java/platform-parent/          POM cha cho mọi service Java
 libs/java/build-smoke/              module tạm, xoá khi service Java đầu tiên vào repo
+spikes/pact-protobuf/               lần thử Pact với message Protobuf; ngoài workspace pnpm và reactor Maven, có file khoá
+                                    riêng; chạy bằng run.sh và job CI pact-protobuf-spike; Task 15 của chặng 1 gỡ
 docs/                               tài liệu mô tả hệ thống như nó đang là
   README.md, STATUS.md              sinh tự động
   _manifest.yaml                    slug bắt buộc của trang kiến thức và lab
