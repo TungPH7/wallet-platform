@@ -13,7 +13,7 @@ title: "Đơn vị 06a: khung, lược đồ và dữ liệu mẫu của sổ c�
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/25>. Kết quả CI của commit cuối xem ở pull request #25.
 
 ## What changed and why
 
