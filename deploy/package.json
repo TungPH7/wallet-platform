@@ -13,7 +13,9 @@
       "default": [
         "{projectRoot}/**/*",
         "sharedGlobals",
-        "{workspaceRoot}/test-fixtures/**/*"
+        "{workspaceRoot}/test-fixtures/**/*",
+        "{workspaceRoot}/scripts/seed-identity.sh",
+        "{workspaceRoot}/scripts/lib/secrets.sh"
       ]
     }
   },

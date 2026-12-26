@@ -5,6 +5,7 @@
 #
 # It needs no Docker. A copy of the script runs in a scratch directory with a fake `docker` first on
 # PATH, which records each call. This proves what slice.sh asks for, not what Compose does with it.
+# seed-identity.sh is replaced too: it talks to Keycloak over HTTP and makes no Docker call.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -79,6 +80,14 @@ cp scripts/lib/secrets.sh "$work/repo/scripts/lib/"
 cp deploy/versions.env "$work/repo/deploy/"
 cp deploy/compose/infra.yaml "$work/repo/deploy/compose/"
 
+# Records its arguments and the secrets file it is given.
+cat >"$work/repo/scripts/seed-identity.sh" <<'FAKE'
+printf '%s %s\n' "$*" "$SEED_SECRETS_FILE" >>"$FAKE_SEED_LOG"
+FAKE
+# slice.sh uses mise only to read the sample users, and a scratch directory has no pinned tools.
+printf '#!/usr/bin/env bash\necho "alpha an some-id"\n' >"$work/bin/mise"
+chmod +x "$work/bin/mise"
+
 cat >"$work/bin/docker" <<'FAKE'
 #!/usr/bin/env bash
 {
@@ -91,7 +100,8 @@ case " $* " in *' config '*) printf '        published: "1"\n' ;; esac
 FAKE
 chmod +x "$work/bin/docker"
 
-export FAKE_DOCKER_LOG="$work/calls"
+export FAKE_DOCKER_LOG="$work/calls" FAKE_SEED_LOG="$work/seed-calls"
+: >"$FAKE_SEED_LOG"
 export PATH="$work/bin:$PATH"
 export COMPOSE_PROJECT_NAME=decoy COMPOSE_FILE=decoy.yaml COMPOSE_PROFILES=decoy \
   COMPOSE_ENV_FILES=decoy.env COMPOSE_REMOVE_ORPHANS=1 COMPOSE_STATUS_STDOUT=1
@@ -117,6 +127,9 @@ for arguments in up status logs 'logs kafka' down 'down --volumes'; do
     esac
   done <"$FAKE_DOCKER_LOG"
 done
+
+[ "$(cat "$FAKE_SEED_LOG")" = 'local deploy/compose/.env.local' ] ||
+  fail "slice.sh must seed Keycloak once, in \"up\", from its own secrets file; calls: $(cat "$FAKE_SEED_LOG")"
 
 [ "$failures" -eq 0 ] || { printf 'slice.test.sh: %d failed\n' "$failures" >&2; exit 1; }
 printf 'slice.test.sh: ok, every Docker call is limited to the project %s\n' "$PROJECT"

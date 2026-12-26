@@ -14,13 +14,13 @@ Cần Docker đang chạy (Docker Desktop trên Windows) và Git Bash hoặc she
 bash scripts/slice.sh up
 ```
 
-Lệnh thoát 0 khi mọi container báo khoẻ. Lần đầu nó tải bốn image và sinh mật khẩu. Chạy lại khi lát đang chạy thì không tạo lại gì.
+Lệnh thoát 0 khi mọi container báo khoẻ và Keycloak đã có người dùng mẫu. Lần đầu nó tải bốn image và sinh mật khẩu. Chạy lại khi lát đang chạy thì không tạo lại gì.
 
 ## Các lệnh
 
 | Lệnh | Làm gì |
 | --- | --- |
-| `bash scripts/slice.sh up` | Bật lát, chờ mọi container khoẻ |
+| `bash scripts/slice.sh up` | Bật lát, chờ mọi container khoẻ, nạp người dùng mẫu vào Keycloak |
 | `bash scripts/slice.sh status` | Mỗi container một dòng: tên, trạng thái, khoẻ hay không |
 | `bash scripts/slice.sh logs [<tên>]` | Log của mọi container, hoặc của một container, ví dụ `logs keycloak` |
 | `bash scripts/slice.sh down` | Dừng và gỡ container, giữ dữ liệu |
@@ -43,11 +43,22 @@ Kafka không tự tạo topic: gửi tới một topic chưa có thì nhận l�
 
 ## Keycloak: realm và địa chỉ issuer
 
-Lát nạp một realm, `alpha`, từ `deploy/keycloak/realms/alpha-realm.json`. Realm chưa có người dùng nào: file realm không chứa người dùng, mật khẩu hay bí mật.
+Lát nạp một realm, `alpha`, từ `deploy/keycloak/realms/alpha-realm.json`. File realm không chứa người dùng, mật khẩu hay bí mật; `up` nạp chúng sau khi Keycloak khoẻ (mục dưới).
 
 - **Sửa file realm** không đổi realm đã nạp, vì Keycloak bỏ qua realm đã có. Muốn nạp lại thì `down --volumes` rồi `up`: dữ liệu của lát mất. Sửa theme thì `down` rồi `up` là đủ.
 - **Issuer** luôn là `http://alpha.localhost:<KEYCLOAK_PORT>/realms/alpha`, kể cả khi một service gọi Keycloak qua `http://keycloak:8080`. Tên máy có ở `KC_HOSTNAME` của `deploy/compose/infra.yaml` và ở `deploy/tenants/tenants.local.yaml`; cổng có ở `KEYCLOAK_PORT` và ở `tenants.local.yaml`. Đổi thì sửa cả hai nơi; test của `@wallet-platform/deploy` hỏng khi chúng lệch.
 - **Trang quản trị** ở `/admin/`, đăng nhập bằng tài khoản `admin` của realm `master`; trang quản trị riêng của `alpha` đã tắt. Mở bằng `127.0.0.1` thì Keycloak chuyển sang `alpha.localhost`. Trình duyệt và `curl` tự hiểu tên `*.localhost` là máy này; chương trình khác có thể không, khi đó gọi Admin API qua `http://127.0.0.1:<KEYCLOAK_PORT>`.
+
+## Người dùng mẫu
+
+`up` gọi `bash scripts/seed-identity.sh local`. Script đọc `deploy/tenants/sample-data.yaml` và `deploy/tenants/tenants.local.yaml`, rồi với mỗi tenant có ở cả hai file:
+
+- tạo người dùng với đúng `id` trong file, và đặt mật khẩu `SAMPLE_PASSWORD_<TENANT>_<USERNAME>`, ví dụ `SAMPLE_PASSWORD_ALPHA_AN`;
+- đặt bí mật của client `wallet-web` từ `WALLET_WEB_CLIENT_SECRET`, và địa chỉ quay lại của nó: sau đăng nhập là mọi trang dưới `http://alpha.localhost:<WALLET_WEB_PORT>/`, sau đăng xuất chỉ là trang chủ.
+
+Mọi giá trị nằm trong `deploy/compose/.env.local`; script chỉ in tên. Chạy lại thì người dùng và mật khẩu đã có được giữ nguyên, nên sửa tên hay email trong `sample-data.yaml` cần `down --volumes` rồi `up`. Bí mật và địa chỉ quay lại của `wallet-web` thì luôn được đặt lại cho khớp.
+
+Các biến `SEED_*` để đổi đầu vào ghi ở đầu `scripts/seed-identity.sh`.
 
 ## Mật khẩu
 
@@ -66,6 +77,9 @@ Script trong `deploy/postgres/init/` cũng chỉ chạy khi dữ liệu còn tr�
 | `the slice has data but deploy/compose/.env.local ... is missing` | Có dữ liệu cũ mà mất file mật khẩu; script không sinh file mới vì mật khẩu mới không mở được dữ liệu cũ | Đưa file cũ về. Không còn file cũ thì `down --volumes` rồi `up`: dữ liệu của lát mất |
 | `not every container became healthy` | Hết thời gian chờ, hoặc một container hỏng; danh sách trạng thái in ngay phía trên. Xem [Thời gian chờ](#thời-gian-chờ) | `bash scripts/slice.sh logs <tên>`. Máy chậm thì tăng thời gian chờ: `SLICE_WAIT_SECONDS=600 bash scripts/slice.sh up` (mặc định 300 giây) |
 | `... has CRLF line endings` | `.env.local` đã bị lưu lại với kiểu xuống dòng của Windows; mật khẩu sẽ dính thêm một ký tự | Đổi file về LF rồi chạy lại |
+| `seed-identity: ... has no value for: <tên>` | File bí mật thiếu biến đó; chưa có gì được đổi trong Keycloak | Chạy `bash scripts/slice.sh up`, lệnh này sinh biến còn thiếu |
+| `could not log in as admin with KEYCLOAK_ADMIN_PASSWORD ...` | Mật khẩu quản trị trong file khác mật khẩu trong dữ liệu | Đưa file cũ về, hoặc `down --volumes` rồi `up` |
+| `user <tên> exists with the id ...` | Keycloak đã có người dùng cùng tên nhưng khác `id` trong dữ liệu mẫu | Sửa lại `id` trong file, hoặc `down --volumes` rồi `up` |
 | `... has <tên> more than once` | Một mật khẩu có hai dòng trong `.env.local` | Giữ dòng đang dùng, xoá dòng kia |
 
 Container của lần `up` hỏng vẫn còn đó để đọc log; `down` gỡ chúng.
@@ -83,4 +97,4 @@ Khi đã có image, `up` vì vậy kết thúc sau nhiều nhất khoảng 3 ph�
 
 | Ngày | Môi trường | Kết quả |
 | --- | --- | --- |
-| 2026-12-26 | Windows 10 với Git Bash | `up` thoát 0, `status` in bốn dòng `healthy` |
+| 2026-12-26 | Windows 10 với Git Bash | `up` thoát 0 hai lần liền, lần hai không đổi gì trong Keycloak; `status` in bốn dòng `healthy` |

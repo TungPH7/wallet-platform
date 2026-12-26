@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The daily slice: the platform on this machine, in containers.
 #
-# Usage: bash scripts/slice.sh up                start, wait until every container is healthy
+# Usage: bash scripts/slice.sh up                start, wait until every container is healthy, seed Keycloak
 #        bash scripts/slice.sh status            one line per container: service, state, health
 #        bash scripts/slice.sh logs [<service>]  logs of every container, or of one
 #        bash scripts/slice.sh down              stop and remove the containers, keep the data
@@ -133,6 +133,7 @@ up() {
     status >&2
     fail "not every container became healthy (limit after the start: $wait_seconds seconds); see \"bash scripts/slice.sh logs <service>\""
   fi
+  SEED_SECRETS_FILE="$SECRETS_FILE" bash scripts/seed-identity.sh local
 }
 
 command="${1:-}"

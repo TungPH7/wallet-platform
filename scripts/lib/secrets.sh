@@ -8,7 +8,25 @@ SECRET_NAMES=(
   KEYCLOAK_DB_PASSWORD
   KEYCLOAK_ADMIN_PASSWORD
   MONGO_ROOT_PASSWORD
+  WALLET_WEB_CLIENT_SECRET
 )
+
+# sample_users <file>: one line "<tenant> <username> <id>" for each user of a sample data file.
+sample_users() {
+  # shellcheck disable=SC2016 # $tenant is a variable of yq.
+  mise exec -- yq '.tenants[] | .tenantId as $tenant | .users[] | [$tenant, .username, .id] | join(" ")' "$1"
+}
+
+# sample_password_name <tenant> <username>: the name of that user's password, SAMPLE_PASSWORD_<TENANT>_<USERNAME>.
+sample_password_name() {
+  local name="${1}_${2}"
+  if ! [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    printf 'secrets: no variable name for the user "%s" of "%s": use letters, digits and hyphens\n' "$2" "$1" >&2
+    return 1
+  fi
+  name="${name//-/_}"
+  printf 'SAMPLE_PASSWORD_%s' "${name^^}"
+}
 
 # Prints 32 random letters and digits (about 190 bits), safe in a shell, a URL and YAML.
 random_secret() {
@@ -21,7 +39,8 @@ random_secret() {
   printf '%s' "${text:0:32}"
 }
 
-# ensure_secrets <file>: gives every name of SECRET_NAMES that has no value in <file> a random one.
+# ensure_secrets <file>: gives every name of SECRET_NAMES, and the password name of every user in
+# SEED_SAMPLE_DATA_FILE (default deploy/tenants/sample-data.yaml), a random value if <file> has none.
 # Prints the names it added, never a value. Everything else in the file stays as it is.
 #   - A name with an empty value counts as missing: its line is replaced.
 #   - A last line without a newline gets one, so the next name starts on its own line.
@@ -29,23 +48,36 @@ random_secret() {
 #     each password) and a name that is there twice (readers could disagree on which value counts).
 # The new content is written to <file>.new and then moved over the file, so a failure or an interruption
 # leaves the old file, and no temporary one. Both are readable by the owner only. Only a kill that
-# cannot be caught leaves <file>.new behind; the next run removes it.
+# cannot be caught leaves <file>.new behind; the next run removes it. A file that is already complete is
+# not rewritten, but others lose their access to it.
 ensure_secrets() {
-  local file="$1" name value count missing=()
+  local file="$1" name value count missing=() names=("${SECRET_NAMES[@]}") users tenant username
+  users="$(sample_users "${SEED_SAMPLE_DATA_FILE:-deploy/tenants/sample-data.yaml}")" || return 1
+  while read -r tenant username _; do
+    [ -n "$tenant" ] || continue
+    name="$(sample_password_name "$tenant" "$username")" || return 1
+    if [[ " ${names[*]} " == *" $name "* ]]; then
+      printf 'secrets: two sample users would share the name %s; rename one\n' "$name" >&2
+      return 1
+    fi
+    names+=("$name")
+  done <<<"$users"
+
   if [ -e "$file" ]; then
     if [ "$(tr -dc '\r' <"$file" | wc -c)" -ne 0 ]; then
       printf 'secrets: %s has CRLF line endings; convert it to LF and run again\n' "$file" >&2
       return 1
     fi
-    for name in "${SECRET_NAMES[@]}"; do
+    for name in "${names[@]}"; do
       count="$(grep -c "^${name}=" "$file" || true)"
       if [ "$count" -gt 1 ]; then
         printf 'secrets: %s has %s more than once; keep the line that is in use and run again\n' "$file" "$name" >&2
         return 1
       fi
     done
+    chmod 600 "$file" || return 1
   fi
-  for name in "${SECRET_NAMES[@]}"; do
+  for name in "${names[@]}"; do
     if ! { [ -e "$file" ] && grep -q "^${name}=." "$file"; }; then missing+=("$name"); fi
   done
   [ "${#missing[@]}" -gt 0 ] || return 0

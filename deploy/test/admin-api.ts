@@ -1,5 +1,16 @@
 import type { TwoTenantKeycloak } from '@wallet-platform/test-support';
 
+/**
+ * Builds a path below /admin/realms/ from its segments: realm, resource, id, sub-resource. Tests address a user only
+ * through this: the public-safety check reads such a path, written after a placeholder, as a home directory.
+ */
+export function adminPath(...segments: string[]): string {
+  for (const segment of segments) {
+    if (['', '.', '..'].includes(segment)) throw new Error(`not a path segment: "${segment}"`);
+  }
+  return segments.map(encodeURIComponent).join('/');
+}
+
 /** Sends one request to the Admin API of a running test Keycloak and returns the JSON answer, if there is one. */
 export async function adminApi(
   keycloak: TwoTenantKeycloak,

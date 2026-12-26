@@ -71,7 +71,8 @@ Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra �
 | `bash scripts/c4.sh check` | Kiểm mô hình và kiểm `c4-views.md` khớp từng byte với mô hình; một bước của `check.sh` |
 | `mise exec -- pnpm nx build docs-site` | Build trang web tài liệu (Docusaurus) từ `docs/` vào `apps/docs-site/build/`; một bước của `check.sh` |
 | `mise exec -- pnpm --filter docs-site run preview` | Phục vụ bản build của trang web tài liệu tại `http://localhost:3000`; `run dev` thì chạy thử, tự tải lại khi sửa trang |
-| `bash scripts/slice.sh up` | Bật lát hạ tầng trên máy (PostgreSQL, Kafka, Keycloak, MongoDB) và chờ mọi container khoẻ; cần Docker đang chạy |
+| `bash scripts/slice.sh up` | Bật lát hạ tầng trên máy (PostgreSQL, Kafka, Keycloak, MongoDB), chờ mọi container khoẻ, rồi nạp người dùng mẫu vào Keycloak; cần Docker đang chạy |
+| `bash scripts/seed-identity.sh local` | Nạp người dùng mẫu, mật khẩu, bí mật và địa chỉ quay lại của `wallet-web` vào Keycloak đang chạy; `slice.sh up` tự gọi, chạy lại không đổi gì |
 | `bash scripts/slice.sh status` | Mỗi container của lát một dòng kèm trạng thái khoẻ; `logs [<tên>]` xem log |
 | `bash scripts/slice.sh down` | Dừng lát, giữ dữ liệu; `down --volumes` xoá cả dữ liệu của lát |
 | `mise exec -- mvn -q spotless:apply` | Sửa định dạng mã Java |
@@ -95,7 +96,8 @@ tsconfig.base.json, eslint.config.mjs, .prettierrc.json, .markdownlint-cli2.json
 scripts/                            check.sh, check-public-safety.sh, check-nx-projects.sh (mọi module Maven và
                                     script của gói là target Nx), check-contracts.sh (buf, oasdiff), c4.sh (sơ đồ C4
                                     từ Structurizr DSL),
-                                    slice.sh (bật, tắt lát trên máy), lib/secrets.sh (danh sách và hàm sinh bí mật),
+                                    slice.sh (bật, tắt lát trên máy), seed-identity.sh (nạp người dùng mẫu
+                                    vào Keycloak), lib/secrets.sh (danh sách và hàm sinh bí mật),
                                     test/ (<tên>.test.sh: test của phần bảo vệ dữ liệu và
                                     project Compose khác; bước "shell: tests" chạy mọi file)
 contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST;
@@ -106,7 +108,7 @@ deploy/postgres/init/               script tạo role và database, chạy khi t
 deploy/keycloak/realms/             file realm, không có người dùng và bí mật: alpha (lát nạp), beta (chỉ test nạp)
 deploy/keycloak/themes/             theme trang đăng nhập, có dòng môi trường thử nghiệm
 deploy/tenants/                     tenants.schema.json, tenants.local.yaml (lát), sample-data.yaml (người dùng, ví mẫu)
-deploy/package.json, deploy/test/   gói @wallet-platform/deploy: test của file realm, file tenant
+deploy/package.json, deploy/test/   gói @wallet-platform/deploy: test của file realm, file tenant, seed-identity.sh
 test-fixtures/two-tenants/          dữ liệu hai tenant alpha, beta; mọi test cần hai tenant dùng thư mục này
 tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh mục lục và STATUS.md; lối vào src/main.ts
 apps/docs-site/                     trang web tài liệu (Docusaurus) dựng từ docs/; build/ và .docusaurus/ do git bỏ qua
