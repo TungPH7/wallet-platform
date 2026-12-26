@@ -11,10 +11,10 @@ SECRET_NAMES=(
   WALLET_WEB_CLIENT_SECRET
 )
 
-# sample_users <file>: one line "<tenant> <username> <id>" for each user of a sample data file.
+# sample_users <file>: one line for each user of a sample data file: tenant, username and id, with tabs between.
 sample_users() {
   # shellcheck disable=SC2016 # $tenant is a variable of yq.
-  mise exec -- yq '.tenants[] | .tenantId as $tenant | .users[] | [$tenant, .username, .id] | join(" ")' "$1"
+  mise exec -- yq '.tenants[] | .tenantId as $tenant | .users[] | [$tenant, .username, .id] | @tsv' "$1"
 }
 
 # sample_password_name <tenant> <username>: the name of that user's password, SAMPLE_PASSWORD_<TENANT>_<USERNAME>.
@@ -53,7 +53,7 @@ random_secret() {
 ensure_secrets() {
   local file="$1" name value count missing=() names=("${SECRET_NAMES[@]}") users tenant username
   users="$(sample_users "${SEED_SAMPLE_DATA_FILE:-deploy/tenants/sample-data.yaml}")" || return 1
-  while read -r tenant username _; do
+  while IFS=$'\t' read -r tenant username _; do
     [ -n "$tenant" ] || continue
     name="$(sample_password_name "$tenant" "$username")" || return 1
     if [[ " ${names[*]} " == *" $name "* ]]; then

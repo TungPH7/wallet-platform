@@ -14,3 +14,5 @@ apps/docs-site/.docusaurus/
 deploy/compose/.env.local
 deploy/compose/.env.local.new
 deploy/.secrets/
+# Page snapshots of the browser tools; they can hold a password that the browser filled in
+.playwright-mcp/

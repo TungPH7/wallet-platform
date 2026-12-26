@@ -42,9 +42,10 @@ json() { mise exec -- yq --input-format json --output-format json --indent 0 --u
 
 # request <method> <address> <curl settings>: prints the answer; anything but 2xx ends the script.
 # The settings carry credentials, so they go through standard input: arguments are visible to other users.
+# No proxy: every target is on the loopback address, and a proxy would receive the credentials.
 request() {
   local method="$1" address="$2" settings="$3" answer status
-  answer="$(curl --disable --silent --show-error --max-time "$SEED_HTTP_TIMEOUT_SECONDS" \
+  answer="$(curl --disable --noproxy '*' --silent --show-error --max-time "$SEED_HTTP_TIMEOUT_SECONDS" \
     --request "$method" --write-out '\n%{http_code}' --config - "$address" <<<"$settings")" ||
     fail "no answer from Keycloak at $SEED_KEYCLOAK_URL"
   status="${answer##*$'\n'}"
@@ -91,7 +92,7 @@ admin_api() {
 
 # seed_user <tenant> <username> <id>
 seed_user() {
-  local tenant="$1" username="$2" id="$3" url found password_name body
+  local tenant="$1" username="$2" id="$3" url found password_name body created
   login
   url="$(realm_url "$tenant" users)"
   found="$(admin_api GET "$url?username=$username&exact=true")"
@@ -106,8 +107,12 @@ seed_user() {
          "firstName": .displayName}
       ]}' "$SEED_SAMPLE_DATA_FILE" >"$work/partial-import"
     url="$(realm_url "$tenant" partialImport)"
-    admin_api POST "$url" "@$work/partial-import" >/dev/null
-    say "$tenant: created user $username"
+    found="$(admin_api POST "$url" "@$work/partial-import")"
+    created="$(json '[.results[] | select(.action == "ADDED" and .resourceType == "USER") | .resourceName + " " + .id] | join(", ")' \
+      <<<"$found")"
+    [ "$created" = "$username $id" ] ||
+      fail "$tenant: asked Keycloak to create $username $id, it reports: ${created:-no user created}"
+    say "$tenant: created user ${created% *}"
   elif [ "$found" != "$id" ]; then
     fail "$tenant: user $username exists with the id $found, but $SEED_SAMPLE_DATA_FILE says $id"
   fi
@@ -129,7 +134,6 @@ seed_user() {
 # seed_client <tenant> <client id> <public origin of the wallet application>
 seed_client() {
   local tenant="$1" client_id="$2" origin="$3" url found current wanted id
-  [[ "$client_id" =~ ^[A-Za-z0-9._-]+$ ]] || fail "not usable in an address: \"$client_id\""
   login
   url="$(realm_url "$tenant" clients)"
   found="$(admin_api GET "$url?clientId=$client_id")"
@@ -146,6 +150,25 @@ seed_client() {
     admin_api PUT "$url" "$wanted" >/dev/null
     say "$tenant: set the secret and the return addresses of $client_id under $origin/"
   fi
+}
+
+# check_fields <file> <schema file> <definition> <items> <field>...: every field of every item matches the
+# pattern that the schema gives it. The items are a yq expression.
+check_fields() {
+  local file="$1" schema="$2" definition="$3" items="$4" answer line problems=()
+  shift 4
+  # One line per value, "<path> true" or "<path> false"; any other line counts as a problem too.
+  # shellcheck disable=SC2016 # $rules, $item and $field are variables of yq.
+  answer="$(SCHEMA="$schema" DEFINITION="$definition" FIELDS="$*" mise exec -- yq '
+    load(strenv(SCHEMA))["$defs"][strenv(DEFINITION)].properties as $rules |
+    '"$items"' | . as $item | (strenv(FIELDS) | split(" ") | .[]) as $field |
+    ($item | path | join(".")) + "." + $field + " " +
+    ($item | .[$field] // "" | tostring | test($rules | .[$field] | .pattern))' "$file")" ||
+    fail "cannot check $file"
+  while IFS= read -r line; do
+    [ -z "$line" ] || [ "${line##* }" = true ] || problems+=("${line% *}")
+  done <<<"$answer"
+  [ "${#problems[@]}" -eq 0 ] || fail "$file: not allowed by $schema: ${problems[*]}"
 }
 
 case "$#:${1:-}" in
@@ -168,18 +191,33 @@ for file in "$SEED_SECRETS_FILE" "$SEED_TENANTS_FILE" "$SEED_SAMPLE_DATA_FILE"; 
   [ -f "$file" ] || fail "$file is missing"
 done
 
+# Everything is checked before the first request. The patterns are those of the two schema files.
+[[ "$SEED_KEYCLOAK_URL" =~ ^https?://[^/?#@[:space:]]+$ ]] || fail 'SEED_KEYCLOAK_URL must be http(s)://<host>[:<port>]'
+[[ "$SEED_PUBLIC_SCHEME" =~ ^https?$ ]] || fail 'SEED_PUBLIC_SCHEME must be http or https'
+[[ "$SEED_PUBLIC_PORT" =~ ^[0-9]{0,5}$ ]] || fail 'SEED_PUBLIC_PORT must be a port number or empty'
+[[ "$SEED_HTTP_TIMEOUT_SECONDS" =~ ^[1-9][0-9]*$ ]] || fail 'SEED_HTTP_TIMEOUT_SECONDS must be a whole number of seconds'
+check_fields "$SEED_TENANTS_FILE" deploy/tenants/tenants.schema.json tenant '.walletplatform.tenants[]' id host webClientId
+check_fields "$SEED_SAMPLE_DATA_FILE" deploy/tenants/sample-data.schema.json tenant '.tenants[]' tenantId
+check_fields "$SEED_SAMPLE_DATA_FILE" deploy/tenants/sample-data.schema.json user '.tenants[].users[]' \
+  id username email displayName
+for field in id username email; do
+  # shellcheck disable=SC2016 # $tenant is a variable of yq.
+  text="$(FIELD="$field" mise exec -- yq '.tenants[] | .tenantId as $tenant | [.users[] | .[strenv(FIELD)]] |
+    group_by(.) | .[] | select(length > 1) | $tenant + " " + .[0]' "$SEED_SAMPLE_DATA_FILE")"
+  [ -z "$text" ] || fail "$SEED_SAMPLE_DATA_FILE: two users with the same $field in one tenant: ${text//$'\n'/, }"
+done
+
 text="$(mise exec -- yq '.walletplatform.tenants[] | [.id, .host, .webClientId] | join(" ")' "$SEED_TENANTS_FILE")"
 mapfile -t tenants <<<"$text"
 text="$(sample_users "$SEED_SAMPLE_DATA_FILE")"
 mapfile -t users <<<"$text"
 
-# Everything is checked before the first change.
 secret_names=(KEYCLOAK_ADMIN_PASSWORD WALLET_WEB_CLIENT_SECRET)
 seeded=()
 for entry in "${tenants[@]}"; do
   read -r tenant _ <<<"$entry"
   for user in "${users[@]}"; do
-    read -r owner username _ <<<"$user"
+    IFS=$'\t' read -r owner username _ <<<"$user"
     [ "$owner" = "$tenant" ] || continue
     [[ " ${seeded[*]} " == *" $tenant "* ]] || seeded+=("$tenant")
     secret_names+=("$(sample_password_name "$tenant" "$username")")
@@ -200,7 +238,7 @@ for entry in "${tenants[@]}"; do
   read -r tenant host client_id <<<"$entry"
   [[ " ${seeded[*]} " == *" $tenant "* ]] || continue
   for user in "${users[@]}"; do
-    read -r owner username id <<<"$user"
+    IFS=$'\t' read -r owner username id <<<"$user"
     [ "$owner" = "$tenant" ] || continue
     seed_user "$tenant" "$username" "$id"
   done

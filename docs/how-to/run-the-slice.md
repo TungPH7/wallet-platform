@@ -58,7 +58,9 @@ Lát nạp một realm, `alpha`, từ `deploy/keycloak/realms/alpha-realm.json`.
 
 Mọi giá trị nằm trong `deploy/compose/.env.local`; script chỉ in tên. Chạy lại thì người dùng và mật khẩu đã có được giữ nguyên, nên sửa tên hay email trong `sample-data.yaml` cần `down --volumes` rồi `up`. Bí mật và địa chỉ quay lại của `wallet-web` thì luôn được đặt lại cho khớp.
 
-Các biến `SEED_*` để đổi đầu vào ghi ở đầu `scripts/seed-identity.sh`.
+Các biến `SEED_*` để đổi đầu vào ghi ở đầu `scripts/seed-identity.sh`, và chỉ có tác dụng khi gọi thẳng script đó. `slice.sh` bỏ mọi biến `SEED_*` của shell rồi tự đặt đủ, như với `COMPOSE_*`: một `SEED_KEYCLOAK_URL` còn sót lại sẽ nhận mật khẩu quản trị của lát.
+
+Trước lời gọi đầu tiên, script kiểm mọi đầu vào theo khuôn dạng ghi trong `deploy/tenants/tenants.schema.json` và `deploy/tenants/sample-data.schema.json`. Nó gọi Keycloak không qua proxy, kể cả khi shell có `http_proxy`.
 
 ## Mật khẩu
 
@@ -78,6 +80,7 @@ Script trong `deploy/postgres/init/` cũng chỉ chạy khi dữ liệu còn tr�
 | `not every container became healthy` | Hết thời gian chờ, hoặc một container hỏng; danh sách trạng thái in ngay phía trên. Xem [Thời gian chờ](#thời-gian-chờ) | `bash scripts/slice.sh logs <tên>`. Máy chậm thì tăng thời gian chờ: `SLICE_WAIT_SECONDS=600 bash scripts/slice.sh up` (mặc định 300 giây) |
 | `... has CRLF line endings` | `.env.local` đã bị lưu lại với kiểu xuống dòng của Windows; mật khẩu sẽ dính thêm một ký tự | Đổi file về LF rồi chạy lại |
 | `seed-identity: ... has no value for: <tên>` | File bí mật thiếu biến đó; chưa có gì được đổi trong Keycloak | Chạy `bash scripts/slice.sh up`, lệnh này sinh biến còn thiếu |
+| `seed-identity: <file>: not allowed by <lược đồ>: <trường>` | Một giá trị sai khuôn dạng, ví dụ `id` không phải UUID; chưa có gì được đổi trong Keycloak | Sửa trường được nêu; số trong đường dẫn đếm từ 0 |
 | `could not log in as admin with KEYCLOAK_ADMIN_PASSWORD ...` | Mật khẩu quản trị trong file khác mật khẩu trong dữ liệu | Đưa file cũ về, hoặc `down --volumes` rồi `up` |
 | `user <tên> exists with the id ...` | Keycloak đã có người dùng cùng tên nhưng khác `id` trong dữ liệu mẫu | Sửa lại `id` trong file, hoặc `down --volumes` rồi `up` |
 | `... has <tên> more than once` | Một mật khẩu có hai dòng trong `.env.local` | Giữ dòng đang dùng, xoá dòng kia |

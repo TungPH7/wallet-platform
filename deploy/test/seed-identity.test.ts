@@ -1,5 +1,7 @@
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -248,6 +250,131 @@ test('missingSecretStopsTheScript', () => {
   expect(output).toContain('SAMPLE_PASSWORD_ALPHA_BINH');
   expect(output).not.toContain('SAMPLE_PASSWORD_ALPHA_AN');
 });
+
+test(
+  'badInputStopsTheScriptBeforeAnyChange',
+  async () => {
+    const [an, binh] = sampleUsersOf('alpha');
+    if (an === undefined || binh === undefined) throw new Error('the fixture needs two users in alpha');
+    const original = readFileSync(join(ROOT, SAMPLE_DATA_FILE), 'utf8');
+    const tenants = readFileSync(keycloak.tenantsFile, 'utf8');
+    const newId = '00000000-0000-4000-8000-000000000002';
+    const newUser = (id: string, username: string, email: string): string =>
+      original.replace(
+        '    users:\n',
+        `    users:\n      - { id: '${id}', username: '${username}', email: '${email}', displayName: Zed }\n`,
+      );
+    const before = (await usersOf('alpha')).map(({ id }) => id).sort();
+    // The passwords exist, so that the bad value is the only reason to stop.
+    const withPassword = file('zed.env');
+    writeFileSync(withPassword, `${readFileSync(secretsFile, 'utf8')}SAMPLE_PASSWORD_ALPHA_ZED=unused-by-this-test\n`);
+
+    const cases: [field: string, sampleData: string, tenants?: string][] = [
+      ['tenants.0.users.0.id', newUser('../../master', 'zed', 'zed@wallet.test')],
+      ['tenants.0.users.0.username', newUser(newId, 'zed x', 'zed@wallet.test')],
+      ['tenants.0.users.0.email', newUser(newId, 'zed', 'zed@example.com')],
+      [
+        'tenants.0.users.0.displayName',
+        newUser(newId, 'zed', 'zed@wallet.test').replace('displayName: Zed', "displayName: ' '"),
+      ],
+      ['two users with the same id', newUser(binh.id, 'zed', 'zed@wallet.test')],
+      ['two users with the same email', newUser(newId, 'zed', binh.email)],
+      ['two users with the same username', newUser(newId, 'binh', 'zed@wallet.test')],
+      ['tenants.1.tenantId', original.replace('tenantId: beta', 'tenantId: ../beta')],
+      ['walletplatform.tenants.0.host', original, tenants.replace('host: alpha.localhost', 'host: alpha.localhost/x')],
+      ['walletplatform.tenants.1.id', original, tenants.replace('id: beta', 'id: beta/x')],
+      [
+        'walletplatform.tenants.0.webClientId',
+        original,
+        tenants.replace('webClientId: wallet-web', 'webClientId: a&b'),
+      ],
+    ];
+    const badSampleData = file('bad-sample-data.yaml');
+    const badTenants = file('bad-tenants.yaml');
+    for (const [field, sampleText, tenantsText] of cases) {
+      writeFileSync(badSampleData, sampleText);
+      writeFileSync(badTenants, tenantsText ?? tenants);
+      const { status, output } = seed({
+        SEED_SECRETS_FILE: withPassword,
+        SEED_SAMPLE_DATA_FILE: badSampleData,
+        SEED_TENANTS_FILE: badTenants,
+      });
+      const after = (await usersOf('alpha')).map(({ id }) => id).sort();
+      expect.soft(after, `users of alpha after a bad ${field}`).toEqual(before);
+      expect.soft(status, field).toBe(1);
+      expect.soft(output).toContain(field);
+      expect.soft(output).toContain(tenantsText === undefined ? badSampleData : badTenants);
+      expect.soft(output).not.toContain('created user');
+    }
+    const settings: Record<string, string>[] = [
+      { SEED_PUBLIC_SCHEME: 'ftp' },
+      { SEED_PUBLIC_PORT: '80/x' },
+      { SEED_KEYCLOAK_URL: 'file:///x' },
+      { SEED_HTTP_TIMEOUT_SECONDS: 'x' },
+    ];
+    for (const env of settings) {
+      const { status, output } = seed(env);
+      expect.soft(status, Object.keys(env)[0]).toBe(1);
+      expect.soft(output).toContain(Object.keys(env)[0]);
+    }
+  },
+  KEYCLOAK_HOOK_TIMEOUT_MS,
+);
+
+test(
+  'adminPasswordNeverGoesToAProxy',
+  async () => {
+    // Throwaway values: if the script used the proxy, these would reach it and nothing else.
+    const throwaway = file('throwaway.env');
+    writeFileSync(
+      throwaway,
+      [...secrets.keys(), ''].map((name) => (name === '' ? '' : `${name}=throwaway`)).join('\n'),
+    );
+    const seen: string[] = [];
+    const proxy = createServer((request, response) => {
+      seen.push(`${request.method} ${request.url}`);
+      response.writeHead(502).end();
+    });
+    proxy.on('connect', (request, socket) => {
+      seen.push(`CONNECT ${request.url}`);
+      socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+      for (const [variable, target] of [
+        ['http_proxy', 'http://127.0.0.1:1'],
+        ['HTTPS_PROXY', 'https://127.0.0.1:1'],
+        ['ALL_PROXY', 'http://127.0.0.1:1'],
+      ] as const) {
+        const inherited = Object.fromEntries(
+          Object.entries(process.env).filter(([name]) => !/^SEED_|_proxy$/i.test(name)),
+        );
+        // Not spawnSync: the proxy runs in this process and has to be able to answer.
+        const output = await new Promise<string>((resolve) => {
+          const env = {
+            ...inherited,
+            [variable]: address,
+            SEED_KEYCLOAK_URL: target,
+            SEED_SECRETS_FILE: throwaway,
+            SEED_TENANTS_FILE: keycloak.tenantsFile,
+            SEED_SAMPLE_DATA_FILE: SAMPLE_DATA_FILE,
+          };
+          execFile('bash', ['scripts/seed-identity.sh', 'local'], { cwd: ROOT, env }, (error, _stdout, stderr) =>
+            resolve(error === null ? 'the script succeeded' : stderr),
+          );
+        });
+        // Nothing listens at the target; the message shows that the script got as far as sending the password.
+        expect.soft(output).toContain('no answer from Keycloak');
+        expect.soft(seen, variable).toEqual([]);
+        seen.length = 0;
+      }
+    } finally {
+      proxy.close();
+    }
+  },
+  KEYCLOAK_HOOK_TIMEOUT_MS,
+);
 
 test(
   'userWithAnotherIdStopsTheScript',

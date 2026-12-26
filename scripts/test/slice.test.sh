@@ -80,12 +80,15 @@ cp scripts/lib/secrets.sh "$work/repo/scripts/lib/"
 cp deploy/versions.env "$work/repo/deploy/"
 cp deploy/compose/infra.yaml "$work/repo/deploy/compose/"
 
-# Records its arguments and the secrets file it is given.
+# Records its arguments and every SEED_* variable it is given.
 cat >"$work/repo/scripts/seed-identity.sh" <<'FAKE'
-printf '%s %s\n' "$*" "$SEED_SECRETS_FILE" >>"$FAKE_SEED_LOG"
+{
+  printf 'call %s\n' "$*"
+  for name in $(compgen -e SEED_ | LC_ALL=C sort); do printf '%s=%s\n' "$name" "${!name}"; done
+} >>"$FAKE_SEED_LOG"
 FAKE
 # slice.sh uses mise only to read the sample users, and a scratch directory has no pinned tools.
-printf '#!/usr/bin/env bash\necho "alpha an some-id"\n' >"$work/bin/mise"
+printf '#!/usr/bin/env bash\nprintf "alpha\\tan\\tsome-id\\n"\n' >"$work/bin/mise"
 chmod +x "$work/bin/mise"
 
 cat >"$work/bin/docker" <<'FAKE'
@@ -105,6 +108,9 @@ export FAKE_DOCKER_LOG="$work/calls" FAKE_SEED_LOG="$work/seed-calls"
 export PATH="$work/bin:$PATH"
 export COMPOSE_PROJECT_NAME=decoy COMPOSE_FILE=decoy.yaml COMPOSE_PROFILES=decoy \
   COMPOSE_ENV_FILES=decoy.env COMPOSE_REMOVE_ORPHANS=1 COMPOSE_STATUS_STDOUT=1
+# Left over from other work, these would send the admin password of the slice to another server.
+export SEED_KEYCLOAK_URL=http://decoy.test SEED_SECRETS_FILE=decoy.env SEED_TENANTS_FILE=decoy.yaml \
+  SEED_SAMPLE_DATA_FILE=decoy.yaml SEED_PUBLIC_SCHEME=decoy SEED_PUBLIC_PORT=1 SEED_HTTP_TIMEOUT_SECONDS=1 SEED_DECOY=1
 
 for arguments in up status logs 'logs kafka' down 'down --volumes'; do
   : >"$FAKE_DOCKER_LOG"
@@ -128,8 +134,19 @@ for arguments in up status logs 'logs kafka' down 'down --volumes'; do
   done <"$FAKE_DOCKER_LOG"
 done
 
-[ "$(cat "$FAKE_SEED_LOG")" = 'local deploy/compose/.env.local' ] ||
-  fail "slice.sh must seed Keycloak once, in \"up\", from its own secrets file; calls: $(cat "$FAKE_SEED_LOG")"
+port_of() { sed -n "s/^$1=//p" deploy/versions.env; }
+cat >"$work/seed-expected" <<EXPECTED
+call local
+SEED_HTTP_TIMEOUT_SECONDS=30
+SEED_KEYCLOAK_URL=http://127.0.0.1:$(port_of KEYCLOAK_PORT)
+SEED_PUBLIC_PORT=$(port_of WALLET_WEB_PORT)
+SEED_PUBLIC_SCHEME=http
+SEED_SAMPLE_DATA_FILE=deploy/tenants/sample-data.yaml
+SEED_SECRETS_FILE=deploy/compose/.env.local
+SEED_TENANTS_FILE=deploy/tenants/tenants.local.yaml
+EXPECTED
+diff "$work/seed-expected" "$FAKE_SEED_LOG" ||
+  fail 'slice.sh must seed Keycloak once, in "up", with its own inputs only (expected <, got >)'
 
 [ "$failures" -eq 0 ] || { printf 'slice.test.sh: %d failed\n' "$failures" >&2; exit 1; }
-printf 'slice.test.sh: ok, every Docker call is limited to the project %s\n' "$PROJECT"
+printf 'slice.test.sh: ok, every Docker call is limited to the project %s and the seeding to its own inputs\n' "$PROJECT"

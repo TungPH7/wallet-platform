@@ -107,7 +107,8 @@ deploy/compose/                     file Docker Compose của lát; .env.local d
 deploy/postgres/init/               script tạo role và database, chạy khi thư mục dữ liệu còn trống
 deploy/keycloak/realms/             file realm, không có người dùng và bí mật: alpha (lát nạp), beta (chỉ test nạp)
 deploy/keycloak/themes/             theme trang đăng nhập, có dòng môi trường thử nghiệm
-deploy/tenants/                     tenants.schema.json, tenants.local.yaml (lát), sample-data.yaml (người dùng, ví mẫu)
+deploy/tenants/                     tenants.schema.json, tenants.local.yaml (lát), sample-data.yaml (người dùng, ví mẫu),
+                                    sample-data.schema.json
 deploy/package.json, deploy/test/   gói @wallet-platform/deploy: test của file realm, file tenant, seed-identity.sh
 test-fixtures/two-tenants/          dữ liệu hai tenant alpha, beta; mọi test cần hai tenant dùng thư mục này
 tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh mục lục và STATUS.md; lối vào src/main.ts
