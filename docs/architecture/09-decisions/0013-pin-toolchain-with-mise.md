@@ -38,7 +38,7 @@ Cách repo dùng mise:
 - `mise.lock` ghi đường dẫn tải và checksum cho các nền tảng, gồm `windows-x64` và `linux-x64` (`mise lock --platform windows-x64,linux-x64`).
 - Mọi lệnh công cụ chạy qua `mise exec -- <lệnh>`; `scripts/check.sh` bắt đầu bằng `mise install --locked`.
 - CI dùng `jdx/mise-action` (ghim bằng mã commit đầy đủ, kèm comment `v5`) để cài mise và các công cụ trong repo.
-- Gói npm ghim đúng phiên bản (không có `^`) trong `package.json` và `pnpm-lock.yaml`; công cụ npm mà cả gốc lẫn một gói workspace cùng khai thì ghim ở mục `catalog` của `pnpm-workspace.yaml`, còn `package.json` ghi `catalog:`; thư viện và plugin Java ghim trong các `pom.xml` ([0017](0017-java-25-spring-boot-4-maven.md)). mise khoá công cụ dòng lệnh, không khoá các gói đó.
+- Gói npm ghim đúng phiên bản (không có `^`) trong `package.json` và `pnpm-lock.yaml`; công cụ npm mà cả gốc lẫn một gói workspace cùng khai, và thư viện mà từ hai gói workspace trở lên cùng dùng, thì ghim ở mục `catalog` của `pnpm-workspace.yaml`, còn `package.json` ghi `catalog:`; thư viện và plugin Java ghim trong các `pom.xml` ([0017](0017-java-25-spring-boot-4-maven.md)). mise khoá công cụ dòng lệnh, không khoá các gói đó.
 
 Phiên bản cụ thể chỉ ghi ở `mise.toml`, `mise.lock`, `package.json`, `pnpm-workspace.yaml` và các `pom.xml`; trang này không chép lại số phiên bản để không bị cũ.
 

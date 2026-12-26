@@ -13,6 +13,7 @@ title: "Đơn vị 03: hợp đồng trong repo và kiểm phá tương thích"
   - `docs: apply coordinator rulings for stage 1 task 3`: các quyết định của phiên điều phối.
   - `docs: record the clean clone run for stage 1 task 3`: bằng chứng chạy lại trên bản clone sạch.
   - `fix: declare typescript in contracts-events and check every openapi file`: các sửa sau vòng soát độc lập.
+  - `docs: say how to add a catalog tool`: cách thêm công cụ đã có trong `catalog`.
 
 ## Pull request
 
@@ -270,6 +271,17 @@ Lỗi trước khi sửa:
 - `lint` và `test` cũng gọi công cụ chưa khai, nên gói khai thêm `eslint`, `prettier`, `vitest`. `build` gọi `buf`, do mise quản lý, và `protoc-gen-es`, đã khai từ trước.
 - Giữ phiên bản của gói bằng phiên bản ở gốc: số phiên bản của bốn công cụ chỉ nằm ở mục `catalog` của `pnpm-workspace.yaml`; `package.json` ở gốc và của gói đều ghi `catalog:`. Nguồn: <https://pnpm.io/catalogs>, đọc ngày 2026-12-26. Trang đó không nói rõ `package.json` ở gốc có dùng được `catalog:` không; đã thử với `pnpm add -w -D -E --save-catalog`, dùng được.
 - `docs-tools` cũng gọi công cụ của gốc nhưng không có phụ thuộc npm riêng, nên không có bản khác để che. Không sửa ở đây.
+
+- Thêm công cụ đã có trong `catalog` vào một gói khác: dùng `pnpm add -D <gói>@catalog:`. Thử ngày 2026-12-26 trong một bản clone ở commit `18a5fcd`, pnpm 11.8.0, hai gói mới `services/trial-a` và `services/trial-b`:
+
+  ```text
+  $ mise exec -- pnpm add -D -E typescript@latest; echo exit=$?      (services/trial-a)
+  exit=0        package.json: "typescript": "7.1.2"      tsc --version: 7.1.2
+  $ mise exec -- pnpm add -D typescript@catalog:; echo exit=$?       (services/trial-b)
+  exit=0        package.json: "typescript": "catalog:"   tsc --version: 6.0.3
+  ```
+
+  Nguồn, đọc cùng ngày: <https://pnpm.io/catalogs> ghi `catalogMode` mặc định là `manual`, tức `pnpm add` không tự dùng `catalog`. Trang đó và <https://pnpm.io/cli/add> không nêu dạng `<gói>@catalog:`, nên căn cứ của dạng này là lần thử ở trên.
 
 **2. `check-contracts.sh oasdiff` bỏ qua file ngoài `contracts/openapi/*.yaml` mà không báo.** Script giờ liệt kê cả thư mục con, và hỏng khi có file không mang đuôi `.yaml`. File thử đã xoá; đầu ra lược hai dòng `SKIPPED` của hai hợp đồng thật:
 
