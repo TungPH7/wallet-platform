@@ -13,6 +13,7 @@ title: "Đơn vị 03b: kiểm tra OpenAPI chặn cả cảnh báo"
   - `fix: close the ways around the openapi check`: script, và phần đầu của file cho qua.
   - `docs: describe the limits of accepted openapi warnings`: thiết kế mục 7.6, 0010, hướng dẫn và bản ghi này.
   - `fix: close symlink, external ref and file name gaps in the openapi check`: vòng sửa 1, cả script và tài liệu.
+  - `fix: refuse submodules and odd file names in the openapi check`: vòng sửa 2, cả script và tài liệu.
 
 ## Pull request
 
@@ -24,7 +25,7 @@ Bước `contracts: oasdiff breaking` nay hỏng ở cả thay đổi mức `war
 
 - **Đường cho qua một cảnh báo có chủ ý:** một dòng trong `contracts/openapi/oasdiff-warn-ignore.txt`, có lý do ngay trên dòng đó. File hiện chưa có dòng nào. Cách ghi: [Cho qua một cảnh báo của oasdiff](../../../docs/how-to/run-checks.md#cho-qua-một-cảnh-báo-của-oasdiff).
 - **Mức `error` không có đường cho qua.** Riêng việc xoá thứ đã đánh dấu `deprecated` ở một thay đổi trước thì oasdiff không coi là lỗi, xem 0010. Không chỗ nào trong repo dùng `--err-ignore`.
-- **Luật "chỉ file `.yaml`" của `contracts/openapi/` vẫn giữ**, trừ đúng đường dẫn của file cho qua.
+- **Luật "chỉ file `.yaml`" của `contracts/openapi/` vẫn giữ**, trừ đúng đường dẫn của file cho qua, và thêm tập ký tự được phép trong tên.
 - **Mỗi hợp đồng OpenAPI là một file tự đủ,** không có `$ref` ra ngoài file.
 
 ### Lựa chọn khi làm
@@ -232,7 +233,7 @@ Vòng soát độc lập ngày 2026-12-26 nêu ba lỗi quan trọng và năm l�
 
 | Điểm | Lỗi | Sửa |
 | --- | --- | --- |
-| 1 | Liên kết tượng trưng trong `contracts/` che hợp đồng và giữ dòng cho qua cũ còn hiệu lực | Cả ba bước từ chối liên kết và submodule, ở cây làm việc và ở nhánh gốc |
+| 1 | Liên kết tượng trưng trong `contracts/` che hợp đồng và giữ dòng cho qua cũ còn hiệu lực | Cả ba bước từ chối liên kết ở cây làm việc và ở nhánh gốc. Submodule khi đó chỉ bị từ chối ở nhánh gốc, xem vòng sửa 2 |
 | 2 | `$ref` tới URL: nội dung sau URL hỏng mà bước vẫn đạt | `--allow-external-refs=false`. Hợp đồng mới cũng được nạp thử, để không vào `main` rồi mới hỏng |
 | 3 | Quy tắc so khớp viết sai cho bốn luật `api-security-component-*` | Sửa trong hướng dẫn, 0010 và phần đầu của file cho qua |
 | 4 | Hợp đồng có tên file ngoài ASCII bị coi là mới, và xoá nó không bị báo | Đọc danh sách file bằng `git ls-tree -z` |
@@ -380,6 +381,125 @@ check-contracts: git attribute not allowed: contracts/openapi/oasdiff-warn-ignor
 exit=1
 ```
 
+### Vòng sửa 2
+
+Vòng soát lại ngày 2026-12-26 xác nhận cả tám điểm của vòng 1, và nêu thêm một lỗi quan trọng và ba lỗi nhỏ. Cả bốn đã sửa. "Script trước" là bản ở commit `28a2a71`.
+
+| Điểm | Lỗi | Sửa |
+| --- | --- | --- |
+| A | Submodule chỉ bị từ chối ở nhánh gốc: thay đổi thêm nó đạt, mọi thay đổi sau đó hỏng | Từ chối cùng loại mục ở cây làm việc, ở index và ở nhánh gốc |
+| B | Hợp đồng có ký tự xuống dòng trong tên không được so | Tên trong `contracts/openapi/` phải thuộc một tập ký tự cố định, kiểm ở cả ba nơi |
+| C | Không chỗ nào nói `lint` cần nhánh gốc | Ghi ở hướng dẫn và ở đầu script |
+| D | oasdiff bỏ qua endpoint có `x-stability-level: draft` hoặc `alpha` | `--stability-level draft`: so mọi endpoint |
+
+Mục bị từ chối mà vẫn vào `main` bằng cách khác thì pull request gỡ nó cũng hỏng. Cách thoát ghi ở [Khi nhánh gốc có mục bị từ chối](../../../docs/how-to/run-checks.md#khi-nhánh-gốc-có-mục-bị-từ-chối).
+
+Chạy 133 trường hợp (107 của vòng soát, 13 của vòng sửa 1, 13 mới) với cả hai script, trong container tạm Ubuntu 24.04 và trong Git Bash. Các hàng đổi mã thoát trên Linux:
+
+| Trường hợp | Script trước | Script mới |
+| --- | --- | --- |
+| Thay đổi thêm submodule dưới `contracts/openapi` | 0 | 1 |
+| Liên kết chỉ có ở index | 0 | 1 |
+| Tên có ký tự xuống dòng: file mới, xoá `balance`, xoá cả file | 0 | 1 |
+| Tên có ký tự xuống dòng, chỉ có ở index | 0 | 1 |
+| Thư mục con có dấu cách trong tên | 0 | 1 |
+| Hợp đồng mới có tên ngoài ASCII | 0 | 1 |
+| Endpoint `draft`: xoá `balance` | 0 | 1 |
+| Endpoint `draft`: xoá cả endpoint | 0 | 1 |
+
+Các hàng giữ nguyên và đúng ý định:
+
+| Trường hợp | Script mới |
+| --- | --- |
+| Hợp đồng không đổi; endpoint `draft` không đổi; `draft` lên `alpha`; tên hợp lệ trong thư mục con | 0 |
+| Endpoint đang có chuyển xuống `draft` | 1 |
+| Gỡ submodule khi nhánh gốc còn nó | 1 |
+| Cùng việc gỡ, `NX_BASE` là commit sạch trước đó | 0 |
+| Xoá endpoint đã `deprecated`; `NX_BASE=HEAD` | 0, như vòng 1 |
+| File mới rỗng, hoặc YAML không phải OpenAPI | 0, in `SKIPPED`; bước này không kiểm tính hợp lệ của đặc tả |
+
+Trong Git Bash, submodule, tên có dấu cách, tên ngoài ASCII, file mới có ký tự xuống dòng trong tên, liên kết ở index và endpoint `draft` cho cùng kết quả: script trước 0, script mới 1. Ba chỗ khác Linux:
+
+- `ln -s` chép file thay vì tạo liên kết, nên các trường hợp tạo liên kết trong cây làm việc không thử được gì.
+- Tên có ký tự xuống dòng ở nhánh gốc: script trước đã thoát 1. Tên như vậy chỉ có ở index thì không thử được, vì git trên Windows không cho thêm.
+- Nhánh gốc có `$ref` tới file khác: thoát 1 với cả hai script, trên Linux là 0. Quy tắc file tự đủ không cho trạng thái này vào `main`.
+
+Các đoạn dưới lấy từ Linux, lược như vòng 1, thêm dòng `ok` của `wallet-ledger-v1.yaml`.
+
+**Điểm A.**
+
+```text
+--- script trước: thay đổi thêm submodule
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+exit=0
+--- script trước: thay đổi kế tiếp gỡ nó
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: contracts/ at 131fa48 holds an entry that is not a regular file: 160000 commit 28a2a71  contracts/openapi/sub
+exit=1
+--- script mới: thay đổi thêm submodule
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: contracts/ in the index holds an entry that is not a regular file: 160000 79191dd 0  contracts/openapi/sub
+exit=1
+--- script mới: gỡ submodule, NX_BASE là commit sạch trước đó
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+exit=0
+```
+
+**Điểm B.** Tên thử là hai đường dẫn hợp lệ nối bằng một ký tự xuống dòng.
+
+```text
+--- script trước: xoá balance
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: name not allowed in the working tree: $'contracts/openapi/notification-v1.yaml\ncontracts/openapi/wallet-ledger-v1.yaml'; use letters, digits, dot, underscore and hyphen, and the ending .yaml
+check-contracts: name not allowed in the index: $'contracts/openapi/notification-v1.yaml\ncontracts/openapi/wallet-ledger-v1.yaml'; use letters, digits, dot, underscore and hyphen, and the ending .yaml
+check-contracts: name not allowed in 5401fe2: $'contracts/openapi/notification-v1.yaml\ncontracts/openapi/wallet-ledger-v1.yaml'; use letters, digits, dot, underscore and hyphen, and the ending .yaml
+exit=1
+--- script trước: xoá cả file
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: name not allowed in the index: $'contracts/openapi/notification-v1.yaml\ncontracts/openapi/wallet-ledger-v1.yaml'; use letters, digits, dot, underscore and hyphen, and the ending .yaml
+check-contracts: name not allowed in 5401fe2: $'contracts/openapi/notification-v1.yaml\ncontracts/openapi/wallet-ledger-v1.yaml'; use letters, digits, dot, underscore and hyphen, and the ending .yaml
+exit=1
+```
+
+**Điểm D.** Hợp đồng thử `n.yaml` có `x-stability-level: draft` ở `GET /v1/wallets/me`.
+
+```text
+--- script trước: xoá balance
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/n.yaml has no error and no unaccepted warning against 09b39a6
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 1 error, 0 warning, 0 info
+error [response-required-property-removed] at contracts/openapi/n.yaml
+  in API GET /v1/wallets/me
+    removed the required property `balance` from the response with the `200` status
+check-contracts: contracts/openapi/n.yaml has an error or an unaccepted warning, or could not be compared with a785147
+exit=1
+--- script trước: xoá endpoint
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/n.yaml has no error and no unaccepted warning against 09b39a6
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 1 error, 0 warning, 0 info
+error [api-path-removed-without-deprecation] at contracts/openapi/n.yaml
+  in API GET /v1/wallets/me
+    API path removed without deprecation
+check-contracts: contracts/openapi/n.yaml has an error or an unaccepted warning, or could not be compared with a785147
+exit=1
+```
+
 ### `check.sh`
 
 Đầu ra rút gọn:
@@ -416,6 +536,7 @@ exit=0
 4. Vì sao phải dán cảnh báo vào bản ghi trước khi thêm dòng cho qua?
 5. Một file `.oasdiff.yaml` ở gốc repo làm hỏng cổng kiểm bằng cách nào? Vì sao vừa từ chối file đó vừa truyền `--config`?
 6. Vì sao một `$ref` tới URL làm phép so hai phiên bản mất ý nghĩa?
+7. Vì sao một mục bị từ chối phải làm hỏng chính thay đổi thêm nó, không phải thay đổi sau?
 
 ## Owner result
 

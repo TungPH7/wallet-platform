@@ -3,7 +3,8 @@
 # this order, before any Nx step, so that a breaking contract change is reported as such and not as a
 # compile error somewhere else.
 #
-# Usage: bash scripts/check-contracts.sh lint           buf lint on the event contracts
+# Usage: bash scripts/check-contracts.sh lint           buf lint on the event contracts; needs the base
+#                                                      revision too, see refuse_hidden_entries
 #        bash scripts/check-contracts.sh buf-breaking   event contracts against the base revision
 #        bash scripts/check-contracts.sh oasdiff        OpenAPI files against the base revision
 #
@@ -29,17 +30,44 @@ require_base() {
     die "the base revision \"$base\" is not in this clone; run \`git fetch origin main\`, or check out with the full history"
 }
 
-# git stores a symbolic link as its target path, and lists nothing below a linked directory, so a link
-# (or a submodule) in contracts/ would hide contracts and warnings from the comparison. Refused in the
-# working tree and in the base revision.
-refuse_links() {
+# git stores a symbolic link as its target path, and lists nothing below a linked directory or a
+# submodule, so either one in contracts/ would hide contracts and warnings from the comparison. The
+# index is checked as well as the working tree, where a submodule is a plain directory: the change that
+# adds an entry must fail, because once the entry is in the base every later change fails.
+refuse_hidden_entries() {
   local found
-  found="$(find contracts -type l)" || die "could not look for symbolic links in contracts"
+  found="$(find contracts ! -type f ! -type d)" || die "could not list contracts in the working tree"
   [ -z "$found" ] ||
-    die "${found//$'\n'/, } is a symbolic link; contracts/ must hold regular files and directories only"
+    die "contracts/ in the working tree holds an entry that is not a regular file: ${found//$'\n'/, }"
+  found="$(git ls-files -s -- contracts | awk '$1 !~ /^100/')" || die "could not list contracts in the index"
+  [ -z "$found" ] ||
+    die "contracts/ in the index holds an entry that is not a regular file: ${found//$'\n'/, }"
   found="$(git ls-tree -r "$base" -- contracts | awk '$1 !~ /^100/')" || die "could not list contracts at $base"
   [ -z "$found" ] ||
     die "contracts/ at $base holds an entry that is not a regular file: ${found//$'\n'/, }"
+}
+
+# Reads NUL-terminated paths and refuses every one that is not a plainly named .yaml file, so that no
+# later step has to handle an odd name. $1 says where the paths come from.
+refuse_odd_names() {
+  local LC_ALL=C path odd=0
+  while IFS= read -r -d '' path; do
+    # The one file here that is not a contract.
+    [ "$path" != "$warn_ignore" ] || continue
+    if [[ ! "$path" =~ ^contracts/openapi(/[A-Za-z0-9._-]+)+\.yaml$ ]]; then
+      printf 'check-contracts: name not allowed in %s: %q; use letters, digits, dot, underscore and hyphen, and the ending .yaml\n' "$1" "$path" >&2
+      odd=1
+    fi
+  done
+  return "$odd"
+}
+
+refuse_odd_openapi_names() {
+  local failed=0
+  find contracts/openapi ! -type d -print0 | refuse_odd_names 'the working tree' || failed=1
+  git ls-files -z -- contracts/openapi | refuse_odd_names 'the index' || failed=1
+  git ls-tree -r -z --name-only "$base" -- contracts/openapi | refuse_odd_names "$base" || failed=1
+  [ "$failed" -eq 0 ] || exit 1
 }
 
 # Files with the extension $2 under the directory $1 in the base revision, one path per line. With -z
@@ -94,14 +122,16 @@ added_entries() {
 }
 
 # Compares two versions of an OpenAPI file. Each file must be self-contained: the content behind a $ref
-# to a URL or another file can change without a change of the contract file.
+# to a URL or another file can change without a change of the contract file. The level draft includes
+# every endpoint; by default oasdiff leaves out those marked draft or alpha.
 run_oasdiff() {
   mise exec -- oasdiff breaking --config "$work/config.yaml" --allow-external-refs=false \
-    --fail-on WARN --warn-ignore "$work/warn-ignore.txt" "$1" "$2"
+    --stability-level draft --fail-on WARN --warn-ignore "$work/warn-ignore.txt" "$1" "$2"
 }
 
 oasdiff_breaking() {
   refuse_oasdiff_config
+  refuse_odd_openapi_names
   local in_base in_tree file failed=0
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
@@ -126,13 +156,7 @@ oasdiff_breaking() {
   in_tree=0
   while IFS= read -r file; do
     [ -n "$file" ] || continue
-    # The one file here that is not a contract.
     [ "$file" != "$warn_ignore" ] || continue
-    if [[ "$file" != *.yaml ]]; then
-      printf 'check-contracts: %s is not a .yaml file, so it would never be compared; rename or move it\n' "$file" >&2
-      failed=1
-      continue
-    fi
     in_tree=$((in_tree + 1))
     case $'\n'"$in_base"$'\n' in
       *$'\n'"$file"$'\n'*) ;;
@@ -156,7 +180,7 @@ case "${1:-}" in
   *) die "usage: bash scripts/check-contracts.sh lint|buf-breaking|oasdiff" ;;
 esac
 require_base
-refuse_links
+refuse_hidden_entries
 
 case "$1" in
   lint)
