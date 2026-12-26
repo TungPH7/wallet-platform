@@ -88,4 +88,9 @@ fi
 step "shell: shellcheck"
 git ls-files -z -- '*.sh' | xargs -0 mise exec -- shellcheck --format=gcc
 
+step "shell: tests"
+for test in scripts/test/*.test.sh; do
+  bash "$test"
+done
+
 printf '== all checks passed\n'

@@ -94,7 +94,8 @@ tsconfig.base.json, eslint.config.mjs, .prettierrc.json, .markdownlint-cli2.json
 scripts/                            check.sh, check-public-safety.sh, check-nx-projects.sh (mọi module Maven và
                                     script của gói là target Nx), check-contracts.sh (buf, oasdiff), c4.sh (sơ đồ C4
                                     từ Structurizr DSL),
-                                    slice.sh (bật, tắt lát trên máy), lib/secrets.sh (danh sách và hàm sinh bí mật)
+                                    slice.sh (bật, tắt lát trên máy), lib/secrets.sh (danh sách và hàm sinh bí mật),
+                                    test/ (test của script shell, <tên>.test.sh, check.sh chạy mọi file)
 contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST)
 deploy/versions.env                 tham chiếu image container kèm digest và cổng trên máy, nơi duy nhất ghi chúng
 deploy/compose/                     file Docker Compose của lát; .env.local do slice.sh sinh, git bỏ qua

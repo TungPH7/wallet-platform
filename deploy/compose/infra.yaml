@@ -5,6 +5,8 @@
 # Ports are published on 127.0.0.1 only. Inside the slice, containers reach each other by service
 # name on the container port. Every directory that an image declares as a volume is mapped below, to
 # a named volume or to tmpfs, so that no anonymous volume is left behind by `slice.sh down`.
+#
+# scripts/slice.sh reads the project name from the next line.
 name: wallet-platform
 
 services:

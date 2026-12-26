@@ -7,12 +7,23 @@
 #        bash scripts/slice.sh down              stop and remove the containers, keep the data
 #        bash scripts/slice.sh down --volumes    the same, and delete the data of the slice
 #
-# SLICE_WAIT_SECONDS is the longest time `up` waits for health (default 300). Images and ports come
-# from deploy/versions.env, passwords from deploy/compose/.env.local, which `up` generates.
+# SLICE_WAIT_SECONDS (default 300) limits the wait for health once every container has been started. It
+# does not cover the time before that: pulling images, and holding Keycloak back until PostgreSQL is
+# healthy. The health check of PostgreSQL ends that second wait after about 3 minutes at most.
+# Images and ports come from deploy/versions.env, passwords from deploy/compose/.env.local, which `up`
+# generates.
+#
+# Other projects share the Docker daemon. Every call here is limited to the Compose project of this
+# repository; scripts/test/slice.test.sh checks that.
 # How to use it: docs/how-to/run-the-slice.md
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# Settings that Compose takes from the environment can point it at another project, other files or
+# other profiles. None of them is wanted here. DOCKER_HOST and DOCKER_CONTEXT stay: they choose the
+# daemon, for every call alike.
+unset "${!COMPOSE_@}"
 
 # shellcheck source=lib/secrets.sh
 . scripts/lib/secrets.sh
@@ -20,8 +31,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 VERSIONS_FILE=deploy/versions.env
 SECRETS_FILE=deploy/compose/.env.local
 COMPOSE_FILES=(deploy/compose/infra.yaml)
-# The `name` in the Compose files. Compose labels every container and volume it creates with it.
-PROJECT_LABEL=com.docker.compose.project=wallet-platform
+# The project name is defined once, as `name` in the Compose file. Compose labels every container,
+# network and volume it creates with it.
+PROJECT="$(sed -n 's/^name: \([a-z0-9][a-z0-9_-]*\)$/\1/p' deploy/compose/infra.yaml)"
+PROJECT_LABEL="com.docker.compose.project=$PROJECT"
 
 usage() {
   printf 'usage: bash scripts/slice.sh up | status | logs [<service>] | down [--volumes]\n' >&2
@@ -58,8 +71,10 @@ load_secrets_or_placeholders() {
   done
 }
 
+# The only place that calls Compose. The flags win over anything else that names a project; --env-file
+# also keeps Compose from reading a .env file next to the Compose file.
 compose() {
-  local args=() file
+  local args=(--project-name "$PROJECT" --env-file "$VERSIONS_FILE") file
   for file in "${COMPOSE_FILES[@]}"; do args+=(--file "$file"); done
   docker compose "${args[@]}" "$@"
 }
@@ -116,7 +131,7 @@ up() {
   load_env "$SECRETS_FILE"
   if ! compose up --detach --wait --wait-timeout "$wait_seconds"; then
     status >&2
-    fail "not every container became healthy (limit: $wait_seconds seconds); see \"bash scripts/slice.sh logs <service>\""
+    fail "not every container became healthy (limit after the start: $wait_seconds seconds); see \"bash scripts/slice.sh logs <service>\""
   fi
 }
 
@@ -129,6 +144,7 @@ case "$command" in
   *) usage ;;
 esac
 
+[ -n "$PROJECT" ] || fail 'found no project name in deploy/compose/infra.yaml'
 require_docker
 load_env "$VERSIONS_FILE"
 case "$command" in

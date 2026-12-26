@@ -10,6 +10,7 @@ title: "Đơn vị 04: lát hạ tầng trên máy bằng một lệnh"
 - Commit:
   - `feat: add local infrastructure slice started by one command`: lát, bước shellcheck, tài liệu và bản ghi này.
   - `docs: record pull request and contract checks for stage 1 task 4`: liên kết pull request và bằng chứng từ CI.
+  - `fix: pin the compose project name and make ensure_secrets append safely`: các sửa của vòng soát 1.
 
 ## Pull request
 
@@ -17,7 +18,7 @@ title: "Đơn vị 04: lát hạ tầng trên máy bằng một lệnh"
 
 ## What changed and why
 
-`bash scripts/slice.sh up` bật PostgreSQL, Kafka, Keycloak và MongoDB, sinh mật khẩu, và chỉ thoát 0 khi cả bốn báo khoẻ. Mỗi service của các task sau thêm container của mình vào lát này. `check.sh` có thêm bước cuối "shell: shellcheck" cho mọi file `.sh` mà git theo dõi.
+`bash scripts/slice.sh up` bật PostgreSQL, Kafka, Keycloak và MongoDB, sinh mật khẩu, và chỉ thoát 0 khi cả bốn báo khoẻ. Mỗi service của các task sau thêm container của mình vào lát này. `check.sh` có thêm hai bước cuối: "shell: shellcheck" cho mọi file `.sh` mà git theo dõi, và "shell: tests" cho các test trong `scripts/test/`.
 
 Cách dùng: [Chạy lát trên máy](../../../docs/how-to/run-the-slice.md).
 
@@ -51,6 +52,40 @@ Cách dùng: [Chạy lát trên máy](../../../docs/how-to/run-the-slice.md).
 ### Sửa ngoài file của task, theo phiên điều phối
 
 - `CLAUDE.md` và mục "Global Constraints" của kế hoạch: câu về `pnpm add -D <gói>@catalog:` thêm "(thư viện chạy thật thì bỏ `-D`)", để thư viện chạy thật dùng chung qua `catalog` không bị thêm nhầm vào phụ thuộc phát triển.
+
+### Sửa sau vòng soát 1
+
+1. **`slice.sh` có thể tác động lên project Compose khác (nghiêm trọng).** `COMPOSE_PROJECT_NAME` trong shell thắng `name:` của file Compose, nên `down` có thể đã gỡ container của dự án khác. Nay mọi lời gọi truyền `--project-name`, và các biến `COMPOSE_*` bị xoá khi script bắt đầu. Tên project chỉ ghi ở `name:` của `infra.yaml`; script đọc nó từ đó, và nhãn dùng để lọc container và volume lấy từ cùng giá trị.
+2. **`ensure_secrets` làm hỏng mật khẩu cuối** khi file không kết thúc bằng dấu xuống dòng. Nay đã sửa. Ba trường hợp được quyết cùng lúc:
+   - giá trị trống được coi là thiếu, và dòng đó được thay;
+   - file có CRLF bị từ chối;
+   - một tên có hai dòng bị từ chối.
+
+   Khi từ chối, file giữ nguyên.
+3. **`SLICE_WAIT_SECONDS` được mô tả sai.** Nó không gồm lúc Keycloak chờ PostgreSQL. Tài liệu nay ghi đúng, kèm mức trên khoảng 3 phút và cách tính. *Không gộp thành một hạn chung*: `docker compose` không có cờ nào giới hạn khoảng chờ này. Cắt lệnh từ bên ngoài có thể để tiến trình con chạy tiếp trên Windows (suy luận, chưa thử). Chia `up` thành từng đợt thì phải giữ tay một danh sách phụ thuộc.
+4. **Giới hạn kernel của MongoDB** được ghi vào "Chưa chạy, chưa xác nhận".
+
+Hai file test shell là ngoại lệ của câu "script điều phối không có bộ unit test riêng" trong Global Constraints, theo phiên điều phối. Câu đó chưa sửa.
+
+### Điều gì quyết định một lệnh `docker compose` tác động lên đâu
+
+Tra ngày 2026-12-26: [biến của Compose](https://docs.docker.com/compose/how-tos/environment-variables/envvars/), [tên project](https://docs.docker.com/compose/how-tos/project-name/), [biến của Docker CLI](https://docs.docker.com/reference/cli/docker/).
+
+| Nguồn | Đổi được gì | `slice.sh` làm gì |
+| --- | --- | --- |
+| `COMPOSE_PROJECT_NAME` | Project | Xoá, và ghim `--project-name` |
+| `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` | File Compose | Xoá, và ghim `--file` |
+| `COMPOSE_PROFILES` | Service nào được bật | Xoá |
+| `COMPOSE_ENV_FILES`, `COMPOSE_DISABLE_ENV_FILE` | File biến | Xoá, và ghim `--env-file` |
+| `COMPOSE_REMOVE_ORPHANS`, `COMPOSE_IGNORE_ORPHANS` | Có gỡ container thừa của project không | Xoá |
+| `COMPOSE_CONVERT_WINDOWS_PATHS` | Cách đọc đường dẫn volume | Xoá |
+| `COMPOSE_STATUS_STDOUT`, `COMPOSE_ANSI`, `COMPOSE_PROGRESS`, `COMPOSE_MENU`, `COMPOSE_PARALLEL_LIMIT`, `COMPOSE_EXPERIMENTAL` | Hiển thị, số lời gọi song song | Xoá theo, vì script xoá mọi biến bắt đầu bằng `COMPOSE_` |
+| File `.env` cạnh file Compose | Mọi biến trên, kể cả project (đã thử) | Không đọc, vì có `--env-file` |
+| File `.env` ở thư mục gốc của repo | Không đổi project (đã thử) | Không cần làm gì |
+| `compose.override.yaml` | File Compose | Không đọc, vì có `--file` |
+| Biến trùng tên với `versions.env`, `.env.local` | Image, cổng, mật khẩu | Giá trị trong file thắng |
+| `DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, `DOCKER_TLS*`, `DOCKER_CERT_PATH` | Daemon nào nhận lệnh | Giữ: mọi lời gọi của script cùng tới một daemon, và vẫn chỉ trong project này |
+| `DOCKER_DEFAULT_PLATFORM`, `DOCKER_API_VERSION` | Kiến trúc image, phiên bản API | Giữ: không đổi phạm vi tác động |
 
 ### Khác với câu chữ của kế hoạch
 
@@ -161,12 +196,12 @@ $ bash scripts/slice.sh up; echo exit=$?
 exit=0
 ```
 
-Hết thời gian chờ:
+Hết thời gian chờ. Lệnh mất 18 giây, vì giới hạn 1 giây chỉ tính từ lúc mọi container đã bật:
 
 ```text
 $ SLICE_WAIT_SECONDS=1 bash scripts/slice.sh up; echo exit=$?
 application not healthy after 1s
-slice.sh: not every container became healthy (limit: 1 seconds); see "bash scripts/slice.sh logs <service>"
+slice.sh: not every container became healthy (limit after the start: 1 seconds); see "bash scripts/slice.sh logs <service>"
 exit=1
 ```
 
@@ -178,6 +213,62 @@ $ bash scripts/check.sh; echo exit=$?
 scripts/c4.sh:18:6: note: Double quote to prevent globbing and word splitting. [SC2086]
 exit=123
 ```
+
+### Vòng soát 1: tên project được ghim
+
+Tên thử `wallet-platform-decoy-trial` là tên tự đặt. Đã kiểm bằng `docker compose ls -a`: không project nào trên máy mang tên đó.
+
+Lời gọi trần, chỉ chạy `config`, dòng đầu của kết quả:
+
+| Lời gọi | Project |
+| --- | --- |
+| `COMPOSE_PROJECT_NAME` trong shell | `wallet-platform-decoy-trial` |
+| `COMPOSE_PROJECT_NAME` trong `deploy/compose/.env` | `wallet-platform-decoy-trial` |
+| Cả hai, với `--project-name` và `--env-file` như `slice.sh` | `wallet-platform` |
+
+Trên mã đã sửa:
+
+```text
+$ export COMPOSE_PROJECT_NAME=wallet-platform-decoy-trial
+$ bash scripts/slice.sh up; echo exit=$?
+exit=0
+$ bash scripts/slice.sh status
+kafka            running    healthy
+keycloak         running    healthy
+mongodb          running    healthy
+postgres         running    healthy
+$ docker ps -a --filter label=com.docker.compose.project=wallet-platform ...
+wallet-platform-keycloak-1 project=wallet-platform
+wallet-platform-postgres-1 project=wallet-platform
+wallet-platform-kafka-1 project=wallet-platform
+wallet-platform-mongodb-1 project=wallet-platform
+$ bash scripts/slice.sh down --volumes; echo exit=$?
+exit=0
+```
+
+Không container, volume hay mạng nào mang tên thử. Ngoài lát có 19 container, 23 volume, 24 mạng ở cả ba lúc: trước, trong và sau; danh sách giống từng dòng (`cmp`).
+
+Sau đó chạy lại Step 4 không có biến thử: `up` thoát 0, bốn container khoẻ; `up` lần hai thoát 0, cùng container; `down --volumes` thoát 0, không còn volume `wallet-platform-` nào, còn 23 volume của nơi khác.
+
+### Vòng soát 1: test
+
+Hai test viết trước, chạy trên mã cũ:
+
+```text
+$ bash scripts/test/secrets.test.sh; echo exit=$?
+FAIL no final newline: keeps the last value
+FAIL no final newline: generates the missing name
+...
+secrets.test.sh: 9 failed
+exit=1
+$ bash scripts/test/slice.test.sh; echo exit=$?
+slice.test.sh: 15 failed
+exit=1
+```
+
+Trên mã đã sửa, cả hai thoát 0. `slice.test.sh` cũng hỏng, đúng chỗ, với từng lỗi cài thử vào `slice.sh`: bỏ `--project-name`, bỏ việc xoá biến `COMPOSE_*`, bỏ nhãn lọc của `docker volume ls`, thêm một lời gọi `docker compose` ngoài hàm chung.
+
+Giới hạn của `slice.test.sh`: nó chứng minh `slice.sh` yêu cầu gì, không chứng minh Compose làm gì với yêu cầu đó. Phần sau dựa vào lần chạy thật ở trên.
 
 ### Bộ nhớ khi lát rỗi (Step 6)
 
@@ -198,6 +289,8 @@ Ngân sách của một lát là khoảng 8 GB (Global Constraints): đạt, dù
 ```text
 $ bash scripts/check.sh; echo exit=$?
 == shell: shellcheck
+== shell: tests
+slice.test.sh: ok, every Docker call is limited to the project wallet-platform
 == all checks passed
 exit=0
 ```
@@ -220,12 +313,15 @@ check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no ERR-level ch
 
 - Docker Desktop tắt thật (xem "Khác với câu chữ của kế hoạch").
 - Lát trên Linux: CI chỉ chạy shellcheck trên script của lát, chưa bật lát.
+- MongoDB trên kernel của máy chạy CI. [Production notes của MongoDB](https://www.mongodb.com/docs/manual/administration/production-notes/) (đọc ngày 2026-12-26) ghi `mongod` 9.0.x tự thoát lúc khởi động trên kernel 6.19 tới 7.0.13; kernel 7.0.14 trở lên đã sửa. Với kernel Ubuntu mang tên dạng `7.0.0-XX-generic`, trang đó đòi 9.0.4 trở lên; bản đang ghim là 9.0.9.
+  - Job `check` chạy trên image `ubuntu-26.04` bản `20261214.36.1`; [readme của image](https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md) ghi kernel `7.0.0-1024-azure`.
+  - Chưa rõ kernel đó đã có bản sửa chưa. Task đầu tiên chạy MongoDB trong CI kiểm điều này trước.
 - Một client Kafka chạy trên máy, ngoài container. Đã thấy cổng mở và địa chỉ được quảng bá là `127.0.0.1:19092`; lần gửi và đọc message chạy bên trong container.
 
 ## Docs touched
 
 - `docs/how-to/run-the-slice.md`: trang mới.
-- `docs/how-to/run-checks.md`: bước `shell: shellcheck` và mục "Script shell".
+- `docs/how-to/run-checks.md`: bước `shell: shellcheck`, bước `shell: tests` và mục "Script shell".
 - `docs/how-to/README.md`: sinh lại.
 - `CLAUDE.md`: lệnh của lát, bản đồ thư mục, câu về `catalog`.
 - `changes/stage-1/plan.md`: câu về `catalog`.
