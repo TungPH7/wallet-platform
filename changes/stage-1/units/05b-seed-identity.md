@@ -13,7 +13,7 @@ title: "Đơn vị 05b: nạp người dùng mẫu và bí mật vào Keycloak"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/24>. Kết quả CI của commit cuối xem ở pull request #24.
 
 ## What changed and why
 
@@ -188,8 +188,6 @@ slice.test.sh: ok, every Docker call is limited to the project wallet-platform
 == all checks passed
 exit=0
 ```
-
-Kết quả CI của commit cuối xem ở pull request của đơn vị.
 
 ### Dọn dẹp
 
