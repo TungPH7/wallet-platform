@@ -50,7 +50,7 @@ expect_rejected() {
   fi
 }
 
-rm -rf pacts "$logs"
+rm -rf pacts provider/target/spike-logs
 mkdir -p "$logs"
 
 step "system: $(uname -s)"
@@ -73,7 +73,7 @@ printf 'contract written: %s\n' "$contract"
 
 step "plugin on disk"
 plugins="${PACT_PLUGIN_DIR:-$HOME/.pact/plugins}"
-du -sk "$plugins"/*/ | awk '{ size = $1; sub(/^[0-9]+[ \t]+/, ""); n = split($0, p, /[\/\\]/); print p[n - 1] ": " size " KiB" }'
+du -sk "$plugins"/protobuf-*/ | awk '{ size = $1; sub(/^[0-9]+[ \t]+/, ""); n = split($0, p, /[\/\\]/); print p[n - 1] ": " size " KiB" }'
 
 step "provider: valid message"
 verify valid || {

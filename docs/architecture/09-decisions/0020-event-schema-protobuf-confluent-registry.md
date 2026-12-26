@@ -5,7 +5,7 @@ date: 2026-12-12
 decision-makers: chủ dự án
 ---
 
-Trang theo mẫu MADR 4.0.0. Trạng thái `proposed`: chủ dự án chấp nhận hoặc bác khi review đơn vị 12. Trang là đề xuất dựa trên tài liệu đã đọc; chưa có lần chạy thử nào, và phần định dạng phụ thuộc một lần thử ở đầu chặng 1 (mục Confirmation).
+Trang theo mẫu MADR 4.0.0. Trạng thái `proposed`: chủ dự án chấp nhận hoặc bác khi review đơn vị 12. Lúc viết (ngày 2026-12-12), trang là đề xuất dựa trên tài liệu đã đọc, chưa có lần chạy thử nào, và phần định dạng phụ thuộc một lần thử ở đầu chặng 1; lần thử đó đã đạt ngày 2026-12-26 (mục Confirmation, điểm 1).
 
 ## Context and Problem Statement
 
@@ -50,7 +50,7 @@ Chế độ tương thích: các chế độ mà cả hai registry đều có, `
 
 Chosen option: "Protobuf", "Confluent Schema Registry", chế độ `BACKWARD_TRANSITIVE`, because Protobuf là định dạng hợp đồng mà hệ thống đã dùng cho gRPC, có `buf breaking` kiểm phá tương thích trong CI mà không cần registry chạy (yếu tố 2), và sinh code chính thức cho Java cùng nhiều ngôn ngữ khác (yếu tố 1); Confluent Schema Registry lưu lược đồ trong chính Kafka nên không thêm cơ sở dữ liệu (yếu tố 5), và client Node chính thức của Confluent đọc được cả ba định dạng (yếu tố 4); tài liệu Confluent ghi `BACKWARD_TRANSITIVE` là cách làm tốt nhất cho Protobuf.
 
-Đây là đề xuất, chủ dự án chấp nhận hoặc bác. Phần Protobuf có một điều kiện chưa kiểm: tài liệu của plugin Protobuf cho Pact liệt kê Pact-JVM, Pact-Rust và Pact-Go, không nhắc `pact-js`, nên chưa biết bên nghe viết bằng NestJS có viết được contract test cho message Protobuf hay không (yếu tố 3). Mục Confirmation ghi lần thử ở đầu chặng 1; nếu không qua, phương án dự phòng là JSON Schema, và chủ dự án quyết.
+Đây là đề xuất, chủ dự án chấp nhận hoặc bác. Ngày 2026-12-12, phần Protobuf có một điều kiện chưa kiểm: tài liệu của plugin Protobuf cho Pact liệt kê Pact-JVM, Pact-Rust và Pact-Go, không nhắc `pact-js`, nên lúc đó chưa biết bên nghe viết bằng NestJS có viết được contract test cho message Protobuf hay không (yếu tố 3). Mục Confirmation ghi lần thử ở đầu chặng 1 và kết quả của nó: đạt ngày 2026-12-26, với `pact-js` chạy bằng Vitest, chưa thử trong một dự án NestJS. Nếu lần thử không qua, phương án dự phòng là JSON Schema, và chủ dự án quyết.
 
 Loại "Avro", vì nó không được dùng ở chỗ nào khác của hệ thống, thư viện cho Node (`avsc`) là thư viện cộng đồng, và plugin Avro cho Pact là plugin cộng đồng viết bằng Scala. Avro được thiết kế cho tiến hoá lược đồ và luật tương thích của nó rõ nhất (tài liệu Confluent), nên nó là phương án mạnh nếu bỏ điều kiện dùng chung định dạng với gRPC.
 
@@ -71,18 +71,18 @@ Loại các chế độ khác: `BACKWARD` chỉ so với bản ngay trước; `F
 - Good, because CI kiểm phá tương thích của sự kiện từ chặng 1 kể cả khi registry chưa chạy.
 - Good, because Confluent Schema Registry mặc định lưu lược đồ trong topic `_schemas` của Kafka; không thêm cơ sở dữ liệu.
 - Bad, because message Protobuf là nhị phân, đọc bằng mắt trên topic phải có lược đồ.
-- Bad, because contract test Protobuf cần plugin của Pact; `pact-js` chưa được xác nhận dùng được với plugin đó.
+- Bad, because contract test Protobuf cần plugin của Pact; `pact-js` chưa được xác nhận dùng được với plugin đó (tình trạng ngày 2026-12-12; kết quả thử ở mục Confirmation, điểm 1).
 - Bad, because Confluent Schema Registry không theo giấy phép mã nguồn mở OSI (máy chủ theo Confluent Community License; client, serializer và plugin Maven theo Apache 2.0).
 - Bad, because TypeScript không nằm trong các ngôn ngữ Google hỗ trợ cho Protobuf; bên Node dùng `@bufbuild/protobuf` của Buf.
 - Đổi sau này: đổi định dạng là viết lại lược đồ, sinh lại code ở mọi bên, và tạo lại topic; trước khi có dữ liệu thật thì chi phí là công viết lại. Đổi registry giữa Confluent và Apicurio rẻ hơn: Apicurio có API tương thích Confluent (`/apis/ccompat/v7`, `/apis/ccompat/v8`), client chỉ đổi địa chỉ, nhưng mã lược đồ đã ghi trong message cũ phải được giữ khi chuyển lược đồ sang.
 
 ### Confirmation
 
-Chưa có kiểm tra nào trong repo. Chặng 1 kiểm:
+Ngày 2026-12-12 chưa có kiểm tra nào trong repo; từ ngày 2026-12-26 điểm 1 đã có kết quả, các điểm còn lại chưa kiểm. Chặng 1 kiểm:
 
 1. Ở đầu chặng, trước khi viết service: một consumer test `pact-js` cho một message Protobuf với plugin `protobuf`, và bước xác minh bằng Pact-JVM ở bên phát, chạy được trên Windows với Git Bash và trên Linux của CI. Không qua thì dừng, ghi kết quả và báo chủ dự án; JSON Schema là phương án dự phòng. (Từ ngày 2026-12-26: agent làm task báo phiên điều phối, và phiên điều phối quyết rồi ghi lại, [0027](0027-build-all-stages-before-owner-review.md).)
 
-   **Kết quả ngày 2026-12-26: đạt trên cả hai hệ**, nên giữ Protobuf. Test `pact-js` 17.1.6 với plugin `protobuf` 0.8.1 sinh được file hợp đồng, và Pact-JVM 4.7.7 xác minh đạt một message do mã Java tạo, trong Git Bash trên Windows và trên Linux của CI. Khi bên phát đổi kiểu của `amount` thành chuỗi, bước xác minh hỏng và nêu `$.amount` trên cả hai hệ. Mã thử ở `spikes/pact-protobuf/` (Task 15 của chặng 1 gỡ); lệnh, đầu ra và liên kết lần chạy CI ở [bản ghi đơn vị 02](../../../changes/stage-1/units/02-pact-protobuf-spike.md).
+   **Kết quả ngày 2026-12-26: đạt trên cả hai hệ**, nên giữ Protobuf. Kết quả này thay các câu ngày 2026-12-12 của trang nói rằng chưa có lần thử nào và `pact-js` chưa được xác nhận. Test `pact-js` 17.1.6 với plugin `protobuf` 0.8.1 sinh được file hợp đồng, và Pact-JVM 4.7.7 xác minh đạt một message do mã Java tạo, trong Git Bash trên Windows và trên Linux của CI. Khi bên phát đổi kiểu của `amount` thành chuỗi, bước xác minh hỏng và nêu `$.amount` trên cả hai hệ. Mã thử ở `spikes/pact-protobuf/` (Task 15 của chặng 1 gỡ); lệnh, đầu ra và liên kết lần chạy CI ở [bản ghi đơn vị 02](../../../changes/stage-1/units/02-pact-protobuf-spike.md).
 2. Lược đồ sự kiện chuyển tiền là một file `.proto` trong repo; code Java và TypeScript sinh từ nó trong bước build.
 3. CI chạy `buf breaking` so với `main`; một commit thử xoá một trường mà không đánh dấu `reserved` làm CI thất bại.
 4. Nếu chủ dự án chọn registry chạy từ chặng 1: subject của sự kiện đặt `BACKWARD_TRANSITIVE`; đăng ký một lược đồ không tương thích bị registry từ chối; bên phát và bên nghe dùng serializer có registry.

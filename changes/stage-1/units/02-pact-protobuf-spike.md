@@ -10,6 +10,7 @@ title: "Đơn vị 02: thử contract test cho message Protobuf"
 - Commit:
   - `a579020` test: try pact message contracts with protobuf (mã thử và job CI).
   - `docs: record the pact protobuf trial`: trang 0020, `CLAUDE.md`, một comment và bản ghi này.
+  - `docs: apply review fixes for stage 1 task 2`: bốn sửa của vòng soát.
 
 ## Pull request
 
@@ -36,7 +37,7 @@ Hai dòng làm thêm có mặt vì proto3 không ghi trường mang giá trị m
 ### Vì sao thư mục thử đứng riêng
 
 - `consumer/` có `pnpm-workspace.yaml` và file khoá riêng; workspace gốc chỉ gồm `tools/*` và `apps/*`. `provider/` không phải module của `pom.xml` gốc. Nhờ đó `check.sh` và `check-nx-projects.sh` không đổi và vẫn thấy đúng các project như trước.
-- Cái giá: `check.sh` không kiểm mã thử. Mã được định dạng bằng Prettier và Spotless và soát bằng ESLint một lần, bằng tay.
+- Cái giá: `check.sh` không kiểm mã thử. Prettier, ESLint và Spotless chạy bằng tay (mục "Định dạng và lint của mã thử").
 - `provider/pom.xml` kế thừa `platform-parent`, để thử Pact-JVM với đúng các phiên bản mà service thật sẽ dùng.
 - Phiên bản gói của lần thử ghi trong `package.json` và `pom.xml` của chính nó, tới khi Task 15 gỡ thư mục.
 
@@ -75,11 +76,11 @@ Ngày chạy và ngày tra: 2026-12-26.
 | Windows | `<tools-dir>/pact/plugins`, đặt bằng `PACT_PLUGIN_DIR` | 9449 KiB |
 | Linux của CI | mặc định, `.pact/plugins` trong thư mục người dùng của máy chạy | 9092 KiB |
 
-Thư mục plugin chỉ có file chạy và file khai báo của plugin: bản 0.8.1 không tải `protoc` về đó. `protoc` mà bên phát dùng để sinh mã Java do Maven tải vào kho Maven.
+Bản 0.8.1 không tải `protoc` về thư mục plugin. Ngoài file chạy và file khai báo của plugin, ở đó chỉ có các thư mục log (`logs/`, `protobuf-0.8.1/log/`) và chỉ mục plugin (`repository.index` cùng file `.sha256` của nó). `protoc` mà bên phát dùng để sinh mã Java do Maven tải vào kho Maven.
 
 ### Windows, Git Bash (Step 2 đến 5)
 
-Chạy khi thư mục plugin chưa có. Dòng tên hệ thống, các dòng của `pnpm` và Vitest rút gọn:
+Lần chạy đầu bắt đầu khi thư mục plugin chưa có và đạt (thoát 0); dung lượng ở bảng trên là của lần đó. Đoạn dưới là lần chạy lại sau vòng soát, khi `run.sh` chỉ còn liệt kê thư mục của plugin; dung lượng lớn hơn vì file log của plugin dài thêm. Lược đi: dòng tên hệ thống, các dòng của `pnpm`, `buf`, `tsc` và Vitest, phần đầu của mỗi báo cáo xác minh và phần thời gian ở cuối dòng `Tests run`.
 
 ```text
 $ bash spikes/pact-protobuf/run.sh; echo exit=$?
@@ -87,7 +88,7 @@ $ bash spikes/pact-protobuf/run.sh; echo exit=$?
       Tests  1 passed (1)
 contract written: pacts/spike-notification-spike-wallet-ledger.json
 == plugin on disk
-protobuf-0.8.1: 9449 KiB
+protobuf-0.8.1: 9454 KiB
 == provider: valid message
   a completed transfer sample
     generates a message which
@@ -111,13 +112,14 @@ exit=0
 
 ### Linux của CI (Step 2 đến 5)
 
-Job `pact-protobuf-spike` trên commit `a579020`, image `ubuntu-26.04`: [lần chạy 51874503915](https://github.com/TungPH7/wallet-platform/actions/runs/51874503915/job/160379186453), đạt. Rút gọn như trên:
+Job `pact-protobuf-spike` trên commit `a579020`, image `ubuntu-26.04`: [lần chạy 51874503915](https://github.com/TungPH7/wallet-platform/actions/runs/51874503915/job/160379186453), đạt. Lược như trên. Dòng `logs` là thư mục log của Pact, không phải plugin; bản `run.sh` của commit đó còn liệt kê nó:
 
 ```text
 == system: Linux
       Tests  1 passed (1)
 contract written: pacts/spike-notification-spike-wallet-ledger.json
 == plugin on disk
+logs: 4 KiB
 protobuf-0.8.1: 9092 KiB
 == provider: valid message
       has a matching body (OK)
@@ -145,6 +147,25 @@ au.com.dius.pact.provider.junitsupport.loader.NoPactsFoundException:
 No Pact files were found to verify
 ```
 
+### Định dạng và lint của mã thử
+
+Chạy trong `spikes/pact-protobuf/`. Cảnh báo duy nhất của ESLint nằm trong mã do `protoc-gen-es` sinh, không được commit. Đầu ra của Maven chỉ giữ dòng kết quả, đường dẫn viết lại thành tương đối:
+
+```text
+$ mise exec -- pnpm exec prettier --check consumer/src/transfer-handler.ts consumer/test consumer/package.json consumer/tsconfig.json consumer/buf.gen.yaml consumer/pnpm-workspace.yaml
+All matched files use Prettier code style!
+exit=0
+$ mise exec -- pnpm exec eslint consumer/src consumer/test
+consumer/src/gen/spike/v1/transfer_sample_pb.ts
+  5:1  warning  Unused eslint-disable directive (no problems were reported)
+✖ 1 problem (0 errors, 1 warning)
+exit=0
+$ mise exec -- mvn -B -ntp -f provider/pom.xml spotless:check
+[INFO] Spotless.Java is keeping 2 files clean - 0 needs changes to be clean, 2 were already clean, 0 were skipped because caching determined they were already clean
+[INFO] BUILD SUCCESS
+exit=0
+```
+
 ### `check.sh`
 
 Chạy trên cây có mọi thay đổi của đơn vị; sau lần chạy này chỉ thêm đoạn kết quả dưới đây, rồi chạy lại một lần trước khi commit. Đầu ra rút gọn:
@@ -161,9 +182,20 @@ docs-tools check: ok, 122 topic and lab pages, 11 features, 51 other pages, 25 g
 exit=0
 ```
 
+Chạy lại sau bốn sửa của vòng soát, trước khi commit: `docs:gen` ghi 0 file, `check.sh` in `== all checks passed` và thoát 0.
+
+## Vòng soát
+
+Vòng soát độc lập đọc commit `6ccf0cd`: đạt về yêu cầu, một phát hiện mức Important và ba mức Minor, đều đã sửa.
+
+1. Trang 0020 tự mâu thuẫn: các câu ngày 2026-12-12 vẫn viết ở thì hiện tại. Nay chúng ghi ngày và trỏ tới kết quả ở mục Confirmation; quyết định, các phương án và trạng thái không đổi.
+2. Bản ghi thiếu lệnh và kết quả của Prettier, ESLint, Spotless, và không nhắc cảnh báo của ESLint.
+3. Mô tả thư mục plugin thiếu thư mục log và chỉ mục plugin.
+4. `run.sh` liệt kê thư mục `logs/` như một plugin.
+
 ## Docs touched
 
-- `docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md`: kết quả điểm 1 của mục Confirmation. Các câu viết ngày 2026-12-12 ở phần khác của trang ("chưa có lần chạy thử nào", "`pact-js` chưa được xác nhận") giữ nguyên, vì task chỉ được điền phần kết quả.
+- `docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md`: kết quả điểm 1 của mục Confirmation; các câu ngày 2026-12-12 nói chưa thử ghi rõ ngày và trỏ tới kết quả đó.
 - `CLAUDE.md`: thêm `spikes/pact-protobuf/` vào bản đồ thư mục.
 - `changes/stage-1/units/02-pact-protobuf-spike.md`: bản ghi này.
 
