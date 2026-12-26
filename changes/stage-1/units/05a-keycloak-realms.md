@@ -12,6 +12,7 @@ title: "Đơn vị 05a: realm Keycloak, theme và file tenant"
   - `ci: print the output of every nx task in the check job`: log của CI cho thấy test nào đã chạy.
   - `docs: record pull request and ci evidence for stage 1 task 5a`: liên kết pull request và bằng chứng từ CI.
   - `fix: disable the account console and harden realm tests`: bốn điểm của vòng soát, xem "Vòng sửa 1".
+  - `docs: record the exemption for script-only keycloak frames`: quyết định của phiên điều phối về ba file chỉ có script.
 
 ## Pull request
 
@@ -28,6 +29,15 @@ Giải thích: [Keycloak](../../../docs/topics/identity-security/keycloak.md). C
 1. **`admin-cli` được khai trong file realm chỉ để tắt cấp token bằng mật khẩu.** Keycloak tự thêm client này vào mọi realm, với chế độ đó bật.
 2. **Hồ sơ người dùng của realm khác mặc định.** Keycloak đòi tên đăng nhập từ 3 ký tự và đòi cả họ lẫn tên; người dùng mẫu `an` có 2 ký tự và một tên hiển thị. File realm hạ mức xuống 2 ký tự và bỏ bắt buộc `lastName`. Tên hiển thị nằm ở `firstName`, nên claim `name` của token bằng `displayName`.
 3. **`KC_HOSTNAME` áp cho cả máy chủ.** Đủ cho một tenant. Khi hai tenant có tên máy riêng chạy trên cùng một Keycloak, mỗi realm phải đặt frontend URL riêng.
+
+### Chủ dự án cần quyết
+
+**Ba file của Keycloak được miễn dòng môi trường thử nghiệm.** Phiên điều phối đã quyết ngày 2026-12-26; chủ dự án có thể đổi.
+
+- *Quyết định:* điều cấm 4 nói về thứ người dùng nhìn thấy. Mọi trang dưới `/realms/<id>/` của realm triển khai có nội dung nhìn thấy được phải có dòng thông báo. Ba file `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html`, dưới `/protocol/openid-connect/`, được miễn đích danh, chừng nào test còn chứng minh chúng không có chữ.
+- *Lý do:* chúng được nạp trong khung ẩn để kiểm phiên, chỉ chứa script, và theme không sửa được chúng. Chặn chúng có thể làm hỏng bước kiểm phiên của luồng đăng nhập mà không được lợi gì nhìn thấy được.
+- *Cái giá nếu sai:* một bản Keycloak mới thêm chữ vào một trong ba file; khi đó test hỏng và việc miễn được xét lại. Hoặc chủ dự án hiểu điều cấm là áp cho mọi phản hồi HTML; khi đó phải làm theo phương án khác.
+- *Phương án khác:* chặn ba đường dẫn ở lớp biên (Task 23a, Task 24) rồi kiểm lại luồng đăng nhập.
 
 ### Lựa chọn khi làm
 
@@ -190,17 +200,25 @@ Không test nào bị bỏ qua.
 
 Vòng soát độc lập kết luận đạt, với bốn điểm nhỏ. Cả bốn đã sửa.
 
-**1. Trang tài khoản không có dòng môi trường thử nghiệm.** Phiên điều phối đặt quy tắc: không trang HTML nào dưới `/realms/<id>/` của realm triển khai mở được mà thiếu dòng này. Các loại trang, theo <https://www.keycloak.org/ui-customization/themes> và mã nguồn ở nhãn `26.8.4`:
+**1. Trang tài khoản không có dòng môi trường thử nghiệm.** Quy tắc: mọi trang dưới `/realms/<id>/` của realm triển khai có nội dung nhìn thấy được phải có dòng này. Các loại trang, theo <https://www.keycloak.org/ui-customization/themes> và mã nguồn ở nhãn `26.8.4`:
 
 | Trang | Client đứng sau | Có dòng thông báo |
 | --- | --- | --- |
 | Đăng nhập, lỗi, đăng xuất, thiết bị, quên mật khẩu, đăng ký, broker, 404 | client gọi tới, hoặc không có | Có, qua `footer.ftl` |
 | Trang tài khoản `/account` và REST API của nó | `account`; trang đăng nhập bằng `account-console` | Không: nay tắt, trả 404 |
-| `login-status-iframe.html`, `3p-cookies/step1.html`, `step2.html` | không | Không: chỉ có script, không hiện chữ |
+| `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html` | không | Không: [miễn theo quyết định của phiên điều phối](#chủ-dự-án-cần-quyết) |
 
 Tài liệu đã đọc không nói cách tắt trang tài khoản theo realm. `AccountLoader.java` trả "account management not enabled" khi client `account` thiếu hoặc bị tắt, nên hai file realm khai `account` và `account-console` với `enabled: false`. Khai riêng `account-console` thì Keycloak dừng lúc nhập với `Duplicate resource error`.
 
-Ba tài liệu ở dòng cuối là **ngoại lệ** của quy tắc: Keycloak trả chúng như file tĩnh, theme không chạm tới. `documentsWithoutTheNoticeShowNothing_IT07` giữ điều kiện là chúng không hiện chữ nào.
+`scriptOnlyFramesShowNoText_IT07` giữ điều kiện miễn: bỏ thẻ `script`, `style` và ghi chú thì phần chữ còn lại phải rỗng. Để thấy test hỏng, trang đăng nhập được tạm thêm vào danh sách, rồi hoàn nguyên:
+
+```text
+× scriptOnlyFramesShowNoText_IT07
+AssertionError: /protocol/openid-connect/auth?client_id=wallet-web&...: expected 'Đăng nhập vào Alpha Wallet...' to be ''
+      Tests  1 failed | 8 passed (9)
+(sau khi hoàn nguyên)
+      Tests  9 passed (9)
+```
 
 Test trên file realm cũ, rồi trên file mới:
 
@@ -256,7 +274,7 @@ Khi hết thời gian mà container vẫn chạy, lỗi kèm những dòng log c
 - `docs/how-to/run-checks.md`: test chạy container thật và các biến giới hạn thời gian.
 - `docs/STATUS.md`: sinh lại.
 - `CLAUDE.md`: bản đồ thư mục.
-- `changes/stage-1/plan.md`: `RYUK_IMAGE` ở dòng "Biến image"; `displayName` ở dòng "Dữ liệu mẫu"; kiểm tra trang tài khoản ở Task 23a và Task 24.
+- `changes/stage-1/plan.md`: `RYUK_IMAGE` ở dòng "Biến image"; `displayName` ở dòng "Dữ liệu mẫu"; kiểm tra trang tài khoản ở Task 23a và Task 24, kèm quy tắc và ba file được miễn.
 
 ## Self-check questions
 

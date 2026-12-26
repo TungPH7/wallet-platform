@@ -14,6 +14,13 @@ const LANGUAGES = ['vi', 'en'];
 // Keycloak serves the account console and its REST API only while the client `account` is enabled;
 // `account-console` is the client the console logs in with.
 const ACCOUNT_CLIENTS = ['account', 'account-console'];
+// Exempt from the notice, by name: plain files that Keycloak serves without the theme, for an application to load in a
+// hidden frame. The exemption holds only while they show no text.
+const SCRIPT_ONLY_FRAMES = [
+  '/protocol/openid-connect/login-status-iframe.html',
+  '/protocol/openid-connect/3p-cookies/step1.html',
+  '/protocol/openid-connect/3p-cookies/step2.html',
+];
 const REDIRECT_URI = 'http://alpha.localhost/callback';
 const REALMS_DIRECTORY = new URL('../keycloak/realms/', import.meta.url);
 const read = (path: string, base: URL | string = import.meta.url): string => readFileSync(new URL(path, base), 'utf8');
@@ -109,18 +116,16 @@ describe('running realms', () => {
     }
   });
 
-  test('documentsWithoutTheNoticeShowNothing_IT07', async () => {
-    // Keycloak serves these as plain files, not through the theme. An application loads them in a hidden frame.
-    const scriptOnly = ['login-status-iframe.html', '3p-cookies/step1.html', '3p-cookies/step2.html'];
-    for (const name of scriptOnly) {
-      const { status, html } = await visit('alpha', `/protocol/openid-connect/${name}`);
-      expect(status, name).toBe(200);
-      expect(html, name).toContain('<script');
-      const shown = html
-        .replaceAll(/<!--[\s\S]*?-->|<(script|title)\b[\s\S]*?<\/\1>/gi, '')
+  test('scriptOnlyFramesShowNoText_IT07', async () => {
+    for (const path of SCRIPT_ONLY_FRAMES) {
+      const { status, html } = await visit('alpha', path);
+      expect(status, path).toBe(200);
+      expect(html, path).toContain('<script');
+      const text = html
+        .replaceAll(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/gi, '')
         .replaceAll(/<[^>]*>/g, '')
         .trim();
-      expect(shown, name).toBe('');
+      expect(text, path).toBe('');
     }
   });
 

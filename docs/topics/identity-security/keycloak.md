@@ -77,7 +77,7 @@ Ngôn ngữ được chọn theo thứ tự: người dùng chọn trên trang, 
 
 ## Trang nào của realm người ngoài mở được
 
-Mọi trang dưới `/realms/<id>/` mà người dùng nhìn thấy phải có dòng môi trường thử nghiệm. Theme của Keycloak chia theo loại, và mỗi loại phục vụ một nhóm trang:
+Quy tắc của một realm triển khai: mọi trang dưới `/realms/<id>/` có nội dung nhìn thấy được phải có dòng môi trường thử nghiệm. Theme của Keycloak chia theo loại, và mỗi loại phục vụ một nhóm trang:
 
 | Loại theme | Trang | Ở dự án này |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Trang tài khoản có giao diện riêng, không có dòng thông báo, và ch�
 - `account`: Keycloak chỉ phục vụ trang và REST API của nó khi client này bật. Tắt rồi thì mọi đường dẫn dưới `/account` trả 404.
 - `account-console`: client mà trang đó dùng để đăng nhập. Keycloak tự tạo nó cùng lúc với `account`, nên file realm phải khai cả hai: khai riêng nó thì Keycloak không nhập được realm và dừng (`Duplicate resource error`).
 
-Còn ba tài liệu HTML không có dòng thông báo: `login-status-iframe.html` và hai bước `3p-cookies`, dưới `/protocol/openid-connect/`. Keycloak trả chúng như file tĩnh, không qua theme. Chúng chỉ chứa script để ứng dụng nạp trong khung ẩn, không hiện chữ nào; một test giữ điều đó.
+Ba file được miễn, đích danh: `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html`, dưới `/protocol/openid-connect/`. Keycloak trả chúng như file tĩnh để ứng dụng kiểm phiên trong khung ẩn, nên theme không chạm tới. Chúng chỉ chứa script. Một test hỏng khi một trong ba file có chữ, và khi đó phải xét lại việc miễn.
 
 ## Đường dẫn không được mở ra Internet
 
