@@ -33,7 +33,7 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 | `c4` | `bash scripts/c4.sh check` | Mô hình `docs/architecture/workspace.dsl` hợp lệ, và `docs/architecture/c4-views.md` giống từng byte với file sinh lại từ mô hình. Chạy Structurizr trong image Docker ghim trong script, nên cần Docker đang chạy; xem mục [Sơ đồ C4](#sơ-đồ-c4). |
 | `docs site` | Không có `NX_BASE`: `mise exec -- pnpm nx build docs-site`. Có `NX_BASE`: `mise exec -- pnpm nx affected -t build --exclude='*,!docs-site' --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Trang web tài liệu trong `apps/docs-site/` build được từ `docs/`: mọi trang đọc được, liên kết và neo không hỏng, sơ đồ Mermaid được đưa vào. Đầu ra ở `apps/docs-site/build/` (git bỏ qua). Đầu vào của target gồm `docs/**`, nên cache của Nx và `nx affected` thấy mọi thay đổi ở `docs/`; có `NX_BASE` thì bước này chỉ build khi `docs/`, `apps/docs-site/` hoặc file cấu hình chung đổi. Xem mục [Trang web tài liệu](#trang-web-tài-liệu). |
 | `shell: shellcheck` | `git ls-files -z -- '*.sh' \| xargs -0 mise exec -- shellcheck --format=gcc` | Mọi file `.sh` git đang theo dõi, theo luật mặc định của ShellCheck. File chưa `git add` thì chưa được kiểm. Cấu hình ở `.shellcheckrc`. Xem mục [Script shell](#script-shell). |
-| `shell: tests` | `bash scripts/test/<tên>.test.sh`, lần lượt từng file | `secrets.test.sh`: hàm sinh mật khẩu `ensure_secrets` giữ nguyên giá trị đã có. `slice.test.sh`: mọi lời gọi Docker của `slice.sh` chỉ nhắm vào project `wallet-platform`, kể cả khi shell có các biến `COMPOSE_*` trỏ đi nơi khác. Không cần Docker: test dùng một `docker` giả ghi lại lời gọi. |
+| `shell: tests` | `bash scripts/test/<tên>.test.sh`, lần lượt từng file | `secrets.test.sh`: hàm sinh mật khẩu `ensure_secrets` giữ nguyên giá trị đã có. `slice.test.sh`: mọi lời gọi Docker của `slice.sh` chỉ nhắm vào project `wallet-platform`, kể cả khi shell có các biến `COMPOSE_*` trỏ đi nơi khác; và không file nào khác trong repo gọi `docker compose`, trừ file có trong danh sách cho phép của test. Không cần Docker: test dùng một `docker` giả ghi lại lời gọi. |
 
 ## Hợp đồng và nhánh gốc
 
@@ -87,6 +87,8 @@ Cả ba chạy Structurizr trong image Docker có tag ghim trong `scripts/c4.sh`
 ## Script shell
 
 Mỗi lỗi của bước `shell: shellcheck` là một dòng `file:dòng:cột: mức: thông báo [SCnnnn]`; mọi mức đều làm hỏng bước. Ý nghĩa từng mã ở `https://www.shellcheck.net/wiki/SCnnnn`.
+
+Script điều phối không có unit test, trừ các phần bảo vệ dữ liệu hoặc bảo vệ thứ của dự án khác; test của các phần đó nằm ở `scripts/test/` và chạy ở bước `shell: tests`.
 
 Sửa script, không tắt luật cho cả file. Một chỗ buộc phải bỏ qua thì ghi ngay trên lệnh đó, kèm lý do:
 

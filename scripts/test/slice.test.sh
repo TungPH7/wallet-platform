@@ -17,13 +17,28 @@ fail() {
   failures=$((failures + 1))
 }
 
-# 1. slice.sh calls Compose in one place, and no other script calls it at all. Comments are skipped.
-calls="$(git ls-files -z -- '*.sh' ':!scripts/test/' | xargs -0 grep -nE 'docker([[:space:]]+|-)compose' /dev/null |
-  grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)"
-if [ "$(grep -c . <<<"$calls")" -ne 1 ] || [[ "$calls" != scripts/slice.sh:* ]]; then
-  fail 'docker compose must be called once, in the wrapper of scripts/slice.sh; found:'
-  printf '%s\n' "$calls"
-fi
+# 1. Compose is called in one place of slice.sh and nowhere else in the repository, unless the file is
+# listed here with the reason. A listed file must itself pass the project name of the slice with
+# --project-name, an explicit --env-file, and no inherited COMPOSE_* variable; the review checks that.
+allowed=(
+  # 'path/to/file' # reason
+)
+# Finds `docker compose`, `docker-compose` and the form of an argument list, 'docker', ['compose'.
+# It does not see a call spread over several lines, built from variables, or made by a library.
+# Markdown and comment lines are skipped.
+calls="$(git grep -nIE "docker(['\"\`[:space:],[]+|-)compose" -- ':!*.md' ':!scripts/test/' |
+  grep -vE '^[^:]+:[0-9]+:[[:space:]]*(#|//|\*)' || true)"
+in_wrapper=0
+while IFS= read -r call; do
+  [ -n "$call" ] || continue
+  path="${call%%:*}"
+  if [ "$path" = scripts/slice.sh ]; then
+    in_wrapper=$((in_wrapper + 1))
+  elif [[ " ${allowed[*]} " != *" $path "* ]]; then
+    fail "calls Compose outside the wrapper of scripts/slice.sh: $call"
+  fi
+done <<<"$calls"
+[ "$in_wrapper" -eq 1 ] || fail "scripts/slice.sh must call Compose once, in its wrapper; found $in_wrapper calls"
 
 # 2. Run every command with an environment that points Compose at another project.
 work="$(mktemp -d)"

@@ -11,6 +11,7 @@ title: "Đơn vị 04: lát hạ tầng trên máy bằng một lệnh"
   - `feat: add local infrastructure slice started by one command`: lát, bước shellcheck, tài liệu và bản ghi này.
   - `docs: record pull request and contract checks for stage 1 task 4`: liên kết pull request và bằng chứng từ CI.
   - `fix: pin the compose project name and make ensure_secrets append safely`: các sửa của vòng soát 1.
+  - `docs: require the pinned compose project for every compose call`: hai quyết định của phiên điều phối sau vòng soát 1.
 
 ## Pull request
 
@@ -65,7 +66,17 @@ Cách dùng: [Chạy lát trên máy](../../../docs/how-to/run-the-slice.md).
 3. **`SLICE_WAIT_SECONDS` được mô tả sai.** Nó không gồm lúc Keycloak chờ PostgreSQL. Tài liệu nay ghi đúng, kèm mức trên khoảng 3 phút và cách tính. *Không gộp thành một hạn chung*: `docker compose` không có cờ nào giới hạn khoảng chờ này. Cắt lệnh từ bên ngoài có thể để tiến trình con chạy tiếp trên Windows (suy luận, chưa thử). Chia `up` thành từng đợt thì phải giữ tay một danh sách phụ thuộc.
 4. **Giới hạn kernel của MongoDB** được ghi vào "Chưa chạy, chưa xác nhận".
 
-Hai file test shell là ngoại lệ của câu "script điều phối không có bộ unit test riêng" trong Global Constraints, theo phiên điều phối. Câu đó chưa sửa.
+### Quyết định của phiên điều phối sau vòng soát 1
+
+Ngày 2026-12-26. Cả hai được ghi vào "Global Constraints" của kế hoạch.
+
+1. **Mọi lời gọi `docker compose` trong repo đi qua hàm chung của `slice.sh`, hoặc tự có cùng lớp bảo vệ.** Task 19 có câu trỏ tới quy tắc này.
+   - *Lý do:* một lời gọi thiếu lớp bảo vệ có thể tác động lên project Compose khác trên máy.
+   - *Kiểm tự động:* `slice.test.sh` hỏng khi một file được theo dõi gọi Compose mà không có trong danh sách cho phép. Danh sách đang trống.
+   - *Cái giá nếu sai:* test tìm theo chữ. Nó không thấy lời gọi viết trên nhiều dòng, ghép từ biến, hay do một thư viện thực hiện. Nó cũng không kiểm file trong danh sách cho phép có đủ lớp bảo vệ hay không; vòng soát kiểm điều đó.
+2. **Script điều phối không có unit test, trừ các phần bảo vệ dữ liệu hoặc bảo vệ thứ của dự án khác.** Hiện là `ensure_secrets` và việc ghim project Compose.
+   - *Lý do:* câu cũ của kế hoạch nói không script nào có test, trái với hai test đã thêm.
+   - *Cái giá nếu sai:* không có, ngoài việc giữ cho kế hoạch đúng với repo.
 
 ### Điều gì quyết định một lệnh `docker compose` tác động lên đâu
 
@@ -266,7 +277,7 @@ slice.test.sh: 15 failed
 exit=1
 ```
 
-Trên mã đã sửa, cả hai thoát 0. `slice.test.sh` cũng hỏng, đúng chỗ, với từng lỗi cài thử vào `slice.sh`: bỏ `--project-name`, bỏ việc xoá biến `COMPOSE_*`, bỏ nhãn lọc của `docker volume ls`, thêm một lời gọi `docker compose` ngoài hàm chung.
+Trên mã đã sửa, cả hai thoát 0. `slice.test.sh` cũng hỏng, đúng chỗ, với từng lỗi cài thử vào `slice.sh`: bỏ `--project-name`, bỏ việc xoá biến `COMPOSE_*`, bỏ nhãn lọc của `docker volume ls`, thêm một lời gọi `docker compose` ngoài hàm chung. Phần quét cả repo được thử với hai file tạm, và báo cả hai: một file TypeScript gọi `spawn('docker', ['compose', ...])` và một workflow có `run: docker compose up`.
 
 Giới hạn của `slice.test.sh`: nó chứng minh `slice.sh` yêu cầu gì, không chứng minh Compose làm gì với yêu cầu đó. Phần sau dựa vào lần chạy thật ở trên.
 
@@ -324,7 +335,7 @@ check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no ERR-level ch
 - `docs/how-to/run-checks.md`: bước `shell: shellcheck`, bước `shell: tests` và mục "Script shell".
 - `docs/how-to/README.md`: sinh lại.
 - `CLAUDE.md`: lệnh của lát, bản đồ thư mục, câu về `catalog`.
-- `changes/stage-1/plan.md`: câu về `catalog`.
+- `changes/stage-1/plan.md`: câu về `catalog`; quy tắc về `docker compose` và câu về test của script trong Global Constraints; câu trỏ ở Task 19.
 
 ## Self-check questions
 

@@ -80,7 +80,8 @@ Thiết kế và PRD để mở các điều dưới đây (PRD mục "Thiết k
 - Độ phủ test là một cổng chất lượng (thiết kế mục 10.1): mỗi project có mã chạy thật đo độ phủ trong `check.sh` và hỏng khi dưới ngưỡng. Công cụ đo và ngưỡng chọn bằng một trang quyết định ở Task 6b (Java) và áp cho TypeScript ở Task 13; ngưỡng không được hạ để qua kiểm tra.
 - Test trích số tiêu chí của PRD trong tên, dạng `_IT16`.
 - Bằng chứng trong bản ghi đơn vị: tiêu đề `### Proof IT-NN` (có thể kèm môi trường trong ngoặc, ví dụ `### Proof IT-27 (AWS)`), theo sau là lệnh, kết quả và một dòng riêng đúng chữ `Kết quả: đạt`. Thiếu dòng đó thì tiêu đề không được tính là bằng chứng. Tiêu chí không chứng minh được ở một môi trường ghi dưới tiêu đề khác, `### Unproven IT-NN (<môi trường>)`, kèm lý do đã đo, được liệt kê trong bản ghi chặng và không tính là bằng chứng. `scripts/check-it-coverage.sh` của Task 29 đọc đúng các dạng này.
-- Script điều phối viết bằng shell không có bộ unit test riêng: shellcheck (Task 4), lần chạy ghi trong bản ghi đơn vị và E2E trong CI kiểm chúng.
+- Script điều phối viết bằng shell không có unit test, trừ các phần bảo vệ dữ liệu hoặc bảo vệ thứ của dự án khác: shellcheck (Task 4), lần chạy ghi trong bản ghi đơn vị và E2E trong CI kiểm chúng. Hiện có hai phần được test: `ensure_secrets`, và việc `slice.sh` ghim project Compose. Test nằm ở `scripts/test/`, chạy ở bước "shell: tests" của `check.sh`.
+- Mọi lời gọi `docker compose` trong repo (script, mã test, bước CI) hoặc đi qua hàm chung của `scripts/slice.sh`, hoặc tự có cùng lớp bảo vệ: tên project của lát qua `--project-name`, một `--env-file` ghi rõ, và không thừa hưởng biến `COMPOSE_*` nào. Lý do: thiếu nó, lời gọi có thể tác động lên project Compose khác trên máy (vòng soát của Task 4). `scripts/test/slice.test.sh` chặn lời gọi ở file chưa có trong danh sách cho phép của nó; file được thêm vào đó phải kèm lý do.
 - Task nào tạo một service hay ứng dụng thì tạo luôn `README.md` cạnh mã của nó (thiết kế mục 9.1): nó làm gì, cách chạy và chạy test, cấu trúc bên trong, biến cấu hình.
 - Task nào sửa một file trong `contracts/openapi/` thì dán toàn bộ đầu ra của bước `oasdiff breaking` vào bản ghi đơn vị, kể cả các dòng `WARN`, và với mỗi cảnh báo nói vì sao thay đổi đó là chủ ý. Bước này chỉ chặn mức `ERR`.
 - Bốn điều cấm của thiết kế mục 2.3: không tiền thật, không dữ liệu cá nhân thật, không mạo danh ngân hàng hay mạng chuyển mạch thật, mọi giao diện công khai ghi rõ là môi trường thử nghiệm.
@@ -1408,7 +1409,7 @@ git commit -m "docs: add narrow IAM policy and cost sheet for AWS sessions"
 
 - [ ] **Step 1: Viết lớp điều khiển môi trường**
 
-`environment-compose.ts` dừng và bật một container của lát bằng `docker compose` với đúng file của `deploy/compose/`, và chờ kiểm khoẻ có giới hạn thời gian. Test `composeControlStopsAndStartsNotification` trong `apps/e2e/control/environment-compose.spec.ts`: sau `stop('notification')`, `slice.sh status` báo container dừng; sau `start`, báo khoẻ. Run: `bash scripts/slice.sh up --all && mise exec -- pnpm nx e2e-control e2e`. Expected: 1 test đạt.
+`environment-compose.ts` dừng và bật một container của lát bằng `docker compose` với đúng file của `deploy/compose/`, và chờ kiểm khoẻ có giới hạn thời gian. Lời gọi này theo quy tắc về `docker compose` ở mục "Global Constraints". Test `composeControlStopsAndStartsNotification` trong `apps/e2e/control/environment-compose.spec.ts`: sau `stop('notification')`, `slice.sh status` báo container dừng; sau `start`, báo khoẻ. Run: `bash scripts/slice.sh up --all && mise exec -- pnpm nx e2e-control e2e`. Expected: 1 test đạt.
 
 - [ ] **Step 2: Viết kịch bản chính (hỏng trước)**
 

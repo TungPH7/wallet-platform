@@ -19,6 +19,7 @@
 - Số đo của máy (tổng bộ nhớ, dung lượng và chỗ trống ổ đĩa, phiên bản phần mềm có sẵn trên máy) và đường dẫn thật của thư mục công cụ không ghi vào file được theo dõi: bản ghi nêu mức dùng của chính dự án và kết quả so với ngưỡng, đường dẫn tả bằng lời hoặc bằng chỗ giữ như `<tools-dir>` trong dấu code, số đo chủ dự án cần thì báo ngoài repo. Số giờ mỗi tuần của chủ dự án chỉ được viết là quỹ giờ mỗi tuần có hạn, giữ ngoài repo. Dòng bản quyền trong `LICENSE` là nơi duy nhất có tên chủ dự án (chủ dự án quyết ngày 2026-12-12).
 - Agent commit, đẩy nhánh và mở pull request. Agent làm task không tự merge. Phiên điều phối merge pull request bằng merge commit khi đủ hai điều kiện: vòng soát độc lập kết luận đạt, và hai kiểm tra bắt buộc `check`, `gitleaks` qua trên commit mới nhất (chủ dự án quyết ngày 2026-12-11, thay cho quy tắc trước đó là chỉ chủ dự án merge).
 - Không có bí mật trong repo. `raw-expectiation.txt` và `.claude/settings.local.json` nằm trong `.gitignore`. Không file nào được theo dõi chứa đường dẫn thư mục người dùng trên máy.
+- Mọi lời gọi `docker compose` đi qua hàm chung của `scripts/slice.sh`, hoặc tự ghim `--project-name`, `--env-file` và bỏ mọi biến `COMPOSE_*`: máy có project Compose khác.
 - Agent không dọn, không chuyển dữ liệu Docker, không cài MCP server, không sửa repo khác.
 - Trước khi nêu một điều về công cụ (lệnh, cờ, phiên bản), tra tài liệu chính thức hoặc chạy `--help`, và ghi nguồn vào trang quyết định liên quan.
 - Nói một bước là đạt thì dán lệnh đã chạy và kết quả của nó vào bản ghi đơn vị review; đầu ra có số đo của máy thì tóm thành kết quả so với ngưỡng (dòng "Số đo của máy" ở trên). Chưa chạy thì ghi là chưa chạy.
@@ -95,7 +96,8 @@ scripts/                            check.sh, check-public-safety.sh, check-nx-p
                                     script của gói là target Nx), check-contracts.sh (buf, oasdiff), c4.sh (sơ đồ C4
                                     từ Structurizr DSL),
                                     slice.sh (bật, tắt lát trên máy), lib/secrets.sh (danh sách và hàm sinh bí mật),
-                                    test/ (test của script shell, <tên>.test.sh, check.sh chạy mọi file)
+                                    test/ (<tên>.test.sh: test của phần bảo vệ dữ liệu và
+                                    project Compose khác; bước "shell: tests" chạy mọi file)
 contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST)
 deploy/versions.env                 tham chiếu image container kèm digest và cổng trên máy, nơi duy nhất ghi chúng
 deploy/compose/                     file Docker Compose của lát; .env.local do slice.sh sinh, git bỏ qua
