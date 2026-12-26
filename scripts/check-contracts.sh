@@ -65,14 +65,19 @@ oasdiff_breaking() {
   done <<<"$in_base"
 
   in_tree=0
-  for file in contracts/openapi/*.yaml; do
-    [ -f "$file" ] || continue
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    if [[ "$file" != *.yaml ]]; then
+      printf 'check-contracts: %s is not a .yaml file, so it would never be compared; rename or move it\n' "$file" >&2
+      failed=1
+      continue
+    fi
     in_tree=$((in_tree + 1))
     case $'\n'"$in_base"$'\n' in
       *$'\n'"$file"$'\n'*) ;;
       *) printf 'check-contracts: SKIPPED oasdiff for %s: %s does not have it yet, nothing to compare with\n' "$file" "$base" ;;
     esac
-  done
+  done <<<"$(find contracts/openapi -type f | LC_ALL=C sort)"
   [ "$in_tree" -gt 0 ] || die "found no OpenAPI file in contracts/openapi"
   return "$failed"
 }

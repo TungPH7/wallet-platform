@@ -16,3 +16,13 @@ allowBuilds:
   esbuild: false
   lefthook: true
   nx: true
+
+# Versions of the npm tools that the root and a workspace package both run. Each package.json says
+# "catalog:", so the number is written only here (https://pnpm.io/catalogs). A package with npm
+# dependencies of its own declares every npm tool its scripts call: otherwise pnpm can link another
+# version, brought in by one of those dependencies, into the package.
+catalog:
+  eslint: 10.16.0
+  prettier: 3.10.2
+  typescript: 6.0.3
+  vitest: 5.1.2

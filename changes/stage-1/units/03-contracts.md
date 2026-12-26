@@ -12,6 +12,7 @@ title: "Đơn vị 03: hợp đồng trong repo và kiểm phá tương thích"
   - `docs: document the contracts and their checks`: trang kiến thức, PRD, trang quyết định và bản ghi này.
   - `docs: apply coordinator rulings for stage 1 task 3`: các quyết định của phiên điều phối.
   - `docs: record the clean clone run for stage 1 task 3`: bằng chứng chạy lại trên bản clone sạch.
+  - `fix: declare typescript in contracts-events and check every openapi file`: các sửa sau vòng soát độc lập.
 
 ## Pull request
 
@@ -248,6 +249,43 @@ docs-tools check: ok, 122 topic and lab pages, 11 features, 51 other pages, 25 g
 exit=0
 ```
 
+### Sửa sau vòng soát độc lập
+
+Vòng soát kết luận đúng yêu cầu của task, và nêu một lỗi quan trọng, hai lỗi nhỏ. Cả ba đã sửa.
+
+**1. `contracts-events` dùng `tsc` mà không khai `typescript`.** `@bufbuild/protoc-gen-es` kéo theo TypeScript 5.4.5. Khi một gói mới phụ thuộc `contracts-events` được thêm vào cây đã cài, pnpm nối bản 5.4.5 đó vào gói, và nó che bản ở gốc. Chạy cùng một chuỗi lệnh trên hai bản clone mới, `services/trial` là gói thử:
+
+| Bước | Trước khi sửa (`ea50a7f`) | Sau khi sửa |
+| --- | --- | --- |
+| `pnpm install --frozen-lockfile` | `tsc` 6.0.3, `typecheck` thoát 0 | `tsc` 6.0.3, `typecheck` thoát 0 |
+| Thêm `services/trial`, `pnpm install --no-frozen-lockfile` | `tsc` 5.4.5, `typecheck` thoát 2 | `tsc` 6.0.3, `typecheck` thoát 0 |
+| `pnpm install --frozen-lockfile` lần nữa | `tsc` 5.4.5, `typecheck` thoát 2 | `tsc` 6.0.3, `typecheck` thoát 0 |
+
+Lỗi trước khi sửa:
+
+```text
+../../../tsconfig.base.json(3,15): error TS6046: Argument for '--target' option must be: 'es5', 'es6', [...]
+```
+
+- `lint` và `test` cũng gọi công cụ chưa khai, nên gói khai thêm `eslint`, `prettier`, `vitest`. `build` gọi `buf`, do mise quản lý, và `protoc-gen-es`, đã khai từ trước.
+- Giữ phiên bản của gói bằng phiên bản ở gốc: số phiên bản của bốn công cụ chỉ nằm ở mục `catalog` của `pnpm-workspace.yaml`; `package.json` ở gốc và của gói đều ghi `catalog:`. Nguồn: <https://pnpm.io/catalogs>, đọc ngày 2026-12-26. Trang đó không nói rõ `package.json` ở gốc có dùng được `catalog:` không; đã thử với `pnpm add -w -D -E --save-catalog`, dùng được.
+- `docs-tools` cũng gọi công cụ của gốc nhưng không có phụ thuộc npm riêng, nên không có bản khác để che. Không sửa ở đây.
+
+**2. `check-contracts.sh oasdiff` bỏ qua file ngoài `contracts/openapi/*.yaml` mà không báo.** Script giờ liệt kê cả thư mục con, và hỏng khi có file không mang đuôi `.yaml`. File thử đã xoá; đầu ra lược hai dòng `SKIPPED` của hai hợp đồng thật:
+
+```text
+--- contracts/openapi/trial.yml          (trước khi sửa: không có dòng nào về nó, exit=0)
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: contracts/openapi/trial.yml is not a .yaml file, so it would never be compared; rename or move it
+exit=1
+--- contracts/openapi/sub/trial.yaml     (trước khi sửa: không có dòng nào về nó, exit=0)
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: SKIPPED oasdiff for contracts/openapi/sub/trial.yaml: origin/main does not have it yet, nothing to compare with
+exit=0
+```
+
+**3. 0013** còn một chỗ ghi "sáu công cụ"; đổi thành "mọi công cụ". Quyết định không đổi.
+
 ### Chưa chạy
 
 - Hai bước so sánh trên Linux với một bản gốc có thật: pull request này là lần đầu, nên CI của nó cũng in `SKIPPED`. Lần đầu so thật là pull request kế tiếp.
@@ -257,9 +295,9 @@ exit=0
 - `docs/topics/architecture/rest-api.md`: viết nội dung; `build_status` là `in-progress` vì chưa có service.
 - `docs/features/prd.md`, `docs/features/internal-transfer/README.md`: giá trị của 0025 ở IT-01, IT-03, IT-04, IT-11, IT-15, IT-16. IT-17 giữ nguyên, vì điều kiện trước của IT-11 không đổi nghĩa.
 - `docs/how-to/run-checks.md`: ba bước mới, mục "Hợp đồng và nhánh gốc", bảng lỗi.
-- Trang quyết định 0009 (thứ tự build, đầu ra của mã sinh), 0010 và 0020 (kết quả kiểm), 0013 (hai công cụ mới), 0025 (câu chữ của điểm 7).
-- `changes/stage-1/plan.md`, `changes/stage-1/units/01-stage-gate.md`: các sửa theo phiên điều phối.
-- `docs/how-to/setup-machine.md`, `CLAUDE.md`: công cụ, lệnh, bản đồ thư mục.
+- Trang quyết định 0009 (thứ tự build, đầu ra của mã sinh), 0010 và 0020 (kết quả kiểm), 0013 (hai công cụ mới, mục `catalog`), 0025 (câu chữ của điểm 7).
+- `changes/stage-1/plan.md`, `changes/stage-1/units/01-stage-gate.md`: các sửa theo phiên điều phối; dòng về nơi ghi phiên bản gói npm trong "Global Constraints".
+- `docs/how-to/setup-machine.md`, `CLAUDE.md`: công cụ, lệnh, bản đồ thư mục, nơi ghi phiên bản gói npm.
 
 ## Self-check questions
 
