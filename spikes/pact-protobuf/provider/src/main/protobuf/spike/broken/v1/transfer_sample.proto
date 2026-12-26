@@ -1,0 +1,12 @@
+// The mistake the contract must catch: the provider changed the type of `amount` to string.
+syntax = "proto3";
+
+package spike.broken.v1;
+
+option java_multiple_files = true;
+option java_package = "dev.walletplatform.spike.broken.v1";
+
+message TransferSample {
+  string transfer_id = 1;
+  string amount = 2;
+}
