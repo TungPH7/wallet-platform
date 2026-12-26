@@ -1,0 +1,46 @@
+# The services of the platform, next to the infrastructure of infra.yaml. scripts/slice.sh reads both
+# files; `up --all` builds and starts what is listed here, plain `up` starts the infrastructure only.
+#
+# A service is named after its directory in services/. `up --all` builds that directory first, then the
+# image from its Dockerfile, and waits for the health check, which asks the readiness endpoint.
+# No port is published: a service is called from inside the slice.
+services:
+  wallet-ledger:
+    build:
+      context: ../../services/wallet-ledger
+      args:
+        JAVA_BASE_IMAGE: ${JAVA_BASE_IMAGE:?run scripts/slice.sh}
+    environment:
+      LEDGER_DB_URL: jdbc:postgresql://postgres:5432/ledger
+      LEDGER_DB_APP_PASSWORD: ${LEDGER_DB_APP_PASSWORD:?run scripts/slice.sh}
+      # Flyway runs inside the service, so the container holds the password of the database owner too.
+      LEDGER_DB_MIGRATION_PASSWORD: ${LEDGER_DB_MIGRATION_PASSWORD:?run scripts/slice.sh}
+      WALLETPLATFORM_TENANTS_FILE: /etc/wallet-platform/tenants.yaml
+      # walletplatform.sample-data.enabled and .tenants: Spring Boot drops the hyphen in these two names.
+      WALLETPLATFORM_SAMPLEDATA_ENABLED: 'true'
+      WALLETPLATFORM_SAMPLEDATA_TENANTS: alpha
+      WALLETPLATFORM_SAMPLE_DATA_FILE: /etc/wallet-platform/sample-data.yaml
+      # The heap may take half of mem_limit; the default is a quarter.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+    volumes:
+      - ../tenants/tenants.local.yaml:/etc/wallet-platform/tenants.yaml:ro
+      - ../tenants/sample-data.yaml:/etc/wallet-platform/sample-data.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'curl',
+          '--fail',
+          '--silent',
+          '--output',
+          '/dev/null',
+          'http://127.0.0.1:8080/actuator/health/readiness',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+    mem_limit: 512m

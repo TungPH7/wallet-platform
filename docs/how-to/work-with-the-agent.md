@@ -47,7 +47,7 @@ Tất cả nằm trong một bản ghi `changes/<chặng>/units/<NN>-<tên-ngắ
 
 Một đơn vị ở trạng thái "Đã xây và kiểm chứng" khi đã merge theo quy tắc merge ở mục dưới. Nó ở trạng thái "Chủ dự án đã review", tức là xong theo thiết kế mục 10.1, khi đủ bốn điều:
 
-1. Qua mọi cổng chất lượng: lint, test, độ phủ test, build. Trong repo hiện nay, cổng chất lượng là `bash scripts/check.sh` thoát 0 trên máy, và hai job `check`, `gitleaks` của CI qua trên commit mới nhất. Độ phủ test chưa được đo: `check.sh` chưa có bước nào cho nó.
+1. Qua mọi cổng chất lượng: lint, test, độ phủ test, build. Trong repo hiện nay, cổng chất lượng là `bash scripts/check.sh` thoát 0 trên máy, và hai job `check`, `gitleaks` của CI qua trên commit mới nhất. Độ phủ test của Java là một bước của `check.sh` ([0028](../architecture/09-decisions/0028-test-coverage-gate.md)); TypeScript chưa được đo.
 2. Bằng chứng có đủ trong bản ghi.
 3. Tài liệu đã cập nhật.
 4. Chủ dự án tự trả lời được các câu hỏi tự kiểm.

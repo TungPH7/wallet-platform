@@ -20,9 +20,19 @@
       "dependsOn": ["^build"],
       "inputs": ["default", "^default"]
     },
-    "@nx/maven:maven": {
-      "inputs": ["...", "toolchain"]
-    }
+    "package": [
+      {
+        "filter": { "executor": "@nx/maven:maven" },
+        "inputs": ["...", "toolchain"],
+        "options": { "goals": ["compiler:compile@default-compile", "..."] }
+      }
+    ],
+    "*": [
+      {
+        "filter": { "executor": "@nx/maven:maven" },
+        "inputs": ["...", "toolchain"]
+      }
+    ]
   },
   "plugins": ["@nx/maven"]
 }

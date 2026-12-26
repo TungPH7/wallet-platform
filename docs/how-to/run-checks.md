@@ -26,14 +26,16 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 | `contracts: buf lint` | `bash scripts/check-contracts.sh lint` | File `.proto` trong `contracts/events/` theo nhóm luật `STANDARD` của buf. Cấu hình ở `contracts/buf.yaml`. Bước này cũng cần nhánh gốc: trước khi chạy, cả ba bước `contracts` từ chối liên kết tượng trưng và submodule trong `contracts/`, ở thay đổi đang làm và ở nhánh gốc. |
 | `contracts: buf breaking` | `bash scripts/check-contracts.sh buf-breaking` | Hợp đồng sự kiện không phá tương thích so với nhánh gốc, nhóm luật `FILE`. Xem mục [Hợp đồng và nhánh gốc](#hợp-đồng-và-nhánh-gốc). |
 | `contracts: oasdiff breaking` | `bash scripts/check-contracts.sh oasdiff` | Mỗi file trong `contracts/openapi/` không có thay đổi mức `error` hay `warning` so với nhánh gốc, và không file nào bị xoá. Cảnh báo có chủ ý được cho qua bằng một dòng trong `oasdiff-warn-ignore.txt`, xem mục [Cho qua một cảnh báo của oasdiff](#cho-qua-một-cảnh-báo-của-oasdiff). Thư mục được liệt kê cả thư mục con. Tên file và thư mục con chỉ gồm chữ cái không dấu, chữ số, dấu chấm, gạch dưới, gạch nối, và file có đuôi `.yaml`; tên khác làm hỏng bước. Endpoint ở mọi mức `x-stability-level` đều được so. File cấu hình của oasdiff (`.oasdiff.*`, `oasdiff.*`) ở gốc repo cũng làm hỏng bước, vì nó che được lỗi. Mỗi hợp đồng là một file tự đủ: `$ref` tới URL hay tới file khác làm hỏng bước, kể cả ở file mới. |
-| `nx: every package script and Maven module is an Nx target` | `bash scripts/check-nx-projects.sh` | Nx bỏ qua không báo lỗi một dự án đã mất target (in `No tasks were run` hoặc `0 tasks` rồi thoát 0), nên trước các bước Nx, script này đòi: mỗi module Maven trong `pom.xml` gốc và các thẻ `<module>` (đọc đệ quy) là dự án Nx `groupId:artifactId` có target `test`; mỗi gói của workspace (theo `pnpm -r ls`, trừ gói gốc) khai script `lint`, `typecheck`, `test` hoặc `build` thì là dự án Nx có target cùng tên. Thiếu thì in một dòng cho mỗi cặp dự án và target rồi thoát 1. Ngay trước bước này `check.sh` đặt `MAVEN_HOME`; không đọc được thư mục Maven từ `mise exec -- mvn --version` thì `check.sh` dừng và nói cách kiểm. |
+| `nx: every package script and Maven module is an Nx target` | `bash scripts/check-nx-projects.sh` | Nx bỏ qua không báo lỗi một dự án đã mất target (in `No tasks were run` hoặc `0 tasks` rồi thoát 0), nên trước các bước Nx, script này đòi: mỗi module Maven trong `pom.xml` gốc và các thẻ `<module>` (đọc đệ quy) là dự án Nx `groupId:artifactId` có target `test`, và có thêm target `coverage` khi có `src/main` (trừ `test-support`); mỗi gói của workspace (theo `pnpm -r ls`, trừ gói gốc) khai script `lint`, `typecheck`, `test` hoặc `build` thì là dự án Nx có target cùng tên. Thiếu thì in một dòng cho mỗi cặp dự án và target rồi thoát 1. Ngay trước bước này `check.sh` đặt `MAVEN_HOME`; không đọc được thư mục Maven từ `mise exec -- mvn --version` thì `check.sh` dừng và nói cách kiểm. |
 | `nx` | Không có biến `NX_BASE`: `mise exec -- pnpm nx run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `mise exec -- pnpm nx affected -t lint typecheck test --output-style=static --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` (in đầu ra của mọi task, để log CI cho thấy test nào đã chạy) | Lint, kiểm kiểu và test của các project Nx: `docs-tools`, `@wallet-platform/contracts-events`, `@wallet-platform/test-support`, `@wallet-platform/deploy` và các module Maven (`dev.walletplatform:contracts-events`, `dev.walletplatform:platform-parent`, `dev.walletplatform:platform-support`, `dev.walletplatform:test-support`, `dev.walletplatform:wallet-ledger`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Cache task của Nx nằm ở `.nx/cache` trong repo (git bỏ qua). Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy `pnpm nx` bằng tay trên Windows cũng cần đặt biến này. |
 | `java: format check (spotless)` | `mise exec -- mvn -q spotless:check` | Mã Java đúng định dạng google-java-format. Lỗi thì in diff của từng file; sửa bằng `mise exec -- mvn -q spotless:apply`. |
 | `docs` | `mise exec -- pnpm docs:check` | Tài liệu trong `docs/`, xem mục dưới. |
 | `c4` | `bash scripts/c4.sh check` | Mô hình `docs/architecture/workspace.dsl` hợp lệ, và `docs/architecture/c4-views.md` giống từng byte với file sinh lại từ mô hình. Chạy Structurizr trong image Docker ghim trong script, nên cần Docker đang chạy; xem mục [Sơ đồ C4](#sơ-đồ-c4). |
 | `docs site` | Không có `NX_BASE`: `mise exec -- pnpm nx build docs-site`. Có `NX_BASE`: `mise exec -- pnpm nx affected -t build --exclude='*,!docs-site' --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Trang web tài liệu trong `apps/docs-site/` build được từ `docs/`: mọi trang đọc được, liên kết và neo không hỏng, sơ đồ Mermaid được đưa vào. Đầu ra ở `apps/docs-site/build/` (git bỏ qua). Đầu vào của target gồm `docs/**`, nên cache của Nx và `nx affected` thấy mọi thay đổi ở `docs/`; có `NX_BASE` thì bước này chỉ build khi `docs/`, `apps/docs-site/` hoặc file cấu hình chung đổi. Xem mục [Trang web tài liệu](#trang-web-tài-liệu). |
 | `shell: shellcheck` | `git ls-files -z -- '*.sh' \| xargs -0 mise exec -- shellcheck --format=gcc` | Mọi file `.sh` git đang theo dõi, theo luật mặc định của ShellCheck. File chưa `git add` thì chưa được kiểm. Cấu hình ở `.shellcheckrc`. Xem mục [Script shell](#script-shell). |
-| `shell: tests` | `bash scripts/test/<tên>.test.sh`, lần lượt từng file | `secrets.test.sh`: hàm sinh mật khẩu `ensure_secrets` giữ nguyên giá trị đã có, sinh mật khẩu cho từng người dùng mẫu, chỉ chủ file đọc được file (kể cả file có sẵn), và không để lại file tạm; phần quyền file in `SKIP` khi hệ thống file không giữ quyền (Git Bash trên Windows). `slice.test.sh`: mọi lời gọi Docker của `slice.sh` chỉ nhắm vào project `wallet-platform`, kể cả khi shell có các biến `COMPOSE_*` trỏ đi nơi khác; và không file nào khác trong repo gọi `docker compose`, trừ file có trong danh sách cho phép của test. `up` nạp Keycloak bằng đúng đầu vào của lát, kể cả khi shell có biến `SEED_*` khác. Test tìm theo chữ nên không thấy: lời gọi viết trên nhiều dòng, ghép từ biến, hay do một thư viện thực hiện; lời gọi trong file Markdown. Không cần Docker: test dùng một `docker` giả ghi lại lời gọi. |
+| `shell: tests` | `bash scripts/test/<tên>.test.sh`, lần lượt từng file | `secrets.test.sh`: hàm sinh mật khẩu `ensure_secrets` giữ nguyên giá trị đã có, sinh mật khẩu cho từng người dùng mẫu, chỉ chủ file đọc được file (kể cả file có sẵn), và không để lại file tạm; phần quyền file in `SKIP` khi hệ thống file không giữ quyền (Git Bash trên Windows). `slice.test.sh`: mọi lời gọi Docker của `slice.sh` chỉ nhắm vào project `wallet-platform`, kể cả khi shell có các biến `COMPOSE_*` trỏ đi nơi khác; và không file nào khác trong repo gọi `docker compose`, trừ file có trong danh sách cho phép của test. `up` nạp Keycloak bằng đúng đầu vào của lát, kể cả khi shell có biến `SEED_*` khác. Test tìm theo chữ nên không thấy: lời gọi viết trên nhiều dòng, ghép từ biến, hay do một thư viện thực hiện; lời gọi trong file Markdown. Không cần Docker: test dùng một `docker` giả ghi lại lời gọi. Cùng file kiểm `up` chỉ bật hạ tầng, `up --all` dựng service trước khi gọi Compose và dừng khi dựng hỏng, và `down`, `status`, `logs` thấy cả container của service. `check-no-hardcoded-values.test.sh`: những gì bước `source` phải bắt, phải cho qua, và phải từ chối khi thiếu đầu vào. |
+| `coverage: java` | Không có `NX_BASE`: `mise exec -- pnpm nx run-many -t coverage --output-style=static`. Có `NX_BASE`: `nx affected` với cùng target | Độ phủ test của mỗi module Java có mã chạy thật không dưới ngưỡng. Dùng số đo mà bước `nx` đã ghi, không chạy lại test. Xem mục [Độ phủ test](#độ-phủ-test). |
+| `source: no hard-coded tenant or image` | `bash scripts/check-no-hardcoded-values.sh` | Mã không ghi thẳng tenant, người dùng mẫu hay image container. Xem mục [Giá trị viết cứng](#giá-trị-viết-cứng). |
 
 ## Test chạy container thật
 
@@ -48,6 +50,36 @@ Giới hạn thời gian của test TypeScript là biến môi trường, tính 
 | `TEST_DOCKER_ANSWER_TIMEOUT_MS` | 20000 | Chờ Docker trả lời |
 | `TEST_IMAGE_PULL_TIMEOUT_MS` | 300000 | Phần dành cho việc tải image |
 | `TEST_KEYCLOAK_START_TIMEOUT_MS` | 180000 | Từ lúc container chạy tới lúc Keycloak sẵn sàng |
+
+## Độ phủ test
+
+Mỗi module Java phải có ít nhất 85% dòng và 80% nhánh được test chạy qua. Lý do và phạm vi: [0028](../architecture/09-decisions/0028-test-coverage-gate.md). Xem dòng nào chưa được chạy:
+
+```bash
+bash scripts/check.sh                                 # hoặc chỉ target coverage của Nx, cần MAVEN_HOME
+# rồi mở <module>/target/site/jacoco/index.html
+```
+
+| Thông báo | Nghĩa | Cách sửa |
+| --- | --- | --- |
+| `Rule violated for bundle <module>: branches covered ratio is 0.71, but expected minimum is 0.80` | Quá ít mã được test chạy qua | Viết test. Không hạ ngưỡng, không loại lớp |
+| `There is no coverage result to check` | Test chưa chạy, hoặc module không ghi `target/jacoco.exec` | Module mới: khai `outputs` của `test` như `services/wallet-ledger/project.json`. Module tự đặt `argLine`: thêm lại phần của agent |
+| `Nx has no project "<module>" with the target "coverage"` | Module có `src/main` mà chưa vào cổng | Chép target `coverage` từ `services/wallet-ledger/project.json` |
+
+## Giá trị viết cứng
+
+`scripts/check-no-hardcoded-values.sh` đọc các giá trị từ chính file sở hữu chúng ở mỗi lần chạy, rồi tìm trong mã:
+
+| Tìm gì | Lấy từ | Tìm ở đâu |
+| --- | --- | --- |
+| `id`, `host` của tenant; `id`, `walletNumber` của người dùng mẫu | `deploy/tenants/`, `test-fixtures/two-tenants/` | Mã chạy thật: `src/main/` của service và thư viện, `src/` của project Node trừ `*.spec.ts`, `*.test.ts` |
+| Tên image đứng trước nhãn hoặc digest | `deploy/versions.env` | `services/`, `libs/`, `apps/`, `deploy/test/`, kể cả test |
+
+- Giá trị chỉ tính khi đứng thành một từ: `alpha` trong `alphabet` hay `alpha_id` thì không, trong `alpha.localhost` hay trong một chú thích thì có.
+- Mỗi lần gặp in `file:dòng:nội dung`, thoát 1. Thoát 2 nghĩa là không kiểm được, ví dụ thiếu file đầu vào.
+- Sửa bằng cách đọc giá trị từ cấu hình; trong test đọc image bằng `ContainerImages.get(...)` hoặc `containerImage(...)`. Không có danh sách cho qua.
+- Không thấy được: giá trị ghép từ nhiều phần, tên image và nhãn viết ở hai chuỗi rời, chữ hoa chữ thường khác đi.
+- Bắt nhầm đã biết: `postgres:5432` (tên máy và cổng) trông như image có nhãn. Địa chỉ đó cũng là cấu hình, nên đưa ra khỏi mã.
 
 ## Hợp đồng và nhánh gốc
 
@@ -97,7 +129,7 @@ Sau khi merge, CI của `main` so với commit xanh gần nhất, là commit tr�
 
 `scripts/check-public-safety.sh` có ba luật đường dẫn thư mục người dùng: `windows-home-path` (ổ đĩa, thư mục `Users`, tên), `git-bash-home-path` (ổ đĩa viết như một thư mục, thư mục `Users`, tên) và `unix-home-path` (thư mục `home` của Linux hoặc `Users` của macOS, rồi tên). Cả ba bỏ qua chữ hoa chữ thường, và một ký tự của tên là đủ để bị bắt.
 
-Không có danh sách cho qua: thư mục home của tài khoản mà image container và máy chạy CI tạo sẵn (ví dụ người dùng `node` của image Node.js chính thức, `nonroot` của image distroless, `runner` của máy chạy GitHub) cũng bị chặn như mọi thư mục người dùng khác. Viết các đường dẫn đó bằng lời, hoặc tránh viết nguyên văn. Đơn vị 13 đã thử cho qua ba tài khoản đó và cả hai lần thử đều để lọt đường dẫn của một người; có cho qua hay không sẽ được quyết trước Dockerfile đầu tiên. Lý do ở [0026](../architecture/09-decisions/0026-public-safety-check.md).
+Không có danh sách cho qua: thư mục home của tài khoản mà image container và máy chạy CI tạo sẵn (ví dụ người dùng `node` của image Node.js chính thức, `nonroot` của image distroless, `runner` của máy chạy GitHub) cũng bị chặn như mọi thư mục người dùng khác. Viết các đường dẫn đó bằng lời, hoặc tránh viết nguyên văn. Đơn vị 13 đã thử cho qua ba tài khoản đó và cả hai lần thử đều để lọt đường dẫn của một người. Dockerfile đầu tiên của repo không cần đường dẫn nào như vậy, nên luật giữ nguyên. Lý do ở [0026](../architecture/09-decisions/0026-public-safety-check.md).
 
 ## Sinh và kiểm tài liệu
 
@@ -189,6 +221,10 @@ Bước `public safety: tracked files` có một lần bắt nhầm đã biết:
 | Thông báo | Nghĩa | Cách sửa |
 | --- | --- | --- |
 | `<file>: unix-home-path`, mà dòng bị bắt là đường dẫn tài nguyên người dùng của Keycloak Admin API | Đoạn `users` đứng sau một chỗ giữ (ký tự `}`) trông như thư mục người dùng của macOS. Không có danh sách cho qua ([0026](../architecture/09-decisions/0026-public-safety-check.md)) | Ghép đường dẫn từ từng đoạn: `adminPath(...)` trong `deploy/test/admin-api.ts`, `realm_url` trong `scripts/seed-identity.sh`. Đường dẫn thư mục người dùng thật thì xoá khỏi file, không viết lại cho lọt |
+
+Khi `coverage: java` hỏng, dòng `Rule violated for bundle` nêu đúng module dưới ngưỡng; danh sách `Failed tasks` của Nx có thể kể thêm module vẫn đạt.
+
+Bước `nx` hoặc `coverage: java` hỏng với `You have to use a classifier to attach supplemental artifacts`: lỗi của Nx, `nx.json` đã có cách tránh ([0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)). Gặp lại thì chạy `mise exec -- mvn -q clean`, rồi `mise exec -- pnpm nx reset`, rồi chạy lại.
 
 Test chạy container thật hỏng với `Docker is not reachable (...)` khi Docker chưa bật hoặc không trả lời: bật Docker rồi chạy lại.
 

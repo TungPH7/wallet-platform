@@ -8,7 +8,33 @@
         "{workspaceRoot}/deploy/postgres/init/02-ledger.sh",
         "{workspaceRoot}/deploy/versions.env",
         "{workspaceRoot}/test-fixtures/two-tenants/**/*"
+      ],
+      "outputs": [
+        "...",
+        "{projectRoot}/target/jacoco.exec"
       ]
+    },
+    "coverage": {
+      "executor": "@nx/maven:maven",
+      "dependsOn": [
+        "test"
+      ],
+      "cache": false,
+      "inputs": [
+        "...",
+        {
+          "dependentTasksOutputFiles": "**/jacoco.exec"
+        },
+        "{projectRoot}/pom.xml"
+      ],
+      "options": {
+        "project": "dev.walletplatform:wallet-ledger",
+        "goals": [
+          "enforcer:enforce@coverage-data",
+          "jacoco:report@coverage-report",
+          "jacoco:check@coverage"
+        ]
+      }
     }
   }
 }

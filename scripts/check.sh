@@ -94,4 +94,18 @@ for test in scripts/test/*.test.sh; do
   bash "$test"
 done
 
+# The Nx step above has run the tests and recorded their coverage; Nx takes both from its cache here. The
+# target "coverage" itself is never cached. The log of a failure names the module and the ratio that is
+# too low; --output-style=static prints it.
+if [ -n "${NX_BASE:-}" ]; then
+  step "coverage: java (affected since ${NX_BASE})"
+  mise exec -- pnpm nx affected -t coverage --output-style=static --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+else
+  step "coverage: java"
+  mise exec -- pnpm nx run-many -t coverage --output-style=static
+fi
+
+step "source: no hard-coded tenant or image"
+bash scripts/check-no-hardcoded-values.sh
+
 printf '== all checks passed\n'

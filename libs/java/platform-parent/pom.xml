@@ -27,10 +27,38 @@
     <java.version>25</java.version>
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
     <google-java-format.version>2.0.0</google-java-format.version>
+    <jacoco.version>0.8.16</jacoco.version>
+    <!-- Lowest accepted coverage of a module (decision 0028). Do not lower these to pass: add tests. -->
+    <coverage.minimum.line>0.85</coverage.minimum.line>
+    <coverage.minimum.branch>0.80</coverage.minimum.branch>
   </properties>
+
+  <dependencies>
+    <dependency>
+      <!-- Puts the coverage agent into the local repository, where the Surefire setting below finds it. -->
+      <groupId>org.jacoco</groupId>
+      <artifactId>org.jacoco.agent</artifactId>
+      <version>${jacoco.version}</version>
+      <classifier>runtime</classifier>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
 
   <build>
     <plugins>
+      <plugin>
+        <!--
+          Records coverage in target/jacoco.exec. The usual way, the goal jacoco:prepare-agent, does not
+          work under Nx: Nx runs each Maven phase as a task of its own, and the setting which that goal
+          makes for Surefire does not outlive its task. append=false: a deleted test would otherwise
+          still count, from the result of an earlier run.
+        -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <argLine>"-javaagent:${settings.localRepository}/org/jacoco/org.jacoco.agent/${jacoco.version}/org.jacoco.agent-${jacoco.version}-runtime.jar=destfile=${project.build.directory}/jacoco.exec,append=false,includes=${project.groupId}.*"</argLine>
+        </configuration>
+      </plugin>
       <plugin>
         <!-- Version managed by spring-boot-dependencies. -->
         <groupId>org.apache.maven.plugins</groupId>
@@ -49,6 +77,70 @@
                 <requireMavenVersion>
                   <version>[3.9,)</version>
                 </requireMavenVersion>
+              </rules>
+            </configuration>
+          </execution>
+          <execution>
+            <!--
+              Runs just before jacoco:check@coverage, which skips itself and passes when one of these is
+              missing.
+            -->
+            <id>coverage-data</id>
+            <phase>none</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireFilesExist>
+                  <message>There is no coverage result to check. Run the tests of the module first.</message>
+                  <files>
+                    <file>${project.build.directory}/jacoco.exec</file>
+                    <file>${project.build.outputDirectory}</file>
+                  </files>
+                </requireFilesExist>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <executions>
+          <execution>
+            <!-- Which lines are not covered: target/site/jacoco/index.html. -->
+            <id>coverage-report</id>
+            <phase>none</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+          <execution>
+            <!-- Run by the Nx target "coverage" of each module, after its tests. -->
+            <id>coverage</id>
+            <phase>none</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${coverage.minimum.line}</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${coverage.minimum.branch}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
               </rules>
             </configuration>
           </execution>
