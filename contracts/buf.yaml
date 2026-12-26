@@ -1,0 +1,12 @@
+# Lint and compatibility rules of the event contracts.
+# https://buf.build/docs/configuration/v2/buf-yaml/
+version: v2
+modules:
+  - path: events
+lint:
+  use:
+    - STANDARD
+breaking:
+  # The strictest rule group, chosen in decision page 0010.
+  use:
+    - FILE

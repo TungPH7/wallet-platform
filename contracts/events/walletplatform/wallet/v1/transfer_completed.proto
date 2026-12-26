@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package walletplatform.wallet.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "dev.walletplatform.contracts.wallet.v1";
+
+// An internal transfer between two wallets of one tenant was written to the ledger.
+// Kafka topic: wallet.transfer-completed.v1. Message key: <tenant_id>:<to_wallet_number>.
+//
+// Within v1 a field is never removed, renumbered or given another type; `buf breaking` rejects that,
+// even when the number and the name are reserved. A breaking change is a new package version.
+message TransferCompleted {
+  // Unique per event. Consumers use it to recognise a repeated delivery.
+  string event_id = 1;
+  string tenant_id = 2;
+  string transfer_id = 3;
+  string from_wallet_number = 4;
+  string to_wallet_number = 5;
+  // Subject (`sub`) of the sender in the tenant's identity provider.
+  string sender_subject = 6;
+  // Subject (`sub`) of the recipient in the tenant's identity provider.
+  string recipient_subject = 7;
+  // Whole number in the smallest unit of the currency, from 1 to 9007199254740991 (2^53 - 1).
+  int64 amount = 8;
+  // ISO 4217 code.
+  string currency = 9;
+  // When the ledger wrote the transfer.
+  google.protobuf.Timestamp occurred_at = 10;
+}

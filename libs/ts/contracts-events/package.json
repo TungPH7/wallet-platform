@@ -1,0 +1,58 @@
+{
+  "name": "@wallet-platform/contracts-events",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/walletplatform/wallet/v1/transfer_completed_pb.d.ts",
+      "default": "./dist/walletplatform/wallet/v1/transfer_completed_pb.js"
+    }
+  },
+  "scripts": {
+    "build": "buf generate ../../../contracts --template ../../../contracts/buf.gen.yaml",
+    "lint": "eslint test && prettier --check . \"!dist\"",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "nx": {
+    "namedInputs": {
+      "contracts": [
+        "{workspaceRoot}/contracts/buf.yaml",
+        "{workspaceRoot}/contracts/buf.gen.yaml",
+        "{workspaceRoot}/contracts/events/**/*"
+      ],
+      "default": [
+        "{projectRoot}/**/*",
+        "sharedGlobals",
+        "contracts"
+      ]
+    },
+    "targets": {
+      "build": {
+        "cache": true,
+        "outputs": [
+          "{projectRoot}/dist"
+        ]
+      },
+      "typecheck": {
+        "dependsOn": [
+          "...",
+          "build"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "...",
+          "build"
+        ]
+      }
+    }
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0"
+  },
+  "devDependencies": {
+    "@bufbuild/protoc-gen-es": "2.17.0"
+  }
+}

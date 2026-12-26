@@ -2,6 +2,8 @@ raw-expectiation.txt
 .claude/settings.local.json
 node_modules/
 .nx/
+# Build output, including the code generated from contracts/ (libs/ts/contracts-events/dist,
+# libs/java/contracts-events/target)
 dist/
 target/
 *.log

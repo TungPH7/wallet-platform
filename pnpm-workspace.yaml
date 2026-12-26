@@ -1,6 +1,8 @@
 packages:
   - "tools/*"
   - "apps/*"
+  - "libs/ts/*"
+  - "services/*"
 
 # pnpm 11 replaced onlyBuiltDependencies with allowBuilds (pnpm v11.0.0 release notes).
 # A value of false keeps the package's install script from running and silences ERR_PNPM_IGNORED_BUILDS

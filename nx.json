@@ -17,6 +17,7 @@
   },
   "targetDefaults": {
     "nx:run-script": {
+      "dependsOn": ["^build"],
       "inputs": ["default", "^default"]
     },
     "@nx/maven:maven": {

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "dev.walletplatform:contracts-events",
+  "namedInputs": {
+    "contracts": ["{workspaceRoot}/contracts/events/**/*"],
+    "default": ["{projectRoot}/**/*", "sharedGlobals", "contracts"]
+  },
+  "targets": {
+    "generate-sources": {
+      "inputs": ["...", "contracts"],
+      "outputs": ["...", "{projectRoot}/target/generated-sources/protobuf"]
+    }
+  }
+}
