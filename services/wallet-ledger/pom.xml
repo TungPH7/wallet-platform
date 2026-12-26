@@ -16,7 +16,7 @@
   <name>wallet-ledger</name>
   <description>Wallets and the double-entry ledger.</description>
 
-  <!-- Versions managed by spring-boot-dependencies. -->
+  <!-- Versions managed by spring-boot-dependencies and platform-parent. -->
   <dependencies>
     <dependency>
       <groupId>dev.walletplatform</groupId>
@@ -48,6 +48,11 @@
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.atlassian.oai</groupId>
+      <artifactId>openapi-request-validator-core</artifactId>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>dev.walletplatform</groupId>

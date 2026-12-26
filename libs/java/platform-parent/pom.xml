@@ -28,10 +28,22 @@
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
     <google-java-format.version>2.0.0</google-java-format.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <openapi-request-validator.version>3.0.0</openapi-request-validator.version>
     <!-- Lowest accepted coverage of a module (decision 0028). Do not lower these to pass: add tests. -->
     <coverage.minimum.line>0.85</coverage.minimum.line>
     <coverage.minimum.branch>0.80</coverage.minimum.branch>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <!-- Tests only: compares the answers of a service with its OpenAPI file. -->
+        <groupId>com.atlassian.oai</groupId>
+        <artifactId>openapi-request-validator-core</artifactId>
+        <version>${openapi-request-validator.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>

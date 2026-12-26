@@ -14,7 +14,7 @@
   <artifactId>platform-support</artifactId>
   <packaging>jar</packaging>
   <name>platform-support</name>
-  <description>What every Java service shares: the reader of the tenants file.</description>
+  <description>What every Java service shares: the reader of the tenants file and the error catalog.</description>
 
   <!-- Versions managed by spring-boot-dependencies. -->
   <dependencies>
@@ -39,4 +39,14 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <!-- The error catalog, shared with the services that are not in Java. -->
+        <directory>${project.basedir}/../../../contracts/errors</directory>
+        <targetPath>dev/walletplatform/support/errors</targetPath>
+      </resource>
+    </resources>
+  </build>
 </project>

@@ -20,6 +20,7 @@ source_item: "Java springboot"
 4. Sửa file dữ liệu mẫu có làm Flyway chạy lại migration không?
 5. Vì sao `liveness` không kiểm cơ sở dữ liệu, còn `readiness` thì có?
 6. Vì sao cần đặt giới hạn chờ kết nối của HikariCP để `readiness` có ích?
+7. Kết nối đã đóng giữa giao dịch. Vì sao lỗi mà controller nhận có thể không phải lỗi đầu tiên?
 
 ## Spring Boot ở dự án này
 
@@ -29,8 +30,8 @@ Hai thư viện dùng chung:
 
 | Artifact | Nội dung |
 | --- | --- |
-| [platform-support](../../../libs/java/platform-support/pom.xml) | `TenantDirectory` đọc file tenant; `YamlNode` đọc YAML và báo lỗi kèm đường dẫn file, tên trường |
-| [test-support](../../../libs/java/test-support/pom.xml) | Image container và đường dẫn file trong repo, chỉ cho test |
+| [platform-support](../../../libs/java/platform-support/pom.xml) | `TenantDirectory` đọc file tenant; `ErrorCatalog` đọc danh mục mã lỗi; `YamlNode` đọc YAML và báo lỗi kèm đường dẫn file, tên trường |
+| [test-support](../../../libs/java/test-support/pom.xml) | Image container, đường dẫn file trong repo, proxy làm chậm một phụ thuộc; chỉ cho test |
 
 ## Cấu hình
 
@@ -79,12 +80,23 @@ Actuator có sẵn hai nhóm `liveness` và `readiness`, bật mặc định c�
 - **`liveness`**: tiến trình có cần khởi động lại không? Nó không kiểm cơ sở dữ liệu, vì khởi động lại service không làm cơ sở dữ liệu sống lại.
 - **`readiness`**: có gửi yêu cầu tới đây được không? Spring Boot không thêm kiểm nào của hệ thống ngoài vào nhóm này; dự án thêm `db`, vì sổ cái không có PostgreSQL thì không trả lời được gì.
 
-HikariCP mặc định chờ một kết nối 30 giây. Với mặc định đó, `readiness` treo 30 giây rồi mới báo hỏng, lâu hơn giới hạn của nơi hỏi. `application.yaml` đặt 3 giây.
+HikariCP mặc định chờ một kết nối 30 giây. Với mặc định đó, `readiness` treo 30 giây rồi mới báo hỏng, lâu hơn giới hạn của nơi hỏi. Sổ cái dùng `walletplatform.database.socket-timeout`, mặc định 3 giây, cho cả việc này.
+
+## Giới hạn thời gian của nguồn dữ liệu
+
+[DatabaseConfiguration](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/database/DatabaseConfiguration.java) tự dựng nguồn dữ liệu thay cho Spring Boot, để đặt hai giới hạn trên mỗi kết nối: `statement_timeout` ở máy chủ và `socketTimeout` ở driver. Flyway không nhận chúng, vì Spring Boot dựng cho nó một nguồn dữ liệu riêng.
+
+Khi kết nối đã đóng, Spring vẫn thử huỷ giao dịch và lỗi của việc huỷ thay chỗ lỗi đầu. Vì vậy sổ cái có `LedgerTransactionManager`. Lý do đầy đủ: [0030](../../architecture/09-decisions/0030-database-time-limits.md).
+
+## Lỗi của API
+
+Mọi ngoại lệ đi qua một lớp `@RestControllerAdvice`, [ProblemAdvice](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/web/ProblemAdvice.java). Lỗi xảy ra trước controller, ví dụ trong một filter, thì không qua đó: máy chủ web chuyển nó tới `/error`, và `ProblemErrorController` trả lời cùng một dạng. Dạng của lỗi: [REST API](../architecture/rest-api.md).
 
 ## Nguồn
 
 Đọc ngày 2026-12-26:
 
+- Problem Details và `ResponseEntityExceptionHandler`: <https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html>.
 - Flyway trong Spring Boot 4.2.0: <https://docs.spring.io/spring-boot/how-to/data-initialization.html>.
 - Kiểm khoẻ: <https://docs.spring.io/spring-boot/reference/actuator/endpoints.html>, mục "Kubernetes Probes".
 - Migration Java, checksum: <https://documentation.red-gate.com/fd/java-based-migrations-273973387.html>.

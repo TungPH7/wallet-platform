@@ -1,6 +1,7 @@
 package dev.walletplatform.support.yaml;
 
 import java.io.IOException;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,11 +19,11 @@ import org.yaml.snakeyaml.error.YAMLException;
  */
 public final class YamlNode {
 
-  private final Path file;
+  private final String file;
   private final String location;
   private final Map<?, ?> values;
 
-  private YamlNode(Path file, String location, Object value) {
+  private YamlNode(String file, String location, Object value) {
     this.file = file;
     this.location = location;
     if (!(value instanceof Map<?, ?> mapping)) {
@@ -34,14 +35,21 @@ public final class YamlNode {
 
   /** Reads a file that holds one mapping. */
   public static YamlNode load(Path file) {
-    var options = new LoaderOptions();
-    options.setAllowDuplicateKeys(false);
     try (var reader = Files.newBufferedReader(file)) {
-      return new YamlNode(file, "", new Yaml(new SafeConstructor(options)).load(reader));
+      return read(file.toString(), reader);
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot read " + file, e);
+    }
+  }
+
+  /** Reads a text that holds one mapping. The errors call it by the given name. */
+  public static YamlNode read(String name, Reader reader) {
+    var options = new LoaderOptions();
+    options.setAllowDuplicateKeys(false);
+    try {
+      return new YamlNode(name, "", new Yaml(new SafeConstructor(options)).load(reader));
     } catch (YAMLException e) {
-      throw new IllegalArgumentException(file + ": not valid YAML: " + e.getMessage(), e);
+      throw new IllegalArgumentException(name + ": not valid YAML: " + e.getMessage(), e);
     }
   }
 

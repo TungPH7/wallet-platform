@@ -1,7 +1,14 @@
 {
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "name": "dev.walletplatform:platform-support",
+  "namedInputs": {
+    "errorCatalog": ["{workspaceRoot}/contracts/errors/**/*"],
+    "default": ["{projectRoot}/**/*", "sharedGlobals", "errorCatalog"]
+  },
   "targets": {
+    "process-resources": {
+      "inputs": ["...", "errorCatalog"]
+    },
     "test": {
       "inputs": [
         "...",

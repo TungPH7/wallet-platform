@@ -4,7 +4,7 @@ Ví và sổ cái: giữ ví của người dùng, bút toán kép và số dư,
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật.
 
-Hiện có: lược đồ của sổ cái, dữ liệu mẫu, phần ghi bút toán kép, hai điểm kiểm khoẻ. Chưa có API ví và chuyển tiền, nên chỉ test gọi phần ghi bút toán.
+Hiện có: lược đồ của sổ cái, dữ liệu mẫu, phần ghi bút toán kép, API ví và chuyển tiền, hai điểm kiểm khoẻ. API chưa đọc token, nên ngoài test mọi yêu cầu nhận 401.
 
 ## Cấu trúc
 
@@ -12,6 +12,10 @@ Hiện có: lược đồ của sổ cái, dữ liệu mẫu, phần ghi bút to
 | --- | --- |
 | `src/main/resources/db/migration/` | Migration SQL của Flyway: `V1` tạo bảng, `V2` chặn sửa và xoá bút toán |
 | `src/main/java/dev/walletplatform/ledger/posting/` | Ghi giao dịch và giao dịch đảo: `LedgerPostingService`. Nơi duy nhất ghi sổ khi service chạy |
+| `src/main/java/dev/walletplatform/ledger/transfer/` | Lệnh chuyển tiền và hai thao tác của API: `TransferService`, `TransferController`, `WalletController` |
+| `src/main/java/dev/walletplatform/ledger/web/` | Câu trả lời lỗi: `ProblemAdvice`, `LedgerErrorCode` |
+| `src/main/java/dev/walletplatform/ledger/security/` | `CallerContext`: tenant và người gọi của một yêu cầu |
+| `src/main/java/dev/walletplatform/ledger/database/` | Nguồn dữ liệu, giới hạn thời gian, phân loại lỗi của PostgreSQL |
 | `src/main/java/dev/walletplatform/ledger/sampledata/` | Migration 3, viết bằng Java: mở ví từ file dữ liệu mẫu |
 | `src/main/java/dev/walletplatform/ledger/tenants/` | Đọc file tenant lúc khởi động |
 | `src/main/resources/application.yaml` | Mọi thiết lập và giá trị mặc định |
@@ -21,6 +25,19 @@ Lược đồ, hai lớp chặn và hai tài khoản cơ sở dữ liệu: trang
 
 Luật của ví và bút toán: trang [Ví điện tử](../../docs/topics/fintech/e-wallet.md). Khoá, mức cô lập, thứ tự ghi: trang [ACID transactions](../../docs/topics/data/acid-transactions.md).
 
+## API
+
+Hợp đồng: [wallet-ledger-v1.yaml](../../contracts/openapi/wallet-ledger-v1.yaml). Giải thích: trang [REST API](../../docs/topics/architecture/rest-api.md).
+
+| Thao tác | Việc |
+| --- | --- |
+| `GET /v1/wallets/me` | Số ví và số dư của người gọi |
+| `POST /v1/transfers` | Chuyển tiền tới một ví cùng tenant. Cần header `Idempotency-Key` |
+
+Người gọi là thuộc tính `CallerContext.REQUEST_ATTRIBUTE` của yêu cầu, do mã phía máy chủ đặt. Không header hay tham số nào của người gọi đặt được nó. Hiện chỉ test đặt.
+
+Mã lỗi và câu chữ lấy từ [error-codes.yaml](../../contracts/errors/error-codes.yaml). Thêm một mã: sửa file đó, `LedgerErrorCode`, và điểm 22 của [0025](../../docs/architecture/09-decisions/0025-transfer-rules-stage-1.md).
+
 ## Biến cấu hình
 
 | Biến môi trường | Bắt buộc | Nội dung |
@@ -29,11 +46,16 @@ Luật của ví và bút toán: trang [Ví điện tử](../../docs/topics/fint
 | `LEDGER_DB_APP_PASSWORD` | có | Mật khẩu của `ledger_app`, tài khoản mà ứng dụng dùng khi chạy |
 | `LEDGER_DB_MIGRATION_PASSWORD` | có | Mật khẩu của `ledger_migration`, chỉ Flyway dùng. Flyway chạy trong service, nên tiến trình của service giữ cả hai mật khẩu |
 | `WALLETPLATFORM_TENANTS_FILE` | có | File tenant, ví dụ `deploy/tenants/tenants.local.yaml` |
+| `WALLETPLATFORM_DATABASE_STATEMENTTIMEOUT` | không, mặc định `2s` | Giới hạn của một câu lệnh, kể cả chờ khoá (`walletplatform.database.statement-timeout`) |
+| `WALLETPLATFORM_DATABASE_SOCKETTIMEOUT` | không, mặc định `3s` | Giới hạn chờ PostgreSQL trả lời, số giây nguyên (`walletplatform.database.socket-timeout`). Bể kết nối dùng cùng giá trị |
+| `WALLETPLATFORM_TRANSFER_MAXBODYSIZE` | không, mặc định `16KB` | Cỡ tối đa của thân yêu cầu chuyển tiền (`walletplatform.transfer.max-body-size`) |
 | `WALLETPLATFORM_SAMPLEDATA_ENABLED` | không, mặc định `false` | Bật dữ liệu mẫu (`walletplatform.sample-data.enabled`) |
 | `WALLETPLATFORM_SAMPLEDATA_TENANTS` | khi bật | `id` các tenant cần nạp, cách nhau bằng dấu phẩy (`walletplatform.sample-data.tenants`) |
 | `WALLETPLATFORM_SAMPLE_DATA_FILE` | khi bật | File dữ liệu mẫu, ví dụ `deploy/tenants/sample-data.yaml` |
 
-Hai biến `SAMPLEDATA` viết liền vì Spring Boot bỏ dấu gạch nối khi đổi tên thuộc tính thành tên biến môi trường.
+Các tên như `SAMPLEDATA`, `STATEMENTTIMEOUT` viết liền vì Spring Boot bỏ dấu gạch nối khi đổi tên thuộc tính thành tên biến môi trường.
+
+Hai giới hạn thời gian không áp cho migration. Quá hạn thì trả 503 `DEPENDENCY_TIMEOUT`; lý do ở [0030](../../docs/architecture/09-decisions/0030-database-time-limits.md).
 
 Dữ liệu mẫu chỉ nạp được khi cơ sở dữ liệu được tạo. Bật nó trên cơ sở dữ liệu đã có thì ứng dụng dừng và nói cách tạo lại; tắt nó sau khi đã nạp thì dữ liệu ở lại.
 

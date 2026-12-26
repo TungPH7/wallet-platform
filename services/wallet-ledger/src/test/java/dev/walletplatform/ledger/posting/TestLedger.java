@@ -11,21 +11,28 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * One tenant of its own for one test, with test funds and as many wallets as the test opens. Money
  * gets into a wallet only through the service, so {@link #assertBooksBalance} holds after any test.
  */
-final class TestLedger {
+public final class TestLedger {
 
   static final String CALLER = "caller";
 
-  final String tenant = "tenant-" + UUID.randomUUID();
+  public final String tenant = "tenant-" + UUID.randomUUID();
   final UUID testFunds;
 
   private final LedgerPostingService service;
   private final JdbcClient client;
   private final AtomicInteger wallets = new AtomicInteger();
 
-  TestLedger(LedgerPostingService service, JdbcClient client) {
+  public TestLedger(LedgerPostingService service, JdbcClient client) {
     this.service = service;
     this.client = client;
     this.testFunds = insertAccount(UUID.randomUUID(), "SYSTEM_TEST_FUNDS", null, null);
+  }
+
+  /** Opens a wallet, for tests that name it by its number or its owner. */
+  public Wallet openWallet(long openingBalance) {
+    var id = wallet(openingBalance);
+    var number = wallets.get();
+    return new Wallet(id, owner(number), walletNumber(number));
   }
 
   UUID wallet(long openingBalance) {
@@ -34,7 +41,7 @@ final class TestLedger {
 
   UUID wallet(UUID id, long openingBalance) {
     var number = wallets.incrementAndGet();
-    insertAccount(id, "USER_WALLET", "owner-" + number, "%010d".formatted(number));
+    insertAccount(id, "USER_WALLET", owner(number), walletNumber(number));
     if (openingBalance > 0) {
       service.post(
           request(
@@ -65,7 +72,7 @@ final class TestLedger {
     return new PostingRequest(tenant, kind, CALLER, key, "hash-" + key, null, note, lines);
   }
 
-  long balance(UUID account) {
+  public long balance(UUID account) {
     return client
         .sql("SELECT balance FROM account_balance WHERE account_id = :account")
         .param("account", account)
@@ -95,8 +102,13 @@ final class TestLedger {
   }
 
   /** Everything the ledger holds for the tenant; equal before and after a refused posting. */
-  Contents contents() {
-    return client
+  public Contents contents() {
+    return contents(client);
+  }
+
+  /** As above, read over another connection. */
+  public Contents contents(JdbcClient reader) {
+    return reader
         .sql(
             """
             SELECT
@@ -111,7 +123,7 @@ final class TestLedger {
   }
 
   /** Debits equal credits in every transaction, and every balance is the sum of its entries. */
-  void assertBooksBalance() {
+  public void assertBooksBalance() {
     assertThat(
             client
                 .sql(
@@ -147,6 +159,14 @@ final class TestLedger {
         .isEmpty();
   }
 
+  private static String owner(int number) {
+    return "owner-" + number;
+  }
+
+  private static String walletNumber(int number) {
+    return "%010d".formatted(number);
+  }
+
   private UUID insertAccount(UUID id, String type, String owner, String walletNumber) {
     client
         .sql(
@@ -172,5 +192,7 @@ final class TestLedger {
     return id;
   }
 
-  record Contents(long transactions, long entries, String balances) {}
+  public record Wallet(UUID id, String owner, String number) {}
+
+  public record Contents(long transactions, long entries, String balances) {}
 }

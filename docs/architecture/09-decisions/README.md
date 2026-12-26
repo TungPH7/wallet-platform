@@ -40,3 +40,4 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0027. Xây xong mọi chặng trước, chủ dự án review theo từng chặng sau](0027-build-all-stages-before-owner-review.md) | `accepted` |
 | [0028. Cổng độ phủ test: JaCoCo cho Java, Vitest với V8 cho TypeScript, một ngưỡng chung](0028-test-coverage-gate.md) | `proposed` |
 | [0029. Ghi sổ đồng thời: READ COMMITTED kèm khoá hàng số dư theo thứ tự](0029-ledger-posting-concurrency.md) | `proposed` |
+| [0030. Giới hạn thời gian của lời gọi tới PostgreSQL và câu trả lời khi quá hạn](0030-database-time-limits.md) | `proposed` |

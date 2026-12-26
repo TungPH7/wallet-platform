@@ -26,7 +26,7 @@ Ví điện tử giữ số dư của người dùng và cho họ chuyển tiề
 
 Ví không phải một con số có thể sửa. Nó là một tài khoản trong sổ cái, và mọi thay đổi số dư đều có bút toán giải thích.
 
-Hiện có phần lõi ghi sổ, [LedgerPostingService](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/posting/LedgerPostingService.java). API chuyển tiền chưa có.
+Phần lõi ghi sổ là [LedgerPostingService](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/posting/LedgerPostingService.java). Lệnh chuyển tiền là [TransferService](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/transfer/TransferService.java), gọi qua `POST /v1/transfers` ([REST API](../architecture/rest-api.md)).
 
 ## Bút toán kép
 
@@ -67,6 +67,16 @@ Cách ghi đúng khi nhiều lệnh tới cùng lúc: [ACID transactions](../dat
 Bên gọi gửi kèm mỗi lệnh một khoá. Một bộ (tenant, người gọi, khoá) có nhiều nhất một giao dịch, do khoá duy nhất của cơ sở dữ liệu giữ.
 
 Chỉ lệnh đã ghi mới giữ khoá. Lệnh bị từ chối vì thiếu tiền thì gửi lại được bằng đúng khoá đó (0025 điểm 7).
+
+Gửi lại một lệnh đã ghi thì nhận đúng kết quả cũ, kể cả khi ví đã hết tiền. Cùng khoá mà khác nội dung thì bị từ chối.
+
+## Chuyển cho ai
+
+| Người nhận | Kết quả |
+| --- | --- |
+| Ví khác cùng tenant | Chuyển được |
+| Chính ví của mình | `SAME_WALLET` |
+| Ví của tenant khác, hoặc không có | `WALLET_NOT_FOUND`, hai trường hợp trả lời giống hệt nhau |
 
 ## Sửa sai bằng giao dịch đảo
 
