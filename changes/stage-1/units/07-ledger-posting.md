@@ -13,7 +13,7 @@ title: "Đơn vị 07: ghi bút toán kép và các bất biến"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/27>. Kết quả CI của commit cuối xem ở pull request #27.
 
 ## What changed and why
 
