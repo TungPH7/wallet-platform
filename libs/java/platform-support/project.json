@@ -7,10 +7,6 @@
         "...",
         "{workspaceRoot}/deploy/tenants/tenants.local.yaml",
         "{workspaceRoot}/test-fixtures/two-tenants/tenants.yaml"
-      ],
-      "outputs": [
-        "...",
-        "{projectRoot}/target/jacoco.exec"
       ]
     },
     "coverage": {

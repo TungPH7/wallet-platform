@@ -82,8 +82,8 @@
           </execution>
           <execution>
             <!--
-              Runs just before jacoco:check@coverage, which skips itself and passes when one of these is
-              missing.
+              Runs just before jacoco:check@coverage, which skips itself and passes when the classes or the
+              result are missing.
             -->
             <id>coverage-data</id>
             <phase>none</phase>
@@ -93,13 +93,44 @@
             <configuration>
               <rules>
                 <requireFilesExist>
-                  <message>There is no coverage result to check. Run the tests of the module first.</message>
+                  <message>${project.artifactId}: there are no classes to check coverage of.</message>
                   <files>
-                    <file>${project.build.directory}/jacoco.exec</file>
                     <file>${project.build.outputDirectory}</file>
                   </files>
                 </requireFilesExist>
+                <requireFilesSize>
+                  <message>${project.artifactId}: the last test run recorded no coverage (target/jacoco.exec is empty or missing). Either no test ran, or the module sets its own Surefire argLine without the JaCoCo agent of platform-parent.</message>
+                  <minsize>1</minsize>
+                  <files>
+                    <file>${project.build.directory}/jacoco.exec</file>
+                  </files>
+                </requireFilesSize>
               </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!--
+          Replaces the coverage result of an earlier run with an empty file. Nx runs this in the target "test",
+          before the tests (nx.json), so a module whose tests record nothing cannot pass on an old result. Not
+          just a deletion: when Nx takes the tests from its cache it puts back the files of that run, but it
+          leaves alone an output that the run did not have.
+        -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>discard-coverage</id>
+            <phase>none</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <delete file="${project.build.directory}/jacoco.exec"/>
+                <touch file="${project.build.directory}/jacoco.exec" mkdirs="true"/>
+              </target>
             </configuration>
           </execution>
         </executions>

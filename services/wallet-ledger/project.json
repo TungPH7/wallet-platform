@@ -8,10 +8,6 @@
         "{workspaceRoot}/deploy/postgres/init/02-ledger.sh",
         "{workspaceRoot}/deploy/versions.env",
         "{workspaceRoot}/test-fixtures/two-tenants/**/*"
-      ],
-      "outputs": [
-        "...",
-        "{projectRoot}/target/jacoco.exec"
       ]
     },
     "coverage": {

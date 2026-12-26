@@ -14,8 +14,8 @@ Kế hoạch chặng 1 đòi `check.sh` hỏng khi test chạy qua quá ít mã.
 ## Decision Drivers
 
 - Đọc được class file của Java 25 (POM cha ghim).
-- Thiếu số đo phải làm hỏng bước, không được qua.
-- Test chỉ chạy một lần trong một lần `check.sh`.
+- Thiếu số đo, hay chỉ còn số đo của lần chạy trước, phải làm hỏng bước, không được qua.
+- Bước độ phủ không chạy lại test, trên máy lẫn trên CI: test của `wallet-ledger` bật container.
 - Service mới không lọt khỏi cổng một cách im lặng.
 
 ## Considered Options
@@ -26,7 +26,7 @@ Kế hoạch chặng 1 đòi `check.sh` hỏng khi test chạy qua quá ít mã.
 
 ## Decision Outcome
 
-Chọn "JaCoCo, chạy qua target `coverage` của Nx, sau `test`", vì chỉ cách này vừa chạy test một lần vừa báo lỗi đúng ở bước độ phủ.
+Chọn "JaCoCo, chạy qua target `coverage` của Nx, sau `test`", vì cách này đo được khi test chạy qua Nx, không chạy lại test, và báo lỗi đúng ở bước độ phủ.
 
 ### Ngưỡng
 
@@ -50,10 +50,13 @@ Tính mọi module Java có mã viết tay trong `src/main`. Không tính `contr
 
 - **Agent gắn thẳng vào `argLine` của Surefire** trong POM cha, không dùng `jacoco:prepare-agent`. Nx chạy mỗi pha của Maven thành một task riêng, nên giá trị mà `prepare-agent` đặt ở pha `initialize` không tới được pha `test`. Đặt nó vào pha `test` cũng không được: Surefire chạy trước (đã thử).
 - **`append=false`:** mặc định JaCoCo ghi nối vào file cũ, nên một test đã xoá vẫn được tính.
-- **`enforcer:enforce@coverage-data` chạy trước `jacoco:check`.** Khi thiếu file số đo hay thư mục class, `jacoco:check` chỉ in "Skipping" rồi thoát 0.
-- **`jacoco.exec` là đầu ra của target `test`**, nên Nx trả nó về cùng kết quả test lấy từ cache. Target `coverage` không bao giờ được cache.
+- **`enforcer:enforce@coverage-data` chạy trước `jacoco:check`** và đòi `jacoco.exec` có nội dung. Khi thiếu file số đo hay thư mục class, `jacoco:check` chỉ in "Skipping" rồi thoát 0.
+- **Target `test` thay `jacoco.exec` cũ bằng một file rỗng trước khi chạy test** (`antrun:run@discard-coverage`, thêm trong `nx.json` cho mọi module). Agent ghi đè file rỗng; test không có agent thì để nguyên nó, và bước độ phủ hỏng. Chỉ xoá file là chưa đủ: khi lấy test từ cache, Nx không xoá một đầu ra mà lần chạy được lưu không có, nên file cũ còn lại (đã thử).
+- **`jacoco.exec` là đầu ra của target `test`**, khai một lần trong `nx.json`, nên Nx trả nó về cùng kết quả test lấy từ cache. Target `coverage` không bao giờ được cache.
+- **`check.sh` gọi target `coverage` với `--excludeTaskDependencies`.** Bước `nx` ngay trước đã chạy test hoặc lấy từ cache. Không có cờ này, trên bản sao mới Nx chạy lại test: mọi pha Maven của một module vừa đọc vừa ghi cùng một file, `target/nx-build-state.json`, và mỗi pha ghi nội dung khác nhau. Sau lần chạy đầu, file mang nội dung của một pha khác với lúc Nx tính khoá, nên lần chạy thứ hai không khớp khoá từ `compile` trở đi. Không bỏ file này khỏi đầu vào, vì goal của Maven có đọc nó.
+- **Gọi target `coverage` bằng tay thì không cần cờ đó**: Nx chạy test trước nếu cần.
 - **Không gắn `check` vào pha `verify`:** test của `wallet-ledger` cần `install` của `platform-support`, tức cả `verify`. Độ phủ thiếu ở thư viện sẽ hỏng ở bước test, không phải bước độ phủ.
-- **Module mới** chép target `coverage` và `outputs` của `test` từ `project.json` của `wallet-ledger`. Quên target thì `check-nx-projects.sh` hỏng.
+- **Module mới** chép target `coverage` từ `project.json` của `wallet-ledger`. Quên target thì `check-nx-projects.sh` hỏng.
 
 ### TypeScript (Task 13 áp)
 
@@ -61,10 +64,10 @@ Tính mọi module Java có mã viết tay trong `src/main`. Không tính `contr
 
 ### Consequences
 
-- Good, because thiếu số đo, thiếu target, độ phủ thấp đều làm hỏng `check.sh`.
-- Good, because bước độ phủ chỉ mất vài giây sau bước test.
-- Bad, because `argLine` chỉ có một chỗ: module cần thêm tuỳ chọn JVM cho test phải chép lại phần của agent. Quên thì bước độ phủ hỏng vì thiếu file.
-- Bad, because module quên khai `outputs` có thể được kiểm bằng `jacoco.exec` cũ còn trên máy. Trên CI không có file cũ, nên bước hỏng.
+- Good, because thiếu số đo, số đo cũ, thiếu target, độ phủ thấp đều làm hỏng `check.sh`.
+- Good, because bước độ phủ không chạy test nào, kể cả trên bản sao mới.
+- Bad, because `argLine` chỉ có một chỗ: module cần thêm tuỳ chọn JVM cho test phải chép lại phần của agent. Quên thì bước độ phủ hỏng và nêu nguyên nhân này.
+- Bad, because `mvn test` gọi thẳng, không qua Nx, không thay file cũ. Cổng chỉ đúng khi test chạy qua Nx, như `check.sh` làm.
 - Neutral, because mã thử trong `spikes/` dùng POM cha nên cũng ghi số đo, nhưng không bị kiểm.
 
 ### Confirmation
@@ -75,18 +78,21 @@ Bước "coverage: java" của `scripts/check.sh`. Ngày 2026-12-26: `wallet-led
 
 ### JaCoCo qua target `coverage` của Nx
 
-- Good, because dùng lại kết quả test và cache của Nx.
+- Good, because dùng số đo của bước `nx`, và `nx affected` chỉ kiểm module bị ảnh hưởng.
+- Bad, because phụ thuộc cách Nx giữ file đầu ra; hai chi tiết ở trên chỉ thấy được khi thử.
 - Bad, because mỗi module có một đoạn khai giống nhau trong `project.json`.
 
 ### JaCoCo theo cách thường dùng
 
 - Good, because ít cấu hình, đúng như tài liệu.
-- Bad, because không đo được gì khi Nx chạy từng pha, và khi đó `check` vẫn qua.
+- Good, because Maven chạy đủ các pha trong một lần, nên không có số đo cũ hay cache để lo.
+- Bad, because không đo được gì khi Nx chạy từng pha, và khi đó `check` vẫn qua. Muốn dùng thì phải bỏ Nx khỏi việc chạy test Java.
 
 ### Chạy lại test bằng `mvn verify`
 
-- Good, because không phụ thuộc cách Nx chia task.
-- Bad, because mọi test, kể cả test bật container, chạy hai lần.
+- Good, because không phụ thuộc cách Nx chia task, và luôn đo trên lần chạy vừa xong. Đây là cách đơn giản nhất để hiểu.
+- Bad, because mọi test, kể cả test bật container, chạy thêm một lần ở mỗi lần `check.sh`. Hiện chỉ có hai module nên phần thêm còn nhỏ; nó lớn dần theo số service.
+- Bad, because luôn chạy mọi module, không theo `nx affected`.
 
 ## More Information
 
@@ -95,6 +101,7 @@ Bước "coverage: java" của `scripts/check.sh`. Ngày 2026-12-26: `wallet-led
 - JaCoCo hỗ trợ chính thức Java 25 từ 0.8.14; bản mới nhất là 0.8.16: <https://www.jacoco.org/jacoco/trunk/doc/changes.html>.
 - `jacoco:check`, các đơn vị đo và ngưỡng: <https://www.jacoco.org/jacoco/trunk/doc/check-mojo.html>. Việc bỏ qua khi thiếu file: hàm `canCheckCoverage` trong <https://github.com/jacoco/jacoco/blob/v0.8.16/jacoco-maven-plugin/src/org/jacoco/maven/CheckMojo.java>.
 - `argLine`: <https://maven.apache.org/surefire/maven-surefire-plugin/test-mojo.html>. Tuỳ chọn của agent: <https://www.jacoco.org/jacoco/trunk/doc/agent.html>.
-- `requireFilesExist`: <https://maven.apache.org/enforcer/enforcer-rules/requireFilesExist.html>.
+- `requireFilesExist`, `requireFilesSize`: <https://maven.apache.org/enforcer/enforcer-rules/requireFilesExist.html>, <https://maven.apache.org/enforcer/enforcer-rules/requireFilesSize.html>.
 - Vitest: <https://vitest.dev/guide/coverage.html>, <https://vitest.dev/config/coverage.html>. Chưa chạy thử trong repo.
+- `antrun:run`: <https://maven.apache.org/plugins/maven-antrun-plugin/run-mojo.html>. `--excludeTaskDependencies`: `pnpm nx run-many --help`.
 - Nx với Maven: [0009](0009-monorepo-tooling-nx.md).

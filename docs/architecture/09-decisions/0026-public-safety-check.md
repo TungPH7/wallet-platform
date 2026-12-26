@@ -47,7 +47,7 @@ Bác "Đánh dấu cho qua ngay trên dòng", vì dấu đó đặt được c�
 ### Consequences
 
 - Good, because thư mục người dùng viết chữ thường hay chữ hoa đều bị bắt, và không đường dẫn nào luật cũ chặn lại lọt qua.
-- Bad, because Dockerfile, file Compose hay log CI nhắc nguyên văn thư mục home của tài khoản dịch vụ sẽ làm `check.sh` hỏng ; phải mô tả các đường dẫn đó bằng lời hoặc tránh viết nguyên văn. Dockerfile đầu tiên (Task 6b của chặng 1) làm được như vậy.
+- Bad, because Dockerfile, file Compose hay log CI nhắc nguyên văn thư mục home của tài khoản dịch vụ sẽ làm `check.sh` hỏng; phải mô tả các đường dẫn đó bằng lời hoặc tránh viết nguyên văn. Dockerfile đầu tiên (Task 6b của chặng 1) làm được như vậy.
 
 ### Confirmation
 

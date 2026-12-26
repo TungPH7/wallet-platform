@@ -34,7 +34,7 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 | `docs site` | Không có `NX_BASE`: `mise exec -- pnpm nx build docs-site`. Có `NX_BASE`: `mise exec -- pnpm nx affected -t build --exclude='*,!docs-site' --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Trang web tài liệu trong `apps/docs-site/` build được từ `docs/`: mọi trang đọc được, liên kết và neo không hỏng, sơ đồ Mermaid được đưa vào. Đầu ra ở `apps/docs-site/build/` (git bỏ qua). Đầu vào của target gồm `docs/**`, nên cache của Nx và `nx affected` thấy mọi thay đổi ở `docs/`; có `NX_BASE` thì bước này chỉ build khi `docs/`, `apps/docs-site/` hoặc file cấu hình chung đổi. Xem mục [Trang web tài liệu](#trang-web-tài-liệu). |
 | `shell: shellcheck` | `git ls-files -z -- '*.sh' \| xargs -0 mise exec -- shellcheck --format=gcc` | Mọi file `.sh` git đang theo dõi, theo luật mặc định của ShellCheck. File chưa `git add` thì chưa được kiểm. Cấu hình ở `.shellcheckrc`. Xem mục [Script shell](#script-shell). |
 | `shell: tests` | `bash scripts/test/<tên>.test.sh`, lần lượt từng file | `secrets.test.sh`: hàm sinh mật khẩu `ensure_secrets` giữ nguyên giá trị đã có, sinh mật khẩu cho từng người dùng mẫu, chỉ chủ file đọc được file (kể cả file có sẵn), và không để lại file tạm; phần quyền file in `SKIP` khi hệ thống file không giữ quyền (Git Bash trên Windows). `slice.test.sh`: mọi lời gọi Docker của `slice.sh` chỉ nhắm vào project `wallet-platform`, kể cả khi shell có các biến `COMPOSE_*` trỏ đi nơi khác; và không file nào khác trong repo gọi `docker compose`, trừ file có trong danh sách cho phép của test. `up` nạp Keycloak bằng đúng đầu vào của lát, kể cả khi shell có biến `SEED_*` khác. Test tìm theo chữ nên không thấy: lời gọi viết trên nhiều dòng, ghép từ biến, hay do một thư viện thực hiện; lời gọi trong file Markdown. Không cần Docker: test dùng một `docker` giả ghi lại lời gọi. Cùng file kiểm `up` chỉ bật hạ tầng, `up --all` dựng service trước khi gọi Compose và dừng khi dựng hỏng, và `down`, `status`, `logs` thấy cả container của service. `check-no-hardcoded-values.test.sh`: những gì bước `source` phải bắt, phải cho qua, và phải từ chối khi thiếu đầu vào. |
-| `coverage: java` | Không có `NX_BASE`: `mise exec -- pnpm nx run-many -t coverage --output-style=static`. Có `NX_BASE`: `nx affected` với cùng target | Độ phủ test của mỗi module Java có mã chạy thật không dưới ngưỡng. Dùng số đo mà bước `nx` đã ghi, không chạy lại test. Xem mục [Độ phủ test](#độ-phủ-test). |
+| `coverage: java` | Không có `NX_BASE`: `mise exec -- pnpm nx run-many -t coverage --excludeTaskDependencies --output-style=static`. Có `NX_BASE`: `nx affected` với cùng target | Độ phủ test của mỗi module Java có mã chạy thật không dưới ngưỡng. Dùng số đo mà bước `nx` để lại trong `target/`, không chạy test nào. Xem mục [Độ phủ test](#độ-phủ-test). |
 | `source: no hard-coded tenant or image` | `bash scripts/check-no-hardcoded-values.sh` | Mã không ghi thẳng tenant, người dùng mẫu hay image container. Xem mục [Giá trị viết cứng](#giá-trị-viết-cứng). |
 
 ## Test chạy container thật
@@ -63,7 +63,7 @@ bash scripts/check.sh                                 # hoặc chỉ target cove
 | Thông báo | Nghĩa | Cách sửa |
 | --- | --- | --- |
 | `Rule violated for bundle <module>: branches covered ratio is 0.71, but expected minimum is 0.80` | Quá ít mã được test chạy qua | Viết test. Không hạ ngưỡng, không loại lớp |
-| `There is no coverage result to check` | Test chưa chạy, hoặc module không ghi `target/jacoco.exec` | Module mới: khai `outputs` của `test` như `services/wallet-ledger/project.json`. Module tự đặt `argLine`: thêm lại phần của agent |
+| `<module>: the last test run recorded no coverage` | Lần chạy test gần nhất không ghi số đo. Số đo của lần trước nữa không được dùng thay | Module chưa có test: viết test. Module tự đặt `argLine` của Surefire: thêm lại phần của agent như trong `libs/java/platform-parent/pom.xml` |
 | `Nx has no project "<module>" with the target "coverage"` | Module có `src/main` mà chưa vào cổng | Chép target `coverage` từ `services/wallet-ledger/project.json` |
 
 ## Giá trị viết cứng
@@ -78,7 +78,7 @@ bash scripts/check.sh                                 # hoặc chỉ target cove
 - Giá trị chỉ tính khi đứng thành một từ: `alpha` trong `alphabet` hay `alpha_id` thì không, trong `alpha.localhost` hay trong một chú thích thì có.
 - Mỗi lần gặp in `file:dòng:nội dung`, thoát 1. Thoát 2 nghĩa là không kiểm được, ví dụ thiếu file đầu vào.
 - Sửa bằng cách đọc giá trị từ cấu hình; trong test đọc image bằng `ContainerImages.get(...)` hoặc `containerImage(...)`. Không có danh sách cho qua.
-- Không thấy được: giá trị ghép từ nhiều phần, tên image và nhãn viết ở hai chuỗi rời, chữ hoa chữ thường khác đi.
+- Không thấy được: giá trị ghép từ nhiều phần, tên image và nhãn viết ở hai chuỗi rời, chữ hoa chữ thường khác đi, giá trị dính liền sau một mã định dạng như `%n`.
 - Bắt nhầm đã biết: `postgres:5432` (tên máy và cổng) trông như image có nhãn. Địa chỉ đó cũng là cấu hình, nên đưa ra khỏi mã.
 
 ## Hợp đồng và nhánh gốc
@@ -224,7 +224,7 @@ Bước `public safety: tracked files` có một lần bắt nhầm đã biết:
 
 Khi `coverage: java` hỏng, dòng `Rule violated for bundle` nêu đúng module dưới ngưỡng; danh sách `Failed tasks` của Nx có thể kể thêm module vẫn đạt.
 
-Bước `nx` hoặc `coverage: java` hỏng với `You have to use a classifier to attach supplemental artifacts`: lỗi của Nx, `nx.json` đã có cách tránh ([0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)). Gặp lại thì chạy `mise exec -- mvn -q clean`, rồi `mise exec -- pnpm nx reset`, rồi chạy lại.
+Bước `nx` hoặc `coverage: java` hỏng với `You have to use a classifier to attach supplemental artifacts`: lỗi của Nx, `nx.json` đã có cách tránh ([0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)). Gặp lại thì chạy `mise exec -- mvn -q clean`, rồi `mise exec -- pnpm nx reset`, rồi chạy lại (đã thử với `nx.json` chưa có cách tránh: chạy lại thì đạt).
 
 Test chạy container thật hỏng với `Docker is not reachable (...)` khi Docker chưa bật hoặc không trả lời: bật Docker rồi chạy lại.
 

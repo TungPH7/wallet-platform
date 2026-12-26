@@ -172,8 +172,14 @@ grep -qE -- "$both up .* infra-of-test\$" "$FAKE_DOCKER_LOG" ||
 run 'up --all' >/dev/null
 grep -qE -- "$both up .*--build" "$FAKE_DOCKER_LOG" || fail 'slice.sh up --all: does not build the images'
 if grep -qE ' up .*of-test' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: starts only some containers'; fi
-grep -qE '^build .*mvn .*services/ledger-of-test' <<<"$(grep -m 1 -E '^(build|compose) ' "$FAKE_DOCKER_LOG")" ||
+build="$(grep -m 1 -E '^(build|compose) ' "$FAKE_DOCKER_LOG")"
+grep -qE '^build .*mvn .*services/ledger-of-test' <<<"$build" ||
   fail 'slice.sh up --all: must build the services before it calls Compose'
+# "package" makes the jar that the Dockerfile copies. Without --also-make Maven takes the libraries of the
+# service from the local repository, where they are old or missing.
+for word in package --also-make; do
+  [[ " $build " == *" $word "* ]] || fail "slice.sh up --all: the build lacks $word: $build"
+done
 
 [ "$(FAKE_BUILD_CODE=1 run 'up --all')" -ne 0 ] || fail 'slice.sh up --all: goes on after a failed build'
 if grep -q '^compose ' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: calls Compose after a failed build'; fi

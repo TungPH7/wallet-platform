@@ -110,6 +110,11 @@ image behind a registry|"docker.io/library/storedb:9"
 image of a registry with a port|"registry.test:5000/team/broker:9"
 image as the default of a shell variable|${X:-storedb:9}
 image with a tag from a variable|`storedb:${tag}`
+tenant id right after a newline escape|"x\ngamma"
+tenant id after an escaped backslash and a tab escape|"\\\tgamma"
+tenant id right after a Unicode escape|"\u000agamma"
+wallet number right after a hexadecimal escape|"\x0a0000000071"
+image right after a newline escape|"\nstoredb:9"
 CASES
 check || true
 for i in "${!names[@]}"; do
@@ -122,6 +127,8 @@ cat >"$repo/$APP" <<'CASES'
 tenant id inside a longer word: "gammaray" "ungamma" "gamma2" "gamma_x" "myGamma"
 wallet number inside a longer number: "10000000071" "00000000710"
 host with other characters for its dots: "gammaXexampleXtest" "xgamma_example_test"
+longer word after an escaped backslash: "dir\\ngamma" "dir\\\\tgamma" "dir\\nstoredb:1"
+longer word after an escape: "\nngamma" "\ngammaray" "\nmystoredb:1"
 image name without a tag: "storedb" storedb: the store; storedb, "registry.test:5000/team/broker"
 image name inside a longer name: "mystoredb:1" "my-storedb:1" "storedb-x:1" "storedb2:1"
 image name with other characters for its dots: "registryXtest:5000/team/broker:3"

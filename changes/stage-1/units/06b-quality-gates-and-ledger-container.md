@@ -10,6 +10,7 @@ title: "Đơn vị 06b: cổng độ phủ, kiểm giá trị viết cứng, s�
 - Commit:
   - `build: add coverage and hard-coded value gates, run the ledger in the slice`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 06b`: liên kết pull request.
+  - `fix: refuse an old coverage result and stop rerunning the tests`: vòng sửa sau soát.
 
 ## Pull request
 
@@ -30,7 +31,7 @@ Lý do chọn công cụ và ngưỡng: [0028](../../../docs/architecture/09-dec
 
 ### Lựa chọn khi làm
 
-- **Agent JaCoCo gắn thẳng vào `argLine`.** Cách thường dùng, `prepare-agent`, không ghi được số đo khi Nx chạy, và khi đó `jacoco:check` vẫn thoát 0. Bước độ phủ vì vậy đòi file số đo phải có trước khi so ngưỡng.
+- **Agent JaCoCo gắn thẳng vào `argLine`.** Cách thường dùng, `prepare-agent`, không ghi được số đo khi Nx chạy, và khi đó `jacoco:check` vẫn thoát 0. Bước độ phủ vì vậy đòi lần chạy test gần nhất phải ghi số đo trước khi so ngưỡng.
 - **`check-nx-projects.sh` đòi target `coverage`** ở mọi module có `src/main`, để service mới không lọt khỏi cổng.
 - **`check-no-hardcoded-values.sh` thoát 2 khi không có gì để so**: thiếu file, file sai khuôn, không có mã để quét.
 - **Luật an toàn công khai giữ nguyên** (0026): Dockerfile không cần đường dẫn home nào.
@@ -64,8 +65,8 @@ Rule violated for bundle platform-support: branches covered ratio is 0.71, but e
 | Việc làm | Kết quả |
 | --- | --- |
 | Chạy lại, test lấy từ cache | Đạt, có số đo |
-| Xoá `jacoco.exec`, chạy lại | Nx trả file từ cache, đạt |
-| Bỏ khai `outputs`, xoá `jacoco.exec`, chạy lại | Thoát 1: `There is no coverage result to check` |
+| Xoá `jacoco.exec`, chạy lại target `coverage` | Nx trả file từ cache, đạt |
+| Số đo cũ, thiếu số đo, module không có test | Thoát 1, xem [vòng sửa sau soát](#vòng-sửa-sau-soát) |
 | Đổi tên target `coverage` của một module | `check-nx-projects.sh` thoát 1, nêu tên module |
 
 ### Proof IT-01
@@ -131,7 +132,7 @@ nx.json cũ:  thoát 1, You have to use a classifier to attach supplemental arti
 nx.json mới: thoát 0
 ```
 
-Sau khi sửa, ba vòng `mvn package`, `nx run-many -t test`, `nx run-many -t coverage` đều thoát 0. Chưa rõ điều gì khởi đầu lỗi: trên bản sao sạch của `main`, bốn lần chạy, có `mvn package` xen giữa, đều đạt. Cách tránh đầu tiên, đặt trong POM cha, đã bỏ vì làm hỏng `mvn package` gọi thẳng.
+Sau khi sửa, ba vòng `mvn package`, `nx run-many -t test`, `nx run-many -t coverage` đều thoát 0. Cách khởi đầu lỗi nằm ở [vòng sửa sau soát](#vòng-sửa-sau-soát). Cách tránh đầu tiên, đặt trong POM cha, đã bỏ vì làm hỏng `mvn package` gọi thẳng.
 
 ### Toàn bộ kiểm tra
 
@@ -149,6 +150,63 @@ check-no-hardcoded-values: ok, 16 values and 6 images not found in the code
 - POM cha đổi cũng chạm tới `spikes/pact-protobuf`, chỉ được kiểm bằng job CI `pact-protobuf-spike`.
 - Ngưỡng cho TypeScript chưa có mã để áp; Task 13 dựng nó.
 - Khi một module dưới ngưỡng, Nx có thể kể thêm module khác vào danh sách hỏng (lần thử trên kể cả `platform-support`, vốn đạt). Dòng `Rule violated` nêu đúng module.
+
+### Vòng sửa sau soát
+
+Vòng soát độc lập kết luận: chưa đạt ở điều "thiếu số đo thì phải hỏng", chất lượng cần sửa (2 lỗi quan trọng, 4 lỗi nhỏ).
+
+| Phát hiện | Sửa |
+| --- | --- |
+| Cổng độ phủ đạt nhờ `jacoco.exec` của lần chạy trước | Target `test` thay file cũ bằng file rỗng trước khi chạy test; bước độ phủ từ chối file rỗng |
+| "Test chỉ chạy một lần" sai trên CI và trên bản sao mới | Bước độ phủ gọi Nx với `--excludeTaskDependencies`; 0028 cân lại các phương án |
+| `"\ngamma"` lọt khỏi bước giá trị viết cứng | Mã thoát như `\n`, `\t`, `\u000a` được tính là ranh giới của từ |
+| Bước khôi phục lỗi của Nx không ghi là đã thử hay chưa | Đã thử, đạt; ghi cách khởi đầu lỗi |
+| `slice.test.sh` không thấy khi `slice.sh` mất `package` hoặc `--also-make` | Test đòi cả hai |
+| Thừa dấu cách ở trang quyết định 0026 | Bỏ |
+
+**Số đo cũ.** `platform-support` tự đặt `argLine` là `-Xmx256m`, nên agent không chạy; `jacoco.exec` của lần trước còn trên đĩa; không `mvn clean`:
+
+```text
+$ mise exec -- pnpm nx run dev.walletplatform:platform-support:coverage
+trước khi sửa: thoát 0, All coverage checks have been met
+sau khi sửa:   thoát 1, platform-support: the last test run recorded no coverage (target/jacoco.exec is empty or missing). Either no test ran, or the module sets its own Surefire argLine without the JaCoCo agent of platform-parent.
+```
+
+Các trường hợp khác, sau khi sửa:
+
+| Trường hợp | Thoát |
+| --- | --- |
+| Mất agent, chạy lại, test lấy từ cache | 1 |
+| Trả agent về, test lấy từ cache | 0 |
+| Mất agent lần nữa, test lấy từ cache trong khi trên đĩa là số đo tốt | 1 |
+| Xoá `jacoco.exec`, chỉ chạy target `coverage` | 1 |
+| Module không có test | 1 |
+
+Cách sửa đầu tiên chỉ xoá file cũ. Nó để lọt trường hợp thứ ba: Nx không xoá đầu ra mà lần chạy trong cache không có.
+
+**Test chạy lại.** So khoá cache của từng task giữa hai lần chạy trên bản sao mới. Task đầu tiên lệch khoá là `test-support:compile`; trong các đầu vào của nó chỉ nhóm chứa `target/nx-build-state.json` đổi, và trong nhóm đó không file mã nguồn nào đổi. Mọi pha Maven vừa đọc vừa ghi file này: sau `test-compile` nó mang đường dẫn thư viện của test, sau `package` nó mang tên jar. Bỏ nó khỏi đầu vào thì Nx không còn thấy một file mà goal có đọc, nên nguyên nhân được giữ và bước độ phủ được sửa. Trên bản sao mới, kho Maven trống:
+
+```text
+nx run-many -t test                                  thoát 0, Cache: 0/111 hit
+nx run-many -t coverage --excludeTaskDependencies    thoát 0, chạy 2 task coverage, không chạy test
+nx run-many -t coverage                              thoát 0, Cache: 26/83 hit, chạy lại 3 module test
+```
+
+`nx affected` với bảy file thử: module nào được chọn cho `coverage` thì cũng được chọn cho `test`, nên bước `nx` đứng trước luôn có số đo của nó.
+
+**Mã thoát trong chuỗi.** Năm trường hợp mới hỏng trước khi sửa, đạt sau khi sửa. `"dir\\ngamma"` (dấu gạch ngược thật, rồi từ `ngamma`) vẫn được cho qua.
+
+**`slice.test.sh`.** Đổi `package` thành `validate`: `the build lacks package`. Bỏ `--also-make`: `the build lacks --also-make`. Cả hai lần test thoát 1; đã trả `slice.sh` về như cũ.
+
+**Lỗi của Nx, trên bản sao của `main` ở `546eda4`:**
+
+```text
+nx run dev.walletplatform:test-support:package                                              thoát 0
+nx run dev.walletplatform:test-support:package --excludeTaskDependencies --skip-nx-cache    thoát 1, You have to use a classifier ...
+mvn -q clean; nx reset; nx run-many -t test                                                 thoát 0
+```
+
+Vậy `main` đã có lỗi này trước đơn vị 06b.
 
 ## Docs touched
 

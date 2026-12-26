@@ -5,7 +5,7 @@
 #   - in services/, libs/, apps/ and deploy/test/, tests included: the name of a container image of
 #     deploy/versions.env in front of a tag or a digest.
 # The values are read from the files that own them, on every run. A value counts only as a whole word:
-# the characters around it are not letters, digits or underscores.
+# the characters around it are not letters, digits or underscores, or an escape such as \n comes before it.
 #
 # Reads the files that git tracks or would add. Prints file:line:text for each finding.
 # Exit code: 0 nothing found, 1 findings, 2 the check could not do its work (an input is missing or empty,
@@ -73,9 +73,12 @@ done <"$root/$versions"
 any_of() {
   printf '%s\n' "$@" | LC_ALL=C sort -u | sed 's/[][\\.^$*+?(){}|]/\\&/g' | paste -sd '|' -
 }
-value_pattern="(^|[^A-Za-z0-9_])($(any_of "${values[@]}"))([^A-Za-z0-9_]|\$)"
+# An escape in a string, such as \n, also ends the word in front, though its last character is a letter. Two
+# backslashes are a backslash of the text: in "dir\\new" the word is "new".
+escape='(^|[^\\])(\\\\)*\\([abefnrstv0]|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4})'
+value_pattern="(^|[^A-Za-z0-9_]|$escape)($(any_of "${values[@]}"))([^A-Za-z0-9_]|\$)"
 # ":-" comes before the default of a shell variable. Any other hyphen makes a longer image name.
-image_pattern="(^|[^A-Za-z0-9_.-]|:-)($(any_of "${images[@]}"))(:[A-Za-z0-9_\$%{]|@[A-Za-z0-9\$%{])"
+image_pattern="(^|[^A-Za-z0-9_.-]|:-|$escape)($(any_of "${images[@]}"))(:[A-Za-z0-9_\$%{]|@[A-Za-z0-9\$%{])"
 
 git -C "$root" ls-files -z --cached --others --exclude-standard >"$work/files" ||
   die 'git could not list the files'
