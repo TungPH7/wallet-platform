@@ -117,28 +117,22 @@ docs-tools test {"dependsOn":["^build"],"inputs":["default","^default"]}
 
 ### Bản checkout sạch (Step 4)
 
-Clone mới, bản đầu của commit `feat` (trước khi sửa cache và nới test):
+Clone mới của nhánh ở commit `69036f0`. Commit sau nó chỉ sửa bản ghi này. `NX_DEFAULT_OUTPUT_STYLE=static` làm Nx in tên từng task; đầu ra rút gọn, giữ nguyên thứ tự:
 
 ```text
-$ NX_SKIP_NX_CACHE=true bash scripts/check.sh; echo exit=$?
+$ NX_DEFAULT_OUTPUT_STYLE=static NX_SKIP_NX_CACHE=true bash scripts/check.sh; echo exit=$?
 check-nx-projects: ok, 12 project targets present (4 Maven modules)
- NX   74 tasks: 74 succeeded
-== all checks passed
-exit=0
-```
-
-`check.sh` không in thứ tự từng task, nên chạy riêng project đó sau khi xoá `dist/`:
-
-```text
-$ NX_SKIP_NX_CACHE=true mise exec -- pnpm nx run-many -t lint typecheck test -p @wallet-platform/contracts-events --output-style=static
 > nx run @wallet-platform/contracts-events:build
 > nx run @wallet-platform/contracts-events:lint
 > nx run @wallet-platform/contracts-events:test
       Tests  2 passed (2)
 > nx run @wallet-platform/contracts-events:typecheck
+ NX   Successfully ran targets lint, typecheck, test for 6 projects and 64 tasks they depend on
+== all checks passed
+exit=0
 ```
 
-Project thử `trial-consumer` (không commit) chỉ import `TransferCompleted`. Trước mỗi lần chạy đều xoá mã sinh:
+Lần thử dưới đây chạy trên bản đầu của commit `feat`; `nx.json` từ đó không đổi. Project thử `trial-consumer` (không commit) chỉ import `TransferCompleted`. Trước mỗi lần chạy đều xoá mã sinh:
 
 ```text
 $ NX_SKIP_NX_CACHE=true mise exec -- pnpm nx run trial-consumer:typecheck
