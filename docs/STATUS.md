@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 117 |
-| `in-progress` | 5 |
+| `planned` | 114 |
+| `in-progress` | 8 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -43,7 +43,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
 | --- | --- | --- | --- | --- | --- |
-| `acid-transactions` | [ACID transactions](topics/data/acid-transactions.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `acid-transactions` | [ACID transactions](topics/data/acid-transactions.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `api-gateway` | [API gateway](topics/architecture/api-gateway.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `aws-cost-management` | [Quản lý chi phí AWS](topics/aws-iac/aws-cost-management.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `aws-ec2-ebs-elastic-ip` | [Amazon EC2, EBS và Elastic IP](topics/aws-iac/aws-ec2-ebs-elastic-ip.md) | `reference` | `planned` | `not-started` | chưa ôn |
@@ -54,7 +54,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `aws-vpc-security-group` | [Amazon VPC và security group](topics/aws-iac/aws-vpc-security-group.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `contract-testing` | [Contract test](topics/testing/contract-testing.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `distributed-systems` | [Hệ phân tán (distributed systems)](topics/distributed-systems/distributed-systems.md) | `core` | `planned` | `not-started` | chưa ôn |
-| `e-wallet` | [Ví điện tử (e-wallet)](topics/fintech/e-wallet.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `e-wallet` | [Ví điện tử (e-wallet)](topics/fintech/e-wallet.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `e2e-testing-playwright` | [E2E test với Playwright](topics/testing/e2e-testing-playwright.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `event-driven-design` | [Event-driven design](topics/messaging/event-driven-design.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `eventual-consistency` | [Eventual consistency (nhất quán cuối)](topics/distributed-systems/eventual-consistency.md) | `core` | `planned` | `not-started` | chưa ôn |
@@ -85,7 +85,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `tempo` | [Tempo](topics/observability/tempo.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `terraform` | [Terraform](topics/aws-iac/terraform.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `trivy` | [Trivy](topics/cicd/trivy.md) | `core` | `planned` | `not-started` | chưa ôn |
-| `unit-testing` | [Unit test](topics/testing/unit-testing.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `unit-testing` | [Unit test](topics/testing/unit-testing.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 
 ### Chặng 2
 

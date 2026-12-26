@@ -1,5 +1,6 @@
 package dev.walletplatform.ledger.sampledata;
 
+import dev.walletplatform.ledger.posting.Money;
 import dev.walletplatform.support.yaml.YamlNode;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -54,7 +55,11 @@ class SampleData {
   }
 
   private static SampleWallet wallet(String tenantId, YamlNode user) {
-    return new SampleWallet(
-        tenantId, user.text("id"), user.text("walletNumber"), user.wholeNumber("openingBalance"));
+    var openingBalance = user.wholeNumber("openingBalance");
+    if (openingBalance > Money.MAX_AMOUNT) {
+      throw user.invalid(
+          "openingBalance", "must not be above the wallet limit %d".formatted(Money.MAX_AMOUNT));
+    }
+    return new SampleWallet(tenantId, user.text("id"), user.text("walletNumber"), openingBalance);
   }
 }

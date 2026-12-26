@@ -23,6 +23,9 @@ public final class LedgerPostgres implements AutoCloseable {
       new PostgreSQLContainer(
               DockerImageName.parse(ContainerImages.get("POSTGRES_IMAGE"))
                   .asCompatibleSubstituteFor(PostgreSQLContainer.IMAGE))
+          // The default of Testcontainers, fsync off, and enough connections for the tests that run
+          // 100 postings at once; the default of PostgreSQL is 100 for all databases together.
+          .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=200")
           .withPassword(UUID.randomUUID().toString())
           .withEnv("LEDGER_DB_APP_PASSWORD", appPassword)
           .withEnv("LEDGER_DB_MIGRATION_PASSWORD", migrationPassword)
