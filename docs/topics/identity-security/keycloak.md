@@ -45,9 +45,9 @@ File realm không có người dùng, mật khẩu hay bí mật của client. C
 
 ## Client mà Keycloak tự thêm
 
-Mỗi realm được nạp có thêm sáu client không nằm trong file: `account`, `account-console`, `admin-cli`, `broker`, `realm-management`, `security-admin-console`. Trong đó `admin-cli` bật **direct access grant**: ai biết tên và mật khẩu của người dùng thì đổi thẳng lấy token, không qua trang đăng nhập.
+Keycloak thêm sáu client vào mỗi realm được nạp nếu file không khai chúng: `account`, `account-console`, `admin-cli`, `broker`, `realm-management`, `security-admin-console`. Trong đó `admin-cli` bật **direct access grant**: ai biết tên và mật khẩu của người dùng thì đổi thẳng lấy token, không qua trang đăng nhập.
 
-Hai file realm vì vậy khai `admin-cli` với `directAccessGrantsEnabled: false`. Test liệt kê client của realm đang chạy, nên cũng bắt được một client mà phiên bản Keycloak sau này tự thêm.
+Hai file realm vì vậy khai `admin-cli` với `directAccessGrantsEnabled: false`, và khai `account`, `account-console` để tắt hẳn (mục "Trang nào của realm người ngoài mở được"). Test liệt kê client của realm đang chạy, nên cũng bắt được một client mà phiên bản Keycloak sau này tự thêm.
 
 ## Một issuer, hai địa chỉ
 
@@ -75,6 +75,25 @@ Theme `wallet-platform` kế thừa theme mặc định `keycloak.v2` và chỉ 
 
 Ngôn ngữ được chọn theo thứ tự: người dùng chọn trên trang, hồ sơ người dùng, tham số `ui_locales` của ứng dụng, cookie, `Accept-Language`, rồi mặc định của realm (`vi`).
 
+## Trang nào của realm người ngoài mở được
+
+Mọi trang dưới `/realms/<id>/` mà người dùng nhìn thấy phải có dòng môi trường thử nghiệm. Theme của Keycloak chia theo loại, và mỗi loại phục vụ một nhóm trang:
+
+| Loại theme | Trang | Ở dự án này |
+| --- | --- | --- |
+| Login | Đăng nhập, đăng xuất, nhập mã thiết bị, quên mật khẩu, đăng ký, lỗi, 404 | Đều qua `footer.ftl`, nên có dòng thông báo |
+| Account | Trang tài khoản, `/realms/<id>/account` | **Tắt** |
+| Admin | Trang quản trị, `/admin/` | Không mở ra Internet |
+| Welcome | Trang chào ở gốc máy chủ | Nằm ngoài `/realms/` |
+| Email | Thư, không phải trang web | Chưa gửi thư nào |
+
+Trang tài khoản có giao diện riêng, không có dòng thông báo, và chặng 1 không cần nó vì tài khoản được tạo sẵn. Hai client đứng sau nó đều bị tắt trong file realm:
+
+- `account`: Keycloak chỉ phục vụ trang và REST API của nó khi client này bật. Tắt rồi thì mọi đường dẫn dưới `/account` trả 404.
+- `account-console`: client mà trang đó dùng để đăng nhập. Keycloak tự tạo nó cùng lúc với `account`, nên file realm phải khai cả hai: khai riêng nó thì Keycloak không nhập được realm và dừng (`Duplicate resource error`).
+
+Còn ba tài liệu HTML không có dòng thông báo: `login-status-iframe.html` và hai bước `3p-cookies`, dưới `/protocol/openid-connect/`. Keycloak trả chúng như file tĩnh, không qua theme. Chúng chỉ chứa script để ứng dụng nạp trong khung ẩn, không hiện chữ nào; một test giữ điều đó.
+
 ## Đường dẫn không được mở ra Internet
 
 - `/admin/`: trang quản trị và Admin API.
@@ -92,4 +111,5 @@ Tài liệu Keycloak ở nhãn `26.8.4`, đọc ngày 2026-12-26:
 - Đường dẫn nên và không nên mở: <https://www.keycloak.org/server/reverseproxy>.
 - Theme và câu chữ: <https://www.keycloak.org/ui-customization/themes>, <https://www.keycloak.org/ui-customization/localization>.
 - Audience, thời gian sống của token, chọn ngôn ngữ, tự đăng ký: Server Administration Guide, <https://www.keycloak.org/docs/latest/server_admin/>.
+- Loại theme: <https://www.keycloak.org/ui-customization/themes>, mục "Theme types". Trang tài khoản: Server Administration Guide, "Account Console". Tài liệu đã đọc không nói cách tắt trang này theo realm; điều kiện nằm ở `AccountLoader.java`, và đã kiểm bằng container.
 - Client tự thêm: tài liệu đã đọc không liệt kê; đọc từ mã nguồn (`RealmManager.java`, `setupAdminCli`) và kiểm bằng container.

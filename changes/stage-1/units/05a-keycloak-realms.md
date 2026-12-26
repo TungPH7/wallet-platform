@@ -11,6 +11,7 @@ title: "Đơn vị 05a: realm Keycloak, theme và file tenant"
   - `feat: add keycloak realms, login theme and tenant files`: toàn bộ thay đổi và bản ghi này.
   - `ci: print the output of every nx task in the check job`: log của CI cho thấy test nào đã chạy.
   - `docs: record pull request and ci evidence for stage 1 task 5a`: liên kết pull request và bằng chứng từ CI.
+  - `fix: disable the account console and harden realm tests`: bốn điểm của vòng soát, xem "Vòng sửa 1".
 
 ## Pull request
 
@@ -185,6 +186,63 @@ Job `check` chạy trên `ubuntu-26.04` bản `20261214.36.1`; [readme của ima
 
 Không test nào bị bỏ qua.
 
+### Vòng sửa 1
+
+Vòng soát độc lập kết luận đạt, với bốn điểm nhỏ. Cả bốn đã sửa.
+
+**1. Trang tài khoản không có dòng môi trường thử nghiệm.** Phiên điều phối đặt quy tắc: không trang HTML nào dưới `/realms/<id>/` của realm triển khai mở được mà thiếu dòng này. Các loại trang, theo <https://www.keycloak.org/ui-customization/themes> và mã nguồn ở nhãn `26.8.4`:
+
+| Trang | Client đứng sau | Có dòng thông báo |
+| --- | --- | --- |
+| Đăng nhập, lỗi, đăng xuất, thiết bị, quên mật khẩu, đăng ký, broker, 404 | client gọi tới, hoặc không có | Có, qua `footer.ftl` |
+| Trang tài khoản `/account` và REST API của nó | `account`; trang đăng nhập bằng `account-console` | Không: nay tắt, trả 404 |
+| `login-status-iframe.html`, `3p-cookies/step1.html`, `step2.html` | không | Không: chỉ có script, không hiện chữ |
+
+Tài liệu đã đọc không nói cách tắt trang tài khoản theo realm. `AccountLoader.java` trả "account management not enabled" khi client `account` thiếu hoặc bị tắt, nên hai file realm khai `account` và `account-console` với `enabled: false`. Khai riêng `account-console` thì Keycloak dừng lúc nhập với `Duplicate resource error`.
+
+Ba tài liệu ở dòng cuối là **ngoại lệ** của quy tắc: Keycloak trả chúng như file tĩnh, theme không chạm tới. `documentsWithoutTheNoticeShowNothing_IT07` giữ điều kiện là chúng không hiện chữ nào.
+
+Test trên file realm cũ, rồi trên file mới:
+
+```text
+× accountConsoleIsNotServed_IT07
+× realmFilesDisableTheAccountConsole
+AssertionError: alpha/account: expected 200 to be 404
+AssertionError: account in alpha-realm.json: expected undefined to be false
+      Tests  2 failed | 6 passed (8)
+(sau khi tắt hai client)
+      Tests  8 passed (8)
+(sau khi thêm test của ba tài liệu chỉ có script)
+      Tests  9 passed (9)
+```
+
+`everyPageReachableWithoutLoginShowsTestEnvironmentNotice_IT07` đạt ngay trên file cũ. Cho `footer.ftl` chỉ in dòng thông báo ở trang đăng nhập thì nó hỏng ở trang lỗi của client không tồn tại. Đã hoàn nguyên.
+
+Lát, sau `slice.sh down --volumes` và `up`: issuer từ máy và từ container vẫn là `http://alpha.localhost:18080/realms/alpha`; bảy client đều có `directAccessGrantsEnabled=false`; `/realms/alpha/account`, `/account/`, `/account/v1alpha1` trả 404 kèm dòng thông báo.
+
+**2. Dòng "Dữ liệu mẫu" của kế hoạch** nay nói `displayName` nằm ở `firstName`.
+
+**3. Khoá bị cấm trong file realm.** Test nay hỏng với mọi khoá có tên chứa `secret`, `password` hay `credential`, trừ `resetPasswordAllowed` (một công tắc). Cài thử ba khoá, rồi hoàn nguyên:
+
+```text
+× realmFilesHoldNoUserOrSecret
+AssertionError: alpha-realm.json: expected [ 'client.secret.rotated', …(2) ] to deeply equal []
++   "client.secret.rotated",
++   "bindCredential",
++   "clientSecret",
+```
+
+**4. Keycloak không khởi động được thì lỗi nói vì sao.** Bản nháp ngoài repo có hai người dùng trùng `id`. Test hỏng sau 35 giây thay vì chờ hết 180 giây (cắt bớt):
+
+```text
+Keycloak did not start: Container exited during HTTP healthCheck, last 50 logs: ...
+INFO  [...ImportUtils] (main) Realm 'untrusted' imported
+ERROR [...ExecutionExceptionHandler] (main) ERROR: Failed to start server in (development) mode
+ERROR [...ExecutionExceptionHandler] (main) ERROR: Duplicate resource error
+```
+
+Khi hết thời gian mà container vẫn chạy, lỗi kèm những dòng log cuối. Mọi mật khẩu sinh lúc chạy được thay bằng `***`; `startFailureShowsTheLastOutputWithoutSecrets` kiểm điều này.
+
 ### Chưa chạy, chưa xác nhận
 
 - Docker Desktop tắt thật: Docker trên máy dùng chung nên không tắt. Hai test về thiếu Docker dùng một kết nối giả.
@@ -198,7 +256,7 @@ Không test nào bị bỏ qua.
 - `docs/how-to/run-checks.md`: test chạy container thật và các biến giới hạn thời gian.
 - `docs/STATUS.md`: sinh lại.
 - `CLAUDE.md`: bản đồ thư mục.
-- `changes/stage-1/plan.md`: `RYUK_IMAGE` ở dòng "Biến image".
+- `changes/stage-1/plan.md`: `RYUK_IMAGE` ở dòng "Biến image"; `displayName` ở dòng "Dữ liệu mẫu"; kiểm tra trang tài khoản ở Task 23a và Task 24.
 
 ## Self-check questions
 

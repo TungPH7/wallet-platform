@@ -10,9 +10,21 @@ import { adminApi } from './admin-api';
 type Client = { id: string; clientId: string; directAccessGrantsEnabled?: boolean };
 
 const TENANT_REALMS = ['alpha', 'beta'];
+const LANGUAGES = ['vi', 'en'];
+// Keycloak serves the account console and its REST API only while the client `account` is enabled;
+// `account-console` is the client the console logs in with.
+const ACCOUNT_CLIENTS = ['account', 'account-console'];
 const REDIRECT_URI = 'http://alpha.localhost/callback';
 const REALMS_DIRECTORY = new URL('../keycloak/realms/', import.meta.url);
 const read = (path: string, base: URL | string = import.meta.url): string => readFileSync(new URL(path, base), 'utf8');
+
+/** The notice in one language, read from the message file of the theme. */
+function noticeIn(language: string): string {
+  const messages = read(`../keycloak/themes/wallet-platform/login/messages/messages_${language}.properties`);
+  const notice = /^testEnvironmentNotice=(.+)$/m.exec(messages)?.[1];
+  if (notice === undefined) throw new Error(`no testEnvironmentNotice in messages_${language}.properties`);
+  return notice;
+}
 
 describe('running realms', () => {
   let keycloak: TwoTenantKeycloak;
@@ -32,20 +44,32 @@ describe('running realms', () => {
     await keycloak?.stop();
   }, KEYCLOAK_HOOK_TIMEOUT_MS);
 
-  async function loginPage(language: string): Promise<string> {
-    const url = new URL(`${keycloak.baseUrl}/realms/alpha/protocol/openid-connect/auth`);
-    url.search = new URLSearchParams({
-      client_id: 'wallet-web',
+  /** The authorization request of the wallet application, sent under a given client id. */
+  function loginPath(language: string, clientId = 'wallet-web'): string {
+    const query = new URLSearchParams({
+      client_id: clientId,
       redirect_uri: REDIRECT_URI,
       response_type: 'code',
       scope: 'openid',
       code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', // the example of RFC 7636, appendix B
       code_challenge_method: 'S256',
       ui_locales: language,
-    }).toString();
-    const response = await fetch(url);
-    const html = await response.text();
-    expect(response.status, html).toBe(200);
+    });
+    return `/protocol/openid-connect/auth?${query}`;
+  }
+
+  /** What a browser gets at a path of a realm, without following a redirect. */
+  async function visit(realm: string, path: string, language = 'vi'): Promise<{ status: number; html: string }> {
+    const response = await fetch(`${keycloak.baseUrl}/realms/${realm}${path}`, {
+      headers: { accept: 'text/html', 'accept-language': language },
+      redirect: 'manual',
+    });
+    return { status: response.status, html: await response.text() };
+  }
+
+  async function loginPage(language: string): Promise<string> {
+    const { status, html } = await visit('alpha', loginPath(language), language);
+    expect(status, html).toBe(200);
     expect(html).toContain('id="kc-form-login"');
     return html;
   }
@@ -58,14 +82,61 @@ describe('running realms', () => {
   });
 
   test('loginPageShowsTestEnvironmentNotice_IT07', async () => {
-    const notices = ['vi', 'en'].map((language) => {
-      const messages = read(`../keycloak/themes/wallet-platform/login/messages/messages_${language}.properties`);
-      const notice = /^testEnvironmentNotice=(.+)$/m.exec(messages)?.[1];
-      if (notice === undefined) throw new Error(`no testEnvironmentNotice in messages_${language}.properties`);
-      return { language, notice };
-    });
-    expect(new Set(notices.map(({ notice }) => notice)).size).toBe(2);
-    for (const { language, notice } of notices) expect(await loginPage(language)).toContain(notice);
+    expect(noticeIn('vi')).not.toBe(noticeIn('en'));
+    for (const language of LANGUAGES) expect(await loginPage(language)).toContain(noticeIn(language));
+  });
+
+  test('everyPageReachableWithoutLoginShowsTestEnvironmentNotice_IT07', async () => {
+    const pages = (language: string): [path: string, status: number][] => [
+      [loginPath(language), 200],
+      [loginPath(language, 'no-such-client'), 400],
+      ['/protocol/openid-connect/logout', 200],
+      ['/device', 200],
+      ['/login-actions/authenticate', 400],
+      ['/login-actions/reset-credentials', 400],
+      ['/login-actions/registration', 400],
+      ['/login-actions/required-action', 400],
+      ['/login-actions/action-token', 400],
+      ['/broker/none/login', 400],
+      ['/no-such-page', 404],
+    ];
+    for (const language of LANGUAGES) {
+      for (const [path, status] of pages(language)) {
+        const page = await visit('alpha', path, language);
+        expect(page.status, path).toBe(status);
+        expect(page.html, `${path} in ${language}`).toContain(noticeIn(language));
+      }
+    }
+  });
+
+  test('documentsWithoutTheNoticeShowNothing_IT07', async () => {
+    // Keycloak serves these as plain files, not through the theme. An application loads them in a hidden frame.
+    const scriptOnly = ['login-status-iframe.html', '3p-cookies/step1.html', '3p-cookies/step2.html'];
+    for (const name of scriptOnly) {
+      const { status, html } = await visit('alpha', `/protocol/openid-connect/${name}`);
+      expect(status, name).toBe(200);
+      expect(html, name).toContain('<script');
+      const shown = html
+        .replaceAll(/<!--[\s\S]*?-->|<(script|title)\b[\s\S]*?<\/\1>/gi, '')
+        .replaceAll(/<[^>]*>/g, '')
+        .trim();
+      expect(shown, name).toBe('');
+    }
+  });
+
+  test('accountConsoleIsNotServed_IT07', async () => {
+    for (const realm of TENANT_REALMS) {
+      for (const path of ['/account', '/account/', '/account/account-security/signing-in', '/account/v1alpha1']) {
+        const page = await visit(realm, path);
+        expect(page.status, `${realm}${path}`).toBe(404);
+        expect(page.html, `${realm}${path}`).toContain(noticeIn('vi'));
+      }
+      for (const clientId of ACCOUNT_CLIENTS) {
+        const login = await visit(realm, loginPath('vi', clientId));
+        expect(login.status, `${realm} ${clientId}`).toBe(400);
+        expect(login.html).not.toContain('id="kc-form-login"');
+      }
+    }
   });
 
   test('noRunningDeployedRealmAllowsPasswordGrant', async () => {
@@ -87,16 +158,29 @@ describe('realm files', () => {
 
   test('realmFilesHoldNoUserOrSecret', () => {
     expect(files.map(({ name }) => name).sort()).toEqual(['alpha-realm.json', 'beta-realm.json']);
-    // Keys of the realm format that carry an account or a credential, at any depth.
-    const forbidden =
-      /^(users|federatedUsers|credentials|password|secret|registrationAccessToken|privateKey|smtpServer)$/;
+    // Any key that sounds like a credential is refused, so that a field Keycloak adds later is caught too.
+    // A key that only sounds like one goes into this list with the reason.
+    const harmless = [
+      'resetPasswordAllowed', // a switch: whether the login page offers "forgot password"
+    ];
+    const accounts = /^(users|federatedUsers)$/;
+    const credentials = /secret|password|credential|privateKey|registrationAccessToken|smtpServer/i;
     for (const { name, text } of files) {
       const found: string[] = [];
       JSON.parse(text, (key, value: unknown) => {
-        if (forbidden.test(key)) found.push(key);
+        if ((accounts.test(key) || credentials.test(key)) && !harmless.includes(key)) found.push(key);
         return value;
       });
       expect(found, name).toEqual([]);
+    }
+  });
+
+  test('realmFilesDisableTheAccountConsole', () => {
+    for (const { name, text } of files) {
+      const { clients } = JSON.parse(text) as { clients: { clientId: string; enabled: boolean }[] };
+      for (const clientId of ACCOUNT_CLIENTS) {
+        expect(clients.find((client) => client.clientId === clientId)?.enabled, `${clientId} in ${name}`).toBe(false);
+      }
     }
   });
 

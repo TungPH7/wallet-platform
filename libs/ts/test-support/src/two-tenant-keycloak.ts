@@ -7,6 +7,7 @@ import { GenericContainer, Wait } from 'testcontainers';
 import { parse, stringify } from 'yaml';
 import { containerImage } from './container-image';
 import { requireDocker } from './docker';
+import { recordOutput, startFailure } from './start-failure';
 import { repositoryPath } from './repository';
 import { KEYCLOAK_START_TIMEOUT_MS } from './settings';
 
@@ -114,6 +115,7 @@ export async function startTwoTenantKeycloak(options: { withUsers: boolean }): P
   untrusted.users = (untrusted.users ?? []).map((user) => withPassword(untrusted.realm, user));
 
   const adminPassword = randomPassword();
+  const output = recordOutput();
   const container = await new GenericContainer(containerImage('KEYCLOAK_IMAGE'))
     .withCommand(['start-dev', '--import-realm'])
     .withEnvironment({
@@ -134,9 +136,13 @@ export async function startTwoTenantKeycloak(options: { withUsers: boolean }): P
     .withResourcesQuota({ memory: MEMORY_LIMIT_GB })
     .withExposedPorts(HTTP_PORT, MANAGEMENT_PORT)
     // Ready only after the realms are imported (https://www.keycloak.org/server/importExport).
-    .withWaitStrategy(Wait.forHttp('/health/ready', MANAGEMENT_PORT))
+    .withWaitStrategy(Wait.forHttp('/health/ready', MANAGEMENT_PORT, { abortOnContainerExit: true }))
     .withStartupTimeout(KEYCLOAK_START_TIMEOUT_MS)
-    .start();
+    .withLogConsumer(output.consume)
+    .start()
+    .catch((cause: unknown) => {
+      throw startFailure('Keycloak', cause, output.lines(), [adminPassword, ...passwords.values()]);
+    });
   const baseUrl = `http://${container.getHost()}:${container.getMappedPort(HTTP_PORT)}`;
 
   const atThisContainer = (url: string): string => baseUrl + new URL(url).pathname;
