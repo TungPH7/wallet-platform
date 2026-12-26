@@ -34,7 +34,7 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 | `docs site` | Không có `NX_BASE`: `mise exec -- pnpm nx build docs-site`. Có `NX_BASE`: `mise exec -- pnpm nx affected -t build --exclude='*,!docs-site' --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Trang web tài liệu trong `apps/docs-site/` build được từ `docs/`: mọi trang đọc được, liên kết và neo không hỏng, sơ đồ Mermaid được đưa vào. Đầu ra ở `apps/docs-site/build/` (git bỏ qua). Đầu vào của target gồm `docs/**`, nên cache của Nx và `nx affected` thấy mọi thay đổi ở `docs/`; có `NX_BASE` thì bước này chỉ build khi `docs/`, `apps/docs-site/` hoặc file cấu hình chung đổi. Xem mục [Trang web tài liệu](#trang-web-tài-liệu). |
 | `shell: shellcheck` | `git ls-files -z -- '*.sh' \| xargs -0 mise exec -- shellcheck --format=gcc` | Mọi file `.sh` git đang theo dõi, theo luật mặc định của ShellCheck. File chưa `git add` thì chưa được kiểm. Cấu hình ở `.shellcheckrc`. Xem mục [Script shell](#script-shell). |
 | `shell: tests` | `bash scripts/test/<tên>.test.sh`, lần lượt từng file | `secrets.test.sh`: hàm sinh mật khẩu `ensure_secrets` giữ nguyên giá trị đã có, sinh mật khẩu cho từng người dùng mẫu, chỉ chủ file đọc được file (kể cả file có sẵn), và không để lại file tạm; phần quyền file in `SKIP` khi hệ thống file không giữ quyền (Git Bash trên Windows). `slice.test.sh`: mọi lời gọi Docker của `slice.sh` chỉ nhắm vào project `wallet-platform`, kể cả khi shell có các biến `COMPOSE_*` trỏ đi nơi khác; và không file nào khác trong repo gọi `docker compose`, trừ file có trong danh sách cho phép của test. `up` nạp Keycloak bằng đúng đầu vào của lát, kể cả khi shell có biến `SEED_*` khác. Test tìm theo chữ nên không thấy: lời gọi viết trên nhiều dòng, ghép từ biến, hay do một thư viện thực hiện; lời gọi trong file Markdown. Không cần Docker: test dùng một `docker` giả ghi lại lời gọi. Cùng file kiểm `up` chỉ bật hạ tầng, `up --all` dựng service trước khi gọi Compose và dừng khi dựng hỏng, và `down`, `status`, `logs` thấy cả container của service. `check-no-hardcoded-values.test.sh`: những gì bước `source` phải bắt, phải cho qua, và phải từ chối khi thiếu đầu vào. |
-| `coverage: java` | Không có `NX_BASE`: `mise exec -- pnpm nx run-many -t coverage --excludeTaskDependencies --output-style=static`. Có `NX_BASE`: `nx affected` với cùng target | Độ phủ test của mỗi module Java có mã chạy thật không dưới ngưỡng. Dùng số đo mà bước `nx` để lại trong `target/`, không chạy test nào. Xem mục [Độ phủ test](#độ-phủ-test). |
+| `coverage: java` | Không có `NX_BASE`: `mise exec -- pnpm nx run-many -t coverage --excludeTaskDependencies --output-style=static`. Có `NX_BASE`: `nx affected` với cùng target | Độ phủ test của mỗi module Java có mã chạy thật không dưới ngưỡng. Dùng số đo mà bước `nx` để lại trong `target/`, không chạy test nào. Chạy bằng tay thì bỏ `--excludeTaskDependencies`, để Nx biên dịch và chạy test trước; giữ cờ này thì mã vừa sửa có thể được báo đạt theo số đo cũ. `check.sh` dùng được cờ vì bước `nx` của nó vừa chạy test. Xem mục [Độ phủ test](#độ-phủ-test). |
 | `source: no hard-coded tenant or image` | `bash scripts/check-no-hardcoded-values.sh` | Mã không ghi thẳng tenant, người dùng mẫu hay image container. Xem mục [Giá trị viết cứng](#giá-trị-viết-cứng). |
 
 ## Test chạy container thật
@@ -56,13 +56,16 @@ Giới hạn thời gian của test TypeScript là biến môi trường, tính 
 Mỗi module Java phải có ít nhất 85% dòng và 80% nhánh được test chạy qua. Lý do và phạm vi: [0028](../architecture/09-decisions/0028-test-coverage-gate.md). Xem dòng nào chưa được chạy:
 
 ```bash
-bash scripts/check.sh                                 # hoặc chỉ target coverage của Nx, cần MAVEN_HOME
+bash scripts/check.sh
+# hoặc chỉ bước này, cần MAVEN_HOME; không thêm --excludeTaskDependencies:
+mise exec -- pnpm nx run-many -t coverage --output-style=static
 # rồi mở <module>/target/site/jacoco/index.html
 ```
 
 | Thông báo | Nghĩa | Cách sửa |
 | --- | --- | --- |
 | `Rule violated for bundle <module>: branches covered ratio is 0.71, but expected minimum is 0.80` | Quá ít mã được test chạy qua | Viết test. Không hạ ngưỡng, không loại lớp |
+| `Rule violated`, mà `target/site/jacoco/index.html` của module kể một lớp không còn mã nguồn, ví dụ sau khi đổi nhánh | Nx lấy `compile` từ cache nhưng không xoá file class cũ trong `target/classes` | `mise exec -- mvn -q clean`, rồi chạy lại |
 | `<module>: the last test run recorded no coverage` | Lần chạy test gần nhất không ghi số đo. Số đo của lần trước nữa không được dùng thay | Module chưa có test: viết test. Module tự đặt `argLine` của Surefire: thêm lại phần của agent như trong `libs/java/platform-parent/pom.xml` |
 | `Nx has no project "<module>" with the target "coverage"` | Module có `src/main` mà chưa vào cổng | Chép target `coverage` từ `services/wallet-ledger/project.json` |
 

@@ -11,6 +11,7 @@ title: "Đơn vị 06b: cổng độ phủ, kiểm giá trị viết cứng, s�
   - `build: add coverage and hard-coded value gates, run the ledger in the slice`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 06b`: liên kết pull request.
   - `fix: refuse an old coverage result and stop rerunning the tests`: vòng sửa sau soát.
+  - `docs: explain how to run the coverage step by hand`: ba điểm nhỏ của lần soát lại, chỉ sửa tài liệu.
 
 ## Pull request
 
@@ -191,6 +192,8 @@ nx run-many -t test                                  thoát 0, Cache: 0/111 hit
 nx run-many -t coverage --excludeTaskDependencies    thoát 0, chạy 2 task coverage, không chạy test
 nx run-many -t coverage                              thoát 0, Cache: 26/83 hit, chạy lại 3 module test
 ```
+
+Cờ `--excludeTaskDependencies` chỉ dành cho `check.sh`, ngay sau bước `nx`. Chạy bằng tay thì bỏ cờ, để test chạy trước.
 
 `nx affected` với bảy file thử: module nào được chọn cho `coverage` thì cũng được chọn cho `test`, nên bước `nx` đứng trước luôn có số đo của nó.
 
