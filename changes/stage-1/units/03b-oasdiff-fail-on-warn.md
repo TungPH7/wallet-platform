@@ -9,10 +9,11 @@ title: "Đơn vị 03b: kiểm tra OpenAPI chặn cả cảnh báo"
 - Nhánh: `stage-1/03b-oasdiff-fail-on-warn`, tạo từ `main` ở commit `205d91d` (merge của pull request #22).
 - Commit:
   - `fix: fail the openapi check on warnings`: toàn bộ thay đổi và bản ghi này.
+  - `docs: record the pull request of stage 1 unit 03b`: liên kết pull request.
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/23>. Kết quả CI của commit cuối xem ở pull request #23.
 
 ## What changed and why
 
