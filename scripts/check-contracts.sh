@@ -15,6 +15,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 base="${NX_BASE:-origin/main}"
 
+# Warnings accepted on purpose, one line each with its reason. oasdiff applies this file to warnings
+# only: there is no such file for errors (decision page 0010).
+warn_ignore=contracts/openapi/oasdiff-warn-ignore.txt
+
 die() {
   printf 'check-contracts: %s\n' "$1" >&2
   exit 1
@@ -56,10 +60,10 @@ oasdiff_breaking() {
     if [ ! -f "$file" ]; then
       printf 'check-contracts: %s is in %s but was removed; removing a REST contract is a breaking change\n' "$file" "$base" >&2
       failed=1
-    elif mise exec -- oasdiff breaking --fail-on ERR "$base:$file" "$file"; then
-      printf 'check-contracts: ok, %s has no ERR-level change against %s\n' "$file" "$base"
+    elif mise exec -- oasdiff breaking --fail-on WARN --warn-ignore "$warn_ignore" "$base:$file" "$file"; then
+      printf 'check-contracts: ok, %s has no error and no unaccepted warning against %s\n' "$file" "$base"
     else
-      printf 'check-contracts: %s breaks its clients, or could not be compared with %s\n' "$file" "$base" >&2
+      printf 'check-contracts: %s has an error or an unaccepted warning, or could not be compared with %s\n' "$file" "$base" >&2
       failed=1
     fi
   done <<<"$in_base"
@@ -67,6 +71,8 @@ oasdiff_breaking() {
   in_tree=0
   while IFS= read -r file; do
     [ -n "$file" ] || continue
+    # The one file here that is not a contract.
+    [ "$file" != "$warn_ignore" ] || continue
     if [[ "$file" != *.yaml ]]; then
       printf 'check-contracts: %s is not a .yaml file, so it would never be compared; rename or move it\n' "$file" >&2
       failed=1

@@ -45,9 +45,15 @@ Mỗi loại hợp đồng một công cụ (thiết kế mục 7.6):
 | REST giữa các service | Pact, kèm Pact Broker tự chạy và lệnh `can-i-deploy` trong pipeline | Điều bên gọi mong đợi có được bên cung cấp đáp ứng không; chặn triển khai nếu chưa có kết quả xác minh |
 | Sự kiện Kafka | Pact cho message, cộng chế độ tương thích của schema registry | Sự kiện mới có phá bên nghe không. Pact kiểm nội dung message mà không cần Kafka chạy |
 | gRPC | `buf breaking` và `buf lint` | Thay đổi protobuf có phá tương thích không. Bắt đầu với nhóm luật `FILE` |
-| REST công khai | oasdiff | Đặc tả OpenAPI có thay đổi phá vỡ không; `--fail-on ERR` làm CI báo lỗi |
+| REST công khai | oasdiff | Đặc tả OpenAPI có thay đổi phá vỡ không; `--fail-on WARN` làm CI báo lỗi ở cả mức `warning` lẫn `error` |
 
 Schema registry nào (Confluent hay Apicurio) và chế độ tương thích nào chọn ở chặng 1 (thiết kế mục 7.6, mục 14).
+
+**Mức chặn của oasdiff.** Quyết định ban đầu và thiết kế mục 7.6 ghi `--fail-on ERR`. Chủ dự án siết thành `--fail-on WARN` ngày 2026-12-26, vì hệ thống chưa có bên gọi ngoài nào nên báo thừa rẻ hơn bỏ sót.
+
+- Thay đổi mức `warning` có chủ ý được cho qua bằng một dòng trong [`contracts/openapi/oasdiff-warn-ignore.txt`](../../../contracts/openapi/oasdiff-warn-ignore.txt), truyền bằng `--warn-ignore`. Dòng đó ghi cả lý do và được soát cùng pull request. Cách ghi ở [Cho qua một cảnh báo của oasdiff](../../how-to/run-checks.md#cho-qua-một-cảnh-báo-của-oasdiff).
+- Thay đổi mức `error` không có đường cho qua: `--err-ignore` không được dùng.
+- File nằm cạnh các hợp đồng nó nói tới. `check-contracts.sh` vẫn hỏng khi `contracts/openapi/` có file không mang đuôi `.yaml`, trừ đúng đường dẫn này, vì nó không phải hợp đồng cần so sánh.
 
 Đo tải bằng k6, vì: kịch bản viết bằng JS/TS; gRPC nằm trong mô-đun lõi `k6/net/grpc`; Kafka qua phần mở rộng `xk6-kafka`; số đo đẩy về Prometheus qua remote write nên xem được cạnh metric của hệ thống trên Grafana; chạy phân tán trên K8s bằng k6-operator.
 
@@ -62,13 +68,18 @@ Theo chặng: chặng 1 có một contract test cho sự kiện (thiết kế m�
 - Good, because số đo tải nằm cùng Grafana với metric, log và trace của hệ thống.
 - Bad, because thêm Pact Broker là một thành phần phải tự chạy.
 - Bad, because bốn công cụ contract khác nhau, mỗi công cụ một cấu hình trong CI.
+- Good, because một thay đổi mức `warning` của hợp đồng REST, như xoá một trường khỏi thân yêu cầu, không vào được `main` nếu không có một dòng lý do đã được soát.
+- Bad, because 24 luật mức `warning` của phiên bản oasdiff đang khoá nay chặn được pull request, kể cả khi thay đổi là chủ ý, như đổi `pattern` của một trường. Mỗi lần như vậy phải thêm một dòng vào file cho qua.
+- Bad, because oasdiff không in cảnh báo đã được cho qua, và một dòng cũ còn nằm lại sẽ cho qua cả lần sau có cùng thay đổi. Dòng cũ phải xoá bằng tay.
 - Bad, because đầu ra remote write của k6 còn thử nghiệm, và ngưỡng không tính gộp khi chạy phân tán.
 
 ### Confirmation
 
 Chưa có kiểm tra nào trong repo; chưa có hợp đồng nào. Kiểm lần đầu ở chặng 1: contract test cho sự kiện chạy trong CI, và trang quyết định chọn schema registry có mặt. Đo tải kiểm lần đầu ở chặng 2, khi có báo cáo đo tải của sổ cái.
 
-Ngày 2026-12-26 ([đơn vị 03 của chặng 1](../../../changes/stage-1/units/03-contracts.md)): `check.sh` chạy `buf lint`, `buf breaking` và `oasdiff breaking --fail-on ERR` trên `contracts/`; oasdiff ở phiên bản khoá trong `mise.toml` xếp vào `ERR` việc xoá một trường bắt buộc khỏi câu trả lời hay cho một trường của yêu cầu thành bắt buộc, và vào `WARN` (in ra, không chặn) việc xoá một trường khỏi thân yêu cầu hay đổi `pattern` của một trường (nguồn: `oasdiff checks changelog`).
+Ngày 2026-12-26 ([đơn vị 03 của chặng 1](../../../changes/stage-1/units/03-contracts.md)): `check.sh` chạy `buf lint`, `buf breaking` và `oasdiff breaking` trên `contracts/`; oasdiff ở phiên bản khoá trong `mise.toml` xếp vào `ERR` việc xoá một trường bắt buộc khỏi câu trả lời hay cho một trường của yêu cầu thành bắt buộc, và vào `WARN` việc xoá một trường khỏi thân yêu cầu hay đổi `pattern` của một trường (nguồn: `oasdiff checks changelog`).
+
+Cùng ngày ([đơn vị 03b của chặng 1](../../../changes/stage-1/units/03b-oasdiff-fail-on-warn.md)): bước này chuyển sang `--fail-on WARN`. Bản ghi có lần chạy cho thấy thay đổi mức `warning` bị chặn, một dòng khớp cho nó qua, và một dòng tương tự không cho qua được mức `error`.
 
 ## Pros and Cons of the Options
 
@@ -104,6 +115,11 @@ Nguồn chép từ thiết kế mục 16:
 - Trang `can-i-deploy`: lệnh trả mã 0 khi có kết quả xác minh thành công với các phiên bản đang chạy ở môi trường đích, mã 1 khi không. Khớp.
 - Trang `buf breaking`: bốn nhóm luật `FILE`, `PACKAGE`, `WIRE_JSON`, `WIRE`, chặt nhất là `FILE`, cũng là mặc định. Khớp.
 - oasdiff: `--fail-on ERR` "exits with return code 1 when there is an error" nằm ở <https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md>; địa chỉ `Tufin/oasdiff` của thiết kế chuyển hướng (301) sang `oasdiff/oasdiff`. Khớp.
+- oasdiff, đọc ngày 2026-12-26 ở tag của phiên bản đang khoá:
+  - [BREAKING-CHANGES.md](https://github.com/oasdiff/oasdiff/blob/v1.46.0/docs/BREAKING-CHANGES.md): `--fail-on WARN` thoát mã 1 "when there is an error or a warning".
+  - [IGNORING-CHANGES.md](https://github.com/oasdiff/oasdiff/blob/v1.46.0/docs/IGNORING-CHANGES.md): `--warn-ignore` dành cho cảnh báo, `--err-ignore` dành cho lỗi. Mỗi dòng gồm phương thức kèm đường dẫn, và mô tả thay đổi; không phân biệt hoa thường, và "may contain additional text". File là văn bản bất kỳ.
+  - Mã nguồn [ignore.go](https://github.com/oasdiff/oasdiff/blob/v1.46.0/checker/ignore.go) và [api_change.go](https://github.com/oasdiff/oasdiff/blob/v1.46.0/checker/internal/model/api_change.go): so theo chuỗi con trên từng dòng, và lấy từ đầu tiên bắt đầu bằng `/` làm đường dẫn.
+  - File ví dụ [ignore-warn-example.txt](https://github.com/oasdiff/oasdiff/blob/v1.46.0/examples/ignore-warn-example.txt) nói khác: mỗi dòng là một biểu thức chính quy, và dòng bắt đầu bằng `#` được bỏ qua. Trang này theo tài liệu và mã nguồn; lần chạy thử cho thấy dòng có `#` vẫn được so khớp.
 - Trang schema evolution của Confluent không mở được lúc đối chiếu; chưa đối chiếu lại.
 
 Thiết kế tổng mục 7.6, cùng mục 6.2, 11.1, 12.2, 14: [design.md](../../../changes/00-overall/design.md).

@@ -25,7 +25,7 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 | `markdown lint` | `mise exec -- pnpm exec markdownlint-cli2 "**/*.md"` | Mọi file `.md` không bị git bỏ qua, kể cả file sinh, theo luật mặc định của markdownlint trừ MD013 (độ dài dòng). Cấu hình ở `.markdownlint-cli2.jsonc`. |
 | `contracts: buf lint` | `bash scripts/check-contracts.sh lint` | File `.proto` trong `contracts/events/` theo nhóm luật `STANDARD` của buf. Cấu hình ở `contracts/buf.yaml`. |
 | `contracts: buf breaking` | `bash scripts/check-contracts.sh buf-breaking` | Hợp đồng sự kiện không phá tương thích so với nhánh gốc, nhóm luật `FILE`. Xem mục [Hợp đồng và nhánh gốc](#hợp-đồng-và-nhánh-gốc). |
-| `contracts: oasdiff breaking` | `bash scripts/check-contracts.sh oasdiff` | Mỗi file trong `contracts/openapi/` không có thay đổi mức `ERR` so với nhánh gốc, và không file nào bị xoá. Thư mục được liệt kê cả thư mục con; file không có đuôi `.yaml` làm hỏng bước. Thay đổi mức `WARN` được in ra nhưng không làm hỏng bước; dán cảnh báo vào bản ghi đơn vị kèm lý do. |
+| `contracts: oasdiff breaking` | `bash scripts/check-contracts.sh oasdiff` | Mỗi file trong `contracts/openapi/` không có thay đổi mức `error` hay `warning` so với nhánh gốc, và không file nào bị xoá. Cảnh báo có chủ ý được cho qua bằng một dòng trong `oasdiff-warn-ignore.txt`, xem mục [Cho qua một cảnh báo của oasdiff](#cho-qua-một-cảnh-báo-của-oasdiff). Thư mục được liệt kê cả thư mục con; file khác không có đuôi `.yaml` làm hỏng bước. |
 | `nx: every package script and Maven module is an Nx target` | `bash scripts/check-nx-projects.sh` | Nx bỏ qua không báo lỗi một dự án đã mất target (in `No tasks were run` hoặc `0 tasks` rồi thoát 0), nên trước các bước Nx, script này đòi: mỗi module Maven trong `pom.xml` gốc và các thẻ `<module>` (đọc đệ quy) là dự án Nx `groupId:artifactId` có target `test`; mỗi gói của workspace (theo `pnpm -r ls`, trừ gói gốc) khai script `lint`, `typecheck`, `test` hoặc `build` thì là dự án Nx có target cùng tên. Thiếu thì in một dòng cho mỗi cặp dự án và target rồi thoát 1. Ngay trước bước này `check.sh` đặt `MAVEN_HOME`; không đọc được thư mục Maven từ `mise exec -- mvn --version` thì `check.sh` dừng và nói cách kiểm. |
 | `nx` | Không có biến `NX_BASE`: `mise exec -- pnpm nx run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `mise exec -- pnpm nx affected -t lint typecheck test --output-style=static --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` (in đầu ra của mọi task, để log CI cho thấy test nào đã chạy) | Lint, kiểm kiểu và test của các project Nx: `docs-tools`, `@wallet-platform/contracts-events`, `@wallet-platform/test-support`, `@wallet-platform/deploy` và các module Maven (`dev.walletplatform:build-smoke`, `dev.walletplatform:contracts-events`, `dev.walletplatform:platform-parent`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Cache task của Nx nằm ở `.nx/cache` trong repo (git bỏ qua). Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy `pnpm nx` bằng tay trên Windows cũng cần đặt biến này. |
 | `java: format check (spotless)` | `mise exec -- mvn -q spotless:check` | Mã Java đúng định dạng google-java-format. Lỗi thì in diff của từng file; sửa bằng `mise exec -- mvn -q spotless:apply`. |
@@ -56,6 +56,28 @@ Ba bước `contracts` đứng trước mọi bước Nx. `check.sh` dừng ở 
 - **Nhánh gốc** là `NX_BASE` khi biến này có (CI), không thì `origin/main`. Trên máy, `origin/main` là bản của lần `git fetch` gần nhất. Nhánh đang làm cũ hơn `origin/main` thì hợp đồng mới trên `main` trông như bị xoá: đưa `main` vào nhánh rồi chạy lại.
 - **Hợp đồng chưa có ở nhánh gốc** thì bước in `SKIPPED` kèm lý do, không in `ok`.
 - **Mã sinh** từ `contracts/events/` không commit. `libs/java/contracts-events` sinh lớp Java trong `mvn`, `libs/ts/contracts-events` sinh TypeScript bằng script `build`. Nx chạy hai bước đó trước `typecheck` và `test` của project dùng chúng; quy tắc khai thứ tự ở [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md).
+
+### Cho qua một cảnh báo của oasdiff
+
+Chỉ dùng khi thay đổi mức `warning` là chủ ý. Thay đổi mức `error` không có cách cho qua.
+
+1. Chạy `bash scripts/check-contracts.sh oasdiff` và dán đầu ra vào bản ghi đơn vị. Làm trước bước 2, vì cảnh báo đã được cho qua thì oasdiff không in nữa.
+2. Thêm vào cuối `contracts/openapi/oasdiff-warn-ignore.txt` một dòng cho mỗi cảnh báo: phương thức và đường dẫn, đúng câu mô tả oasdiff in ra, rồi lý do và số đơn vị, viết bằng tiếng Anh. Lý do bắt buộc và nằm ngay trên dòng đó:
+
+   ```text
+   POST /v1/transfers removed the request property `note`. Reason: <why this is safe> (unit <NN>).
+   ```
+
+3. Chạy lại lệnh ở bước 1: thoát 0.
+
+Cách oasdiff so khớp:
+
+- Mỗi dòng được so riêng, không phân biệt hoa thường. Dòng khớp khi chứa cả phương thức kèm đường dẫn lẫn trọn câu mô tả.
+- Đường dẫn là từ đầu tiên của dòng bắt đầu bằng `/`, nên đặt phương thức và đường dẫn ở đầu dòng.
+- Không có ký hiệu chú thích: dòng bắt đầu bằng `#` vẫn được so khớp.
+- Dòng không khớp thay đổi nào thì không có tác dụng và cũng không được báo.
+
+Giữ dòng đó tới khi pull request đã merge và CI của `main` đã qua. Đơn vị kế tiếp sửa `contracts/openapi/` xoá các dòng cũ, vì dòng còn lại sẽ cho qua cả lần sau có cùng thay đổi.
 
 ## Kiểm tra an toàn công khai
 
@@ -156,6 +178,8 @@ Ba bước `contracts` hỏng khi:
 | --- | --- | --- |
 | `Previously present field "8" with name "amount" on message ... was deleted.` | `buf breaking`: một trường của sự kiện bị xoá. Thêm `reserved` không làm nó qua | Giữ trường. Cần phá vỡ thật thì thêm một phiên bản mới của gói (`v2`) cạnh bản cũ. |
 | `error [<luật>] at contracts/openapi/...` | `oasdiff`: thay đổi làm hỏng bên gọi đang theo đặc tả cũ | Đổi sang thay đổi tương thích, hoặc thêm một phiên bản API mới. |
+| `warning [<luật>] at contracts/openapi/...` | `oasdiff`: thay đổi có thể làm hỏng bên gọi, đặc tả không đủ để biết chắc | Đổi sang thay đổi tương thích. Nếu là chủ ý thì [ghi một dòng cho qua](#cho-qua-một-cảnh-báo-của-oasdiff). |
+| `can't process warn ignore file: ...` | `oasdiff`: không đọc được `contracts/openapi/oasdiff-warn-ignore.txt` | Trả lại file. Không có cảnh báo nào cần cho qua thì file vẫn phải có. |
 | `<file> is not a .yaml file, so it would never be compared` | `oasdiff`: trong `contracts/openapi/` có file không mang đuôi `.yaml` | Đổi đuôi thành `.yaml`, hoặc chuyển file ra khỏi thư mục. |
 | `... is in <gốc> but was removed` | Một file OpenAPI bị xoá hay đổi tên | Trả lại file; nếu nhánh cũ hơn `main` thì đưa `main` vào. |
 | `the base revision ... is not in this clone` | Bản clone nông hoặc chưa fetch | `git fetch origin main`. |
