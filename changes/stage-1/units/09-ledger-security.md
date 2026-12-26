@@ -13,7 +13,7 @@ title: "Đơn vị 09: xác thực token và tenant từ issuer"
 
 ## Pull request
 
-Chưa mở.
+<https://github.com/TungPH7/wallet-platform/pull/29>. Kết quả CI của commit cuối xem ở pull request #29.
 
 ## What changed and why
 
