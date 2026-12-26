@@ -137,6 +137,17 @@ class LedgerSchemaTest {
             "outbox_event.published_at: UPDATE");
   }
 
+  /** SELECT ... FOR UPDATE needs the right to update a column of the table. */
+  @Test
+  void applicationAccountCanLockOnlyBalancesAndOutboxEvents() {
+    for (var table : List.of("account_balance", "outbox_event")) {
+      assertThatCode(() -> lockRows(table)).doesNotThrowAnyException();
+    }
+    for (var table : List.of("account", "ledger_transaction", "ledger_entry")) {
+      assertRejected(() -> lockRows(table), INSUFFICIENT_PRIVILEGE, "table " + table);
+    }
+  }
+
   @Test
   void ledgerTriggersRejectChangesForMigrationAccount_IT18() {
     insertEntry(tenant, 100);
@@ -245,6 +256,10 @@ class LedgerSchemaTest {
     insertOutboxEvent(eventId);
 
     assertRejected(() -> insertOutboxEvent(eventId), UNIQUE_VIOLATION, "outbox_event_event_id_key");
+  }
+
+  private static void lockRows(String table) {
+    app.sql("SELECT 1 FROM %s FOR UPDATE".formatted(table)).query(Integer.class).list();
   }
 
   private static ThrowingCallable changing(JdbcClient client, String statement, String table) {

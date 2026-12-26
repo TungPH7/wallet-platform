@@ -27,7 +27,7 @@ Integration test chạy mã cùng phụ thuộc thật của nó. Dự án dùng
 
 | Thứ | Ở đâu |
 | --- | --- |
-| Test của sổ cái | [LedgerSchemaTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/LedgerSchemaTest.java), [SampleDataTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/SampleDataTest.java), [HealthEndpointsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/health/HealthEndpointsTest.java) |
+| Test của sổ cái | [LedgerSchemaTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/LedgerSchemaTest.java), [SampleDataTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/SampleDataTest.java), [LedgerPostingServiceTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingServiceTest.java), [HealthEndpointsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/health/HealthEndpointsTest.java) |
 | Bật PostgreSQL và ứng dụng | [LedgerPostgres](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerPostgres.java), [LedgerDatabase](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerDatabase.java) |
 | Image cho test Java | [ContainerImages](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/ContainerImages.java) |
 | Test Keycloak bằng TypeScript | [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
@@ -44,13 +44,22 @@ Lỗi về quyền, trigger, khoá duy nhất là hành vi của PostgreSQL. Tes
 
 ## Cô lập giữa các test
 
-Bật một container cho mỗi test thì tốn thời gian và bộ nhớ. Vì vậy hai lớp test về dữ liệu dùng chung một container:
+Bật một container cho mỗi test thì tốn thời gian và bộ nhớ. Vì vậy các lớp test về dữ liệu dùng chung một container:
 
 - Test cần lịch sử Flyway riêng thì gọi `newDatabase()`: một bản sao của database `ledger` còn trống.
-- Test lược đồ dùng chung một database, nhưng mỗi test có mã tenant ngẫu nhiên của mình.
+- Test lược đồ và test ghi bút toán: mỗi lớp một database, mỗi test có mã tenant ngẫu nhiên của mình.
 - Test kiểm khoẻ phải dừng PostgreSQL, nên có container riêng.
 
 `@ServiceConnection` của Spring Boot lấy một tài khoản từ container cho cả ứng dụng lẫn Flyway. Sổ cái cần hai tài khoản, nên `LedgerDatabase` truyền địa chỉ và mật khẩu bằng tham số khởi động.
+
+## Test chạy đồng thời
+
+[LedgerPostingConcurrencyTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingConcurrencyTest.java) kiểm nhiều lệnh ghi cùng một ví. Test loại này dễ qua nhầm: nếu bể kết nối chỉ có 10 kết nối, các lệnh lần lượt đi qua và không có tranh chấp nào.
+
+- **Mọi lệnh có kết nối trước khi bắt đầu.** Mỗi luồng mở giao dịch, việc này lấy một kết nối, rồi chờ ở một `CyclicBarrier`. Thiếu một kết nối thì rào không mở và test hỏng.
+- **Bể kết nối của test lớn hơn mặc định**, và container cho phép 200 kết nối. Cấu hình của ứng dụng không đổi.
+- **Không dùng khoảng nghỉ để canh thời điểm.** Test cần "lệnh hai đang chờ khoá" thì hỏi `pg_stat_activity` tới khi thấy điều đó.
+- **Mọi lần chờ có giới hạn.** Quá giới hạn là test hỏng, không phải một kết quả.
 
 ## Container dọn dẹp
 

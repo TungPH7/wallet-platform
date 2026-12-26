@@ -4,19 +4,22 @@ Ví và sổ cái: giữ ví của người dùng, bút toán kép và số dư,
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật.
 
-Hiện có: lược đồ của sổ cái, dữ liệu mẫu, hai điểm kiểm khoẻ. Chưa có API ví và chuyển tiền.
+Hiện có: lược đồ của sổ cái, dữ liệu mẫu, phần ghi bút toán kép, hai điểm kiểm khoẻ. Chưa có API ví và chuyển tiền, nên chỉ test gọi phần ghi bút toán.
 
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `src/main/resources/db/migration/` | Migration SQL của Flyway: `V1` tạo bảng, `V2` chặn sửa và xoá bút toán |
+| `src/main/java/dev/walletplatform/ledger/posting/` | Ghi giao dịch và giao dịch đảo: `LedgerPostingService`. Nơi duy nhất ghi sổ khi service chạy |
 | `src/main/java/dev/walletplatform/ledger/sampledata/` | Migration 3, viết bằng Java: mở ví từ file dữ liệu mẫu |
 | `src/main/java/dev/walletplatform/ledger/tenants/` | Đọc file tenant lúc khởi động |
 | `src/main/resources/application.yaml` | Mọi thiết lập và giá trị mặc định |
 | `Dockerfile` | Image tối thiểu: jar do Maven dựng, trên `JAVA_BASE_IMAGE` của `deploy/versions.env`, chạy không phải root |
 
 Lược đồ, hai lớp chặn và hai tài khoản cơ sở dữ liệu: trang [PostgreSQL](../../docs/topics/data/postgresql.md). Cách Spring Boot nối các phần lại: trang [Java và Spring Boot](../../docs/topics/backend-java/java-spring-boot.md).
+
+Luật của ví và bút toán: trang [Ví điện tử](../../docs/topics/fintech/e-wallet.md). Khoá, mức cô lập, thứ tự ghi: trang [ACID transactions](../../docs/topics/data/acid-transactions.md).
 
 ## Biến cấu hình
 

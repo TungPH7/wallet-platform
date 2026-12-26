@@ -26,12 +26,17 @@ public record LedgerDatabase(String url, String appPassword, String migrationPas
 
   /** Starts the application without a web server, which runs the migrations, and stops it. */
   public void migrate(String... arguments) {
-    start(WebApplicationType.NONE, arguments).close();
+    startApplication(arguments).close();
   }
 
   /** Starts the application with a web server on a free port. */
   public ConfigurableApplicationContext startWebApplication() {
     return start(WebApplicationType.SERVLET, "--server.port=0");
+  }
+
+  /** Starts the application without a web server. The caller closes it. */
+  public ConfigurableApplicationContext startApplication(String... arguments) {
+    return start(WebApplicationType.NONE, arguments);
   }
 
   private ConfigurableApplicationContext start(WebApplicationType type, String... arguments) {
