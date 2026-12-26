@@ -15,6 +15,7 @@ title: "Đơn vị 05a: realm Keycloak, theme và file tenant"
   - `docs: record the exemption for script-only keycloak frames`: quyết định của phiên điều phối về ba file chỉ có script.
   - `docs: record the keycloak form_post page as an open item`: xem "Vòng sửa 2".
   - `fix: disable the tenant admin console client and pushed requests`: xem "Vòng sửa 3".
+  - `docs: record the decision on the keycloak form_post page`: phương án B cho trang form_post.
 
 ## Pull request
 
@@ -32,7 +33,7 @@ Giải thích: [Keycloak](../../../docs/topics/identity-security/keycloak.md). C
 2. **Hồ sơ người dùng của realm khác mặc định.** Keycloak đòi tên đăng nhập từ 3 ký tự và đòi cả họ lẫn tên; người dùng mẫu `an` có 2 ký tự và một tên hiển thị. File realm hạ mức xuống 2 ký tự và bỏ bắt buộc `lastName`. Tên hiển thị nằm ở `firstName`, nên claim `name` của token bằng `displayName`.
 3. **`KC_HOSTNAME` áp cho cả máy chủ.** Đủ cho một tenant. Khi hai tenant có tên máy riêng chạy trên cùng một Keycloak, mỗi realm phải đặt frontend URL riêng.
 
-### Chủ dự án cần quyết
+### Quyết định về dòng môi trường thử nghiệm
 
 **Ba file của Keycloak được miễn dòng môi trường thử nghiệm.** Phiên điều phối đã quyết ngày 2026-12-26; chủ dự án có thể đổi.
 
@@ -41,13 +42,12 @@ Giải thích: [Keycloak](../../../docs/topics/identity-security/keycloak.md). C
 - *Cái giá nếu sai:* một bản Keycloak mới thêm chữ vào một trong ba file; khi đó test hỏng và việc miễn được xét lại. Hoặc chủ dự án hiểu điều cấm là áp cho mọi phản hồi HTML; khi đó phải làm theo phương án khác.
 - *Phương án khác:* chặn ba đường dẫn ở lớp biên (Task 23a, Task 24) rồi kiểm lại luồng đăng nhập.
 
-**Trang form_post của Keycloak: chưa đạt, còn mở. Cần quyết trước Task 23a.** Ứng dụng có thể xin Keycloak trả kết quả đăng nhập bằng `response_mode=form_post`. Keycloak trả một trang viết cứng, tự gửi đi ngay; trình duyệt tắt JavaScript thì trang hiện một câu và nút CONTINUE mà không có dòng môi trường thử nghiệm. Hôm nay mức lộ chỉ là loopback. Phiên điều phối đã quyết ngày 2026-12-26 là không tự miễn trang này, vì đó là ngoại lệ cho điều cấm 4.
+**Trang form_post của Keycloak: phương án B, chặn ở lớp biên những gì chặn được (chủ dự án quyết ngày 2026-12-26).** Ứng dụng có thể xin Keycloak trả kết quả đăng nhập bằng `response_mode=form_post`. Keycloak trả một trang viết cứng, tự gửi đi ngay; trình duyệt tắt JavaScript thì trang hiện một câu và nút CONTINUE mà không có dòng môi trường thử nghiệm. Hôm nay mức lộ chỉ là loopback.
 
-| Lựa chọn | Được gì | Cái giá |
-| --- | --- | --- |
-| A. Miễn trang này | Không phải làm gì thêm ở lớp biên | Một ngoại lệ có chữ nhìn thấy được cho điều cấm 4. Ai cũng mở được trang bằng một địa chỉ, không cần đăng nhập |
-| B. Chặn ở lớp biên những gì chặn được, chấp nhận phần còn lại (**phiên điều phối nghiêng về phương án này**) | Người chưa đăng nhập không mở được trang | Vẫn là một ngoại lệ, nhỏ hơn: người đã đăng nhập, tắt JavaScript, và mở một địa chỉ `/login-actions/` có `client_data` được dựng sẵn thì vẫn thấy trang. Ứng dụng ví không được dùng `request`, `request_uri` hay `response_mode` khác mặc định |
-| C. Chèn dòng thông báo vào mọi phản hồi HTML của Keycloak ở lớp biên | Không cần ngoại lệ nào, kể cả với trang mà bản Keycloak sau này thêm | HTTPRoute chuẩn không có bộ lọc sửa thân phản hồi, nên phải thêm và vận hành một thành phần riêng của lớp biên. Trang đã có theme sẽ hiện dòng thông báo hai lần, trừ khi thành phần đó biết bỏ qua. Chưa thử |
+- *Việc phải làm:* Task 23a chỉ mở `GET` tới địa chỉ xin đăng nhập và từ chối `response_mode`, `request`, `request_uri` ở đó; Task 24 kiểm qua lớp biên.
+- *Cái giá:* đăng nhập của ứng dụng ví không dùng được `request`, `request_uri` hay `response_mode` khác mặc định (Task 16a).
+- *Phần còn lại đã được chấp nhận:* người đã đăng nhập, tắt JavaScript, và mở một yêu cầu `/login-actions/` có `client_data` được dựng sẵn thì vẫn thấy trang không có dòng thông báo.
+- *Phương án không chọn:* để trang mở hoàn toàn; hoặc chèn dòng thông báo vào mọi phản hồi HTML của Keycloak ở lớp biên, cần thêm một thành phần sửa thân phản hồi vì HTTPRoute chuẩn không có bộ lọc đó.
 
 ### Lựa chọn khi làm
 
@@ -216,8 +216,8 @@ Vòng soát độc lập kết luận đạt, với bốn điểm nhỏ. Cả b�
 | --- | --- | --- |
 | Đăng nhập, lỗi, đăng xuất, thiết bị, quên mật khẩu, đăng ký, broker, 404 | client gọi tới, hoặc không có | Có, qua `footer.ftl` |
 | Trang tài khoản `/account` và REST API của nó | `account`; trang đăng nhập bằng `account-console` | Không: nay tắt, trả 404 |
-| `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html` | không | Không: [miễn theo quyết định của phiên điều phối](#chủ-dự-án-cần-quyết) |
-| Trang form_post, khi `response_mode` là `form_post` hoặc `form_post.jwt` | `wallet-web`, khi có địa chỉ quay lại (Task 5b); `security-admin-console` nay tắt | Không: **chưa đạt, mở: chặn trước khi lộ ra ngoài loopback (Task 23a)** |
+| `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html` | không | Không: [miễn theo quyết định của phiên điều phối](#quyết-định-về-dòng-môi-trường-thử-nghiệm) |
+| Trang form_post, khi `response_mode` là `form_post` hoặc `form_post.jwt` | `wallet-web`, khi có địa chỉ quay lại (Task 5b); `security-admin-console` nay tắt | Không: chặn ở lớp biên trước khi lộ ra ngoài loopback (Task 23a), theo [phương án B](#quyết-định-về-dòng-môi-trường-thử-nghiệm) |
 
 Tài liệu đã đọc không nói cách tắt trang tài khoản theo realm. [`AccountLoader.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/account/AccountLoader.java) trả "account management not enabled" khi client `account` thiếu hoặc bị tắt, nên hai file realm khai `account` và `account-console` với `enabled: false`. Khai riêng `account-console` thì Keycloak dừng lúc nhập với `Duplicate resource error`.
 
@@ -338,7 +338,7 @@ AssertionError: security-admin-console in alpha-realm.json: expected undefined t
 
 Lát, sau `slice.sh down --volumes` và `up`: issuer từ máy và từ container đều là `http://alpha.localhost:18080/realms/alpha`; bảy client đều có `directAccessGrantsEnabled=false`; trang đăng nhập có dòng thông báo ở cả hai ngôn ngữ; địa chỉ PAR trả 404 và yêu cầu `form_post` qua `security-admin-console` trả 400, đều có dòng thông báo.
 
-**4. Đường nào còn tới trang form_post.** Với file realm trong repo: không đường nào trong số đã thử; cả bảy client của `alpha` trả 400 hoặc 403 có dòng thông báo. Bảng dưới thử trên một bản sao ngoài repo, trong đó `wallet-web` có địa chỉ quay lại như Task 5b sẽ đặt; `par` tắt.
+**4. Đường nào còn tới trang form_post.** Với file realm trong repo, ở hai realm tenant: không đường nào trong số đã thử; cả bảy client của `alpha` trả 400 hoặc 403 có dòng thông báo. Bảng dưới thử trên một bản sao ngoài repo, trong đó `wallet-web` có địa chỉ quay lại như Task 5b sẽ đặt; `par` tắt.
 
 | Đường | `GET` | `POST` |
 | --- | --- | --- |
@@ -352,11 +352,12 @@ Lát, sau `slice.sh down --volumes` và `up`: issuer từ máy và từ containe
 | `request_uri`: địa chỉ http, hoặc mã PAR tự đặt | 400, có dòng thông báo | 400, có dòng thông báo |
 | gửi trước qua PAR | không áp dụng | 404, có dòng thông báo |
 
+Client `security-admin-console` của realm `master` vẫn mở được trang, chỉ ở loopback: `/realms/master` và `/admin` không bao giờ có route.
+
 ### Việc còn mở
 
-- **Trang form_post không có dòng thông báo.** Còn ba đường, có hiệu lực từ khi `wallet-web` có địa chỉ quay lại (Task 5b): tham số thường, tham số `request`, và `client_data` sau khi đăng nhập. Hôm nay mức lộ chỉ là loopback.
-- Hai đường đầu chặn được ở lớp biên nếu ứng dụng ví không dùng chúng; Task 16a mang ràng buộc đó. `client_data` chưa có cách chặn nào được biết, vì chính Keycloak đặt nó vào địa chỉ của trang đăng nhập.
-- Chủ dự án chọn A, B hay C (mục "Chủ dự án cần quyết") trước Task 23a. Task 24 kiểm bằng `wallet-web`.
+- **Chặn trang form_post ở lớp biên (Task 23a), kiểm ở Task 24 bằng `wallet-web`.** Có hiệu lực từ khi `wallet-web` có địa chỉ quay lại (Task 5b): khi đó trang mở được qua tham số thường, qua tham số `request`, và qua `client_data` sau khi đăng nhập. Hôm nay mức lộ chỉ là loopback.
+- Hai đường đầu bị từ chối ở lớp biên. `client_data` thì không: chính Keycloak đặt nó vào địa chỉ của trang đăng nhập, và phần còn lại này đã được chấp nhận trong phương án B.
 
 HTTPRoute khớp được gì và có bộ lọc nào: [`httproute_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/main/apis/v1/httproute_types.go) (`HTTPRouteMatch`: path, headers, queryParams, method), đọc ngày 2026-12-26.
 

@@ -77,14 +77,14 @@ Ngôn ngữ được chọn theo thứ tự: người dùng chọn trên trang, 
 
 ## Trang nào của realm người ngoài mở được
 
-Quy tắc của một realm triển khai: mọi trang dưới `/realms/<id>/` có nội dung nhìn thấy được phải có dòng môi trường thử nghiệm. Theme của Keycloak chia theo loại, và mỗi loại phục vụ một nhóm trang:
+Quy tắc: mọi trang của Keycloak mà lớp biên đưa ra công khai và có nội dung nhìn thấy được phải có dòng môi trường thử nghiệm. Lớp biên chỉ mở `/realms/<id>` của từng tenant và tài nguyên của theme. Theme của Keycloak chia theo loại, và mỗi loại phục vụ một nhóm trang:
 
 | Loại theme | Trang | Ở dự án này |
 | --- | --- | --- |
 | Login | Đăng nhập, đăng xuất, nhập mã thiết bị, quên mật khẩu, đăng ký, lỗi, 404 | Đều qua `footer.ftl`, nên có dòng thông báo. Một trang không qua theme: xem "Trang form_post" bên dưới |
 | Account | Trang tài khoản, `/realms/<id>/account` | **Tắt** |
-| Admin | Trang quản trị, `/admin/` | Không mở ra Internet |
-| Welcome | Trang chào ở gốc máy chủ | Nằm ngoài `/realms/` |
+| Admin | Trang quản trị, `/admin/` | Không bao giờ có route |
+| Welcome | Trang chào ở gốc máy chủ | Không có route |
 | Email | Thư, không phải trang web | Chưa gửi thư nào |
 
 Trang tài khoản có giao diện riêng, không có dòng thông báo, và chặng 1 không cần nó vì tài khoản được tạo sẵn. Hai client đứng sau nó đều bị tắt trong file realm:
@@ -94,20 +94,27 @@ Trang tài khoản có giao diện riêng, không có dòng thông báo, và ch�
 
 Ba file được miễn, đích danh: `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html`, dưới `/protocol/openid-connect/`. Keycloak trả chúng như file tĩnh để ứng dụng kiểm phiên trong khung ẩn, nên theme không chạm tới. Chúng chỉ chứa script. Một test hỏng khi một trong ba file có chữ, và khi đó phải xét lại việc miễn.
 
-### Trang form_post: chưa đạt, còn mở
+### Trang form_post
 
-Ứng dụng có thể xin Keycloak trả kết quả đăng nhập bằng `response_mode=form_post` hoặc `form_post.jwt`. Khi đó Keycloak trả một trang viết cứng trong mã nguồn, không qua theme. Trang tự gửi đi ngay; trình duyệt tắt JavaScript thì hiện một câu và nút CONTINUE, **không có dòng thông báo**. Trang này không được miễn. Nó phải bị chặn ở lớp biên trước khi realm lộ ra ngoài loopback (Task 23a của chặng 1).
+Ứng dụng có thể xin Keycloak trả kết quả đăng nhập bằng `response_mode=form_post` hoặc `form_post.jwt`. Khi đó Keycloak trả một trang viết cứng trong mã nguồn, không qua theme. Trang tự gửi đi ngay; trình duyệt tắt JavaScript thì hiện một câu và nút CONTINUE, **không có dòng thông báo**.
 
-Hôm nay trang này chỉ có thể lộ ở loopback. Keycloak không có thiết lập nào để từ chối riêng chế độ `form_post`, nên cấu hình thu hẹp những đường dẫn tới nó:
+Keycloak không có thiết lập nào để từ chối riêng chế độ `form_post`, nên cấu hình thu hẹp những đường dẫn tới nó:
 
 - **`security-admin-console` tắt** trong hai realm tenant. Client này có sẵn một địa chỉ quay lại hợp lệ, nên trước đó ai cũng mở được trang qua nó.
 - **Tính năng `par` tắt** cho cả máy chủ (`KC_FEATURES_DISABLED`). Pushed authorization request cho gửi tham số trước, rồi trỏ tới bằng `request_uri`, nên lớp biên không thấy chế độ được xin.
 
-Với file realm trong repo, không client nào còn mở được trang. Khi `wallet-web` có địa chỉ quay lại (Task 5b), còn ba đường:
+Với file realm trong repo, hôm nay không client nào của hai realm tenant mở được trang. Từ khi `wallet-web` có địa chỉ quay lại (Task 5b của chặng 1), trang mở được qua client đó bằng ba đường:
 
 1. Tham số `response_mode` trên địa chỉ xin đăng nhập, hoặc trong thân `POST` tới đó. Trang hiện ngay khi yêu cầu có lỗi, hoặc sau khi người dùng đăng nhập xong.
 2. Cùng tham số đó bên trong JWT của tham số `request`: không ký, ký bằng bí mật của client, hoặc mã hoá bằng khoá công khai của realm.
 3. Bên trong `client_data` (JSON mã hoá base64url) của các địa chỉ `/login-actions/`, khi người dùng đã đăng nhập. Chính Keycloak đặt tham số này vào địa chỉ của trang đăng nhập, nên không từ chối cả tham số được.
+
+Lớp biên xử lý chúng như sau (Task 23a):
+
+- Chỉ `GET` tới địa chỉ xin đăng nhập có route, và yêu cầu mang `response_mode`, `request` hoặc `request_uri` bị từ chối. Hai đường đầu đóng lại.
+- `client_data` không bị chặn. Phần còn lại này được chủ dự án chấp nhận ngày 2026-12-26: chỉ người đã đăng nhập, tắt JavaScript, và mở một yêu cầu được dựng sẵn mới thấy trang.
+
+Client `security-admin-console` của realm `master` vẫn mở được trang, nhưng chỉ ở loopback: `/admin` và `/realms/master` không bao giờ có route.
 
 ## Đường dẫn không được mở ra Internet
 
