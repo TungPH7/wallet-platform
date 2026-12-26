@@ -1,0 +1,36 @@
+# Settings of wallet-ledger. A ${NAME} without a default has to come from the environment; README.md
+# lists every variable.
+spring:
+  application:
+    name: wallet-ledger
+  datasource:
+    url: ${LEDGER_DB_URL}
+    username: ledger_app
+    password: ${LEDGER_DB_APP_PASSWORD}
+    hikari:
+      # Milliseconds a caller waits for a connection. Without it a readiness check would wait for the
+      # 30 seconds of the pool's default when the database is down.
+      connection-timeout: 3000
+  flyway:
+    # The migrations run with the account that owns the database, on the same URL.
+    user: ledger_migration
+    password: ${LEDGER_DB_MIGRATION_PASSWORD}
+
+management:
+  endpoint:
+    health:
+      group:
+        # The service is of no use without its database. Liveness leaves it out on purpose: a restart
+        # does not bring a database back.
+        readiness:
+          include: readinessState,db
+
+walletplatform:
+  # The one currency of stage 1 (decision 0025, point 1).
+  currency: VND
+  tenants-file: ${WALLETPLATFORM_TENANTS_FILE}
+  sample-data:
+    enabled: false
+    # Ids of the tenants to load from the file, separated by commas.
+    tenants:
+    file: ${WALLETPLATFORM_SAMPLE_DATA_FILE:}

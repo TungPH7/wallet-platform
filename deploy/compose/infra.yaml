@@ -16,6 +16,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?run scripts/slice.sh}
       # Read by the scripts in deploy/postgres/init, which run once, on an empty data directory.
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/slice.sh}
+      LEDGER_DB_MIGRATION_PASSWORD: ${LEDGER_DB_MIGRATION_PASSWORD:?run scripts/slice.sh}
+      LEDGER_DB_APP_PASSWORD: ${LEDGER_DB_APP_PASSWORD:?run scripts/slice.sh}
     ports:
       - '127.0.0.1:${POSTGRES_PORT:?run scripts/slice.sh}:5432'
     volumes:

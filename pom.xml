@@ -22,8 +22,10 @@
 
   <modules>
     <module>libs/java/platform-parent</module>
-    <module>libs/java/build-smoke</module>
     <module>libs/java/contracts-events</module>
+    <module>libs/java/platform-support</module>
+    <module>libs/java/test-support</module>
+    <module>services/wallet-ledger</module>
   </modules>
 
   <build>

@@ -6,7 +6,7 @@ also_in: []
 tier: deep
 level: core
 stage: 1
-build_status: planned
+build_status: in-progress
 learn_status: not-started
 last_reviewed: null
 source_item: "DB: PostgreSQL, MySQL, MongoDB, Oracle."
@@ -14,4 +14,72 @@ source_item: "DB: PostgreSQL, MySQL, MongoDB, Oracle."
 
 ## Câu hỏi tự kiểm
 
-Chưa viết. Nội dung được viết khi chặng 1 chạm tới mục này.
+1. Tài khoản của ứng dụng đã không có quyền `UPDATE`, `DELETE` trên bút toán. Vì sao vẫn cần trigger?
+2. Trigger theo câu lệnh khác trigger theo hàng ở chỗ nào, và vì sao ở đây chọn theo câu lệnh?
+3. Khoá ngoại gồm cả `tenant_id` chặn được lỗi nào mà khoá ngoại chỉ theo `id` không chặn?
+4. Nhiều hàng có `reverses_transaction_id` trống vẫn chèn được dù cột nằm trong khoá duy nhất. Vì sao?
+5. Vì sao migration và ứng dụng dùng hai tài khoản khác nhau?
+6. `seq` của outbox tăng theo thứ tự chèn. Điều đó có nghĩa hàng `seq` nhỏ luôn thấy được trước hàng `seq` lớn không?
+
+## PostgreSQL ở dự án này
+
+Mỗi service sở hữu database của mình. Sổ cái dùng database `ledger`; Keycloak dùng database `keycloak` trên cùng máy chủ.
+
+| Thứ | Ở đâu |
+| --- | --- |
+| Tạo role và database | [01-keycloak.sh](../../../deploy/postgres/init/01-keycloak.sh), [02-ledger.sh](../../../deploy/postgres/init/02-ledger.sh) |
+| Bảng của sổ cái | [V1__ledger_schema.sql](../../../services/wallet-ledger/src/main/resources/db/migration/V1__ledger_schema.sql) |
+| Quyền và trigger | [V2__append_only_guards.sql](../../../services/wallet-ledger/src/main/resources/db/migration/V2__append_only_guards.sql) |
+| Test với PostgreSQL thật | [LedgerSchemaTest.java](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/LedgerSchemaTest.java) |
+
+## Hai tài khoản
+
+| Role | Ai dùng | Được làm gì |
+| --- | --- | --- |
+| `ledger_migration` | Chỉ Flyway | Sở hữu database `ledger`, nên tạo được bảng |
+| `ledger_app` | Ứng dụng khi chạy | Kết nối, và đúng các quyền mà migration cấp trên từng bảng |
+
+Nếu ứng dụng bị chiếm, kẻ tấn công không xoá được bảng, không tắt được trigger. Mặc định PostgreSQL cho mọi role kết nối vào mọi database; script thu quyền đó lại (`REVOKE ALL ... FROM PUBLIC`), nên `keycloak` không vào được `ledger` và ngược lại.
+
+| Bảng | Quyền của `ledger_app` |
+| --- | --- |
+| `account`, `ledger_transaction`, `ledger_entry` | Đọc, chèn |
+| `account_balance` | Đọc, chèn, sửa hai cột `balance`, `updated_at` |
+| `outbox_event` | Đọc, chèn, sửa cột `published_at` |
+
+## Bút toán chỉ được ghi thêm
+
+Bút toán sai thì sửa bằng giao dịch đảo, không sửa hay xoá hàng cũ. Cơ sở dữ liệu giữ quy tắc này bằng hai lớp:
+
+1. **Quyền**: `ledger_app` không có `UPDATE`, `DELETE`, `TRUNCATE` trên `ledger_transaction` và `ledger_entry`.
+2. **Trigger**: từ chối ba lệnh đó với mọi tài khoản, kể cả chủ của bảng. Lỗi nêu tên bảng, mã SQLSTATE `23001`.
+
+Lớp thứ hai cần vì chủ bảng luôn có đủ quyền trên bảng của mình: một migration viết nhầm `UPDATE ledger_entry` vẫn chạy nếu chỉ có lớp thứ nhất. Trigger không chặn được người cố ý: chủ bảng tắt được trigger, và tài khoản quản trị bỏ qua được mọi thứ.
+
+Trigger chạy theo câu lệnh (`FOR EACH STATEMENT`), không theo hàng. Nó từ chối cả câu lệnh không khớp hàng nào, và `TRUNCATE` chỉ có loại trigger này.
+
+## Khoá và ràng buộc
+
+- **Tiền** là `bigint`, đơn vị nhỏ nhất của đồng tiền. Không dùng số dấu phẩy động, vì nó làm tròn.
+- **Khoá duy nhất gồm `tenant_id`**: hai tenant có thể có cùng số ví hay cùng khoá chống trùng. Ngoại lệ là các UUID sinh ngẫu nhiên: khoá chính và `outbox_event.event_id`.
+- **Khoá ngoại cũng gồm `tenant_id`**: bút toán của tenant này không trỏ được tới ví hay giao dịch của tenant khác. Vì khoá ngoại cần một khoá duy nhất ở bảng đích, `account` và `ledger_transaction` có thêm khoá `(tenant_id, id)`.
+- **Giá trị trống không bằng nhau** trong khoá duy nhất. Nhờ vậy `(tenant_id, reverses_transaction_id)` cho nhiều giao dịch thường (cột trống) mà mỗi giao dịch chỉ bị đảo một lần.
+- **`CHECK`** giữ các luật của một hàng: `amount > 0`, loại giao dịch, `note` tối đa 140 ký tự, chỉ tài khoản `SYSTEM_TEST_FUNDS` được âm.
+
+`CHECK` chỉ nhìn một hàng. Tổng nợ bằng tổng có, và số dư không âm, là luật giữa nhiều hàng; mã của service giữ chúng.
+
+## Số thứ tự của outbox
+
+`outbox_event.seq` là cột `GENERATED ALWAYS AS IDENTITY`: cơ sở dữ liệu gán lúc chèn, ứng dụng không tự đặt. Số được gán lúc chèn chứ không phải lúc commit. Hai giao dịch chạy song song vì vậy có thể commit ngược thứ tự: hàng `seq` 8 hiện ra trước hàng `seq` 7.
+
+## Script khởi tạo
+
+Image PostgreSQL chạy các file trong `/docker-entrypoint-initdb.d` một lần, khi thư mục dữ liệu trống. Script đọc mật khẩu từ biến môi trường bằng `\getenv` của `psql`, nên mật khẩu không nằm trên dòng lệnh nào. Có script mới thì phải tạo lại dữ liệu; xem [Chạy lát trên máy](../../how-to/run-the-slice.md).
+
+## Nguồn
+
+Tài liệu PostgreSQL 18, đọc ngày 2026-12-26:
+
+- Trigger theo câu lệnh, `TRUNCATE`: <https://www.postgresql.org/docs/18/sql-createtrigger.html>.
+- Cột identity, giá trị trống trong khoá duy nhất: <https://www.postgresql.org/docs/18/sql-createtable.html>.
+- Quyền trên lược đồ `public`: <https://www.postgresql.org/docs/18/ddl-schemas.html>.

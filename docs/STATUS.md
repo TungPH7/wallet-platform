@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 120 |
-| `in-progress` | 2 |
+| `planned` | 117 |
+| `in-progress` | 5 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -60,8 +60,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `eventual-consistency` | [Eventual consistency (nhất quán cuối)](topics/distributed-systems/eventual-consistency.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `grafana` | [Grafana](topics/observability/grafana.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `helm` | [Helm](topics/platform/helm.md) | `core` | `planned` | `not-started` | chưa ôn |
-| `integration-testing` | [Integration test](topics/testing/integration-testing.md) | `core` | `planned` | `not-started` | chưa ôn |
-| `java-spring-boot` | [Java và Spring Boot](topics/backend-java/java-spring-boot.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `integration-testing` | [Integration test](topics/testing/integration-testing.md) | `core` | `in-progress` | `not-started` | chưa ôn |
+| `java-spring-boot` | [Java và Spring Boot](topics/backend-java/java-spring-boot.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `kafka` | [Apache Kafka](topics/messaging/kafka.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `kafkajs` | [KafkaJS](topics/backend-polyglot/kafkajs.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `keycloak` | [Keycloak](topics/identity-security/keycloak.md) | `core` | `in-progress` | `not-started` | chưa ôn |
@@ -78,7 +78,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `observability-three-pillars` | [Observability: log, metric và trace](topics/observability/observability-three-pillars.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `opentelemetry` | [OpenTelemetry](topics/observability/opentelemetry.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `opentelemetry-node-sdk` | [OpenTelemetry cho Node.js](topics/observability/opentelemetry-node-sdk.md) | `reference` | `planned` | `not-started` | chưa ôn |
-| `postgresql` | [PostgreSQL](topics/data/postgresql.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `postgresql` | [PostgreSQL](topics/data/postgresql.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `production-ready-architecture` | [Production-ready architecture](topics/architecture/production-ready-architecture.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `prometheus` | [Prometheus](topics/observability/prometheus.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `rest-api` | [REST API](topics/architecture/rest-api.md) | `core` | `in-progress` | `not-started` | chưa ôn |
@@ -198,7 +198,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `risk-and-ai-assistant` | [Chấm điểm rủi ro và trợ lý AI](features/risk-and-ai-assistant/) | 5 | `planned` | `onboarding-risk` | `python`, `llm-integration`, `kafka` |
 | `tenant-onboarding` | [Mở tenant và cấu hình tenant](features/tenant-onboarding/) | 6 | `planned` | `tenant-admin` | `multi-tenant`, `saas`, `keycloak`, `roles-and-permissions`, `dotnet`, `mysql` |
 | `user-onboarding-ekyc` | [Mở tài khoản người dùng và eKYC](features/user-onboarding-ekyc/) | 5 | `planned` | `onboarding-risk` | `ekyc`, `python`, `keycloak`, `multi-tenant`, `circuit-breaker-retry-timeout` |
-| `wallet-ledger` | [Ví và sổ cái](features/wallet-ledger/) | 1 | `planned` | `wallet-ledger` | `e-wallet`, `java-spring-boot`, `postgresql`, `acid-transactions`, `concurrency-control`, `ddd` |
+| `wallet-ledger` | [Ví và sổ cái](features/wallet-ledger/) | 1 | `in-progress` | `wallet-ledger` | `e-wallet`, `java-spring-boot`, `postgresql`, `acid-transactions`, `concurrency-control`, `ddd` |
 
 ## Cần ôn
 

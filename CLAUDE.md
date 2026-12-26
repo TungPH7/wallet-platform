@@ -117,7 +117,10 @@ libs/java/platform-parent/          POM cha cho mọi service Java
 libs/java/contracts-events/         lớp Java sinh từ contracts/events lúc build; mã sinh không commit
 libs/ts/contracts-events/           TypeScript sinh từ contracts/events bằng script build; mã sinh không commit
 libs/ts/test-support/               hàm cho test: đọc image từ versions.env, bật Keycloak hai tenant trong container
-libs/java/build-smoke/              module tạm, xoá khi service Java đầu tiên vào repo
+libs/java/platform-support/         thư viện chung của service Java: đọc file tenant (TenantDirectory), đọc YAML
+libs/java/test-support/             hàm cho test Java: image từ versions.env, đường dẫn file trong repo
+services/wallet-ledger/             ví và sổ cái (Java, Spring Boot): lược đồ Flyway, dữ liệu mẫu, kiểm khoẻ; README.md
+                                    ghi biến cấu hình và cách chạy
 spikes/pact-protobuf/               lần thử Pact với message Protobuf; ngoài workspace pnpm và reactor Maven, có file khoá
                                     riêng; chạy bằng run.sh và job CI pact-protobuf-spike; Task 15 của chặng 1 gỡ
 docs/                               tài liệu mô tả hệ thống như nó đang là
@@ -146,7 +149,7 @@ changes/                            lịch sử theo chặng, không thuộc doc
   <chặng>/study-guide.md            hướng dẫn học của chặng, có khi chặng đã xây (hiện có: chặng 0)
 ```
 
-Dự kiến, chưa có: `services/<tên>/` (chặng 1).
+Dự kiến, chưa có: các service khác trong `services/<tên>/` (chặng 1).
 
 ## Quy trình một đơn vị review
 

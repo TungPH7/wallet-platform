@@ -6,6 +6,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 # shellcheck source=../lib/secrets.sh
 . scripts/lib/secrets.sh
 
+# The list itself: the passwords of the two roles that deploy/postgres/init/02-ledger.sh creates.
+declared_names=" ${SECRET_NAMES[*]} "
+
 # The test has its own names, so a task that adds a credential does not change it.
 SECRET_NAMES=(FIRST SECOND THIRD)
 
@@ -43,6 +46,11 @@ run() {
   (ensure_secrets "$file") >"$work/output" 2>&1 || got=1
   [ "$got" -eq "$1" ]
 }
+
+is_declared() { [[ "$declared_names" == *" $1 "* ]]; }
+for name in LEDGER_DB_MIGRATION_PASSWORD LEDGER_DB_APP_PASSWORD; do
+  check "SECRET_NAMES: declares $name" is_declared "$name"
+done
 
 check 'missing file: succeeds' run 0
 for name in "${SECRET_NAMES[@]}"; do check "missing file: generates $name" is_generated "$name"; done

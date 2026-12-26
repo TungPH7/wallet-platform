@@ -62,13 +62,31 @@ Các biến `SEED_*` để đổi đầu vào ghi ở đầu `scripts/seed-ident
 
 Trước lời gọi đầu tiên, script kiểm mọi đầu vào theo khuôn dạng ghi trong `deploy/tenants/tenants.schema.json` và `deploy/tenants/sample-data.schema.json`. Nó gọi Keycloak không qua proxy, kể cả khi shell có `http_proxy`.
 
+## Cơ sở dữ liệu của sổ cái
+
+Ở lần bật đầu tiên, `deploy/postgres/init/02-ledger.sh` tạo database `ledger` và hai role: `ledger_migration` (chủ của database, chỉ Flyway dùng, mật khẩu `LEDGER_DB_MIGRATION_PASSWORD`) và `ledger_app` (tài khoản chạy của service, mật khẩu `LEDGER_DB_APP_PASSWORD`). Bảng do service `wallet-ledger` tạo khi nó khởi động; cách chạy service trên lát ở [README của nó](../../services/wallet-ledger/README.md).
+
+Service nạp ví mẫu từ `deploy/tenants/sample-data.yaml` khi bật `walletplatform.sample-data.enabled`. Việc nạp chỉ xảy ra một lần, lúc bảng được tạo:
+
+- **Bật cờ trên cơ sở dữ liệu đã có bảng**, hoặc thêm một tenant vào danh sách nạp: service dừng với thông báo `Sample data is on, but the database has no wallet ...`.
+- **Sửa `sample-data.yaml`**: thêm người dùng hay đổi số ví thì service dừng như trên; đổi số dư mở đầu thì không có tác dụng và **không có thông báo nào**.
+- **Tắt cờ**: ví đã nạp ở lại.
+
+Muốn nạp lại thì `bash scripts/slice.sh down --volumes` rồi `up`: dữ liệu của lát mất.
+
+Xem role và database (`docker` gọi thẳng, chỉ đọc):
+
+```bash
+docker exec -u postgres wallet-platform-postgres-1 psql -c '\du' -c '\l'
+```
+
 ## Mật khẩu
 
 `up` sinh ngẫu nhiên mật khẩu còn thiếu vào `deploy/compose/.env.local` và giữ nguyên mật khẩu đã có. Git bỏ qua file này; không commit và không dán nội dung của nó vào đâu.
 
 Mật khẩu được ghi vào dữ liệu ở lần bật đầu tiên. Vì vậy file này và dữ liệu đi cùng nhau: đổi hay xoá một mật khẩu trong file thì mật khẩu trong dữ liệu không đổi theo.
 
-Script trong `deploy/postgres/init/` cũng chỉ chạy khi dữ liệu còn trống. Khi thư mục đó có script mới, chạy `down --volumes` rồi `up`.
+Script trong `deploy/postgres/init/` cũng chỉ chạy khi dữ liệu còn trống. Khi thư mục đó có script mới, chạy `down --volumes` rồi `up`. Lát được tạo trước khi có `02-ledger.sh` thì chưa có database `ledger`.
 
 ## Khi `up` báo lỗi
 
