@@ -81,6 +81,8 @@ Loại các chế độ khác: `BACKWARD` chỉ so với bản ngay trước; `F
 Chưa có kiểm tra nào trong repo. Chặng 1 kiểm:
 
 1. Ở đầu chặng, trước khi viết service: một consumer test `pact-js` cho một message Protobuf với plugin `protobuf`, và bước xác minh bằng Pact-JVM ở bên phát, chạy được trên Windows với Git Bash và trên Linux của CI. Không qua thì dừng, ghi kết quả và báo chủ dự án; JSON Schema là phương án dự phòng. (Từ ngày 2026-12-26: agent làm task báo phiên điều phối, và phiên điều phối quyết rồi ghi lại, [0027](0027-build-all-stages-before-owner-review.md).)
+
+   **Kết quả ngày 2026-12-26: đạt trên cả hai hệ**, nên giữ Protobuf. Test `pact-js` 17.1.6 với plugin `protobuf` 0.8.1 sinh được file hợp đồng, và Pact-JVM 4.7.7 xác minh đạt một message do mã Java tạo, trong Git Bash trên Windows và trên Linux của CI. Khi bên phát đổi kiểu của `amount` thành chuỗi, bước xác minh hỏng và nêu `$.amount` trên cả hai hệ. Mã thử ở `spikes/pact-protobuf/` (Task 15 của chặng 1 gỡ); lệnh, đầu ra và liên kết lần chạy CI ở [bản ghi đơn vị 02](../../../changes/stage-1/units/02-pact-protobuf-spike.md).
 2. Lược đồ sự kiện chuyển tiền là một file `.proto` trong repo; code Java và TypeScript sinh từ nó trong bước build.
 3. CI chạy `buf breaking` so với `main`; một commit thử xoá một trường mà không đánh dấu `reserved` làm CI thất bại.
 4. Nếu chủ dự án chọn registry chạy từ chặng 1: subject của sự kiện đặt `BACKWARD_TRANSITIVE`; đăng ký một lược đồ không tương thích bị registry từ chối; bên phát và bên nghe dùng serializer có registry.

@@ -4,5 +4,6 @@ packages:
   - '.'
 
 allowBuilds:
-  # Its install script only looks for the platform binary that the optional package already brings.
+  # Its install script checks the platform binary that an optional dependency brings and downloads
+  # it only when it is missing (@bufbuild/buf/install.js).
   '@bufbuild/buf': false
