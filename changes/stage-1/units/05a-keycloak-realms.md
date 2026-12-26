@@ -16,6 +16,7 @@ title: "Đơn vị 05a: realm Keycloak, theme và file tenant"
   - `docs: record the keycloak form_post page as an open item`: xem "Vòng sửa 2".
   - `fix: disable the tenant admin console client and pushed requests`: xem "Vòng sửa 3".
   - `docs: record the decision on the keycloak form_post page`: phương án B cho trang form_post.
+  - `docs: cover every spelling of the keycloak authorization address`: xem "Cách viết của địa chỉ xin đăng nhập".
 
 ## Pull request
 
@@ -37,14 +38,14 @@ Giải thích: [Keycloak](../../../docs/topics/identity-security/keycloak.md). C
 
 **Ba file của Keycloak được miễn dòng môi trường thử nghiệm.** Phiên điều phối đã quyết ngày 2026-12-26; chủ dự án có thể đổi.
 
-- *Quyết định:* điều cấm 4 nói về thứ người dùng nhìn thấy. Mọi trang dưới `/realms/<id>/` của realm triển khai có nội dung nhìn thấy được phải có dòng thông báo. Ba file `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html`, dưới `/protocol/openid-connect/`, được miễn đích danh, chừng nào test còn chứng minh chúng không có chữ.
+- *Quyết định:* điều cấm 4 nói về thứ người dùng nhìn thấy. Mọi trang của Keycloak mà lớp biên đưa ra công khai và có nội dung nhìn thấy được phải có dòng thông báo, trừ phần còn lại của `client_data` trên `/login-actions/` đã được chấp nhận ngày 2026-12-26. Ba file `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html`, dưới `/protocol/openid-connect/`, được miễn đích danh, chừng nào test còn chứng minh chúng không có chữ.
 - *Lý do:* chúng được nạp trong khung ẩn để kiểm phiên, chỉ chứa script, và theme không sửa được chúng. Chặn chúng có thể làm hỏng bước kiểm phiên của luồng đăng nhập mà không được lợi gì nhìn thấy được.
 - *Cái giá nếu sai:* một bản Keycloak mới thêm chữ vào một trong ba file; khi đó test hỏng và việc miễn được xét lại. Hoặc chủ dự án hiểu điều cấm là áp cho mọi phản hồi HTML; khi đó phải làm theo phương án khác.
 - *Phương án khác:* chặn ba đường dẫn ở lớp biên (Task 23a, Task 24) rồi kiểm lại luồng đăng nhập.
 
 **Trang form_post của Keycloak: phương án B, chặn ở lớp biên những gì chặn được (chủ dự án quyết ngày 2026-12-26).** Ứng dụng có thể xin Keycloak trả kết quả đăng nhập bằng `response_mode=form_post`. Keycloak trả một trang viết cứng, tự gửi đi ngay; trình duyệt tắt JavaScript thì trang hiện một câu và nút CONTINUE mà không có dòng môi trường thử nghiệm. Hôm nay mức lộ chỉ là loopback.
 
-- *Việc phải làm:* Task 23a chỉ mở `GET` tới địa chỉ xin đăng nhập và từ chối `response_mode`, `request`, `request_uri` ở đó; Task 24 kiểm qua lớp biên.
+- *Việc phải làm:* Task 23a chỉ mở `GET` tới địa chỉ xin đăng nhập và từ chối `response_mode`, `request`, `request_uri` ở đó, với mọi cách viết của địa chỉ; Task 24 kiểm qua lớp biên.
 - *Cái giá:* đăng nhập của ứng dụng ví không dùng được `request`, `request_uri` hay `response_mode` khác mặc định (Task 16a).
 - *Phần còn lại đã được chấp nhận:* người đã đăng nhập, tắt JavaScript, và mở một yêu cầu `/login-actions/` có `client_data` được dựng sẵn thì vẫn thấy trang không có dòng thông báo.
 - *Phương án không chọn:* để trang mở hoàn toàn; hoặc chèn dòng thông báo vào mọi phản hồi HTML của Keycloak ở lớp biên, cần thêm một thành phần sửa thân phản hồi vì HTTPRoute chuẩn không có bộ lọc đó.
@@ -353,6 +354,21 @@ Lát, sau `slice.sh down --volumes` và `up`: issuer từ máy và từ containe
 | gửi trước qua PAR | không áp dụng | 404, có dòng thông báo |
 
 Client `security-admin-console` của realm `master` vẫn mở được trang, chỉ ở loopback: `/realms/master` và `/admin` không bao giờ có route.
+
+### Cách viết của địa chỉ xin đăng nhập
+
+Vòng soát lại lần bốn thấy Keycloak cũng trả trang form_post ở `/auth/`. Đã thử 54 cách viết đường dẫn, giữ nguyên từng ký tự khi gửi, trên bản sao realm có địa chỉ quay lại cho `wallet-web`:
+
+| Cách viết | `GET` với `response_mode=form_post` | `POST` với tham số trong thân |
+| --- | --- | --- |
+| `/auth`, `/auth/` | 200, trang form_post | 200, trang form_post |
+| `//`, `/./`, `/x/../`, `%2e`, hoặc chữ cái viết dạng `%xx`, ở bất kỳ đoạn nào của đường dẫn | 400, JSON `missingNormalization` | như `GET` |
+| `;x=1` ở bất kỳ đoạn nào | 400, JSON `invalidCharacter` | như `GET` |
+| `/AUTH`, `/auth%2F`, `/auth%3Bx=1`, `/auth%20`, `/auth.`, `/OpenID-Connect/auth` | 404, có dòng thông báo | 404 hoặc 405, có dòng thông báo |
+
+Tên tham số viết dạng `%xx` (`response%5Fmode`, `%72equest`) vẫn được nhận. Khi `response_mode` lặp lại, giá trị đầu được dùng. Tên viết hoa thì bị bỏ qua.
+
+Tên realm viết hoa (`/realms/GAMMA/...`) và `/Realms/...` trả 404 bằng theme mặc định của Keycloak, không có dòng thông báo, vì địa chỉ không thuộc realm nào. Lớp biên chỉ mở đúng `/realms/<id>` của từng tenant, nên chúng không có route.
 
 ### Việc còn mở
 

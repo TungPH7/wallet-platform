@@ -77,7 +77,7 @@ Ngôn ngữ được chọn theo thứ tự: người dùng chọn trên trang, 
 
 ## Trang nào của realm người ngoài mở được
 
-Quy tắc: mọi trang của Keycloak mà lớp biên đưa ra công khai và có nội dung nhìn thấy được phải có dòng môi trường thử nghiệm. Lớp biên chỉ mở `/realms/<id>` của từng tenant và tài nguyên của theme. Theme của Keycloak chia theo loại, và mỗi loại phục vụ một nhóm trang:
+Quy tắc: mọi trang của Keycloak mà lớp biên đưa ra công khai và có nội dung nhìn thấy được phải có dòng môi trường thử nghiệm, trừ ba file được miễn đích danh và phần còn lại của `client_data` đã được chấp nhận (mục "Trang form_post"). Lớp biên chỉ mở `/realms/<id>` của từng tenant và tài nguyên của theme. Theme của Keycloak chia theo loại, và mỗi loại phục vụ một nhóm trang:
 
 | Loại theme | Trang | Ở dự án này |
 | --- | --- | --- |
@@ -111,6 +111,7 @@ Với file realm trong repo, hôm nay không client nào của hai realm tenant 
 
 Lớp biên xử lý chúng như sau (Task 23a):
 
+- Keycloak trả lời điểm xin đăng nhập ở cả `/auth` lẫn `/auth/`, nên luật viết cho cả hai. Những cách viết khác đã thử (`//auth`, `/%61uth`, `/auth;x=1`, `/x/../auth`, `/AUTH`) bị Keycloak trả 400 hoặc 404. Địa chỉ nào dưới `/protocol/openid-connect/` không được mở đích danh thì bị chặn.
 - Chỉ `GET` tới địa chỉ xin đăng nhập có route, và yêu cầu mang `response_mode`, `request` hoặc `request_uri` bị từ chối. Hai đường đầu đóng lại.
 - `client_data` không bị chặn. Phần còn lại này được chủ dự án chấp nhận ngày 2026-12-26: chỉ người đã đăng nhập, tắt JavaScript, và mở một yêu cầu được dựng sẵn mới thấy trang.
 
