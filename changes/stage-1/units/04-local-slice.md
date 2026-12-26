@@ -13,7 +13,7 @@ title: "Đơn vị 04: lát hạ tầng trên máy bằng một lệnh"
 
 ## Pull request
 
-Chưa có lúc viết commit này.
+<https://github.com/TungPH7/wallet-platform/pull/21>. Kết quả CI của commit cuối xem ở pull request #21.
 
 ## What changed and why
 
@@ -202,11 +202,19 @@ $ bash scripts/check.sh; echo exit=$?
 exit=0
 ```
 
-Kết quả CI của commit cuối xem ở pull request của đơn vị này.
-
 ### Kiểm hợp đồng với nhánh gốc trong CI
 
-Chưa có lúc viết commit này.
+Đây là pull request đầu tiên mà nhánh gốc đã có `contracts/`. Log của job `check`, [lần chạy 51887657925](https://github.com/TungPH7/wallet-platform/actions/runs/51887657925/job/160421456690), commit `51068ed`. Cả hai bước so với commit gốc `3a3203e`; log không có dòng `SKIPPED` nào:
+
+```text
+== contracts: buf breaking
+check-contracts: ok, event contracts are compatible with 3a3203e1d45be3fd9becdfacb390265a2e8b30ac
+== contracts: oasdiff breaking
+No changes detected
+check-contracts: ok, contracts/openapi/notification-v1.yaml has no ERR-level change against 3a3203e1d45be3fd9becdfacb390265a2e8b30ac
+No changes detected
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no ERR-level change against 3a3203e1d45be3fd9becdfacb390265a2e8b30ac
+```
 
 ### Chưa chạy, chưa xác nhận
 
