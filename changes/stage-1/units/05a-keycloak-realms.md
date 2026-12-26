@@ -13,7 +13,7 @@ title: "Đơn vị 05a: realm Keycloak, theme và file tenant"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/22>. Kết quả CI của commit cuối xem ở pull request #22.
 
 ## What changed and why
 
@@ -38,7 +38,7 @@ Giải thích: [Keycloak](../../../docs/topics/identity-security/keycloak.md). C
 - **Script cài của `ssh2`, `cpu-features`, `protobufjs` bị tắt** trong `allowBuilds`. Hai gói đầu biên dịch phần tăng tốc mà `ssh2` chạy được khi thiếu; gói thứ ba chỉ in cảnh báo.
 - **Prettier nay kiểm cả `deploy/`**, nên `deploy/compose/infra.yaml` đổi dấu nháy kép sang nháy đơn. Nội dung thật chỉ đổi ở phần `keycloak`.
 
-- **`pnpm-lock.yaml` vào danh sách cho phép của `slice.test.sh`.** Lần chạy `check.sh` đầu tiên hỏng ở bước "shell: tests": Testcontainers kéo theo gói npm `docker-compose`, và phần quét theo chữ thấy tên gói trong file khoá. File khoá không chạy gì, nên nó được thêm vào danh sách kèm lý do, đúng cách mà Global Constraints nêu. *Cái giá nếu sai:* không có lời gọi thật nào nằm được trong file khoá. Mã của task không dùng phần Compose của Testcontainers; thư viện chỉ tự hỏi phiên bản của Compose khi nối tới Docker.
+- **`pnpm-lock.yaml` vào danh sách cho phép của `slice.test.sh`.** Lần chạy `check.sh` đầu tiên hỏng ở bước "shell: tests": Testcontainers kéo theo gói npm `docker-compose`, và phần quét theo chữ thấy tên gói trong file khoá. File khoá không chạy gì, nên nó được thêm vào danh sách kèm lý do, đúng cách mà Global Constraints nêu. *Cái giá nếu sai:* không có lời gọi thật nào nằm được trong file khoá. Mã của task không dùng phần Compose của Testcontainers.
 
 ### Test thêm ngoài kế hoạch
 
