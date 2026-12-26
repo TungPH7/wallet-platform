@@ -353,7 +353,7 @@ Công cụ contract test, mỗi loại hợp đồng một công cụ (đã ch�
 | REST giữa các service | Pact, kèm Pact Broker tự chạy và lệnh `can-i-deploy` trong pipeline | Điều bên gọi mong đợi có được bên cung cấp đáp ứng không; chặn triển khai nếu chưa có kết quả xác minh |
 | Sự kiện Kafka | Pact cho message, cộng chế độ tương thích của schema registry | Sự kiện mới có phá bên nghe không. Pact kiểm nội dung message mà không cần Kafka chạy |
 | gRPC | `buf breaking` và `buf lint` | Thay đổi protobuf có phá tương thích không. Bắt đầu với nhóm luật `FILE` |
-| REST công khai | oasdiff | Đặc tả OpenAPI có thay đổi phá vỡ không; `--fail-on ERR` làm CI báo lỗi |
+| REST công khai | oasdiff | Đặc tả OpenAPI có thay đổi phá vỡ không; `--fail-on WARN` làm CI báo lỗi ở cả mức `warning` lẫn `error` (chủ dự án quyết ngày 2026-12-26) |
 
 Chọn Pact thay vì Spring Cloud Contract vì hệ thống có năm ngôn ngữ; tài liệu của Pact khuyên cân nhắc Spring Cloud Contract khi mọi service đều là Spring. Schema registry nào (Confluent hay Apicurio) và chế độ tương thích nào chọn ở chặng 1.
 

@@ -49,10 +49,10 @@ Mỗi loại hợp đồng một công cụ (thiết kế mục 7.6):
 
 Schema registry nào (Confluent hay Apicurio) và chế độ tương thích nào chọn ở chặng 1 (thiết kế mục 7.6, mục 14).
 
-**Mức chặn của oasdiff.** Quyết định ban đầu và thiết kế mục 7.6 ghi `--fail-on ERR`. Chủ dự án siết thành `--fail-on WARN` ngày 2026-12-26, vì hệ thống chưa có bên gọi ngoài nào nên báo thừa rẻ hơn bỏ sót.
+**Mức chặn của oasdiff.** Quyết định ban đầu ghi `--fail-on ERR`. Chủ dự án siết thành `--fail-on WARN` ngày 2026-12-26, vì hệ thống chưa có bên gọi ngoài nào nên báo thừa rẻ hơn bỏ sót.
 
-- Thay đổi mức `warning` có chủ ý được cho qua bằng một dòng trong [`contracts/openapi/oasdiff-warn-ignore.txt`](../../../contracts/openapi/oasdiff-warn-ignore.txt), truyền bằng `--warn-ignore`. Dòng đó ghi cả lý do và được soát cùng pull request. Cách ghi ở [Cho qua một cảnh báo của oasdiff](../../how-to/run-checks.md#cho-qua-một-cảnh-báo-của-oasdiff).
-- Thay đổi mức `error` không có đường cho qua: `--err-ignore` không được dùng.
+- Thay đổi mức `warning` có chủ ý được cho qua bằng một dòng trong [`contracts/openapi/oasdiff-warn-ignore.txt`](../../../contracts/openapi/oasdiff-warn-ignore.txt), truyền bằng `--warn-ignore`. Dòng đó ghi cả lý do và được soát cùng pull request. Nó chỉ có hiệu lực trong chính thay đổi thêm nó: `check-contracts.sh` chỉ đưa cho oasdiff những dòng mà nhánh gốc chưa có, nên sau khi merge file là nhật ký các cảnh báo đã nhận. Cách ghi ở [Cho qua một cảnh báo của oasdiff](../../how-to/run-checks.md#cho-qua-một-cảnh-báo-của-oasdiff).
+- Thay đổi mức `error` không có đường cho qua: `--err-ignore` không được dùng. oasdiff còn đọc tuỳ chọn từ file cấu hình ở thư mục đang chạy hoặc từ biến `OASDIFF_CONFIG`, và `err-ignore` hay `severity-levels` đặt ở đó che được lỗi. Vì vậy script dừng khi gốc repo có file `.oasdiff.*` hoặc `oasdiff.*`, bỏ biến đó, và truyền một file cấu hình rỗng bằng `--config`. Kiểm tra này nằm trong `check-contracts.sh`, không nằm ở kiểm tra an toàn công khai, để thấy cả file chưa được git theo dõi.
 - File nằm cạnh các hợp đồng nó nói tới. `check-contracts.sh` vẫn hỏng khi `contracts/openapi/` có file không mang đuôi `.yaml`, trừ đúng đường dẫn này, vì nó không phải hợp đồng cần so sánh.
 
 Đo tải bằng k6, vì: kịch bản viết bằng JS/TS; gRPC nằm trong mô-đun lõi `k6/net/grpc`; Kafka qua phần mở rộng `xk6-kafka`; số đo đẩy về Prometheus qua remote write nên xem được cạnh metric của hệ thống trên Grafana; chạy phân tán trên K8s bằng k6-operator.
@@ -70,7 +70,9 @@ Theo chặng: chặng 1 có một contract test cho sự kiện (thiết kế m�
 - Bad, because bốn công cụ contract khác nhau, mỗi công cụ một cấu hình trong CI.
 - Good, because một thay đổi mức `warning` của hợp đồng REST, như xoá một trường khỏi thân yêu cầu, không vào được `main` nếu không có một dòng lý do đã được soát.
 - Bad, because 24 luật mức `warning` của phiên bản oasdiff đang khoá nay chặn được pull request, kể cả khi thay đổi là chủ ý, như đổi `pattern` của một trường. Mỗi lần như vậy phải thêm một dòng vào file cho qua.
-- Bad, because oasdiff không in cảnh báo đã được cho qua, và một dòng cũ còn nằm lại sẽ cho qua cả lần sau có cùng thay đổi. Dòng cũ phải xoá bằng tay.
+- Good, because một dòng cho qua đã merge không cho qua được cùng cảnh báo ở lần sau.
+- Bad, because oasdiff không in cảnh báo đã được cho qua, nên phải dán cảnh báo vào bản ghi trước khi thêm dòng.
+- Bad, because sửa chữ một dòng cũ làm nó thành dòng mới, tức có hiệu lực lại trong thay đổi đó. Người soát phải để ý.
 - Bad, because đầu ra remote write của k6 còn thử nghiệm, và ngưỡng không tính gộp khi chạy phân tán.
 
 ### Confirmation
@@ -120,6 +122,8 @@ Nguồn chép từ thiết kế mục 16:
   - [IGNORING-CHANGES.md](https://github.com/oasdiff/oasdiff/blob/v1.46.0/docs/IGNORING-CHANGES.md): `--warn-ignore` dành cho cảnh báo, `--err-ignore` dành cho lỗi. Mỗi dòng gồm phương thức kèm đường dẫn, và mô tả thay đổi; không phân biệt hoa thường, và "may contain additional text". File là văn bản bất kỳ.
   - Mã nguồn [ignore.go](https://github.com/oasdiff/oasdiff/blob/v1.46.0/checker/ignore.go) và [api_change.go](https://github.com/oasdiff/oasdiff/blob/v1.46.0/checker/internal/model/api_change.go): so theo chuỗi con trên từng dòng, và lấy từ đầu tiên bắt đầu bằng `/` làm đường dẫn.
   - File ví dụ [ignore-warn-example.txt](https://github.com/oasdiff/oasdiff/blob/v1.46.0/examples/ignore-warn-example.txt) nói khác: mỗi dòng là một biểu thức chính quy, và dòng bắt đầu bằng `#` được bỏ qua. Trang này theo tài liệu và mã nguồn; lần chạy thử cho thấy dòng có `#` vẫn được so khớp.
+  - File cấu hình: [CONFIG-FILES.md](https://github.com/oasdiff/oasdiff/blob/b2472076c1c99085d3e84afe87a712ff448150f3/docs/CONFIG-FILES.md) và [viper.go](https://github.com/oasdiff/oasdiff/blob/b2472076c1c99085d3e84afe87a712ff448150f3/internal/viper.go#L122-L173). Thứ tự ưu tiên là `--config`, rồi `OASDIFF_CONFIG`, rồi `.oasdiff.*` và `oasdiff.*` trong thư mục đang chạy; có một trong hai cái đầu thì không tìm file nữa. Mã nguồn không gắn cờ nào khác với biến môi trường.
+  - Tài liệu liệt kê năm đuôi file (`json`, `yaml`, `yml`, `toml`, `hcl`), nhưng thư viện viper 1.21.0 mà oasdiff dùng [tìm mười hai đuôi](https://github.com/spf13/viper/blob/394040caccbdf5821fa6839386a35f0fb1b1ee9e/viper.go#L304). Vì vậy script từ chối mọi đuôi.
 - Trang schema evolution của Confluent không mở được lúc đối chiếu; chưa đối chiếu lại.
 
 Thiết kế tổng mục 7.6, cùng mục 6.2, 11.1, 12.2, 14: [design.md](../../../changes/00-overall/design.md).

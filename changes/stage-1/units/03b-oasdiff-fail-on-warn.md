@@ -10,6 +10,8 @@ title: "Đơn vị 03b: kiểm tra OpenAPI chặn cả cảnh báo"
 - Commit:
   - `fix: fail the openapi check on warnings`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 03b`: liên kết pull request.
+  - `fix: close the ways around the openapi check`: script, và phần đầu của file cho qua.
+  - `docs: describe the limits of accepted openapi warnings`: thiết kế mục 7.6, 0010, hướng dẫn và bản ghi này.
 
 ## Pull request
 
@@ -27,7 +29,8 @@ Bước `contracts: oasdiff breaking` nay hỏng ở cả thay đổi mức `war
 
 - Lý do nằm trên cùng dòng, không nằm ở dòng chú thích phía trên: tài liệu oasdiff cho phép dòng có thêm chữ, còn dòng bắt đầu bằng `#` vẫn được so khớp như mọi dòng khác.
 - Đơn vị sau dán cảnh báo vào bản ghi trước khi thêm dòng cho qua, vì oasdiff không in cảnh báo đã được cho qua.
-- Dòng cũ do đơn vị kế tiếp sửa `contracts/openapi/` xoá, không xoá trong cùng pull request: CI của `main` so với commit xanh gần nhất, nên vẫn cần dòng đó ngay sau khi merge.
+- Một dòng chỉ có hiệu lực trong thay đổi thêm nó: script chỉ đưa cho oasdiff những dòng nhánh gốc chưa có. Hợp đồng và file cho qua so với cùng một nhánh gốc, nên CI của `main` ngay sau khi merge vẫn thấy dòng đó là mới.
+- Script từ chối chạy khi có file cấu hình của oasdiff ở gốc repo. Kiểm tra này nằm ở đây, không nằm ở `check-public-safety.sh`, để thấy cả file chưa `git add`.
 - Không thêm test tự động: `check-contracts.sh` chưa có test nào, và kế hoạch chỉ đòi test cho phần bảo vệ dữ liệu hoặc thứ của dự án khác.
 
 ## Evidence
@@ -35,6 +38,8 @@ Bước `contracts: oasdiff breaking` nay hỏng ở cả thay đổi mức `war
 Ngày chạy và ngày tra: 2026-12-26. Windows, Git Bash. Nguồn về định dạng file cho qua ghi ở mục "More Information" của 0010.
 
 ### Thử trên bản clone tạm
+
+Phần này chạy với script ở commit `b4eb341`. Script sau đó được sửa thêm, xem "Vòng sửa theo phiên điều phối".
 
 Sửa trên cây làm việc của một bản clone tạm, không commit, với `NX_BASE=205d91d`. Các đoạn dưới lược hai dòng của `notification-v1.yaml` (không đổi, luôn đạt) và dòng trống.
 
@@ -123,7 +128,101 @@ check-contracts: contracts/openapi/trial.txt is not a .yaml file, so it would ne
 exit=1
 ```
 
-Hai lần thử thêm: đặt `#` trước dòng khớp thì dòng vẫn có tác dụng (thoát 0); xoá file cho qua thì bước hỏng với `can't process warn ignore file` (thoát 1).
+### Vòng sửa theo phiên điều phối
+
+Ngày 2026-12-26, trước vòng soát độc lập, phiên điều phối giao ba việc: chặn đường che lỗi qua file cấu hình của oasdiff, làm dòng cho qua hết hiệu lực sau khi merge, và sửa thiết kế mục 7.6 cho khớp. "Script trước" là bản ở commit `e0d1f2d`. Đầu ra lược như phần trên.
+
+**File cấu hình che được lỗi.** Thay đổi thử: xoá `balance` khỏi câu trả lời, mức `error`, `NX_BASE=205d91d`.
+
+| Cấu hình | Script trước | Script mới |
+| --- | --- | --- |
+| Không có | `exit=1` | `exit=1` |
+| `.oasdiff.yaml` có `err-ignore` | `exit=0` | `exit=1`, từ chối chạy |
+| `oasdiff.yaml` có `severity-levels` hạ luật xuống `info` | `exit=0` | `exit=1`, từ chối chạy |
+| `.oasdiff.env`, đuôi không có trong tài liệu | `exit=1`: oasdiff đọc file rồi báo sai cú pháp | `exit=1`, từ chối chạy |
+| `OASDIFF_CONFIG` trỏ tới file có `err-ignore` | `exit=0` | `exit=1`, oasdiff báo lỗi `balance` |
+| Như trên, biến đặt ở mục `[env]` của `mise.toml` | `exit=0` | `exit=1`, oasdiff báo lỗi `balance` |
+
+```text
+--- script trước, .oasdiff.yaml chứa: err-ignore: trial-errs.txt
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against 205d91d
+exit=0
+--- script mới, cùng file
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: oasdiff would read its options from ./.oasdiff.yaml, which can hide breaking changes; remove it
+exit=1
+--- script mới, export OASDIFF_CONFIG=../conf.yaml chứa: err-ignore: errs.txt
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 1 error, 0 warning, 0 info
+error [response-required-property-removed] at contracts/openapi/wallet-ledger-v1.yaml
+  in API GET /v1/wallets/me
+    removed the required property `balance` from the response with the `200` status
+check-contracts: contracts/openapi/wallet-ledger-v1.yaml has an error or an unaccepted warning, or could not be compared with 205d91d
+exit=1
+```
+
+Gỡ riêng bước từ chối, giữ `--config` trỏ tới file rỗng: `.oasdiff.yaml` không còn tác dụng, `exit=1`. Hai lớp chặn độc lập với nhau.
+
+**Dòng cho qua chỉ có hiệu lực trong thay đổi thêm nó.** Thay đổi thử: xoá `toWalletNumber`, mức `warning`. Nhánh gốc là hai commit tạm trong bản clone thử: một commit có file cho qua chưa có dòng nào, một commit có sẵn dòng của `toWalletNumber`.
+
+```text
+--- (i) dòng mới, nhánh gốc bc518cb chưa có nó
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against bc518cb
+exit=0
+--- (ii) dòng đã có ở nhánh gốc, cùng thay đổi: script trước
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against 36c496e
+exit=0
+--- (ii) như trên: script mới
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 0 error, 1 warning, 0 info
+warning [request-property-removed] at contracts/openapi/wallet-ledger-v1.yaml
+  in API POST /v1/transfers
+    removed the request property `toWalletNumber`
+check-contracts: contracts/openapi/wallet-ledger-v1.yaml has an error or an unaccepted warning, or could not be compared with cc2706b
+exit=1
+--- (iii) dòng cũ của toWalletNumber ở nhánh gốc, thay đổi mới xoá note: script mới
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 0 error, 1 warning, 0 info
+warning [request-property-removed] at contracts/openapi/wallet-ledger-v1.yaml
+  in API POST /v1/transfers
+    removed the request property `note`
+check-contracts: contracts/openapi/wallet-ledger-v1.yaml has an error or an unaccepted warning, or could not be compared with cc2706b
+exit=1
+```
+
+Các trường hợp biên, script mới:
+
+| Trường hợp | Kết quả |
+| --- | --- |
+| Nhánh gốc chưa có file cho qua (`205d91d`), thêm dòng khớp | `exit=0` |
+| Dòng cũ đổi kiểu xuống dòng sang CRLF | `exit=1`, vẫn là dòng cũ |
+| Cùng cảnh báo lần hai, thêm dòng mới có lý do riêng | `exit=0` |
+| Thay đổi mức `error`, thêm dòng khớp | `exit=1` |
+| `git show` hỏng khi đọc file ở nhánh gốc (giả lập) | `exit=1`, `could not read ... at cc2706b` |
+| File cho qua bị xoá | `exit=1`, `... is missing` |
+| Hợp đồng không đổi | `exit=0` |
+
+Mười một lần thử này cho cùng mã thoát trên Linux: chạy trong một container tạm Ubuntu 24.04 (awk là mawk), với bản oasdiff 1.46.0 cho Linux và một `mise` giả chỉ gọi lại công cụ. Ở cả hai bên không còn thư mục tạm nào sau khi chạy.
+
+**`#` không phải chú thích.** Dòng mới dưới đây vẫn cho qua cảnh báo:
+
+```text
+--- thêm dòng: # POST /v1/transfers removed the request property `toWalletNumber`. Reason: trial (unit 03b).
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against bc518cb
+exit=0
+```
 
 ### `check.sh`
 
@@ -147,6 +246,7 @@ exit=0
 ## Docs touched
 
 - `docs/architecture/09-decisions/0010-load-and-contract-testing-tools.md`: mức chặn, lý do, đường cho qua, hệ quả, nguồn. Trạng thái giữ `accepted`.
+- `changes/00-overall/design.md`: mức chặn ở mục 7.6.
 - `docs/how-to/run-checks.md`: dòng của bước, mục "Cho qua một cảnh báo của oasdiff", bảng lỗi.
 - `docs/topics/architecture/rest-api.md`: bước kiểm nay chặn cả cảnh báo.
 - `changes/stage-1/plan.md`: dòng về `contracts/openapi/` trong "Global Constraints"; hai chỗ của Task 3 ghi thêm rằng mức chặn đã đổi.
@@ -156,8 +256,9 @@ exit=0
 
 1. oasdiff xếp việc xoá một trường khỏi câu trả lời vào `error`, còn xoá một trường khỏi thân yêu cầu vào `warning`. Vì sao hai việc này khác nhau với bên gọi?
 2. Vì sao chỉ có đường cho qua cho `warning` mà không có cho `error`? Cần đổi phá vỡ thật thì làm gì?
-3. Một dòng cho qua cũ không được xoá thì có thể gây hại gì, và khi nào?
+3. Vì sao một dòng cho qua đã merge không được có hiệu lực nữa? Script biết dòng nào là mới bằng cách nào?
 4. Vì sao phải dán cảnh báo vào bản ghi trước khi thêm dòng cho qua?
+5. Một file `.oasdiff.yaml` ở gốc repo làm hỏng cổng kiểm bằng cách nào? Vì sao vừa từ chối file đó vừa truyền `--config`?
 
 ## Owner result
 
