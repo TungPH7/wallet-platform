@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.walletplatform.ledger.LedgerPostgres;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.UUID;
@@ -15,11 +16,15 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -91,6 +96,15 @@ class LedgerPostingServiceTest {
                 .single()
                 .toInstant())
         .isEqualTo(posted.createdAt());
+    // Set by the posting: the same start of the database transaction, not the time of opening.
+    assertThat(
+            client
+                .sql("SELECT updated_at FROM account_balance WHERE account_id IN (:accounts)")
+                .param("accounts", List.of(sender, recipient))
+                .query(Timestamp.class)
+                .list())
+        .extracting(Timestamp::toInstant)
+        .containsExactly(posted.createdAt(), posted.createdAt());
   }
 
   @Test
@@ -360,6 +374,40 @@ class LedgerPostingServiceTest {
     assertThat(ledger.contents()).isEqualTo(before);
   }
 
+  /**
+   * The caller's level wins over the one the service declares. Another posting commits after the
+   * caller's snapshot was taken: once on the same wallet, once with the same key.
+   */
+  @ParameterizedTest
+  @EnumSource(names = {"REPEATABLE_READ", "SERIALIZABLE"})
+  void stricterCallerFailsOnContentionAndMovesNoMoney(Isolation level) {
+    var sender = ledger.wallet(100);
+    var recipient = ledger.wallet(0);
+    var caller = new TransactionTemplate(transactionManager);
+    caller.setIsolationLevel(level.value());
+    var separate = new TransactionTemplate(transactionManager);
+    separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+    for (var key : List.of("first", "second")) {
+      // The second round repeats the key of the posting that commits in between.
+      var callersKey = key.equals("second") ? key : "another";
+      assertThatThrownBy(() ->
+              caller.executeWithoutResult(status -> {
+                ledger.contents();
+                separate.executeWithoutResult(
+                    inner -> service.post(ledger.transfer(key, sender, recipient, 10)));
+                service.post(ledger.transfer(callersKey, sender, recipient, 10));
+              }))
+          .rootCause()
+          .extracting(error -> ((SQLException) error).getSQLState())
+          .isEqualTo("40001");
+    }
+
+    // Only the two separate postings.
+    assertThat(ledger.balance(recipient)).isEqualTo(20);
+    ledger.assertBooksBalance();
+  }
+
   @Test
   void reverseWritesMirrorEntries_IT18() {
     var sender = ledger.wallet(100);
@@ -391,6 +439,47 @@ class LedgerPostingServiceTest {
     reverse(original, "reversal-1");
 
     assertNothingWritten(() -> reverse(original, "reversal-2"), AlreadyReversedException.class);
+  }
+
+  @Test
+  void secondReversalWithAKeyOfAnotherTenantOrCallerIsNotADuplicate_IT17() {
+    var sender = ledger.wallet(100);
+    var recipient = ledger.wallet(0);
+    var original = service.post(ledger.transfer("key", sender, recipient, 30)).transactionId();
+    reverse(original, "reversal");
+    var other = new TestLedger(service, client);
+    service.post(other.transfer("used-by-tenant", other.testFunds, other.wallet(0), 1));
+    service.post(
+        new PostingRequest(
+            ledger.tenant,
+            TransactionKind.TRANSFER,
+            "caller-2",
+            "used-by-caller",
+            "hash",
+            null,
+            null,
+            TestLedger.move(sender, recipient, 1)));
+
+    assertNothingWritten(() -> reverse(original, "used-by-tenant"), AlreadyReversedException.class);
+    assertNothingWritten(() -> reverse(original, "used-by-caller"), AlreadyReversedException.class);
+  }
+
+  @Test
+  void callerCanGoOnAfterADuplicateKeyOfAReversal_IT16() {
+    var sender = ledger.wallet(100);
+    var recipient = ledger.wallet(0);
+    var original = service.post(ledger.transfer("key", sender, recipient, 30)).transactionId();
+    reverse(original, "K");
+
+    new TransactionTemplate(transactionManager)
+        .executeWithoutResult(status -> {
+          assertThatThrownBy(() -> reverse(original, "K"))
+              .isInstanceOf(DuplicateIdempotencyKeyException.class);
+          service.post(ledger.transfer("K2", sender, recipient, 5));
+        });
+
+    // The database transaction of the caller was committed.
+    assertThat(ledger.balance(recipient)).isEqualTo(5);
   }
 
   /** The caller tells the two apart with request_hash, as for a transfer (0025, point 7). */

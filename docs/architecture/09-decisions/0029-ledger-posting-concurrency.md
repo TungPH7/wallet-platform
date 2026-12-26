@@ -31,6 +31,7 @@ Chosen option: "`READ COMMITTED`, khoá hàng số dư bằng `FOR UPDATE` theo 
 - **Khoá theo một thứ tự.** Câu lệnh khoá có `ORDER BY account_id`, nên hai lần ghi không chờ chéo nhau.
 - **Khoá chống trùng dùng `INSERT ... ON CONFLICT DO NOTHING`.** Vi phạm khoá duy nhất làm hỏng cả giao dịch của bên gọi; cách này thì không.
 - **`DuplicateIdempotencyKeyException` không huỷ giao dịch chung** (`noRollbackFor`). Bên gọi bắt nó, đọc giao dịch cũ, rồi commit bình thường.
+- **Bên gọi có giao dịch ở mức cao hơn thì mức của bên gọi thắng.** Spring bỏ qua mức khai ở `post` và `reverse` khi chúng tham gia giao dịch có sẵn. Lệnh gặp tranh chấp khi đó hỏng với `40001` và không chuyển tiền; bên gọi phải tự thử lại. Đã chạy ở `REPEATABLE READ` và `SERIALIZABLE`, với cùng ví và với cùng khoá chống trùng: `stricterCallerFailsOnContentionAndMovesNoMoney`.
 
 Loại `SERIALIZABLE` và `REPEATABLE READ`, vì mọi bên gọi phải có vòng thử lại, và ví càng nhiều lệnh thì càng hay phải thử lại.
 
@@ -53,7 +54,7 @@ Loại cập nhật có điều kiện, vì một giao dịch nhiều dòng vẫ
 ### `READ COMMITTED` và `FOR UPDATE`
 
 - Good, because không cần thử lại, và là mức mặc định của PostgreSQL.
-- Bad, because đúng hay không phụ thuộc việc mọi nơi ghi số dư đều khoá trước. Hiện chỉ có một nơi ghi.
+- Bad, because đúng hay không phụ thuộc việc mọi nơi ghi số dư đều khoá trước. Khi service chạy chỉ có một nơi ghi; lúc tạo cơ sở dữ liệu, migration dữ liệu mẫu cũng ghi số dư.
 
 ### `SERIALIZABLE` hoặc `REPEATABLE READ`
 
@@ -68,5 +69,6 @@ Loại cập nhật có điều kiện, vì một giao dịch nhiều dòng vẫ
 ## More Information
 
 - Tài liệu PostgreSQL 18 đã đọc ngày 2026-12-26: [mức cô lập](https://www.postgresql.org/docs/18/transaction-iso.html), [khoá](https://www.postgresql.org/docs/18/explicit-locking.html), [kiểm khoá duy nhất](https://www.postgresql.org/docs/18/index-unique-checks.html).
+- Spring Framework, mục `PROPAGATION_REQUIRED`: giao dịch tham gia "silently ignoring the local isolation level", <https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html>, đọc ngày 2026-12-26.
 - Giải thích từng bước: [ACID transactions](../../topics/data/acid-transactions.md).
 - [0025](0025-transfer-rules-stage-1.md) điểm 1, 2, 7, 12.

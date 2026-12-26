@@ -31,10 +31,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Postings that run at the same time.
  *
  * <p>Every command opens its database transaction, which takes a connection, and then waits at a
- * barrier until all of them have one. So the commands really compete in the database: with too few
- * connections the barrier is never reached and the test fails, instead of passing because the pool
- * let the commands through one after another. No limit below decides a result; each only turns a
- * hang into a failure.
+ * barrier until all of them have one. So all of the commands compete in the database at once: with
+ * too few connections the barrier is never reached and the test fails. Without the barrier a pool
+ * of 10 would let at most 10 commands compete at a time, fewer than the test claims. No limit below
+ * decides a result; each only turns a hang into a failure.
  */
 class LedgerPostingConcurrencyTest {
 

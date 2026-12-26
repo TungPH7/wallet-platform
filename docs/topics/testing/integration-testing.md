@@ -54,7 +54,7 @@ Bật một container cho mỗi test thì tốn thời gian và bộ nhớ. Vì 
 
 ## Test chạy đồng thời
 
-[LedgerPostingConcurrencyTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingConcurrencyTest.java) kiểm nhiều lệnh ghi cùng một ví. Test loại này dễ qua nhầm: nếu bể kết nối chỉ có 10 kết nối, các lệnh lần lượt đi qua và không có tranh chấp nào.
+[LedgerPostingConcurrencyTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingConcurrencyTest.java) kiểm nhiều lệnh ghi cùng một ví. Test loại này dễ kiểm ít hơn vẻ ngoài của nó: với bể 10 kết nối, nhiều nhất 10 lệnh tranh chấp cùng lúc, dù test có 20 hay 100 luồng.
 
 - **Mọi lệnh có kết nối trước khi bắt đầu.** Mỗi luồng mở giao dịch, việc này lấy một kết nối, rồi chờ ở một `CyclicBarrier`. Thiếu một kết nối thì rào không mở và test hỏng.
 - **Bể kết nối của test lớn hơn mặc định**, và container cho phép 200 kết nối. Cấu hình của ứng dụng không đổi.

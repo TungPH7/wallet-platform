@@ -21,6 +21,10 @@ import org.springframework.util.Assert;
  * transaction of its own posts at most once in it: the lock order below holds within one posting,
  * so two postings in one database transaction can deadlock with those of another.
  *
+ * <p>The declared isolation level counts only when a method opens the transaction; Spring ignores
+ * it when joining one. A caller at REPEATABLE READ or SERIALIZABLE gets SQLSTATE 40001, and no
+ * money moves, when another posting on the same account or with the same key commits in between.
+ *
  * <p>The isolation level and the order of the steps are explained in decision 0029.
  */
 @Service

@@ -39,7 +39,7 @@ Mỗi giao dịch có ít nhất hai dòng, và tổng nợ bằng tổng có. A
 
 Số dư bằng tổng có trừ tổng nợ. Với đơn vị vận hành, số dư ví là khoản họ **nợ người dùng**, nên ví nhận tiền là ghi có.
 
-Tổng số dư của mọi tài khoản trong một tenant vì vậy luôn bằng 0. Lệch khỏi 0 là có lỗi, và biết ngay mà không cần so với hệ thống nào khác.
+Tổng số dư của mọi tài khoản trong một tenant vì vậy luôn bằng 0. Lệch khỏi 0 là có lỗi, và kiểm được điều đó mà không cần so với hệ thống nào khác.
 
 ## Hai loại tài khoản
 

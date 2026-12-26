@@ -79,6 +79,10 @@ Trigger chạy theo câu lệnh (`FOR EACH STATEMENT`), không theo hàng. Nó t
 
 `CHECK` chỉ nhìn một hàng. Tổng nợ bằng tổng có, và số dư không âm, là luật giữa nhiều hàng; mã của service giữ chúng (trang [ACID transactions](acid-transactions.md)).
 
+## Cột thời gian của sổ cái
+
+`ledger_transaction.created_at`, `ledger_entry.created_at` và `account_balance.updated_at` lấy giá trị của `now()`, tức là lúc giao dịch cơ sở dữ liệu **bắt đầu**. Giao dịch mở trước mà ghi sau sẽ mang thời gian cũ hơn, nên `updated_at` của một ví có thể lùi lại. Không cột nào trong ba cột cho biết thứ tự các lần đổi số dư.
+
 ## Số thứ tự của outbox
 
 `outbox_event.seq` là cột `GENERATED ALWAYS AS IDENTITY`: cơ sở dữ liệu gán lúc chèn, ứng dụng không tự đặt. Số được gán lúc chèn chứ không phải lúc commit. Hai giao dịch chạy song song vì vậy có thể commit ngược thứ tự: hàng `seq` 8 hiện ra trước hàng `seq` 7.
@@ -93,4 +97,5 @@ Tài liệu PostgreSQL 18, đọc ngày 2026-12-26:
 
 - Trigger theo câu lệnh, `TRUNCATE`: <https://www.postgresql.org/docs/18/sql-createtrigger.html>.
 - Cột identity, giá trị trống trong khoá duy nhất: <https://www.postgresql.org/docs/18/sql-createtable.html>.
+- `now()` là lúc giao dịch bắt đầu: <https://www.postgresql.org/docs/18/functions-datetime.html>.
 - Quyền trên lược đồ `public`: <https://www.postgresql.org/docs/18/ddl-schemas.html>.

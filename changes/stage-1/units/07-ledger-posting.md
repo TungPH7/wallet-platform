@@ -10,6 +10,7 @@ title: "Đơn vị 07: ghi bút toán kép và các bất biến"
 - Commit:
   - `feat: add double-entry posting with balance and append-only invariants`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 07`: liên kết pull request.
+  - `fix: test the key lookup filters and correct two pages`: vòng sửa sau soát.
 
 ## Pull request
 
@@ -116,6 +117,9 @@ Phá từng chỗ, chạy ba lớp test ghi sổ, rồi trả về như cũ:
 | Áp giới hạn trên cho cả `SYSTEM_TEST_FUNDS` | `testFundsHaveNoBalanceLimit` |
 | Bỏ lọc tenant ở câu khoá, ở câu đọc giao dịch gốc | `rejectsLinesAcrossTenants`, `reversalOfAnUnknownOrForeignTransactionIsRejected` |
 | Không đổi chiều các dòng khi đảo | 4 test |
+| Bỏ lọc tenant, rồi bỏ lọc người gọi, ở câu tìm khoá chống trùng | `secondReversalWithAKeyOfAnotherTenantOrCallerIsNotADuplicate_IT17`, cả hai lần |
+| Bỏ `noRollbackFor` chỉ ở `reverse` | `callerCanGoOnAfterADuplicateKeyOfAReversal_IT16` |
+| Không ghi `updated_at` | `postWritesEntriesAndBalancesInOneTransaction_IT13` |
 
 Lần đầu, `testFundsHaveNoBalanceLimit` vẫn qua khi luật của nó bị phá, vì test không đưa số dư vượt giới hạn. Test đã được sửa và bắt được lỗi.
 
@@ -182,6 +186,28 @@ check-no-hardcoded-values: ok, 16 values and 6 images not found in the code
 == all checks passed
 ```
 
+### Vòng sửa sau soát
+
+Vòng soát độc lập kết luận: đúng yêu cầu, chất lượng cần sửa (2 lỗi quan trọng, 5 lỗi nhỏ). Không có lỗi về tiền, và cách service chạy không đổi.
+
+| Phát hiện | Sửa |
+| --- | --- |
+| Hai điều kiện lọc của câu tìm khoá chống trùng không có test | `secondReversalWithAKeyOfAnotherTenantOrCallerIsNotADuplicate_IT17` |
+| Trang Integration test nói bể 10 kết nối thì không có tranh chấp. Sai: người soát bỏ `FOR UPDATE`, chạy với bể 10, và số lệnh ghi nợ được nhận vượt mức ở cả 10 lần | Nói đúng: nhiều nhất 10 lệnh tranh chấp cùng lúc. Sửa cả chú thích của lớp test |
+| `noRollbackFor` của `reverse` không có test | `callerCanGoOnAfterADuplicateKeyOfAReversal_IT16` |
+| Không nói điều gì xảy ra khi bên gọi dùng mức cô lập khác | Ghi trong 0029 và tài liệu của lớp; thêm test `stricterCallerFailsOnContentionAndMovesNoMoney` ở hai mức |
+| 0029 nói chỉ có một nơi ghi số dư | Thêm "khi service chạy", và nêu migration dữ liệu mẫu |
+| Trang Ví điện tử nói lệch thì "biết ngay" | Sửa thành "kiểm được" |
+| `updated_at` không có test | Thêm phép so. Trang PostgreSQL nói các cột thời gian không cho biết thứ tự đổi số dư |
+
+```text
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.posting.PostingRequestTest
+Tests run: 28, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.posting.LedgerPostingServiceTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.posting.LedgerPostingConcurrencyTest
+```
+
+`bash scripts/check.sh` thoát 0 sau khi sửa. Độ phủ không đổi.
+
 ### Chưa chạy, chưa xác nhận
 
 - Lệnh chờ khoá quá lâu: chưa có giới hạn, chưa có test. Task 8.
@@ -192,7 +218,7 @@ check-no-hardcoded-values: ok, 16 values and 6 images not found in the code
 
 - `docs/topics/data/acid-transactions.md`, `docs/topics/testing/unit-testing.md`, `docs/topics/fintech/e-wallet.md`: viết nội dung, `build_status: in-progress`.
 - `docs/architecture/09-decisions/0029-ledger-posting-concurrency.md`: trang mới, `proposed`.
-- `docs/topics/data/postgresql.md`: quyền cần cho `FOR UPDATE`.
+- `docs/topics/data/postgresql.md`: quyền cần cho `FOR UPDATE`, cột thời gian.
 - `docs/topics/testing/integration-testing.md`: cách viết test đồng thời.
 - `services/wallet-ledger/README.md`, `CLAUDE.md`: phần ghi bút toán.
 - `docs/STATUS.md`, `docs/architecture/09-decisions/README.md`: sinh lại.
