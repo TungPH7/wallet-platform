@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Java classes generated from contracts/events during the build. No generated code is committed;
+  a service depends on this artifact instead of running protoc itself.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>dev.walletplatform</groupId>
+    <artifactId>platform-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../platform-parent/pom.xml</relativePath>
+  </parent>
+
+  <artifactId>contracts-events</artifactId>
+  <packaging>jar</packaging>
+  <name>contracts-events</name>
+  <description>Java classes of the event contracts.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.google.protobuf</groupId>
+      <artifactId>protobuf-java</artifactId>
+      <version>${protobuf-java.version}</version>
+    </dependency>
+    <!-- Versions managed by spring-boot-dependencies. -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <!-- Plugin version and protoc version (protobuf-java.version) come from the Spring Boot parent. -->
+        <groupId>io.github.ascopes</groupId>
+        <artifactId>protobuf-maven-plugin</artifactId>
+        <configuration>
+          <sourceDirectories>
+            <sourceDirectory>${project.basedir}/../../../contracts/events</sourceDirectory>
+          </sourceDirectories>
+          <!--
+            Nx can restore target/generated-sources from its cache without running this plugin, so the
+            plugin's own record of the last run may not describe what is on disk. Generate from scratch.
+          -->
+          <incrementalCompilation>false</incrementalCompilation>
+          <cleanOutputDirectories>true</cleanOutputDirectories>
+          <!-- Keeps target/classes to compiled classes; the .proto files stay in contracts/. -->
+          <embedSourcesInClassOutputs>false</embedSourcesInClassOutputs>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

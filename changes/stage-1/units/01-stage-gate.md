@@ -60,10 +60,10 @@ Không tự thêm vào 0025; ghi ở đây để task liên quan và chủ dự 
 
 Đưa ra theo điểm 10 của [0027](../../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md). Bản ghi chặng 1 (Task 30) chép mục này vào danh sách cho chủ dự án.
 
-1. **Chỉ lệnh chuyển đã ghi mới giữ khoá chống trùng; lệnh bị từ chối hoặc gặp lỗi thì không** (ngày 2026-12-26). Câu hỏi do đơn vị này nêu, vì điểm 7 của kế hoạch chỉ nói về lần đầu thành công.
+1. **Chỉ lệnh chuyển đã ghi mới giữ khoá chống trùng; lệnh bị từ chối, hoặc gặp lỗi mà chưa được ghi, thì không** (ngày 2026-12-26). Câu hỏi do đơn vị này nêu, vì điểm 7 của kế hoạch chỉ nói về lần đầu thành công.
    - *Lý do:* hàng giữ khoá và các bút toán nằm trong một giao dịch cơ sở dữ liệu, nên lệnh bị từ chối không ghi gì. Ứng dụng ví giữ một khoá cho mỗi biểu mẫu tới khi thành công, nên lưu lời từ chối sẽ biến việc giảm số tiền sau `INSUFFICIENT_FUNDS` thành lỗi `IDEMPOTENCY_KEY_REUSED`.
    - *Phương án khác:* lưu lời từ chối và trả lại nó khi gửi lại. Cần một bảng thứ hai, một lần ghi sống sót khi giao dịch bị huỷ, quy tắc lỗi nào được lưu, và sửa sáu task.
-   - *Rủi ro đã chấp nhận:* một bản gửi trùng tới trễ của lệnh đã bị từ chối có thể thành công về sau, nếu ví gửi đã nhận thêm tiền.
+   - *Rủi ro đã chấp nhận:* một bản gửi trùng tới trễ của lệnh đã bị từ chối có thể thành công về sau, nếu ví gửi đã nhận thêm tiền. Nếu trong lúc đó người dùng đã gửi một lệnh mới với khoá mới, bản trùng tới trễ vẫn có thể được ghi, và kết quả xấu nhất là hai lệnh chuyển.
    - *Cái giá nếu sai:* làm phương án khác ở trên, tức sửa Task 3, 6a, 7, 8, 17 và 29, gồm cả lược đồ cơ sở dữ liệu và hợp đồng.
    - *Ghi ở:* 0025 điểm 7; kế hoạch, điểm 7, "Review Focus" điểm 2 và hai test mới của Task 8.
 

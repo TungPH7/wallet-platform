@@ -1,6 +1,8 @@
 packages:
   - "tools/*"
   - "apps/*"
+  - "libs/ts/*"
+  - "services/*"
 
 # pnpm 11 replaced onlyBuiltDependencies with allowBuilds (pnpm v11.0.0 release notes).
 # A value of false keeps the package's install script from running and silences ERR_PNPM_IGNORED_BUILDS
@@ -14,3 +16,14 @@ allowBuilds:
   esbuild: false
   lefthook: true
   nx: true
+
+# Versions of the npm tools that the root and a workspace package both run, and of the libraries that
+# two or more workspace packages use. Each package.json says
+# "catalog:", so the number is written only here (https://pnpm.io/catalogs). A package with npm
+# dependencies of its own declares every npm tool its scripts call: otherwise pnpm can link another
+# version, brought in by one of those dependencies, into the package.
+catalog:
+  eslint: 10.16.0
+  prettier: 3.10.2
+  typescript: 6.0.3
+  vitest: 5.1.2

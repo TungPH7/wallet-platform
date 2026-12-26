@@ -23,12 +23,23 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 | `public safety: self-test` | `bash scripts/check-public-safety.sh --self-test` | Dựng các repo git tạm, mỗi repo một vi phạm, và đòi luật bắt được từng trường hợp; repo sạch phải qua. |
 | `public safety: tracked files` | `bash scripts/check-public-safety.sh` | Trong các file git đang theo dõi (bản đã stage): không có `raw-expectiation.txt`, không có `.claude/settings.local.json`, không có đường dẫn thư mục người dùng kiểu Windows, Git Bash, Linux hay macOS, viết hoa hay viết thường. Mỗi vi phạm in một dòng `file: rule`. File chưa `git add` thì chưa được kiểm. Không có danh sách cho qua, xem mục [Kiểm tra an toàn công khai](#kiểm-tra-an-toàn-công-khai). |
 | `markdown lint` | `mise exec -- pnpm exec markdownlint-cli2 "**/*.md"` | Mọi file `.md` không bị git bỏ qua, kể cả file sinh, theo luật mặc định của markdownlint trừ MD013 (độ dài dòng). Cấu hình ở `.markdownlint-cli2.jsonc`. |
+| `contracts: buf lint` | `bash scripts/check-contracts.sh lint` | File `.proto` trong `contracts/events/` theo nhóm luật `STANDARD` của buf. Cấu hình ở `contracts/buf.yaml`. |
+| `contracts: buf breaking` | `bash scripts/check-contracts.sh buf-breaking` | Hợp đồng sự kiện không phá tương thích so với nhánh gốc, nhóm luật `FILE`. Xem mục [Hợp đồng và nhánh gốc](#hợp-đồng-và-nhánh-gốc). |
+| `contracts: oasdiff breaking` | `bash scripts/check-contracts.sh oasdiff` | Mỗi file trong `contracts/openapi/` không có thay đổi mức `ERR` so với nhánh gốc, và không file nào bị xoá. Thư mục được liệt kê cả thư mục con; file không có đuôi `.yaml` làm hỏng bước. Thay đổi mức `WARN` được in ra nhưng không làm hỏng bước; dán cảnh báo vào bản ghi đơn vị kèm lý do. |
 | `nx: every package script and Maven module is an Nx target` | `bash scripts/check-nx-projects.sh` | Nx bỏ qua không báo lỗi một dự án đã mất target (in `No tasks were run` hoặc `0 tasks` rồi thoát 0), nên trước các bước Nx, script này đòi: mỗi module Maven trong `pom.xml` gốc và các thẻ `<module>` (đọc đệ quy) là dự án Nx `groupId:artifactId` có target `test`; mỗi gói của workspace (theo `pnpm -r ls`, trừ gói gốc) khai script `lint`, `typecheck`, `test` hoặc `build` thì là dự án Nx có target cùng tên. Thiếu thì in một dòng cho mỗi cặp dự án và target rồi thoát 1. Ngay trước bước này `check.sh` đặt `MAVEN_HOME`; không đọc được thư mục Maven từ `mise exec -- mvn --version` thì `check.sh` dừng và nói cách kiểm. |
-| `nx` | Không có biến `NX_BASE`: `mise exec -- pnpm nx run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `mise exec -- pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Lint, kiểm kiểu và test của các project Nx: `docs-tools` và các module Maven (`dev.walletplatform:build-smoke`, `dev.walletplatform:platform-parent`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Cache task của Nx nằm ở `.nx/cache` trong repo (git bỏ qua). Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy `pnpm nx` bằng tay trên Windows cũng cần đặt biến này. |
+| `nx` | Không có biến `NX_BASE`: `mise exec -- pnpm nx run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `mise exec -- pnpm nx affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Lint, kiểm kiểu và test của các project Nx: `docs-tools`, `@wallet-platform/contracts-events` và các module Maven (`dev.walletplatform:build-smoke`, `dev.walletplatform:contracts-events`, `dev.walletplatform:platform-parent`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Cache task của Nx nằm ở `.nx/cache` trong repo (git bỏ qua). Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy `pnpm nx` bằng tay trên Windows cũng cần đặt biến này. |
 | `java: format check (spotless)` | `mise exec -- mvn -q spotless:check` | Mã Java đúng định dạng google-java-format. Lỗi thì in diff của từng file; sửa bằng `mise exec -- mvn -q spotless:apply`. |
 | `docs` | `mise exec -- pnpm docs:check` | Tài liệu trong `docs/`, xem mục dưới. |
 | `c4` | `bash scripts/c4.sh check` | Mô hình `docs/architecture/workspace.dsl` hợp lệ, và `docs/architecture/c4-views.md` giống từng byte với file sinh lại từ mô hình. Chạy Structurizr trong image Docker ghim trong script, nên cần Docker đang chạy; xem mục [Sơ đồ C4](#sơ-đồ-c4). |
 | `docs site` | Không có `NX_BASE`: `mise exec -- pnpm nx build docs-site`. Có `NX_BASE`: `mise exec -- pnpm nx affected -t build --exclude='*,!docs-site' --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Trang web tài liệu trong `apps/docs-site/` build được từ `docs/`: mọi trang đọc được, liên kết và neo không hỏng, sơ đồ Mermaid được đưa vào. Đầu ra ở `apps/docs-site/build/` (git bỏ qua). Đầu vào của target gồm `docs/**`, nên cache của Nx và `nx affected` thấy mọi thay đổi ở `docs/`; có `NX_BASE` thì bước này chỉ build khi `docs/`, `apps/docs-site/` hoặc file cấu hình chung đổi. Xem mục [Trang web tài liệu](#trang-web-tài-liệu). |
+
+## Hợp đồng và nhánh gốc
+
+Ba bước `contracts` đứng trước mọi bước Nx. `check.sh` dừng ở lỗi đầu tiên, nên một thay đổi phá hợp đồng phải được chính bước hợp đồng báo, không phải lỗi biên dịch mà nó gây ra. Bước mới của `check.sh` thì nối vào cuối.
+
+- **Nhánh gốc** là `NX_BASE` khi biến này có (CI), không thì `origin/main`. Trên máy, `origin/main` là bản của lần `git fetch` gần nhất. Nhánh đang làm cũ hơn `origin/main` thì hợp đồng mới trên `main` trông như bị xoá: đưa `main` vào nhánh rồi chạy lại.
+- **Hợp đồng chưa có ở nhánh gốc** thì bước in `SKIPPED` kèm lý do, không in `ok`.
+- **Mã sinh** từ `contracts/events/` không commit. `libs/java/contracts-events` sinh lớp Java trong `mvn`, `libs/ts/contracts-events` sinh TypeScript bằng script `build`. Nx chạy hai bước đó trước `typecheck` và `test` của project dùng chúng; quy tắc khai thứ tự ở [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md).
 
 ## Kiểm tra an toàn công khai
 
@@ -106,6 +117,16 @@ Dạng chung là `file: rule: message`. `file` là đường dẫn tính từ g�
 | `group-mismatch` | Trường `group` khác thư mục chứa trang | Chuyển trang sang đúng thư mục nhóm, hoặc sửa `group`. |
 
 Một trang có lỗi khai báo bị bỏ khỏi mục lục và `STATUS.md`, nên lỗi đó thường kéo theo `manifest-missing-page` và vài dòng `generated-drift`. Sửa lỗi khai báo trước, rồi chạy `docs:gen`.
+
+Ba bước `contracts` hỏng khi:
+
+| Thông báo | Nghĩa | Cách sửa |
+| --- | --- | --- |
+| `Previously present field "8" with name "amount" on message ... was deleted.` | `buf breaking`: một trường của sự kiện bị xoá. Thêm `reserved` không làm nó qua | Giữ trường. Cần phá vỡ thật thì thêm một phiên bản mới của gói (`v2`) cạnh bản cũ. |
+| `error [<luật>] at contracts/openapi/...` | `oasdiff`: thay đổi làm hỏng bên gọi đang theo đặc tả cũ | Đổi sang thay đổi tương thích, hoặc thêm một phiên bản API mới. |
+| `<file> is not a .yaml file, so it would never be compared` | `oasdiff`: trong `contracts/openapi/` có file không mang đuôi `.yaml` | Đổi đuôi thành `.yaml`, hoặc chuyển file ra khỏi thư mục. |
+| `... is in <gốc> but was removed` | Một file OpenAPI bị xoá hay đổi tên | Trả lại file; nếu nhánh cũ hơn `main` thì đưa `main` vào. |
+| `the base revision ... is not in this clone` | Bản clone nông hoặc chưa fetch | `git fetch origin main`. |
 
 Bước `c4` (`bash scripts/c4.sh check`) thoát 1 khi gặp một trong các lỗi sau:
 

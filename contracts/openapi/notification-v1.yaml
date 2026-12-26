@@ -1,0 +1,160 @@
+# Public REST contract of the notification service, as a client sees it through the API gateway.
+# check.sh compares this file with the base branch: a breaking change needs a new version (v2).
+openapi: 3.0.3
+info:
+  title: Notification API
+  version: 1.0.0
+  description: |
+    Notifications of the caller. The API returns a type and its parameters, not sentences: the client
+    writes the text in the language the user has chosen.
+
+    This is a test environment: amounts are test data, not real money.
+
+    Clients must ignore response fields they do not know: a new response field is a compatible change.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /v1/notifications:
+    get:
+      operationId: listMyNotifications
+      summary: Latest notifications of the caller, newest first
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: Accept-Language
+          in: header
+          required: false
+          description: Language of `title` and `detail` in error answers, `vi` or `en`. Vietnamese when absent.
+          schema:
+            type: string
+          example: en
+      responses:
+        '200':
+          description: Sorted by `createdAt`, newest first. Empty `items` when there is none.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationList'
+        '400':
+          description: '`INVALID_LIMIT`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: '`UNAUTHENTICATED`: the access token is missing, expired or not valid.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: '`TENANT_MISMATCH`: the token belongs to another tenant than the host name.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: '`UNKNOWN_TENANT_HOST`: no tenant uses this host name.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: '`INTERNAL_ERROR`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: '`UPSTREAM_UNAVAILABLE` or `DEPENDENCY_TIMEOUT`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '504':
+          description: '`UPSTREAM_TIMEOUT`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token issued by the identity provider of the tenant.
+  schemas:
+    NotificationList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Notification'
+    Notification:
+      type: object
+      required: [id, type, amount, currency, fromWalletNumber, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          description: Kind of notification. New kinds can appear, so clients need a fallback.
+          example: TRANSFER_RECEIVED
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+          example: 150000
+        currency:
+          type: string
+          description: ISO 4217 code. Only `VND` is supported for now.
+          pattern: '^[A-Z]{3}$'
+          example: VND
+        fromWalletNumber:
+          type: string
+          description: Wallet number of the sender. Ten digits; a string, because it can start with zero.
+          pattern: '^[0-9]{10}$'
+          example: '0000000001'
+        createdAt:
+          type: string
+          format: date-time
+          description: |
+            When the transfer was written (`occurred_at` of the event), not when the notification
+            service stored it.
+    Problem:
+      type: object
+      description: Error answer in the format of RFC 9457, with a stable `code` added.
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+          description: Localised. Do not match on this text; match on `code`.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          description: Localised.
+        code:
+          type: string
+          description: Stable error code. New codes can appear, so clients need a fallback.
+          pattern: '^[A-Z][A-Z_]*$'
+          example: INVALID_LIMIT

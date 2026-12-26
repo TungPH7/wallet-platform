@@ -23,6 +23,7 @@
   <modules>
     <module>libs/java/platform-parent</module>
     <module>libs/java/build-smoke</module>
+    <module>libs/java/contracts-events</module>
   </modules>
 
   <build>

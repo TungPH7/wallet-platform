@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # One command that runs every check, in order, and stops at the first failure.
-# Later tasks append their steps at the end.
+# Order: tools and quick checks, then the contract checks, then the Nx steps; every other step is
+# appended at the end. The first failure ends the run, so a breaking contract change has to be
+# reported by a contract check and not by the compile error or failing test it causes.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -23,6 +25,15 @@ bash scripts/check-public-safety.sh
 
 step "markdown lint"
 mise exec -- pnpm exec markdownlint-cli2 "**/*.md"
+
+step "contracts: buf lint"
+bash scripts/check-contracts.sh lint
+
+step "contracts: buf breaking"
+bash scripts/check-contracts.sh buf-breaking
+
+step "contracts: oasdiff breaking"
+bash scripts/check-contracts.sh oasdiff
 
 # @nx/maven runs Maven inside its batch runner when it finds a Maven home. Without one it starts
 # `mvn` through Java's ProcessBuilder, which cannot start mvn.cmd on Windows, so every Maven task

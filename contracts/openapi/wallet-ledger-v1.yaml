@@ -1,0 +1,286 @@
+# Public REST contract of the wallet and ledger service, as a client sees it through the API gateway.
+# check.sh compares this file with the base branch: a breaking change needs a new version (v2).
+openapi: 3.0.3
+info:
+  title: Wallet ledger API
+  version: 1.0.0
+  description: |
+    Balance of the caller's wallet and internal transfers between two wallets of one tenant.
+
+    This is a test environment: balances are test data, not real money.
+
+    The tenant comes from the host name of the request and must match the tenant of the access token.
+    Amounts are whole numbers in the smallest unit of the currency. They never exceed
+    9007199254740991 (2^53 - 1), so a JavaScript client reads them from JSON without losing precision.
+
+    Clients must ignore response fields they do not know: a new response field is a compatible change.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /v1/wallets/me:
+    get:
+      operationId: getMyWallet
+      summary: Wallet and balance of the caller
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The caller's wallet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/TenantMismatch'
+        '404':
+          description: |
+            `WALLET_NOT_FOUND`: the caller has no wallet in this tenant.
+            `UNKNOWN_TENANT_HOST`: no tenant uses this host name.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+  /v1/transfers:
+    post:
+      operationId: createTransfer
+      summary: Transfer money to another wallet of the same tenant
+      description: |
+        The caller's own wallet is the sender. The call needs an idempotency key chosen by the client.
+
+        Only a committed transfer holds its key. Repeating the request of a committed transfer returns
+        the stored result with status 200 and moves no money. A request that was rejected, or that
+        failed without being written, does not hold its key: a retry with the same key is evaluated
+        from the start. After a 5xx answer or a lost connection the client cannot know whether the
+        transfer was written, so it retries with the same key.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Unique per tenant and caller. Written without quotation marks.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+            pattern: '^[A-Za-z0-9_-]+$'
+          example: 0f9d2c1e-7a54-4d1b-9a59-0c6f3f1f2b77
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '201':
+          description: The transfer was written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+        '200':
+          description: |
+            A transfer with this key and the same content was written before. The body is the result of
+            that transfer; no money moved again.
+          headers:
+            Idempotent-Replayed:
+              description: Always `true` on this answer.
+              required: true
+              schema:
+                type: boolean
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+        '400':
+          description: |
+            `INVALID_AMOUNT`, `INVALID_CURRENCY`, `UNSUPPORTED_CURRENCY`, `INVALID_WALLET_NUMBER`,
+            `INVALID_NOTE`, `MALFORMED_BODY`, `IDEMPOTENCY_KEY_REQUIRED` or `IDEMPOTENCY_KEY_INVALID`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/TenantMismatch'
+        '404':
+          description: |
+            `WALLET_NOT_FOUND`: the recipient does not exist in this tenant. A wallet of another tenant
+            gets the same answer. `UNKNOWN_TENANT_HOST`: no tenant uses this host name.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: '`PAYLOAD_TOO_LARGE`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          description: '`UNSUPPORTED_MEDIA_TYPE`: the body is not `application/json`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: |
+            `INSUFFICIENT_FUNDS`, `SAME_WALLET`, `BALANCE_LIMIT_EXCEEDED`, or `IDEMPOTENCY_KEY_REUSED`
+            when a written transfer holds this key with a different content.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token issued by the identity provider of the tenant.
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language of `title` and `detail` in error answers, `vi` or `en`. Vietnamese when absent.
+      schema:
+        type: string
+      example: en
+  responses:
+    Unauthenticated:
+      description: '`UNAUTHENTICATED`: the access token is missing, expired or not valid.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TenantMismatch:
+      description: '`TENANT_MISMATCH`: the token belongs to another tenant than the host name.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: '`INTERNAL_ERROR`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: '`UPSTREAM_UNAVAILABLE` or `DEPENDENCY_TIMEOUT`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UpstreamTimeout:
+      description: '`UPSTREAM_TIMEOUT`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    WalletNumber:
+      type: string
+      description: Ten digits, unique within a tenant. A string, because it can start with zero.
+      pattern: '^[0-9]{10}$'
+      example: '0000000002'
+    Currency:
+      type: string
+      description: ISO 4217 code. Only `VND` is supported for now.
+      pattern: '^[A-Z]{3}$'
+      example: VND
+    Amount:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9007199254740991
+      example: 150000
+    Wallet:
+      type: object
+      required: [walletNumber, currency, balance]
+      properties:
+        walletNumber:
+          $ref: '#/components/schemas/WalletNumber'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        balance:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+          example: 1000000
+    TransferRequest:
+      type: object
+      required: [toWalletNumber, amount, currency]
+      properties:
+        toWalletNumber:
+          $ref: '#/components/schemas/WalletNumber'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        note:
+          type: string
+          maxLength: 140
+    Transfer:
+      type: object
+      required: [transferId, amount, currency, fromWalletNumber, toWalletNumber, createdAt]
+      properties:
+        transferId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        fromWalletNumber:
+          $ref: '#/components/schemas/WalletNumber'
+        toWalletNumber:
+          $ref: '#/components/schemas/WalletNumber'
+        note:
+          type: string
+          maxLength: 140
+          description: Absent when the request had no note.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the transfer was written.
+    Problem:
+      type: object
+      description: Error answer in the format of RFC 9457, with a stable `code` added.
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+          description: Localised. Do not match on this text; match on `code`.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          description: Localised.
+        code:
+          type: string
+          description: Stable error code. New codes can appear, so clients need a fallback.
+          pattern: '^[A-Z][A-Z_]*$'
+          example: INSUFFICIENT_FUNDS

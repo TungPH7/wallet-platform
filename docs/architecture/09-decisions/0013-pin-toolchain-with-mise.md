@@ -28,19 +28,19 @@ Phương án thứ hai do người viết trang này nêu ra: đó là điều t
 
 ## Decision Outcome
 
-Chosen option: "mise, với `mise.toml` và `mise.lock`", because một file cấu hình khoá cả sáu công cụ dòng lệnh của repo, `mise.lock` ghi đường dẫn tải và checksum cho từng nền tảng nên `mise install --locked` trên Windows và Linux cài cùng một bản, và CI cài công cụ từ đúng file đó.
+Chosen option: "mise, với `mise.toml` và `mise.lock`", because một file cấu hình khoá mọi công cụ dòng lệnh của repo, `mise.lock` ghi đường dẫn tải và checksum cho từng nền tảng nên `mise install --locked` trên Windows và Linux cài cùng một bản, và CI cài công cụ từ đúng file đó.
 
 Loại "Dùng công cụ cài sẵn, không khoá", vì bản cài sẵn mỗi máy một khác và đổi theo thời gian, trái yêu cầu khoá phiên bản của thiết kế mục 7.1 và 12.1.
 
 Cách repo dùng mise:
 
-- `mise.toml` bật `lockfile = true` và ghi phiên bản đầy đủ của sáu công cụ: gitleaks, Java (Corretto), lychee, Maven, Node, pnpm.
+- `mise.toml` bật `lockfile = true` và ghi phiên bản đầy đủ của tám công cụ: buf, gitleaks, Java (Corretto), lychee, Maven, Node, oasdiff, pnpm (buf và oasdiff thêm ở đơn vị 03 của chặng 1; oasdiff không có trong registry của mise nên cài từ bản phát hành trên GitHub bằng backend `github:`).
 - `mise.lock` ghi đường dẫn tải và checksum cho các nền tảng, gồm `windows-x64` và `linux-x64` (`mise lock --platform windows-x64,linux-x64`).
 - Mọi lệnh công cụ chạy qua `mise exec -- <lệnh>`; `scripts/check.sh` bắt đầu bằng `mise install --locked`.
 - CI dùng `jdx/mise-action` (ghim bằng mã commit đầy đủ, kèm comment `v5`) để cài mise và các công cụ trong repo.
-- Gói npm ghim đúng phiên bản (không có `^`) trong `package.json` và `pnpm-lock.yaml`; thư viện và plugin Java ghim trong các `pom.xml` ([0017](0017-java-25-spring-boot-4-maven.md)). mise khoá công cụ dòng lệnh, không khoá các gói đó.
+- Gói npm ghim đúng phiên bản (không có `^`) trong `package.json` và `pnpm-lock.yaml`; công cụ npm mà cả gốc lẫn một gói workspace cùng khai, và thư viện mà từ hai gói workspace trở lên cùng dùng, thì ghim ở mục `catalog` của `pnpm-workspace.yaml`, còn `package.json` ghi `catalog:`; thư viện và plugin Java ghim trong các `pom.xml` ([0017](0017-java-25-spring-boot-4-maven.md)). mise khoá công cụ dòng lệnh, không khoá các gói đó.
 
-Phiên bản cụ thể chỉ ghi ở `mise.toml`, `mise.lock`, `package.json` và các `pom.xml`; trang này không chép lại số phiên bản để không bị cũ.
+Phiên bản cụ thể chỉ ghi ở `mise.toml`, `mise.lock`, `package.json`, `pnpm-workspace.yaml` và các `pom.xml`; trang này không chép lại số phiên bản để không bị cũ.
 
 ### Consequences
 

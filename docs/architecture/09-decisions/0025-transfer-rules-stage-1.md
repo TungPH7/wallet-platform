@@ -105,14 +105,14 @@ Loại "(c) Mỗi điểm một trang quyết định riêng", vì đa số đi�
 
 **Quyết định.** Header `Idempotency-Key`, bắt buộc, 1 đến 64 ký tự thuộc `[A-Za-z0-9_-]`. Duy nhất theo bộ (tenant, người gọi, khoá).
 
-Chỉ lệnh đã ghi mới giữ khoá. Lệnh bị từ chối hoặc gặp lỗi không giữ khoá: gửi lại cùng khoá thì lệnh được xét lại từ đầu, kể cả khi nội dung đã đổi. Lần gửi đồng thời đang chờ một lần đầu bị từ chối cũng được xét lại như vậy.
+Chỉ lệnh đã ghi mới giữ khoá. Lệnh bị từ chối, hoặc gặp lỗi mà chưa được ghi, thì không giữ khoá: gửi lại cùng khoá thì lệnh được xét lại từ đầu, kể cả khi nội dung đã đổi. Lỗi đúng lúc commit có thể để lại một lệnh đã ghi: khi đó khoá được giữ, và lần gửi lại nhận kết quả đã lưu. Lần gửi đồng thời đang chờ một lần đầu bị từ chối cũng được xét lại như vậy.
 
 | Trường hợp | Kết quả |
 | --- | --- |
 | Lần đầu, thành công | 201 |
 | Lần đầu đã ghi; gửi lại cùng khoá, cùng nội dung | 200, kết quả của lần đầu, header `Idempotent-Replayed: true` |
 | Lần đầu đã ghi; cùng khoá, khác nội dung | 422 `IDEMPOTENCY_KEY_REUSED` |
-| Lần đầu bị từ chối hoặc gặp lỗi; gửi lại cùng khoá, nội dung bất kỳ | Xét lại từ đầu, như một lần đầu |
+| Lần đầu bị từ chối, hoặc gặp lỗi mà chưa được ghi; gửi lại cùng khoá, nội dung bất kỳ | Xét lại từ đầu, như một lần đầu |
 | Thiếu khoá | 400 `IDEMPOTENCY_KEY_REQUIRED` |
 
 **Phương án khác.** Service tự nhận ra lệnh trùng bằng cách so nội dung trong một khoảng thời gian; khoá nằm trong thân của yêu cầu; gửi lại thì báo lỗi "đã xử lý" thay vì trả lại kết quả; lưu cả lệnh bị từ chối và trả lại đúng lời từ chối đó khi gửi lại.
@@ -126,7 +126,7 @@ Lệnh bị từ chối không giữ khoá (phiên điều phối quyết ngày 
 
 Lưu lời từ chối còn cần một bảng thứ hai, một lần ghi sống sót khi giao dịch chính bị huỷ, một quy tắc lỗi nào được lưu, và sửa sáu task.
 
-**Rủi ro đã chấp nhận, chủ dự án cần biết.** Một bản gửi trùng tới trễ của một lệnh đã bị từ chối có thể thành công về sau, nếu trong lúc đó ví gửi đã nhận thêm tiền. Mỗi khoá vẫn chỉ có tối đa một lệnh được ghi.
+**Rủi ro đã chấp nhận, chủ dự án cần biết.** Một bản gửi trùng tới trễ của một lệnh đã bị từ chối có thể thành công về sau, nếu trong lúc đó ví gửi đã nhận thêm tiền. Nếu trong lúc đó người dùng đã gửi một lệnh mới với khoá mới, bản trùng tới trễ vẫn có thể được ghi, và kết quả xấu nhất là hai lệnh chuyển. Mỗi khoá vẫn chỉ có tối đa một lệnh được ghi.
 
 **So với bản nháp chuẩn của IETF** [S3], là bản nháp, chưa phải RFC. Mã 400 khi thiếu khoá và 422 khi khoá dùng lại với nội dung khác là đúng khuyến nghị của nó. Ba chỗ khác:
 
