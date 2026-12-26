@@ -64,6 +64,11 @@ errors:
     messages:
       vi: Yêu cầu đến từ một trang không được phép.
       en: The request comes from a page that is not allowed.
+  - code: NOT_FOUND
+    status: 404
+    messages:
+      vi: Địa chỉ này không tồn tại.
+      en: This address does not exist.
   - code: WALLET_NOT_FOUND
     status: 404
     messages:
@@ -74,6 +79,11 @@ errors:
     messages:
       vi: Địa chỉ này không thuộc ví nào.
       en: No wallet service uses this address.
+  - code: METHOD_NOT_ALLOWED
+    status: 405
+    messages:
+      vi: Địa chỉ này không hỗ trợ thao tác đó.
+      en: This address does not support that method.
   - code: PAYLOAD_TOO_LARGE
     status: 413
     messages:

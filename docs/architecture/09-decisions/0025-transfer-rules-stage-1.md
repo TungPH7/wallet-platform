@@ -1,7 +1,7 @@
 ---
 title: "0025. Quy ước của lệnh chuyển tiền và của chặng 1"
 status: proposed
-date: 2026-12-26
+date: 2026-12-27
 decision-makers: chủ dự án
 ---
 
@@ -326,7 +326,8 @@ Lát Compose không có lớp biên: mỗi thành phần mở cổng riêng trê
 | 400 | `INVALID_AMOUNT`, `INVALID_CURRENCY`, `UNSUPPORTED_CURRENCY`, `INVALID_WALLET_NUMBER`, `INVALID_NOTE`, `MALFORMED_BODY`, `INVALID_LIMIT`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_INVALID` |
 | 401 | `UNAUTHENTICATED` |
 | 403 | `TENANT_MISMATCH`, `ORIGIN_NOT_ALLOWED` |
-| 404 | `WALLET_NOT_FOUND`, `UNKNOWN_TENANT_HOST` |
+| 404 | `NOT_FOUND`, `WALLET_NOT_FOUND`, `UNKNOWN_TENANT_HOST` |
+| 405 | `METHOD_NOT_ALLOWED` |
 | 413 | `PAYLOAD_TOO_LARGE` |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` |
 | 422 | `INSUFFICIENT_FUNDS`, `SAME_WALLET`, `IDEMPOTENCY_KEY_REUSED`, `BALANCE_LIMIT_EXCEEDED` |
@@ -335,6 +336,8 @@ Lát Compose không có lớp biên: mỗi thành phần mở cổng riêng trê
 | 504 | `UPSTREAM_TIMEOUT` |
 
 Mã nào sinh ra ở đâu thì xem điểm 1, 7, 8, 9 và task tương ứng. Thêm mã mới thì sửa cả điểm này lẫn dòng "Danh mục mã lỗi" trong mục "Hợp đồng dùng chung giữa các task" của kế hoạch.
+
+**Thêm ngày 2026-12-27, ở Task 8: `NOT_FOUND` và `METHOD_NOT_ALLOWED`.** Phiên điều phối quyết, chủ dự án soát sau. Bản đầu của danh mục không có mã cho đường dẫn hay phương thức không tồn tại, trong khi kế hoạch đòi mọi lỗi của API có `code` và hai ngôn ngữ. `NOT_FOUND` chỉ dùng cho đường dẫn không phải là một thao tác; không tìm thấy ví vẫn là `WALLET_NOT_FOUND`.
 
 **Phương án khác.** Mỗi service giữ danh mục và câu chữ của mình; API chỉ trả mã, giao diện tự giữ câu chữ.
 

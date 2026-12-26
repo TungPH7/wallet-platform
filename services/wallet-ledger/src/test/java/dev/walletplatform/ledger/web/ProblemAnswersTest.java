@@ -17,12 +17,15 @@ import java.net.Socket;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
@@ -30,6 +33,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Error answers for whatever goes wrong around the operations of the contract. */
 class ProblemAnswersTest {
@@ -131,19 +135,45 @@ class ProblemAnswersTest {
     assertThat(answer.body()).doesNotContain(SECRET);
   }
 
-  /** The catalog has no code for these, and the contract has no such operation. */
+  @ParameterizedTest
+  @ValueSource(strings = {"/", "/v1", "/v1/transfers/1", "/v2/wallets/me", "/error"})
+  void unknownPathIs404_IT06(String path) {
+    assertInBothLanguages("GET", path, "NOT_FOUND");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "GET,/v1/transfers,POST",
+    "PUT,/v1/transfers,POST",
+    "DELETE,/v1/wallets/me,GET",
+    "POST,/v1/wallets/me,GET",
+    "POST,/actuator/health/liveness,GET",
+    "POST,/actuator/health/readiness,GET",
+  })
+  void otherMethodIs405_IT06(String method, String path, String allowed) {
+    assertThat(assertInBothLanguages(method, path, "METHOD_NOT_ALLOWED").header("Allow"))
+        .contains(allowed);
+  }
+
+  /** Spring would read a form before it looks for a method that takes one. */
   @Test
-  void unknownPathAndMethodKeepTheirStatusWithoutACode() {
-    for (var path : new String[] {"/", "/v1", "/v1/transfers/1", "/v2/wallets/me", "/error"}) {
-      assertProblemWithoutCode(get(path), 404);
-    }
-    var get = get("/v1/transfers");
-    assertProblemWithoutCode(get, 405);
-    assertThat(get.header("Allow")).isEqualTo("POST");
-    assertProblemWithoutCode(
-        client.send("DELETE", "/v1/wallets/me", null, BodyPublishers.noBody()), 405);
-    assertProblemWithoutCode(get("/filter/status/418"), 418);
-    assertProblemWithoutCode(get("/filter/status/499"), 499);
+  void otherMethodWithABrokenFormIs405() {
+    assertProblem(
+        client.send(
+            "PUT",
+            "/v1/transfers",
+            null,
+            BodyPublishers.ofString("amount=%zz"),
+            "Content-Type",
+            "application/x-www-form-urlencoded"),
+        "METHOD_NOT_ALLOWED");
+  }
+
+  /** Any other mistake of the client: RFC 9110 lets a client treat each of them as a 400. */
+  @ParameterizedTest
+  @ValueSource(ints = {406, 417, 418, 431, 499})
+  void clientErrorWithoutACodeOfItsOwnIs400(int status) {
+    assertProblem(get("/filter/status/" + status), "MALFORMED_BODY");
   }
 
   @ParameterizedTest
@@ -153,6 +183,10 @@ class ProblemAnswersTest {
         "application/xml",
         "application/x-www-form-urlencoded",
         "application/problem+json",
+        // Without a boundary, and of a kind that is no form at all.
+        "multipart/form-data",
+        "multipart/form-data; boundary=x",
+        "multipart/mixed",
         "nonsense",
         "none"
       })
@@ -208,20 +242,68 @@ class ProblemAnswersTest {
         .isEqualTo(CATALOG.message("INTERNAL_ERROR", Locale.of("vi")));
   }
 
-  /** Not even HTTP, so the web server answers before the application sees it. */
+  static Stream<Arguments> requestsThatTomcatRefuses() {
+    return Stream.of(
+        Arguments.of("MALFORMED_BODY", "GET /v1/%zz HTTP/1.1", ""),
+        Arguments.of("MALFORMED_BODY", "GET /v1%2Fwallets HTTP/1.1", ""),
+        Arguments.of("MALFORMED_BODY", "GET /v1/%00 HTTP/1.1", ""),
+        Arguments.of("MALFORMED_BODY", "GET /v1 HTTP/1.1", "Long: " + "x".repeat(20_000)),
+        Arguments.of("MALFORMED_BODY", "POST /v1/transfers HTTP/1.1", "Content-Length: many"),
+        Arguments.of("MALFORMED_BODY", "POST /v1/transfers HTTP/1.1", "Expect: nonsense"),
+        Arguments.of("MALFORMED_BODY", "POST /v1/transfers HTTP/1.1", "Transfer-Encoding: odd"),
+        Arguments.of("MALFORMED_BODY", "GET /v1 HTTP/7.7", ""),
+        Arguments.of("METHOD_NOT_ALLOWED", "TRACE /v1/transfers HTTP/1.1", ""));
+  }
+
+  /** These never reach Spring: the web server answers them itself, in the same form. */
+  @ParameterizedTest
+  @MethodSource("requestsThatTomcatRefuses")
+  void requestThatTomcatRefusesIsAProblemToo_IT06(String code, String requestLine, String header)
+      throws IOException {
+    for (var language : new String[] {"vi", "en"}) {
+      var answer =
+          raw(
+              requestLine
+                  + "\r\nHost: localhost\r\nConnection: close\r\nAccept-Language: "
+                  + language
+                  + "\r\n"
+                  + (header.isEmpty() ? "" : header + "\r\n")
+                  + "\r\n");
+      assertThat(answer)
+          .startsWith("HTTP/1.1 " + CATALOG.status(code))
+          .containsIgnoringCase("content-type: application/problem+json")
+          .doesNotContainIgnoringCase("tomcat", "exception", "java", "<html");
+      var body =
+          new JsonMapper()
+              .readTree(answer.substring(answer.indexOf('{'), answer.lastIndexOf('}') + 1));
+      var message = CATALOG.message(code, Locale.of(language));
+      assertThat(body.propertyNames())
+          .containsExactlyInAnyOrder("type", "title", "status", "detail", "code");
+      assertThat(body.get("type").stringValue()).isEqualTo("about:blank");
+      assertThat(body.get("status").intValue()).isEqualTo(CATALOG.status(code));
+      assertThat(body.get("code").stringValue()).isEqualTo(code);
+      assertThat(body.get("title").stringValue()).isEqualTo(message);
+      assertThat(body.get("detail").stringValue()).isEqualTo(message);
+    }
+  }
+
+  /** Tomcat stops at the first line and never reads which language the client wants. */
   @Test
-  void requestThatTomcatRefusesTellsNothing() throws IOException {
+  void brokenRequestLineIsAnsweredInVietnamese() throws IOException {
+    assertThat(raw("GET /v1/{wallets} HTTP/1.1\r\nHost: localhost\r\nAccept-Language: en\r\n\r\n"))
+        .startsWith("HTTP/1.1 400")
+        .containsIgnoringCase("content-type: application/problem+json")
+        .contains(CATALOG.message("MALFORMED_BODY", Locale.of("vi")))
+        .doesNotContainIgnoringCase("tomcat", "exception", "java", "<html");
+  }
+
+  /** Sends bytes that no HTTP client would send. */
+  private static String raw(String request) throws IOException {
     var port = application.getEnvironment().getRequiredProperty("local.server.port", int.class);
     try (var socket = new Socket("localhost", port)) {
-      socket
-          .getOutputStream()
-          .write(
-              "GET /v1/{wallets} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
-                  .getBytes(StandardCharsets.US_ASCII));
-      var answer = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-      assertThat(answer)
-          .startsWith("HTTP/1.1 400")
-          .doesNotContainIgnoringCase("tomcat", "exception", "java");
+      socket.setSoTimeout(60_000);
+      socket.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
+      return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
     }
   }
 
@@ -237,11 +319,18 @@ class ProblemAnswersTest {
     assertThat(answer.header("Content-Type")).isEqualTo("application/problem+json");
   }
 
-  private static void assertProblemWithoutCode(Answer answer, int status) {
-    assertThat(answer.status()).as(answer.toString()).isEqualTo(status);
-    assertThat(answer.json().get("status").intValue()).isEqualTo(status);
-    assertThat(answer.json().has("code")).isFalse();
-    assertThat(answer.header("Content-Type")).isEqualTo("application/problem+json");
-    assertThat(answer.body()).doesNotContain(SECRET);
+  /** Vietnamese is the default. Gives the English answer. */
+  private static Answer assertInBothLanguages(String method, String path, String code) {
+    var vietnamese = client.send(method, path, null, BodyPublishers.noBody());
+    var english = client.send(method, path, null, BodyPublishers.noBody(), "Accept-Language", "en");
+    assertProblem(vietnamese, code);
+    assertProblem(english, code);
+    for (var field : new String[] {"title", "detail"}) {
+      assertThat(vietnamese.json().get(field).stringValue())
+          .isEqualTo(CATALOG.message(code, Locale.of("vi")));
+      assertThat(english.json().get(field).stringValue())
+          .isEqualTo(CATALOG.message(code, Locale.ENGLISH));
+    }
+    return english;
   }
 }

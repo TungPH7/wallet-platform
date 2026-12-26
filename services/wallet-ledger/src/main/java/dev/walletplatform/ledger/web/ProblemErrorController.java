@@ -2,9 +2,7 @@ package dev.walletplatform.ledger.web;
 
 import jakarta.servlet.RequestDispatcher;
 import org.springframework.boot.webmvc.error.ErrorController;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,6 +30,6 @@ class ProblemErrorController implements ErrorController {
             ? value
             // A client that calls this path itself. It is a path like any other unknown one.
             : HttpStatus.NOT_FOUND.value();
-    return problems.answer(HttpStatusCode.valueOf(status), new HttpHeaders(), request);
+    return problems.answer(Problems.codeOf(status), request);
   }
 }

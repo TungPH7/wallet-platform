@@ -13,7 +13,7 @@ Hiện có: lược đồ của sổ cái, dữ liệu mẫu, phần ghi bút to
 | `src/main/resources/db/migration/` | Migration SQL của Flyway: `V1` tạo bảng, `V2` chặn sửa và xoá bút toán |
 | `src/main/java/dev/walletplatform/ledger/posting/` | Ghi giao dịch và giao dịch đảo: `LedgerPostingService`. Nơi duy nhất ghi sổ khi service chạy |
 | `src/main/java/dev/walletplatform/ledger/transfer/` | Lệnh chuyển tiền và hai thao tác của API: `TransferService`, `TransferController`, `WalletController` |
-| `src/main/java/dev/walletplatform/ledger/web/` | Câu trả lời lỗi: `ProblemAdvice`, `LedgerErrorCode` |
+| `src/main/java/dev/walletplatform/ledger/web/` | Câu trả lời lỗi: `ProblemAdvice`, `LedgerErrorCode`; `ProblemReportValve` cho yêu cầu mà Tomcat tự từ chối |
 | `src/main/java/dev/walletplatform/ledger/security/` | `CallerContext`: tenant và người gọi của một yêu cầu |
 | `src/main/java/dev/walletplatform/ledger/database/` | Nguồn dữ liệu, giới hạn thời gian, phân loại lỗi của PostgreSQL |
 | `src/main/java/dev/walletplatform/ledger/sampledata/` | Migration 3, viết bằng Java: mở ví từ file dữ liệu mẫu |

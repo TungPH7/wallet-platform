@@ -15,7 +15,7 @@ import dev.walletplatform.ledger.posting.TestLedger.Wallet;
 import dev.walletplatform.testsupport.LatencyProxy;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -53,7 +53,9 @@ class DatabaseLimitsTest {
 
   private final LedgerDatabase database = LedgerPostgres.shared().newDatabase();
   private final JdbcClient observer = database.asApp();
-  private final AtomicBoolean delayTheCommit = new AtomicBoolean();
+
+  /** Runs once, after the last statement of the next transaction and before its COMMIT. */
+  private final AtomicReference<Runnable> beforeCommit = new AtomicReference<>();
 
   private ConfigurableApplicationContext application;
   private LedgerClient client;
@@ -99,8 +101,9 @@ class DatabaseLimitsTest {
             new TransactionExecutionListener() {
               @Override
               public void beforeCommit(TransactionExecution transaction) {
-                if (delayTheCommit.getAndSet(false)) {
-                  proxy.delayAnswers(DELAY);
+                var action = beforeCommit.getAndSet(null);
+                if (action != null) {
+                  action.run();
                 }
               }
             });
@@ -200,15 +203,36 @@ class DatabaseLimitsTest {
   void transferThatCommittedBeforeTheTimeoutIsReplayed_IT16() {
     start(SOCKET_LIMIT);
 
-    delayTheCommit.set(true);
+    beforeCommit.set(() -> proxy.delayAnswers(DELAY));
     assertTimedOut(transfer("K"));
-    assertThat(delayTheCommit).isFalse();
+    assertThat(beforeCommit).hasNullValue();
     assertThat(balanceWithoutProxy(sender)).isEqualTo(1_000 - 2 * 150);
 
     proxy.reset();
     var retry = transfer("K");
     assertThat(retry.status()).isEqualTo(200);
     assertThat(retry.header("Idempotent-Replayed")).isEqualTo("true");
+    assertThat(balanceWithoutProxy(sender)).isEqualTo(1_000 - 2 * 150);
+    assertThat(balanceWithoutProxy(recipient)).isEqualTo(2 * 150);
+  }
+
+  /** The other half: the COMMIT never reaches the server, so nothing was written. */
+  @Test
+  void transferCutOffBeforeItsCommitIsWrittenByTheRetry_IT16() throws InterruptedException {
+    start(SOCKET_LIMIT);
+    var before = contentsWithoutProxy();
+
+    beforeCommit.set(proxy::disconnect);
+    var cut = transfer("K");
+    assertThat(beforeCommit).hasNullValue();
+    assertThat(cut.code()).as(cut.toString()).isEqualTo("UPSTREAM_UNAVAILABLE");
+    assertThat(cut.status()).isEqualTo(503);
+    assertThat(contentsWithoutProxy()).isEqualTo(before);
+
+    proxy.reset();
+    Thread.sleep(IDLE);
+    var retry = transfer("K");
+    assertThat(retry.status()).as(retry.toString()).isEqualTo(201);
     assertThat(balanceWithoutProxy(sender)).isEqualTo(1_000 - 2 * 150);
     assertThat(balanceWithoutProxy(recipient)).isEqualTo(2 * 150);
   }

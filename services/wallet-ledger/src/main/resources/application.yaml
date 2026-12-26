@@ -3,6 +3,15 @@
 spring:
   application:
     name: wallet-ledger
+  # The API takes no forms. Left on, Spring would read them before it looks for the operation: past
+  # the limit on the size of a body, and a broken one would be an error 500.
+  servlet:
+    multipart:
+      enabled: false
+  mvc:
+    formcontent:
+      filter:
+        enabled: false
   datasource:
     url: ${LEDGER_DB_URL}
     username: ledger_app

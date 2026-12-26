@@ -17,6 +17,7 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -94,7 +95,7 @@ class TransferApiTest {
   @Test
   void missingIdempotencyKeyIs400_IT15() {
     assertRefused(
-        client.transfer(caller, null, transferBody(recipient.number(), 150, null)),
+        () -> client.transfer(caller, null, transferBody(recipient.number(), 150, null)),
         "IDEMPOTENCY_KEY_REQUIRED");
   }
 
@@ -103,19 +104,20 @@ class TransferApiTest {
   void malformedIdempotencyKeyIs400(String key) {
     var value = key.equals("65") ? "k".repeat(65) : key;
     assertRefused(
-        client.transfer(caller, value, transferBody(recipient.number(), 150, null)),
+        () -> client.transfer(caller, value, transferBody(recipient.number(), 150, null)),
         "IDEMPOTENCY_KEY_INVALID");
   }
 
   @Test
   void twoIdempotencyKeysAre400() {
     assertRefused(
-        client.transfer(
-            caller,
-            "K",
-            transferBody(recipient.number(), 150, null),
-            "Idempotency-Key",
-            "another-key"),
+        () ->
+            client.transfer(
+                caller,
+                "K",
+                transferBody(recipient.number(), 150, null),
+                "Idempotency-Key",
+                "another-key"),
         "IDEMPOTENCY_KEY_INVALID");
   }
 
@@ -155,7 +157,8 @@ class TransferApiTest {
       })
   void amountOutsideTheRulesIsRefused(String amount) {
     assertRefused(
-        client.transfer(caller, "K", body("\"" + recipient.number() + "\"", amount, "\"VND\"")),
+        () ->
+            client.transfer(caller, "K", body("\"" + recipient.number() + "\"", amount, "\"VND\"")),
         "INVALID_AMOUNT");
   }
 
@@ -207,14 +210,14 @@ class TransferApiTest {
   @ParameterizedTest
   @MethodSource("bodiesWithAWrongField")
   void wrongFieldIsRefusedWithItsOwnCode(String code, String body) {
-    assertRefused(client.transfer(caller, "K", body.replace("%s", recipient.number())), code);
+    assertRefused(() -> client.transfer(caller, "K", body.replace("%s", recipient.number())), code);
   }
 
   @Test
   void bodyThatIsNotUtf8Is400() {
     var body = transferBody(recipient.number(), 150, "é").getBytes(StandardCharsets.ISO_8859_1);
     assertRefused(
-        client.transfer(caller, "K", "application/json", BodyPublishers.ofByteArray(body)),
+        () -> client.transfer(caller, "K", "application/json", BodyPublishers.ofByteArray(body)),
         "MALFORMED_BODY");
   }
 
@@ -232,10 +235,10 @@ class TransferApiTest {
   @Test
   void noteLongerThan140IsRejected() {
     assertRefused(
-        client.transfer(caller, "K", transferBody(recipient.number(), 1, "x".repeat(141))),
+        () -> client.transfer(caller, "K", transferBody(recipient.number(), 1, "x".repeat(141))),
         "INVALID_NOTE");
     assertRefused(
-        client.transfer(caller, "K", transferBody(recipient.number(), 1, EMOJI.repeat(141))),
+        () -> client.transfer(caller, "K", transferBody(recipient.number(), 1, EMOJI.repeat(141))),
         "INVALID_NOTE");
 
     for (var note : new String[] {"x".repeat(140), EMOJI.repeat(140)}) {
@@ -275,13 +278,14 @@ class TransferApiTest {
   @Test
   void businessRulesAnswer422() {
     assertRefused(
-        client.transfer(caller, "K", transferBody(sender.number(), 150, null)), "SAME_WALLET");
+        () -> client.transfer(caller, "K", transferBody(sender.number(), 150, null)),
+        "SAME_WALLET");
     assertRefused(
-        client.transfer(caller, "K", transferBody(recipient.number(), 1_001, null)),
+        () -> client.transfer(caller, "K", transferBody(recipient.number(), 1_001, null)),
         "INSUFFICIENT_FUNDS");
     var full = ledger.openWallet(HIGHEST);
     assertRefused(
-        client.transfer(caller, "K", transferBody(full.number(), 1, null)),
+        () -> client.transfer(caller, "K", transferBody(full.number(), 1, null)),
         "BALANCE_LIMIT_EXCEEDED");
   }
 
@@ -295,10 +299,15 @@ class TransferApiTest {
     other.openWallet(0);
     var foreign = other.openWallet(0);
 
-    var foreignAnswer = client.transfer(caller, "K", transferBody(foreign.number(), 150, null));
+    var otherBefore = other.contents();
+
+    var foreignAnswer =
+        assertRefused(
+            () -> client.transfer(caller, "K", transferBody(foreign.number(), 150, null)),
+            "WALLET_NOT_FOUND");
+    assertThat(other.contents()).isEqualTo(otherBefore);
     var unknownAnswer = client.transfer(caller, "K", transferBody("9999999999", 150, null));
 
-    assertRefused(foreignAnswer, "WALLET_NOT_FOUND");
     assertThat(unknownAnswer.status()).isEqualTo(foreignAnswer.status());
     assertThat(unknownAnswer.body()).isEqualTo(foreignAnswer.body());
     assertThat(unknownAnswer.response().headers().map().keySet())
@@ -308,7 +317,8 @@ class TransferApiTest {
   @Test
   void callWithoutCallerContextIs401() {
     assertRefused(
-        client.transfer(null, "K", transferBody(recipient.number(), 150, null)), "UNAUTHENTICATED");
+        () -> client.transfer(null, "K", transferBody(recipient.number(), 150, null)),
+        "UNAUTHENTICATED");
     assertThat(client.wallet(null).status()).isEqualTo(401);
     assertThat(client.wallet(null).code()).isEqualTo("UNAUTHENTICATED");
   }
@@ -369,16 +379,16 @@ class TransferApiTest {
         .containsExactly(200, 401, 201, 200, 400, 401, 404, 422, 413, 415);
   }
 
-  /** The error of the catalog, with nothing written. */
-  private void assertRefused(Answer answer, String code) {
+  /** The call gets the error of the catalog and writes nothing. */
+  private Answer assertRefused(Supplier<Answer> call, String code) {
+    var before = ledger.contents();
+    var answer = call.get();
     assertThat(answer.code()).as(answer.toString()).isEqualTo(code);
     assertThat(answer.status()).isEqualTo(CATALOG.status(code));
     assertThat(answer.json().get("status").intValue()).isEqualTo(CATALOG.status(code));
     assertThat(answer.header("Content-Type")).isEqualTo("application/problem+json");
-    assertThat(ledger.balance(sender.id())).isEqualTo(1_000);
-    assertThat(ledger.balance(recipient.id())).isZero();
-    // The opening of the sender; a wallet that a test opened besides has two more.
-    assertThat(ledger.contents().entries()).isIn(2L, 4L);
+    assertThat(ledger.contents()).isEqualTo(before);
+    return answer;
   }
 
   /** A body with the three required fields, each written as it is given. */

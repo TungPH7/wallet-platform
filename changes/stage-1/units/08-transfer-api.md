@@ -27,9 +27,16 @@ Giải thích: [REST API](../../../docs/topics/architecture/rest-api.md), [ACID 
 
 ### Chủ dự án nên xem trước
 
-1. **404 và 405 không có `code`.** Danh mục ở 0025 điểm 22 không có mã cho đường dẫn hay phương thức không tồn tại. Service trả đúng mã trạng thái và cùng dạng JSON, không tự thêm mã. Muốn có thì thêm hai mã vào 0025 điểm 22 và kế hoạch.
+1. **Danh mục lỗi có thêm hai mã:** `NOT_FOUND` (404) cho đường dẫn không tồn tại và `METHOD_NOT_ALLOWED` (405). Bản đầu ở 0025 điểm 22 không có mã cho hai trường hợp này, trong khi kế hoạch đòi mọi lỗi có `code`. Phiên điều phối quyết ngày 2026-12-27; đã sửa ở 0025, kế hoạch và danh mục.
 2. **503 không có nghĩa là tiền chưa đi.** Hết giờ đúng lúc `COMMIT` thì lệnh có thể đã ghi. Gửi lại cùng khoá là an toàn (0030).
 3. **Ngoài test, mọi yêu cầu nhận 401** cho tới khi Task 9 nối token.
+
+### Quyết định của phiên điều phối
+
+| Quyết định | Lý do | Cái giá nếu sai |
+| --- | --- | --- |
+| Thêm `NOT_FOUND` và `METHOD_NOT_ALLOWED` vào danh mục | Kế hoạch đòi mọi lỗi có `code` và hai ngôn ngữ | Đổi hai mã ở 0025, kế hoạch, danh mục và nơi dùng chúng |
+| Ở vòng sửa này, thay lần chạy đủ `check.sh` trên máy bằng chạy từng bước trên máy cộng với CI trên commit cuối | Máy không bật được Keycloak trong giới hạn thời gian khi đang tải việc khác | Một commit hỏng trên nhánh của task, CI bắt được trước khi merge |
 
 ### Trường hợp kế hoạch để mở
 
@@ -46,6 +53,8 @@ Giải thích: [REST API](../../../docs/topics/architecture/rest-api.md), [ACID 
 | Hai header `Idempotency-Key` | `IDEMPOTENCY_KEY_INVALID` |
 | `Accept` không phải JSON | Vẫn trả JSON. 406 sau khi đã ghi sẽ báo lỗi cho một lệnh thành công |
 | `Accept-Language` lạ hoặc sai cú pháp | Tiếng Việt |
+| Lỗi 4xx mà danh mục không có mã, như 406, 417, 431 | 400 `MALFORMED_BODY`, theo cách RFC 9110 mục 15 cho đọc mã lạ |
+| Tomcat tự trả 501, 505 | 400 `MALFORMED_BODY`: lỗi ở yêu cầu, gửi lại không giúp được |
 | `title` và `detail` | Cùng một câu: danh mục có một câu cho mỗi mã |
 
 ### Lựa chọn khi làm
@@ -53,6 +62,8 @@ Giải thích: [REST API](../../../docs/topics/architecture/rest-api.md), [ACID 
 - **Thân yêu cầu được đọc bằng tay**, không gắn vào một lớp: mỗi trường có mã lỗi riêng, và số tiền không đi qua số thực.
 - **Bể kết nối dùng lại `socket-timeout`.** Để mặc định thì lời gọi trên kết nối đã nghỉ chờ lâu hơn giới hạn đã đặt.
 - **Log không có chi tiết lỗi của máy chủ** (`logServerErrorDetail=false`), vì chi tiết đó trích cả hàng dữ liệu.
+- **Yêu cầu Tomcat tự từ chối cũng trả dạng lỗi chung.** Tomcat cho thay lớp viết trang lỗi bằng thuộc tính `errorReportValveClass`; `ProblemReportValve` dùng nó.
+- **Tắt phần đọc biểu mẫu của Spring** (`multipart`, `formcontent`). Để bật thì biểu mẫu sai dạng thành 500 thay vì 415 hay 405.
 - **Không cần thêm quyền cho `ledger_app`**, nên không có migration mới.
 - **Không đổi hợp đồng** `wallet-ledger-v1.yaml`.
 
@@ -86,7 +97,7 @@ Tests run: 27, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.suppo
 Tests run: 13, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.support.tenants.TenantDirectoryTest
 Tests run: 19, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.support.yaml.YamlNodeTest
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.database.DatabaseFailureTest
-Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.database.DatabaseLimitsTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.database.DatabaseLimitsTest
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.database.DatabasePropertiesTest
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.health.HealthEndpointsTest
 Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.posting.LedgerPostingConcurrencyTest
@@ -97,7 +108,7 @@ Tests run: 12, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledge
 Tests run: 73, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.transfer.TransferApiTest
 Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.transfer.TransferCommandTest
 Tests run: 18, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.transfer.TransferServiceTest
-Tests run: 43, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.web.ProblemAnswersTest
+Tests run: 73, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.web.ProblemAnswersTest
 ```
 
 Mọi câu trả lời của hai thao tác trong các test đều được so với `wallet-ledger-v1.yaml`.
@@ -129,8 +140,40 @@ Phá từng chỗ, chạy các lớp test của phần đó, rồi trả về nh
 | Nhận trường lặp | `wrongFieldIsRefusedWithItsOwnCode` |
 | Không tính `note` vào mã băm | `noteIsReturnedAndReplayed_IT16`, `anyDifferenceInTheContentChangesTheHash`, `hashIsTheOneThatIsDocumented`, `sameKeyDifferentBodyIsRejected` |
 | Lệch một ở giới hạn trên của số tiền | `amountOutsideTheRulesIsRefused` |
+| Bỏ mã riêng của 404 | `unknownPathIs404_IT06` |
+| Bỏ mã riêng của 405 | `otherMethodIs405_IT06`, `otherMethodWithABrokenFormIs405`, `requestThatTomcatRefusesIsAProblemToo_IT06` |
+| Coi 501, 505 của Tomcat là lỗi máy chủ | `requestThatTomcatRefusesIsAProblemToo_IT06` |
+| Coi các mã 4xx khác là lỗi máy chủ | `clientErrorWithoutACodeOfItsOwnIs400`, `requestThatTomcatRefusesIsAProblemToo_IT06` |
+| Bật lại `multipart` | `otherMediaTypeIs415` |
+| Bật lại `formcontent` | `otherMethodWithABrokenFormIs405` |
+| Dùng lại trang lỗi của Tomcat | `requestThatTomcatRefusesIsAProblemToo_IT06`, `brokenRequestLineIsAnsweredInVietnamese` |
+| Bỏ qua ngôn ngữ khi Tomcat từ chối | `requestThatTomcatRefusesIsAProblemToo_IT06` |
+| Đổi mã trạng thái của `METHOD_NOT_ALLOWED` trong danh mục | `catalogEntriesHaveStatusAndBothLanguages_IT06` |
+| Từ chối chuyển cho chính mình nhưng vẫn ghi | `businessRulesAnswer422` |
+| Ghi xong trước khi gửi `COMMIT` | `transferCutOffBeforeItsCommitIsWrittenByTheRetry_IT16`, `transferThatCommittedBeforeTheTimeoutIsReplayed_IT16` |
+| Đổi mã của lỗi mất kết nối | `databaseThatIsGoneReturnsUpstreamUnavailable`, `transferCutOffBeforeItsCommitIsWrittenByTheRetry_IT16` |
 
 Lần đầu, không test nào hỏng khi chi tiết lỗi của máy chủ được đưa vào lỗi. `errorOfTheDatabaseDoesNotQuoteTheRow` được thêm và bắt được.
+
+Chỗ "từ chối nhưng vẫn ghi" lọt qua phép so cũ, vốn chỉ đòi số bút toán là 2 hoặc 4. Test nay so toàn bộ số giao dịch, số bút toán và số dư trước và sau lời gọi.
+
+### Kết nối đứt trước khi PostgreSQL nhận `COMMIT`
+
+`transferCutOffBeforeItsCommitIsWrittenByTheRetry_IT16` cắt kết nối sau câu lệnh cuối, ngay trước `COMMIT`. Kết quả: 503 `UPSTREAM_UNAVAILABLE`, sổ không đổi. Gửi lại cùng khoá thì nhận 201 và tiền chuyển đúng một lần.
+
+### Lỗi do Spring hoặc Tomcat tự trả
+
+Mọi câu trả lời lỗi có `code`. Vòng soát độc lập tìm ra các trường hợp chưa đúng; test của chúng được viết trước và hỏng trước khi sửa (28 hỏng, 1 lỗi trong `ProblemAnswersTest`).
+
+| Yêu cầu | Trước | Nay |
+| --- | --- | --- |
+| Đường dẫn không có | 404 không `code` | 404 `NOT_FOUND` |
+| Phương thức không có, kể cả `TRACE` | 405 không `code` | 405 `METHOD_NOT_ALLOWED` |
+| `multipart/form-data` thiếu boundary, `multipart/mixed` | 500 | 415 `UNSUPPORTED_MEDIA_TYPE` |
+| `PUT` với biểu mẫu sai dạng | 500 | 405 `METHOD_NOT_ALLOWED` |
+| `%zz`, `%2F`, `%00` trong đường dẫn; header quá dài; `Content-Length`, `Expect`, `Transfer-Encoding` hay phiên bản HTTP sai | Trang HTML của Tomcat | 400 `MALFORMED_BODY` |
+
+Dòng đầu của yêu cầu hỏng, như có `{` trong đường dẫn, thì Tomcat chưa đọc header: câu trả lời luôn bằng tiếng Việt.
 
 ### Proof IT-15
 
@@ -175,7 +218,7 @@ run 20: exit 0; Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
 
 Kết quả: đạt
 
-Đây là vòng thứ hai. Vòng thứ nhất dừng sau 8 lần: lần 6 thoát 1 với `Tests run: 1, Errors: 1`, bảy lần kia qua. Log của lần 6 bị lần sau ghi đè nên **không rõ nguyên nhân**. Một test được đếm thay vì hai cho thấy lỗi ở bước chuẩn bị của lớp, trước khi test nào chạy; đó là suy đoán. Vòng thứ hai giữ log của từng lần.
+Đây là vòng thứ hai. Vòng thứ nhất dừng sau 8 lần: lần 6 thoát 1 với `Tests run: 1, Errors: 1`, bảy lần kia qua. Log của lần 6 bị lần sau ghi đè, nên nguyên nhân chỉ là **khả năng cao, chưa chứng minh**: test không gọi được Docker. Người soát độc lập chạy lại 25 lần và giữ mọi log. Hai lần hỏng (11 và 18) có cùng dấu hiệu `Tests run: 1, Errors: 1`, và cả hai đều là `Could not find a valid Docker environment` ở bước chuẩn bị của lớp, trước khi test nào chạy. Vòng thứ hai giữ log của từng lần.
 
 ### Thời gian trả lời khi quá hạn
 
@@ -214,11 +257,10 @@ GET /v1/wallets/me                                  401 UNAUTHENTICATED, câu ti
 GET /v1/wallets/me, Accept-Language: en,
     kèm header Test-Caller mà chỉ test hiểu         401 UNAUTHENTICATED, câu tiếng Anh
 GET /v1/wallets/me?<tên thuộc tính>=alpha           401 UNAUTHENTICATED
-GET /v1/unknown                                     404, không có code
 GET /actuator/health/readiness                      200 {"status":"UP"}
 ```
 
-Lát và dữ liệu của nó đã được dừng và xoá sau khi thử.
+Lát và dữ liệu của nó đã được dừng và xoá sau khi thử. Lần chạy này có trước vòng sửa bên dưới; câu trả lời 404 và 405 sau khi sửa chỉ kiểm bằng test.
 
 ### Độ phủ
 
@@ -226,12 +268,39 @@ Ngưỡng: 85% dòng, 80% nhánh cho mỗi module.
 
 | Module | Dòng | Nhánh |
 | --- | --- | --- |
-| `wallet-ledger` | 580/589 (98,5%) | 185/188 (98,4%) |
+| `wallet-ledger` | 602/612 (98,4%) | 190/196 (96,9%) |
 | `platform-support` | 98/101 (97,0%) | 47/48 (97,9%) |
 
 ### Toàn bộ kiểm tra
 
-`bash scripts/check.sh` thoát 0 ở lần thứ tư, trên cây mã đã commit:
+**Vòng sửa sau soát: `bash scripts/check.sh` chưa thoát 0 trên máy.** Hai lần chạy đều thoát 1 ở bước Nx: 122 trên 124 việc qua, hỏng `@wallet-platform/test-support:test` và `@wallet-platform/deploy:test` với cùng thông điệp:
+
+```text
+Error: Keycloak did not start: URL /health/ready not accessible after 180000ms
+```
+
+Nguyên nhân: máy quá tải vì việc khác. Log của container cho thấy Keycloak vẫn khởi động bình thường, không có lỗi, nhưng quá chậm so với giới hạn. Vòng này không sửa hai gói đó, và không đổi kiểm tra hay giới hạn nào.
+
+Các bước còn lại của `check.sh` được chạy tay từng lệnh, đều thoát 0:
+
+| Bước | Lệnh |
+| --- | --- |
+| Lint, typecheck, mọi project | `mise exec -- pnpm nx run-many -t lint typecheck` |
+| Test, trừ hai project trên | `mise exec -- pnpm nx run-many -t test --exclude=@wallet-platform/test-support,@wallet-platform/deploy` |
+| Định dạng Java | `mise exec -- mvn -q spotless:check` |
+| Tài liệu | `mise exec -- pnpm docs:check` |
+| Sơ đồ C4 | `bash scripts/c4.sh check` |
+| Trang web tài liệu | `mise exec -- pnpm nx build docs-site` |
+| ShellCheck | `git ls-files -z -- '*.sh' \| xargs -0 mise exec -- shellcheck --format=gcc` |
+| Test của script | từng file `scripts/test/*.test.sh` |
+| Độ phủ | `mise exec -- pnpm nx run-many -t coverage --excludeTaskDependencies` |
+| Giá trị viết cứng | `bash scripts/check-no-hardcoded-values.sh` |
+
+Lệnh test lấy phần lớn kết quả từ bộ đệm của Nx: các test đó đã chạy và qua trong hai lần `check.sh` ở trên, trên cùng mã.
+
+Kết quả của cả script cho commit cuối là kết quả CI của pull request #28.
+
+**Lần giao đầu**, trước vòng sửa, `bash scripts/check.sh` thoát 0 ở lần thứ tư, trên cây mã đã commit:
 
 ```text
 NX   124 tasks: 124 succeeded, 100 cached
@@ -253,12 +322,13 @@ Hai test cuối có từ trước đơn vị này. Mức 5 giây của chúng qu
 
 ### Chưa chạy, chưa xác nhận
 
+- Mã 403 do Spring hay một filter tự trả sẽ thành 400 `MALFORMED_BODY`: danh mục chỉ có hai mã 403 với nghĩa riêng. Hiện không có gì trả 403; Task 9 phải tự ném `TENANT_MISMATCH`.
 - Tổng thời gian của một yêu cầu không có giới hạn riêng; chỉ từng lời gọi tới PostgreSQL có (0030).
-- Hỏng ở giữa lúc service gửi `COMMIT` và PostgreSQL nhận nó: chưa dựng lại. Test chỉ dựng trường hợp PostgreSQL đã nhận mà câu trả lời tới muộn.
 
 ## Docs touched
 
 - `docs/architecture/09-decisions/0030-database-time-limits.md`: trang mới, `proposed`.
+- `docs/architecture/09-decisions/0025-transfer-rules-stage-1.md`, `changes/stage-1/plan.md`: hai mã lỗi mới.
 - `docs/architecture/09-decisions/0029-ledger-posting-concurrency.md`: thêm giới hạn chờ khoá đã có từ Task 8.
 - `docs/topics/architecture/rest-api.md`: service đã trả lời, cách so nội dung, các điểm về lỗi.
 - `docs/topics/data/acid-transactions.md`: giới hạn chờ khoá, hết giờ ở `COMMIT`.

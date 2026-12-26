@@ -25,14 +25,13 @@ class DatabaseConfiguration {
         "options", "-c statement_timeout=" + limits.statementTimeout().toMillis());
     dataSource.addDataSourceProperty(
         "socketTimeout", String.valueOf(limits.socketTimeout().toSeconds()));
-    // The pool asks a connection that has been idle whether it still works, with a limit of its
-    // own,
-    // and then a caller may wait for a new one. With the limit of the socket for both, a call on an
-    // idle connection fails as early as one on a busy connection.
+    // The pool asks a connection that has been idle whether it still works, within a limit of the
+    // pool. After that a caller may wait for a new connection. Both get the limit of the socket, so
+    // a call on an idle connection fails as early as one on a busy connection.
     dataSource.setConnectionTimeout(limits.socketTimeout().toMillis());
     dataSource.setValidationTimeout(limits.socketTimeout().toMillis());
-    // The detail of a server error quotes the row, and so would bring the note of a transfer into
-    // the log.
+    // The detail of a server error quotes the row, and would bring the note of a transfer into the
+    // log.
     dataSource.addDataSourceProperty("logServerErrorDetail", "false");
     return dataSource;
   }

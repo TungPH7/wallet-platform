@@ -90,12 +90,20 @@ Khi kết nối đã đóng, Spring vẫn thử huỷ giao dịch và lỗi củ
 
 ## Lỗi của API
 
-Mọi ngoại lệ đi qua một lớp `@RestControllerAdvice`, [ProblemAdvice](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/web/ProblemAdvice.java). Lỗi xảy ra trước controller, ví dụ trong một filter, thì không qua đó: máy chủ web chuyển nó tới `/error`, và `ProblemErrorController` trả lời cùng một dạng. Dạng của lỗi: [REST API](../architecture/rest-api.md).
+Mọi ngoại lệ đi qua một lớp `@RestControllerAdvice`, [ProblemAdvice](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/web/ProblemAdvice.java). Lỗi xảy ra trước controller, ví dụ trong một filter, thì không qua đó: máy chủ web chuyển nó tới `/error`, và `ProblemErrorController` trả lời cùng một dạng.
+
+Có yêu cầu sai tới mức Tomcat từ chối trước khi chọn được ứng dụng, ví dụ đường dẫn có `%zz` hay header quá dài. Chúng không tới `/error`; mặc định Tomcat trả một trang HTML. Tomcat cho thay lớp viết trang đó bằng thuộc tính `errorReportValveClass` của Host, và [ProblemReportValve](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/web/ProblemReportValve.java) dùng nó để trả cùng dạng lỗi.
+
+Spring Boot bật sẵn hai phần đọc thân yêu cầu trước khi tìm controller: biểu mẫu nhiều phần (`multipart`) và biểu mẫu của `PUT`, `PATCH`, `DELETE`. Thân sai dạng khi đó thành lỗi 500. Sổ cái không nhận biểu mẫu nào nên tắt cả hai.
+
+Dạng của lỗi: [REST API](../architecture/rest-api.md).
 
 ## Nguồn
 
 Đọc ngày 2026-12-26:
 
+- Thuộc tính `errorReportValveClass`: <https://tomcat.apache.org/tomcat-11.0-doc/config/host.html>, đọc ngày 2026-12-27.
+- `spring.servlet.multipart.enabled`, `spring.mvc.formcontent.filter.enabled`, mặc định đều bật: <https://docs.spring.io/spring-boot/appendix/application-properties/index.html>, đọc ngày 2026-12-27.
 - Problem Details và `ResponseEntityExceptionHandler`: <https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html>.
 - Flyway trong Spring Boot 4.2.0: <https://docs.spring.io/spring-boot/how-to/data-initialization.html>.
 - Kiểm khoẻ: <https://docs.spring.io/spring-boot/reference/actuator/endpoints.html>, mục "Kubernetes Probes".

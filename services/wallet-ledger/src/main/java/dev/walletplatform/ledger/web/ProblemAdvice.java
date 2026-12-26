@@ -56,6 +56,6 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
     if (status.is5xxServerError()) {
       log.error("Unexpected failure", e);
     }
-    return problems.answer(status, headers, request);
+    return problems.answer(Problems.codeOf(status.value()), headers, request);
   }
 }

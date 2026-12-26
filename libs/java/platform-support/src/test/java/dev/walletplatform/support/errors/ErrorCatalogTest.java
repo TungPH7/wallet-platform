@@ -21,40 +21,35 @@ class ErrorCatalogTest {
 
   /** The codes and statuses that decision 0025, point 22, lists. */
   private static final Map<Integer, List<String>> CODES =
-      Map.of(
-          400,
-          List.of(
-              "INVALID_AMOUNT",
-              "INVALID_CURRENCY",
-              "UNSUPPORTED_CURRENCY",
-              "INVALID_WALLET_NUMBER",
-              "INVALID_NOTE",
-              "MALFORMED_BODY",
-              "INVALID_LIMIT",
-              "IDEMPOTENCY_KEY_REQUIRED",
-              "IDEMPOTENCY_KEY_INVALID"),
-          401,
-          List.of("UNAUTHENTICATED"),
-          403,
-          List.of("TENANT_MISMATCH", "ORIGIN_NOT_ALLOWED"),
-          404,
-          List.of("WALLET_NOT_FOUND", "UNKNOWN_TENANT_HOST"),
-          413,
-          List.of("PAYLOAD_TOO_LARGE"),
-          415,
-          List.of("UNSUPPORTED_MEDIA_TYPE"),
-          422,
-          List.of(
-              "INSUFFICIENT_FUNDS",
-              "SAME_WALLET",
-              "IDEMPOTENCY_KEY_REUSED",
-              "BALANCE_LIMIT_EXCEEDED"),
-          500,
-          List.of("INTERNAL_ERROR"),
-          503,
-          List.of("UPSTREAM_UNAVAILABLE", "DEPENDENCY_TIMEOUT"),
-          504,
-          List.of("UPSTREAM_TIMEOUT"));
+      Map.ofEntries(
+          Map.entry(
+              400,
+              List.of(
+                  "INVALID_AMOUNT",
+                  "INVALID_CURRENCY",
+                  "UNSUPPORTED_CURRENCY",
+                  "INVALID_WALLET_NUMBER",
+                  "INVALID_NOTE",
+                  "MALFORMED_BODY",
+                  "INVALID_LIMIT",
+                  "IDEMPOTENCY_KEY_REQUIRED",
+                  "IDEMPOTENCY_KEY_INVALID")),
+          Map.entry(401, List.of("UNAUTHENTICATED")),
+          Map.entry(403, List.of("TENANT_MISMATCH", "ORIGIN_NOT_ALLOWED")),
+          Map.entry(404, List.of("NOT_FOUND", "WALLET_NOT_FOUND", "UNKNOWN_TENANT_HOST")),
+          Map.entry(405, List.of("METHOD_NOT_ALLOWED")),
+          Map.entry(413, List.of("PAYLOAD_TOO_LARGE")),
+          Map.entry(415, List.of("UNSUPPORTED_MEDIA_TYPE")),
+          Map.entry(
+              422,
+              List.of(
+                  "INSUFFICIENT_FUNDS",
+                  "SAME_WALLET",
+                  "IDEMPOTENCY_KEY_REUSED",
+                  "BALANCE_LIMIT_EXCEEDED")),
+          Map.entry(500, List.of("INTERNAL_ERROR")),
+          Map.entry(503, List.of("UPSTREAM_UNAVAILABLE", "DEPENDENCY_TIMEOUT")),
+          Map.entry(504, List.of("UPSTREAM_TIMEOUT")));
 
   private final ErrorCatalog catalog = ErrorCatalog.load();
 

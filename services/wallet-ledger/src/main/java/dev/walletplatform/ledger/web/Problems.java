@@ -3,8 +3,6 @@ package dev.walletplatform.ledger.web;
 import dev.walletplatform.support.errors.ErrorCatalog;
 import java.net.URI;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -24,53 +22,45 @@ class Problems {
 
   private final ErrorCatalog catalog = ErrorCatalog.load();
 
-  ResponseEntity<Object> answer(LedgerErrorCode code, WebRequest request) {
-    return answer(code, new HttpHeaders(), request);
-  }
-
   /**
-   * The answer for a status that Spring or the web server chose. An unknown path and a method that
-   * the path does not have (404, 405) get no code: the catalog has none for them, and they are not
-   * operations of the contract.
+   * The code for a status that Spring or the web server chose. Every status gets one. RFC 9110
+   * section 15 has clients treat a status they do not know as the x00 of its class; a status that
+   * the catalog does not have is answered that way at once.
    */
-  ResponseEntity<Object> answer(HttpStatusCode status, HttpHeaders headers, WebRequest request) {
-    if (status.is5xxServerError()) {
-      return answer(LedgerErrorCode.INTERNAL_ERROR, headers, request);
-    }
-    return switch (status.value()) {
-      case 400 -> answer(LedgerErrorCode.MALFORMED_BODY, headers, request);
-      case 401 -> answer(LedgerErrorCode.UNAUTHENTICATED, headers, request);
-      case 413 -> answer(LedgerErrorCode.PAYLOAD_TOO_LARGE, headers, request);
-      case 415 -> answer(LedgerErrorCode.UNSUPPORTED_MEDIA_TYPE, headers, request);
-      default -> {
-        var problem = ProblemDetail.forStatus(status);
-        var known = HttpStatus.resolve(status.value());
-        if (known != null) {
-          problem.setTitle(known.getReasonPhrase());
-        }
-        yield answer(problem, headers);
-      }
+  static LedgerErrorCode codeOf(int status) {
+    return switch (status) {
+      case 401 -> LedgerErrorCode.UNAUTHENTICATED;
+      case 404 -> LedgerErrorCode.NOT_FOUND;
+      case 405 -> LedgerErrorCode.METHOD_NOT_ALLOWED;
+      case 413 -> LedgerErrorCode.PAYLOAD_TOO_LARGE;
+      case 415 -> LedgerErrorCode.UNSUPPORTED_MEDIA_TYPE;
+      // Tomcat's answer to a transfer coding, a method or an HTTP version that it does not know.
+      // The request is at fault: sending it again, as a client may after a 5xx, would not help.
+      case 501, 505 -> LedgerErrorCode.MALFORMED_BODY;
+      default -> status >= 500 ? LedgerErrorCode.INTERNAL_ERROR : LedgerErrorCode.MALFORMED_BODY;
     };
   }
 
-  private ResponseEntity<Object> answer(
-      LedgerErrorCode code, HttpHeaders headers, WebRequest request) {
-    var languages = request.getHeaderValues(HttpHeaders.ACCEPT_LANGUAGE);
-    var locale =
-        ErrorCatalog.preferredLocale(languages == null ? null : String.join(",", languages));
+  ProblemDetail problem(LedgerErrorCode code, String acceptLanguage) {
     var problem = ProblemDetail.forStatus(catalog.status(code.name()));
-    var message = catalog.message(code.name(), locale);
+    var message = catalog.message(code.name(), ErrorCatalog.preferredLocale(acceptLanguage));
+    problem.setType(NO_TYPE);
     problem.setTitle(message);
     problem.setDetail(message);
     problem.setProperty("code", code.name());
-    return answer(problem, headers);
+    return problem;
   }
 
-  private static ResponseEntity<Object> answer(ProblemDetail problem, HttpHeaders headers) {
-    problem.setType(NO_TYPE);
+  ResponseEntity<Object> answer(LedgerErrorCode code, HttpHeaders headers, WebRequest request) {
+    var languages = request.getHeaderValues(HttpHeaders.ACCEPT_LANGUAGE);
+    var problem = problem(code, languages == null ? null : String.join(",", languages));
     return ResponseEntity.status(problem.getStatus())
         .headers(headers)
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .body(problem);
+  }
+
+  ResponseEntity<Object> answer(LedgerErrorCode code, WebRequest request) {
+    return answer(code, new HttpHeaders(), request);
   }
 }

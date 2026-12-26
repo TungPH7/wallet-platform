@@ -84,7 +84,9 @@ Mọi lỗi là `application/problem+json` (RFC 9457): `type`, `title`, `status`
 Mã, mã trạng thái và câu chữ hai ngôn ngữ nằm trong một file: [error-codes.yaml](../../../contracts/errors/error-codes.yaml). Vài điểm của sổ cái:
 
 - **Lỗi không mong đợi** chỉ trả `INTERNAL_ERROR`. Tên bảng, tên lớp, câu SQL chỉ có trong log.
-- **Đường dẫn hay phương thức không có** trả 404, 405 cùng dạng JSON nhưng không có `code`, vì danh mục không có mã cho chúng.
+- **Đường dẫn không có** trả 404 `NOT_FOUND`, khác với 404 `WALLET_NOT_FOUND` của lệnh chuyển. **Phương thức không có** trả 405 `METHOD_NOT_ALLOWED`, kèm header `Allow`.
+- **Lỗi khác của bên gọi** mà danh mục không có mã riêng, như header quá dài, trả 400 `MALFORMED_BODY`. RFC 9110 mục 15 cho bên gọi coi mọi mã 4xx lạ như 400.
+- **Yêu cầu sai tới mức Tomcat từ chối**, như `%zz` trong đường dẫn, cũng nhận cùng dạng lỗi. Riêng khi dòng đầu của yêu cầu đã hỏng, Tomcat không đọc tới header nên câu trả lời luôn bằng tiếng Việt.
 - **Header `Accept` bị bỏ qua**, câu trả lời luôn là JSON. Nếu trả 406 sau khi đã ghi, bên gọi sẽ thấy lỗi cho một lệnh thành công.
 - **Trường lạ trong thân yêu cầu bị bỏ qua**; trường lặp hai lần thì bị từ chối, vì không biết bên gọi muốn giá trị nào.
 
