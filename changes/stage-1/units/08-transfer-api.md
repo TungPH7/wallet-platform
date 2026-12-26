@@ -13,7 +13,7 @@ title: "Đơn vị 08: lệnh chuyển tiền và khoá chống trùng"
 
 ## Pull request
 
-chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/28>. Kết quả CI của commit cuối xem ở pull request #28.
 
 ## What changed and why
 
