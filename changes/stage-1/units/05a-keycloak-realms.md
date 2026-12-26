@@ -13,6 +13,7 @@ title: "Đơn vị 05a: realm Keycloak, theme và file tenant"
   - `docs: record pull request and ci evidence for stage 1 task 5a`: liên kết pull request và bằng chứng từ CI.
   - `fix: disable the account console and harden realm tests`: bốn điểm của vòng soát, xem "Vòng sửa 1".
   - `docs: record the exemption for script-only keycloak frames`: quyết định của phiên điều phối về ba file chỉ có script.
+  - `docs: record the keycloak form_post page as an open item`: xem "Vòng sửa 2".
 
 ## Pull request
 
@@ -38,6 +39,12 @@ Giải thích: [Keycloak](../../../docs/topics/identity-security/keycloak.md). C
 - *Lý do:* chúng được nạp trong khung ẩn để kiểm phiên, chỉ chứa script, và theme không sửa được chúng. Chặn chúng có thể làm hỏng bước kiểm phiên của luồng đăng nhập mà không được lợi gì nhìn thấy được.
 - *Cái giá nếu sai:* một bản Keycloak mới thêm chữ vào một trong ba file; khi đó test hỏng và việc miễn được xét lại. Hoặc chủ dự án hiểu điều cấm là áp cho mọi phản hồi HTML; khi đó phải làm theo phương án khác.
 - *Phương án khác:* chặn ba đường dẫn ở lớp biên (Task 23a, Task 24) rồi kiểm lại luồng đăng nhập.
+
+**Trang form_post của Keycloak: chưa đạt, còn mở.** Phiên điều phối đã quyết ngày 2026-12-26: trang này **không** được miễn.
+
+- *Lý do:* trình duyệt tắt JavaScript thì trang hiện chữ mà không có dòng thông báo. Miễn nó là tạo ngoại lệ cho điều cấm 4, và chỉ chủ dự án làm được việc đó.
+- *Việc phải làm:* chặn trước khi lộ ra ngoài loopback. Task 23a chặn ở lớp biên, Task 24 kiểm từ đầu tới cuối.
+- *Cái giá nếu sai:* có một đường vòng không chặn được ở lớp biên; khi đó Task 23a dừng, và chủ dự án phải chọn giữa miễn trang này và cách khác.
 
 ### Lựa chọn khi làm
 
@@ -207,8 +214,9 @@ Vòng soát độc lập kết luận đạt, với bốn điểm nhỏ. Cả b�
 | Đăng nhập, lỗi, đăng xuất, thiết bị, quên mật khẩu, đăng ký, broker, 404 | client gọi tới, hoặc không có | Có, qua `footer.ftl` |
 | Trang tài khoản `/account` và REST API của nó | `account`; trang đăng nhập bằng `account-console` | Không: nay tắt, trả 404 |
 | `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html` | không | Không: [miễn theo quyết định của phiên điều phối](#chủ-dự-án-cần-quyết) |
+| Trang form_post, khi `response_mode` là `form_post` hoặc `form_post.jwt` | mọi client có địa chỉ quay lại hợp lệ, gồm `security-admin-console` có sẵn | Không: **chưa đạt, mở: chặn trước khi lộ ra ngoài loopback (Task 23a)** |
 
-Tài liệu đã đọc không nói cách tắt trang tài khoản theo realm. `AccountLoader.java` trả "account management not enabled" khi client `account` thiếu hoặc bị tắt, nên hai file realm khai `account` và `account-console` với `enabled: false`. Khai riêng `account-console` thì Keycloak dừng lúc nhập với `Duplicate resource error`.
+Tài liệu đã đọc không nói cách tắt trang tài khoản theo realm. [`AccountLoader.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/account/AccountLoader.java) trả "account management not enabled" khi client `account` thiếu hoặc bị tắt, nên hai file realm khai `account` và `account-console` với `enabled: false`. Khai riêng `account-console` thì Keycloak dừng lúc nhập với `Duplicate resource error`.
 
 `scriptOnlyFramesShowNoText_IT07` giữ điều kiện miễn: bỏ thẻ `script`, `style` và ghi chú thì phần chữ còn lại phải rỗng. Để thấy test hỏng, trang đăng nhập được tạm thêm vào danh sách, rồi hoàn nguyên:
 
@@ -261,6 +269,51 @@ ERROR [...ExecutionExceptionHandler] (main) ERROR: Duplicate resource error
 
 Khi hết thời gian mà container vẫn chạy, lỗi kèm những dòng log cuối. Mọi mật khẩu sinh lúc chạy được thay bằng `***`; `startFailureShowsTheLastOutputWithoutSecrets` kiểm điều này.
 
+### Vòng sửa 2
+
+Vòng soát lại tìm ra một trang thứ tư không có dòng thông báo, và một nguồn thiếu liên kết cố định. Liên kết đã thêm. Trang được ghi là việc còn mở.
+
+**Tái hiện.** Một container Keycloak `26.8.4` nạp ba realm: `alpha` đúng file của nhánh; `gamma` là bản sao ngoài repo có thêm địa chỉ quay lại cho `wallet-web` và một người dùng thử; `delta` là `gamma` có thêm một client policy. Trang trả về, rút gọn:
+
+```text
+<TITLE>OIDC Form_Post Response</TITLE> ... <BODY Onload="document.forms[0].submit()">
+<NOSCRIPT> <P>JavaScript is disabled. We strongly recommend to enable it. Click the button below to continue .</P>
+<INPUT name="continue" TYPE="SUBMIT" VALUE="CONTINUE" /> </NOSCRIPT>
+```
+
+| Yêu cầu tới địa chỉ xin đăng nhập, `GET` và `POST` như nhau trừ khi ghi khác | Trả về |
+| --- | --- |
+| `alpha`, `security-admin-console`, `form_post`, `prompt=none` | 200, trang form_post |
+| `alpha`, `wallet-web` (chưa có địa chỉ quay lại) | 400, có dòng thông báo |
+| `gamma`, `wallet-web`, `form_post` hoặc `form_post.jwt`, `prompt=none` | 200, trang form_post |
+| như trên, không `prompt` nhưng scope sai, `response_type` sai, hoặc thiếu PKCE | 200, trang form_post |
+| `form_post` hợp lệ, không `prompt` | 200, trang đăng nhập có dòng thông báo; đăng nhập xong thì là trang form_post |
+| `client_id` lạ, `redirect_uri` sai hoặc thiếu | 400, có dòng thông báo |
+| `query`, `query.jwt`, `fragment` | 302, không có trang |
+| chế độ chỉ nằm trong `request` (JWT không ký) | 200, trang form_post |
+| chế độ gửi trước qua PAR bằng `security-admin-console`, rồi `request_uri` (chỉ thử `GET`) | 200, trang form_post |
+| `/login-actions/authenticate`, `required-action`, `registration`, `reset-credentials` với `client_data` chứa `form_post` (chỉ thử `GET`) | chưa đăng nhập (chỉ thử `authenticate`): 400, có dòng thông báo; đã đăng nhập: 200, trang form_post |
+
+**Có thiết lập nào của Keycloak chặn được không: không tìm thấy.** Tra ngày 2026-12-26, tài liệu và mã nguồn ở nhãn `26.8.4`:
+
+- Trang <https://www.keycloak.org/securing-apps/specifications> chỉ ghi "OAuth 2.0 Form Post Response Mode", "Supported". Toàn bộ tài liệu ở nhãn này không có thiết lập nào của realm hay client nói tới `form_post`.
+- Client Policies (<https://www.keycloak.org/docs/latest/server_admin/#client_policies>): mục gần nhất trong danh sách executor là "Enforce Response Type of OIDC Hybrid Flow including ID Token used as detached signature", nói về `response_type`. [`SecureResponseTypeExecutor.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/clientpolicy/executor/SecureResponseTypeExecutor.java) với `response_type=code` chỉ nhận `response_mode=jwt`. Đã thử trên `delta`: đăng nhập bình thường bị từ chối (`invalid_request`), còn yêu cầu `form_post` **vẫn trả trang form_post**, vì [`AuthorizationEndpoint.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint.java) gửi lỗi của policy về client theo đúng chế độ được xin.
+- [`OIDCRedirectUriBuilder.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/protocol/oidc/utils/OIDCRedirectUriBuilder.java) chọn trang theo chế độ, không đọc thiết lập nào.
+
+**Rà các trang khác dựng ngoài theme.** Tìm mọi chỗ dựng HTML trong `services` và `saml-core` của nhãn này, rồi gọi 43 địa chỉ bằng `GET` và 25 bằng `POST` trên `alpha`, không đăng nhập: đăng xuất và xác nhận đăng xuất, thiết bị, CIBA, PAR, token, introspect, userinfo, revoke, certs, đăng ký client, broker, SAML, docker, authz, `.well-known`, `login-actions`. Mọi phản hồi HTML có dòng thông báo; phần còn lại là JSON hoặc thân rỗng.
+
+Mã nguồn còn hai trang viết cứng khác dưới `/realms/<id>/`, không mở được ở realm này:
+
+- [`BaseSAML2BindingBuilder.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/saml-core/src/main/java/org/keycloak/saml/BaseSAML2BindingBuilder.java) hiện "Redirecting, please wait." khi trả lời một client hay nhà cung cấp danh tính SAML. Realm không có cái nào.
+- [`SpnegoAuthenticator.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/authentication/authenticators/browser/SpnegoAuthenticator.java), cho đăng nhập Kerberos. Realm không cấu hình Kerberos.
+
+Thêm một trong hai vào realm thì phải xét lại quy tắc.
+
+### Việc còn mở
+
+- **Trang form_post không có dòng thông báo.** Chặn ở Task 23a, trước khi có route tới `/realms/<id>`; kiểm ở Task 24.
+- Chặn theo tên tham số không thấy được chế độ nằm trong `request`, trong yêu cầu đã gửi qua PAR, và trong `client_data`. Hai đường đầu chặn được bằng cách từ chối cả tham số và địa chỉ PAR, nếu ứng dụng ví không dùng chúng (Task 5b chọn). `client_data` thì chính Keycloak đặt vào địa chỉ của trang đăng nhập, nên không từ chối cả tham số được; chưa có cách chặn đã kiểm.
+
 ### Chưa chạy, chưa xác nhận
 
 - Docker Desktop tắt thật: Docker trên máy dùng chung nên không tắt. Hai test về thiếu Docker dùng một kết nối giả.
@@ -274,7 +327,7 @@ Khi hết thời gian mà container vẫn chạy, lỗi kèm những dòng log c
 - `docs/how-to/run-checks.md`: test chạy container thật và các biến giới hạn thời gian.
 - `docs/STATUS.md`: sinh lại.
 - `CLAUDE.md`: bản đồ thư mục.
-- `changes/stage-1/plan.md`: `RYUK_IMAGE` ở dòng "Biến image"; `displayName` ở dòng "Dữ liệu mẫu"; kiểm tra trang tài khoản ở Task 23a và Task 24, kèm quy tắc và ba file được miễn.
+- `changes/stage-1/plan.md`: `RYUK_IMAGE` ở dòng "Biến image"; `displayName` ở dòng "Dữ liệu mẫu"; kiểm tra trang tài khoản ở Task 23a và Task 24, kèm quy tắc, ba file được miễn, và việc chặn trang form_post.
 
 ## Self-check questions
 

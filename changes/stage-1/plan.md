@@ -1620,6 +1620,8 @@ git commit -m "build: add container images and trivy scanning"
   | còn lại | `wallet-web` |
 
   Không có route nào tới Keycloak cho `/admin` hay `/realms/master`; hai đường dẫn đó rơi vào `wallet-web` và nhận 404 của nó. Route `/realms/<id>` cũng mở `/realms/<id>/account`: Task 5a đã tắt trang tài khoản trong file realm, và task này giữ một kiểm tra rằng đường dẫn đó không trả trang nào thiếu dòng môi trường thử nghiệm. Quy tắc: mọi trang dưới `/realms/<id>/` có nội dung nhìn thấy được phải có dòng môi trường thử nghiệm; chỉ ba file chỉ chứa script dưới `/realms/<id>/protocol/openid-connect/` được miễn: `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html`.
+
+  Trang form_post của Keycloak còn mở và không được miễn (bản ghi đơn vị 05a, "Vòng sửa 2"). Trước khi có bất kỳ route nào tới `/realms/<id>`, lớp biên phải làm nó không mở được bằng cả `GET` (tham số trên địa chỉ) lẫn `POST` (thân biểu mẫu) tới `/realms/<id>/protocol/openid-connect/auth`, với `form_post` và `form_post.jwt`. Phải chặn cả ba đường vòng: tham số `request`; `request_uri` cùng `/protocol/openid-connect/ext/par/request`; và `client_data` của `/login-actions/` khi người dùng đã đăng nhập. `helm-routes.test.ts` kiểm từng đường. Lớp biên không chặn được `POST` hay một đường vòng nào: dừng và báo, không mở route.
 - Produces: bí mật không nằm trong file values được commit; pod đọc từ Secret `global.secretName` với đúng các tên biến của mục "Bí mật"; `scripts/lib/secrets.sh` tạo Secret đó (Task 24).
 
 - [ ] **Step 1: Tra Helm và công cụ kiểm manifest, thêm vào `mise.toml`**
@@ -1723,6 +1725,7 @@ git commit -m "build: add helm charts for dependencies, schema registration and 
   - `GET /admin/` và `GET /realms/master/` qua tên máy của tenant kết thúc ở 404 (theo chuyển hướng nếu có) và thân không phải trang của Keycloak;
   - trang đăng nhập của realm `alpha` có dòng môi trường thử nghiệm và không có liên kết đăng ký; `GET` tới đường dẫn đăng ký của realm (đã tra ở Task 5a) không trả trang đăng ký;
   - `GET /realms/alpha/account` không trả trang nào thiếu dòng môi trường thử nghiệm (Task 5a đã tắt trang tài khoản trong file realm). Quy tắc: mọi trang dưới `/realms/<id>/` có nội dung nhìn thấy được phải có dòng môi trường thử nghiệm; chỉ ba file chỉ chứa script dưới `/realms/<id>/protocol/openid-connect/` được miễn: `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html`;
+  - yêu cầu `response_mode=form_post` và `form_post.jwt` tới địa chỉ xin đăng nhập của `alpha`, bằng `GET` và bằng `POST`, với client `security-admin-console` và địa chỉ quay lại hợp lệ của nó, không trả trang có tiêu đề "OIDC Form_Post Response"; kiểm như vậy cả khi chế độ nằm trong `request`, trong `request_uri`, và (sau khi đăng nhập, trong E2E) trong `client_data`;
   - `issuer` trong cấu hình OIDC của realm `alpha`, đọc qua lớp biên, bằng đúng `issuer` của `alpha` trong ConfigMap `tenants`;
   - Job `register-contracts` đã hoàn thành;
   - `SMOKE_EDGE_CHECK=on`: `GET /internal/diagnostics/host` với tên máy của `alpha` và của `beta` trả đúng tên máy đã gửi; `off`: trả 404.
