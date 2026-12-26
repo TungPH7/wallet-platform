@@ -47,7 +47,7 @@ File realm không có người dùng, mật khẩu hay bí mật của client. C
 
 Keycloak thêm sáu client vào mỗi realm được nạp nếu file không khai chúng: `account`, `account-console`, `admin-cli`, `broker`, `realm-management`, `security-admin-console`. Trong đó `admin-cli` bật **direct access grant**: ai biết tên và mật khẩu của người dùng thì đổi thẳng lấy token, không qua trang đăng nhập.
 
-Hai file realm vì vậy khai `admin-cli` với `directAccessGrantsEnabled: false`, và khai `account`, `account-console` để tắt hẳn (mục "Trang nào của realm người ngoài mở được"). Test liệt kê client của realm đang chạy, nên cũng bắt được một client mà phiên bản Keycloak sau này tự thêm.
+Hai file realm vì vậy khai `admin-cli` với `directAccessGrantsEnabled: false`, và khai `account`, `account-console`, `security-admin-console` để tắt hẳn (mục "Trang nào của realm người ngoài mở được"). `security-admin-console` phục vụ quản trị viên nằm trong chính realm đó; ở đây không có ai, việc quản trị đi qua realm `master`. Test liệt kê client của realm đang chạy, nên cũng bắt được một client mà phiên bản Keycloak sau này tự thêm.
 
 ## Một issuer, hai địa chỉ
 
@@ -98,15 +98,16 @@ Ba file được miễn, đích danh: `login-status-iframe.html`, `3p-cookies/st
 
 Ứng dụng có thể xin Keycloak trả kết quả đăng nhập bằng `response_mode=form_post` hoặc `form_post.jwt`. Khi đó Keycloak trả một trang viết cứng trong mã nguồn, không qua theme. Trang tự gửi đi ngay; trình duyệt tắt JavaScript thì hiện một câu và nút CONTINUE, **không có dòng thông báo**. Trang này không được miễn. Nó phải bị chặn ở lớp biên trước khi realm lộ ra ngoài loopback (Task 23a của chặng 1).
 
-Keycloak không có thiết lập nào để từ chối riêng chế độ này. Chế độ trả lời đi vào bằng năm đường, nên chỉ chặn tham số `response_mode` là chưa đủ:
+Hôm nay trang này chỉ có thể lộ ở loopback. Keycloak không có thiết lập nào để từ chối riêng chế độ `form_post`, nên cấu hình thu hẹp những đường dẫn tới nó:
 
-1. tham số `response_mode` trên địa chỉ;
-2. cùng tham số đó trong thân `POST` tới địa chỉ xin đăng nhập;
-3. bên trong JWT của tham số `request`, kể cả JWT không ký;
-4. gửi trước qua `/protocol/openid-connect/ext/par/request`, rồi trỏ tới bằng `request_uri`;
-5. bên trong `client_data` (JSON mã hoá base64url) của các địa chỉ `/login-actions/`, khi người dùng đã đăng nhập.
+- **`security-admin-console` tắt** trong hai realm tenant. Client này có sẵn một địa chỉ quay lại hợp lệ, nên trước đó ai cũng mở được trang qua nó.
+- **Tính năng `par` tắt** cho cả máy chủ (`KC_FEATURES_DISABLED`). Pushed authorization request cho gửi tham số trước, rồi trỏ tới bằng `request_uri`, nên lớp biên không thấy chế độ được xin.
 
-Client phải có địa chỉ quay lại hợp lệ. Client có sẵn `security-admin-console` của mọi realm đã có, nên trang này mở được cả khi `wallet-web` chưa có địa chỉ nào.
+Với file realm trong repo, không client nào còn mở được trang. Khi `wallet-web` có địa chỉ quay lại (Task 5b), còn ba đường:
+
+1. Tham số `response_mode` trên địa chỉ xin đăng nhập, hoặc trong thân `POST` tới đó. Trang hiện ngay khi yêu cầu có lỗi, hoặc sau khi người dùng đăng nhập xong.
+2. Cùng tham số đó bên trong JWT của tham số `request`: không ký, ký bằng bí mật của client, hoặc mã hoá bằng khoá công khai của realm.
+3. Bên trong `client_data` (JSON mã hoá base64url) của các địa chỉ `/login-actions/`, khi người dùng đã đăng nhập. Chính Keycloak đặt tham số này vào địa chỉ của trang đăng nhập, nên không từ chối cả tham số được.
 
 ## Đường dẫn không được mở ra Internet
 
@@ -126,5 +127,5 @@ Tài liệu Keycloak ở nhãn `26.8.4`, đọc ngày 2026-12-26:
 - Theme và câu chữ: <https://www.keycloak.org/ui-customization/themes>, <https://www.keycloak.org/ui-customization/localization>.
 - Audience, thời gian sống của token, chọn ngôn ngữ, tự đăng ký: Server Administration Guide, <https://www.keycloak.org/docs/latest/server_admin/>.
 - Loại theme: <https://www.keycloak.org/ui-customization/themes>, mục "Theme types". Trang tài khoản: Server Administration Guide, "Account Console". Tài liệu đã đọc không nói cách tắt trang này theo realm; điều kiện nằm ở [`AccountLoader.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/account/AccountLoader.java), và đã kiểm bằng container.
-- Trang form_post: [`OIDCRedirectUriBuilder.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/protocol/oidc/utils/OIDCRedirectUriBuilder.java); `client_data`: [`SessionCodeChecks.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/SessionCodeChecks.java). Danh sách "Executor" của Client Policies (<https://www.keycloak.org/docs/latest/server_admin/#client_policies>) không có mục nào hạn chế `response_mode`; trang <https://www.keycloak.org/securing-apps/specifications> ghi chế độ này là "Supported".
+- Trang form_post: [`OIDCRedirectUriBuilder.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/protocol/oidc/utils/OIDCRedirectUriBuilder.java); `client_data`: [`SessionCodeChecks.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/SessionCodeChecks.java). Danh sách "Executor" của Client Policies (<https://www.keycloak.org/docs/latest/server_admin/#client_policies>) không có mục nào hạn chế `response_mode`; trang <https://www.keycloak.org/securing-apps/specifications> ghi chế độ này là "Supported". Tắt tính năng: <https://www.keycloak.org/server/features>, `par:v1`.
 - Client tự thêm: tài liệu đã đọc không liệt kê; đọc từ mã nguồn (`RealmManager.java`, `setupAdminCli`) và kiểm bằng container.

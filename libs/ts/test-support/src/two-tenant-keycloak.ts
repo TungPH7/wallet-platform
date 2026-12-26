@@ -47,15 +47,20 @@ interface SampleData {
   tenants: { tenantId: string; users: { id: string; username: string; email: string; displayName: string }[] }[];
 }
 
+interface ComposeFile {
+  services: { keycloak: { environment: { KC_FEATURES_DISABLED: string } } };
+}
+
 interface TenantsFile {
   walletplatform: { tenants: { id: string; issuer: string; issuerInternalUrl: string }[] };
 }
 
+const COMPOSE_FILE = 'deploy/compose/infra.yaml';
 const FIXTURES = 'test-fixtures/two-tenants';
 const THEME = 'wallet-platform';
 const HTTP_PORT = 8080;
 const MANAGEMENT_PORT = 9000;
-const MEMORY_LIMIT_GB = 1; // the limit of Keycloak in deploy/compose/infra.yaml
+const MEMORY_LIMIT_GB = 1; // the limit of Keycloak in COMPOSE_FILE
 
 const CLIENT_OF_VARIANT: Record<TokenVariant, string> = {
   valid: 'test-token',
@@ -89,6 +94,7 @@ export async function startTwoTenantKeycloak(options: { withUsers: boolean }): P
 
   const tenants = await readYaml<TenantsFile>(`${FIXTURES}/tenants.yaml`);
   const sampleData = await readYaml<SampleData>(`${FIXTURES}/sample-data.yaml`);
+  const slice = await readYaml<ComposeFile>(COMPOSE_FILE);
   const tokenClients = await readJson<unknown[]>(`${FIXTURES}/test-token-clients.json`);
 
   const realms = await Promise.all(
@@ -122,6 +128,7 @@ export async function startTwoTenantKeycloak(options: { withUsers: boolean }): P
       KC_BOOTSTRAP_ADMIN_USERNAME: 'admin',
       KC_BOOTSTRAP_ADMIN_PASSWORD: adminPassword,
       KC_HEALTH_ENABLED: 'true',
+      KC_FEATURES_DISABLED: slice.services.keycloak.environment.KC_FEATURES_DISABLED,
     })
     .withCopyContentToContainer(
       [...realms, untrusted].map((realm) => ({

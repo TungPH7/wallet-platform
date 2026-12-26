@@ -14,6 +14,7 @@ title: "Đơn vị 05a: realm Keycloak, theme và file tenant"
   - `fix: disable the account console and harden realm tests`: bốn điểm của vòng soát, xem "Vòng sửa 1".
   - `docs: record the exemption for script-only keycloak frames`: quyết định của phiên điều phối về ba file chỉ có script.
   - `docs: record the keycloak form_post page as an open item`: xem "Vòng sửa 2".
+  - `fix: disable the tenant admin console client and pushed requests`: xem "Vòng sửa 3".
 
 ## Pull request
 
@@ -40,11 +41,13 @@ Giải thích: [Keycloak](../../../docs/topics/identity-security/keycloak.md). C
 - *Cái giá nếu sai:* một bản Keycloak mới thêm chữ vào một trong ba file; khi đó test hỏng và việc miễn được xét lại. Hoặc chủ dự án hiểu điều cấm là áp cho mọi phản hồi HTML; khi đó phải làm theo phương án khác.
 - *Phương án khác:* chặn ba đường dẫn ở lớp biên (Task 23a, Task 24) rồi kiểm lại luồng đăng nhập.
 
-**Trang form_post của Keycloak: chưa đạt, còn mở.** Phiên điều phối đã quyết ngày 2026-12-26: trang này **không** được miễn.
+**Trang form_post của Keycloak: chưa đạt, còn mở. Cần quyết trước Task 23a.** Ứng dụng có thể xin Keycloak trả kết quả đăng nhập bằng `response_mode=form_post`. Keycloak trả một trang viết cứng, tự gửi đi ngay; trình duyệt tắt JavaScript thì trang hiện một câu và nút CONTINUE mà không có dòng môi trường thử nghiệm. Hôm nay mức lộ chỉ là loopback. Phiên điều phối đã quyết ngày 2026-12-26 là không tự miễn trang này, vì đó là ngoại lệ cho điều cấm 4.
 
-- *Lý do:* trình duyệt tắt JavaScript thì trang hiện chữ mà không có dòng thông báo. Miễn nó là tạo ngoại lệ cho điều cấm 4, và chỉ chủ dự án làm được việc đó.
-- *Việc phải làm:* chặn trước khi lộ ra ngoài loopback. Task 23a chặn ở lớp biên, Task 24 kiểm từ đầu tới cuối.
-- *Cái giá nếu sai:* có một đường vòng không chặn được ở lớp biên; khi đó Task 23a dừng, và chủ dự án phải chọn giữa miễn trang này và cách khác.
+| Lựa chọn | Được gì | Cái giá |
+| --- | --- | --- |
+| A. Miễn trang này | Không phải làm gì thêm ở lớp biên | Một ngoại lệ có chữ nhìn thấy được cho điều cấm 4. Ai cũng mở được trang bằng một địa chỉ, không cần đăng nhập |
+| B. Chặn ở lớp biên những gì chặn được, chấp nhận phần còn lại (**phiên điều phối nghiêng về phương án này**) | Người chưa đăng nhập không mở được trang | Vẫn là một ngoại lệ, nhỏ hơn: người đã đăng nhập, tắt JavaScript, và mở một địa chỉ `/login-actions/` có `client_data` được dựng sẵn thì vẫn thấy trang. Ứng dụng ví không được dùng `request`, `request_uri` hay `response_mode` khác mặc định |
+| C. Chèn dòng thông báo vào mọi phản hồi HTML của Keycloak ở lớp biên | Không cần ngoại lệ nào, kể cả với trang mà bản Keycloak sau này thêm | HTTPRoute chuẩn không có bộ lọc sửa thân phản hồi, nên phải thêm và vận hành một thành phần riêng của lớp biên. Trang đã có theme sẽ hiện dòng thông báo hai lần, trừ khi thành phần đó biết bỏ qua. Chưa thử |
 
 ### Lựa chọn khi làm
 
@@ -214,7 +217,7 @@ Vòng soát độc lập kết luận đạt, với bốn điểm nhỏ. Cả b�
 | Đăng nhập, lỗi, đăng xuất, thiết bị, quên mật khẩu, đăng ký, broker, 404 | client gọi tới, hoặc không có | Có, qua `footer.ftl` |
 | Trang tài khoản `/account` và REST API của nó | `account`; trang đăng nhập bằng `account-console` | Không: nay tắt, trả 404 |
 | `login-status-iframe.html`, `3p-cookies/step1.html`, `3p-cookies/step2.html` | không | Không: [miễn theo quyết định của phiên điều phối](#chủ-dự-án-cần-quyết) |
-| Trang form_post, khi `response_mode` là `form_post` hoặc `form_post.jwt` | mọi client có địa chỉ quay lại hợp lệ, gồm `security-admin-console` có sẵn | Không: **chưa đạt, mở: chặn trước khi lộ ra ngoài loopback (Task 23a)** |
+| Trang form_post, khi `response_mode` là `form_post` hoặc `form_post.jwt` | `wallet-web`, khi có địa chỉ quay lại (Task 5b); `security-admin-console` nay tắt | Không: **chưa đạt, mở: chặn trước khi lộ ra ngoài loopback (Task 23a)** |
 
 Tài liệu đã đọc không nói cách tắt trang tài khoản theo realm. [`AccountLoader.java`](https://github.com/keycloak/keycloak/blob/25276dfef2cd63ca74882346ba44a4d90cf31488/services/src/main/java/org/keycloak/services/resources/account/AccountLoader.java) trả "account management not enabled" khi client `account` thiếu hoặc bị tắt, nên hai file realm khai `account` và `account-console` với `enabled: false`. Khai riêng `account-console` thì Keycloak dừng lúc nhập với `Duplicate resource error`.
 
@@ -273,7 +276,7 @@ Khi hết thời gian mà container vẫn chạy, lỗi kèm những dòng log c
 
 Vòng soát lại tìm ra một trang thứ tư không có dòng thông báo, và một nguồn thiếu liên kết cố định. Liên kết đã thêm. Trang được ghi là việc còn mở.
 
-**Tái hiện.** Một container Keycloak `26.8.4` nạp ba realm: `alpha` đúng file của nhánh; `gamma` là bản sao ngoài repo có thêm địa chỉ quay lại cho `wallet-web` và một người dùng thử; `delta` là `gamma` có thêm một client policy. Trang trả về, rút gọn:
+**Tái hiện, trước vòng sửa 3.** Một container Keycloak `26.8.4` nạp ba realm: `alpha` đúng file của nhánh; `gamma` là bản sao ngoài repo có thêm địa chỉ quay lại cho `wallet-web` và một người dùng thử; `delta` là `gamma` có thêm một client policy. Trang trả về, rút gọn:
 
 ```text
 <TITLE>OIDC Form_Post Response</TITLE> ... <BODY Onload="document.forms[0].submit()">
@@ -309,10 +312,53 @@ Mã nguồn còn hai trang viết cứng khác dưới `/realms/<id>/`, không m
 
 Thêm một trong hai vào realm thì phải xét lại quy tắc.
 
+### Vòng sửa 3
+
+Vòng soát lại lần hai chỉ ra cách thu hẹp những đường tới trang form_post. Hai cách đã áp dụng, một cách không.
+
+**1. `security-admin-console` tắt trong hai realm tenant.** Client này phục vụ quản trị viên nằm trong chính realm đó; chặng 1 không có ai. Trên lát, việc quản trị qua `master` vẫn chạy: `/admin/master/console/` trả 200, đăng nhập bằng tài khoản `admin` qua client `security-admin-console` của `master` ra token, và token đó đọc rồi sửa được client `wallet-web` của `alpha`. Kiểm bằng script, không mở trang trong trình duyệt. `/admin/alpha/console/` vẫn trả khung trang quản trị, nằm ngoài `/realms/` và không được mở ra ngoài.
+
+**2. Tính năng `par` tắt.** Không task nào của kế hoạch cần pushed authorization request. Tên lấy từ <https://www.keycloak.org/server/features> (`par:v1`, "OAuth 2.0 Pushed Authorization Requests (PAR)"), biến từ <https://www.keycloak.org/server/all-config>. Danh sách chỉ nằm ở `KC_FEATURES_DISABLED` của `deploy/compose/infra.yaml`; container của test đọc từ đó.
+
+**3. Thuật toán ký của `request`: đã thử, không áp dụng.** Đặt thuộc tính `request.object.signature.alg` bằng `RS256` cho `wallet-web` thì mọi `request` không ký, ký HS256, hay mã hoá mà bên trong không ký đều bị trả 400 có dòng thông báo, và đăng nhập thường vẫn chạy. Nhưng tài liệu chính thức ở nhãn `26.8.4` không nói tới thiết lập này; chỉ có câu trợ giúp trong trang quản trị ("Request object signature algorithm": "JWA algorithm, which the client needs to use when sending an OIDC request object..."). Vì không có tài liệu nên file realm không đặt nó.
+
+Test, trên file cũ rồi trên file mới:
+
+```text
+× adminConsoleClientOpensNoFormPostPage_IT07
+× pushedAuthorizationRequestsAreOff_IT07
+× realmFilesDisableTheAccountAndAdminConsoles
+AssertionError: alpha GET form_post: expected '<HTML>  <HEAD>    <TITLE>OIDC Form_Po…' not to contain 'OIDC Form_Post Response'
+AssertionError: alpha: expected 401 to be 404
+AssertionError: security-admin-console in alpha-realm.json: expected undefined to be false
+      Tests  3 failed | 8 passed (11)
+(sau khi sửa)
+      Tests  11 passed (11)
+```
+
+Lát, sau `slice.sh down --volumes` và `up`: issuer từ máy và từ container đều là `http://alpha.localhost:18080/realms/alpha`; bảy client đều có `directAccessGrantsEnabled=false`; trang đăng nhập có dòng thông báo ở cả hai ngôn ngữ; địa chỉ PAR trả 404 và yêu cầu `form_post` qua `security-admin-console` trả 400, đều có dòng thông báo.
+
+**4. Đường nào còn tới trang form_post.** Với file realm trong repo: không đường nào trong số đã thử; cả bảy client của `alpha` trả 400 hoặc 403 có dòng thông báo. Bảng dưới thử trên một bản sao ngoài repo, trong đó `wallet-web` có địa chỉ quay lại như Task 5b sẽ đặt; `par` tắt.
+
+| Đường | `GET` | `POST` |
+| --- | --- | --- |
+| `response_mode=form_post` hoặc `form_post.jwt` ở địa chỉ xin đăng nhập, `prompt=none` | trang form_post | trang form_post |
+| như trên, không `prompt`, rồi đăng nhập | không áp dụng | trang form_post, khi gửi biểu mẫu đăng nhập |
+| trong `request`: không ký; ký HS256 bằng bí mật của client; mã hoá bằng khoá công khai của realm | trang form_post | trang form_post |
+| `client_data`, đã đăng nhập: `/login-actions/` với `authenticate`, `required-action`, `registration`, `reset-credentials`, `first-broker-login`, `post-broker-login` | trang form_post | trang form_post |
+| `client_data`, đã đăng nhập: `restart` | trang form_post | 404 |
+| `client_data`, đã đăng nhập: `consent` | 404 | trang form_post |
+| `client_data`, chưa đăng nhập: mười địa chỉ `/login-actions/` | 400 hoặc 404, có dòng thông báo | 400 hoặc 404, có dòng thông báo |
+| `request_uri`: địa chỉ http, hoặc mã PAR tự đặt | 400, có dòng thông báo | 400, có dòng thông báo |
+| gửi trước qua PAR | không áp dụng | 404, có dòng thông báo |
+
 ### Việc còn mở
 
-- **Trang form_post không có dòng thông báo.** Chặn ở Task 23a, trước khi có route tới `/realms/<id>`; kiểm ở Task 24.
-- Chặn theo tên tham số không thấy được chế độ nằm trong `request`, trong yêu cầu đã gửi qua PAR, và trong `client_data`. Hai đường đầu chặn được bằng cách từ chối cả tham số và địa chỉ PAR, nếu ứng dụng ví không dùng chúng (Task 5b chọn). `client_data` thì chính Keycloak đặt vào địa chỉ của trang đăng nhập, nên không từ chối cả tham số được; chưa có cách chặn đã kiểm.
+- **Trang form_post không có dòng thông báo.** Còn ba đường, có hiệu lực từ khi `wallet-web` có địa chỉ quay lại (Task 5b): tham số thường, tham số `request`, và `client_data` sau khi đăng nhập. Hôm nay mức lộ chỉ là loopback.
+- Hai đường đầu chặn được ở lớp biên nếu ứng dụng ví không dùng chúng; Task 16a mang ràng buộc đó. `client_data` chưa có cách chặn nào được biết, vì chính Keycloak đặt nó vào địa chỉ của trang đăng nhập.
+- Chủ dự án chọn A, B hay C (mục "Chủ dự án cần quyết") trước Task 23a. Task 24 kiểm bằng `wallet-web`.
+
+HTTPRoute khớp được gì và có bộ lọc nào: [`httproute_types.go`](https://github.com/kubernetes-sigs/gateway-api/blob/main/apis/v1/httproute_types.go) (`HTTPRouteMatch`: path, headers, queryParams, method), đọc ngày 2026-12-26.
 
 ### Chưa chạy, chưa xác nhận
 
@@ -327,7 +373,7 @@ Thêm một trong hai vào realm thì phải xét lại quy tắc.
 - `docs/how-to/run-checks.md`: test chạy container thật và các biến giới hạn thời gian.
 - `docs/STATUS.md`: sinh lại.
 - `CLAUDE.md`: bản đồ thư mục.
-- `changes/stage-1/plan.md`: `RYUK_IMAGE` ở dòng "Biến image"; `displayName` ở dòng "Dữ liệu mẫu"; kiểm tra trang tài khoản ở Task 23a và Task 24, kèm quy tắc, ba file được miễn, và việc chặn trang form_post.
+- `changes/stage-1/plan.md`: `RYUK_IMAGE` ở dòng "Biến image"; `displayName` ở dòng "Dữ liệu mẫu"; kiểm tra trang tài khoản ở Task 23a và Task 24, kèm quy tắc, ba file được miễn, và việc chặn trang form_post; ràng buộc cho đăng nhập của ví ở Task 16a; tính năng tắt của Keycloak ở Task 23b.
 
 ## Self-check questions
 

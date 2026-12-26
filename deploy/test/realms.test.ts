@@ -14,6 +14,11 @@ const LANGUAGES = ['vi', 'en'];
 // Keycloak serves the account console and its REST API only while the client `account` is enabled;
 // `account-console` is the client the console logs in with.
 const ACCOUNT_CLIENTS = ['account', 'account-console'];
+// The admin console for administrators who live in the tenant realm. There are none: administration goes through the
+// realm `master`, which keeps its own client of this name.
+const ADMIN_CONSOLE_CLIENT = 'security-admin-console';
+// Title of the page that Keycloak builds outside the theme for `response_mode=form_post`; it has no notice.
+const FORM_POST_PAGE = 'OIDC Form_Post Response';
 // Exempt from the notice, by name: plain files that Keycloak serves without the theme, for an application to load in a
 // hidden frame. The exemption holds only while they show no text.
 const SCRIPT_ONLY_FRAMES = [
@@ -66,8 +71,14 @@ describe('running realms', () => {
   }
 
   /** What a browser gets at a path of a realm, without following a redirect. */
-  async function visit(realm: string, path: string, language = 'vi'): Promise<{ status: number; html: string }> {
+  async function visit(
+    realm: string,
+    path: string,
+    language = 'vi',
+    form?: URLSearchParams,
+  ): Promise<{ status: number; html: string }> {
     const response = await fetch(`${keycloak.baseUrl}/realms/${realm}${path}`, {
+      ...(form && { method: 'POST', body: form }),
       headers: { accept: 'text/html', 'accept-language': language },
       redirect: 'manual',
     });
@@ -144,6 +155,42 @@ describe('running realms', () => {
     }
   });
 
+  test('adminConsoleClientOpensNoFormPostPage_IT07', async () => {
+    const path = '/protocol/openid-connect/auth';
+    for (const realm of TENANT_REALMS) {
+      for (const responseMode of ['form_post', 'form_post.jwt']) {
+        const request = new URLSearchParams({
+          client_id: ADMIN_CONSOLE_CLIENT,
+          redirect_uri: `${keycloak.baseUrl}/admin/${realm}/console/`,
+          response_type: 'code',
+          scope: 'openid',
+          prompt: 'none',
+          code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+          code_challenge_method: 'S256',
+          response_mode: responseMode,
+        });
+        const answers = {
+          GET: await visit(realm, `${path}?${request}`),
+          POST: await visit(realm, path, 'vi', request),
+        };
+        for (const [method, { status, html }] of Object.entries(answers)) {
+          expect(html, `${realm} ${method} ${responseMode}`).not.toContain(FORM_POST_PAGE);
+          expect(status, `${realm} ${method} ${responseMode}`).toBe(400);
+          expect(html).toContain(noticeIn('vi'));
+        }
+      }
+    }
+  });
+
+  test('pushedAuthorizationRequestsAreOff_IT07', async () => {
+    const form = new URLSearchParams({ client_id: 'wallet-web' });
+    for (const realm of TENANT_REALMS) {
+      const { status, html } = await visit(realm, '/protocol/openid-connect/ext/par/request', 'vi', form);
+      expect(status, realm).toBe(404);
+      expect(html).toContain(noticeIn('vi'));
+    }
+  });
+
   test('noRunningDeployedRealmAllowsPasswordGrant', async () => {
     const testClients = (JSON.parse(read('../../test-fixtures/two-tenants/test-token-clients.json')) as Client[])
       .map(({ clientId }) => clientId)
@@ -180,10 +227,10 @@ describe('realm files', () => {
     }
   });
 
-  test('realmFilesDisableTheAccountConsole', () => {
+  test('realmFilesDisableTheAccountAndAdminConsoles', () => {
     for (const { name, text } of files) {
       const { clients } = JSON.parse(text) as { clients: { clientId: string; enabled: boolean }[] };
-      for (const clientId of ACCOUNT_CLIENTS) {
+      for (const clientId of [...ACCOUNT_CLIENTS, ADMIN_CONSOLE_CLIENT]) {
         expect(clients.find((client) => client.clientId === clientId)?.enabled, `${clientId} in ${name}`).toBe(false);
       }
     }

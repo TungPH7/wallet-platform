@@ -95,6 +95,9 @@ services:
       KC_HOSTNAME: http://alpha.localhost:${KEYCLOAK_PORT:?run scripts/slice.sh}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
       KC_CACHE: local
+      # The one list of features that are off; the test container reads it from here. `par`: nothing here pushes
+      # authorization requests, and a pushed one can ask for a page of Keycloak without the notice.
+      KC_FEATURES_DISABLED: par
       # Served on the management port 9000, which is not published.
       KC_HEALTH_ENABLED: 'true'
     ports:

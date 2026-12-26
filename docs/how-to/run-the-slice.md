@@ -47,7 +47,7 @@ Lát nạp một realm, `alpha`, từ `deploy/keycloak/realms/alpha-realm.json`.
 
 - **Sửa file realm** không đổi realm đã nạp, vì Keycloak bỏ qua realm đã có. Muốn nạp lại thì `down --volumes` rồi `up`: dữ liệu của lát mất. Sửa theme thì `down` rồi `up` là đủ.
 - **Issuer** luôn là `http://alpha.localhost:<KEYCLOAK_PORT>/realms/alpha`, kể cả khi một service gọi Keycloak qua `http://keycloak:8080`. Tên máy có ở `KC_HOSTNAME` của `deploy/compose/infra.yaml` và ở `deploy/tenants/tenants.local.yaml`; cổng có ở `KEYCLOAK_PORT` và ở `tenants.local.yaml`. Đổi thì sửa cả hai nơi; test của `@wallet-platform/deploy` hỏng khi chúng lệch.
-- **Trang quản trị** ở `/admin/`. Mở bằng `127.0.0.1` thì Keycloak chuyển sang `alpha.localhost`. Trình duyệt và `curl` tự hiểu tên `*.localhost` là máy này; chương trình khác có thể không, khi đó gọi Admin API qua `http://127.0.0.1:<KEYCLOAK_PORT>`.
+- **Trang quản trị** ở `/admin/`, đăng nhập bằng tài khoản `admin` của realm `master`; trang quản trị riêng của `alpha` đã tắt. Mở bằng `127.0.0.1` thì Keycloak chuyển sang `alpha.localhost`. Trình duyệt và `curl` tự hiểu tên `*.localhost` là máy này; chương trình khác có thể không, khi đó gọi Admin API qua `http://127.0.0.1:<KEYCLOAK_PORT>`.
 
 ## Mật khẩu
 
