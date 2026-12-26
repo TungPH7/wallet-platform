@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.ImageNameSubstitutor;
 import org.testcontainers.utility.TestcontainersConfiguration;
 
 class ContainerImagesTest {
@@ -29,7 +30,8 @@ class ContainerImagesTest {
 
   @Test
   void cleanupContainerRunsThePinnedImage() {
-    var substitutor = new PinnedCleanupImage();
+    // The lookup that Testcontainers itself uses, so a lost registration is found too.
+    var substitutor = ImageNameSubstitutor.instance();
     var requested =
         DockerImageName.parse(TestcontainersConfiguration.getInstance().getRyukImage())
             .withTag("some-version");

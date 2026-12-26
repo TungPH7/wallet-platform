@@ -100,7 +100,12 @@ class TenantDirectoryTest {
   }
 
   @Test
-  void rejectsTwoTenantsWithOneHostOrIssuer() throws IOException {
+  void rejectsTwoTenantsWithOneIdHostOrIssuer() throws IOException {
+    var sameId = edited(text -> text.replace("- id: beta", "- id: alpha"));
+    assertThatThrownBy(() -> TenantDirectory.load(sameId))
+        .hasMessageContaining(sameId.toString())
+        .hasMessageContaining("walletplatform.tenants[1].id");
+
     var sameHost = edited(text -> text.replace("host: beta.localhost", "host: Alpha.localhost"));
     assertThatThrownBy(() -> TenantDirectory.load(sameHost))
         .hasMessageContaining(sameHost.toString())

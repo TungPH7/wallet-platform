@@ -23,7 +23,7 @@ Lược đồ, hai lớp chặn và hai tài khoản cơ sở dữ liệu: trang
 | --- | --- | --- |
 | `LEDGER_DB_URL` | có | Địa chỉ JDBC, ví dụ `jdbc:postgresql://127.0.0.1:<POSTGRES_PORT>/ledger` |
 | `LEDGER_DB_APP_PASSWORD` | có | Mật khẩu của `ledger_app`, tài khoản mà ứng dụng dùng khi chạy |
-| `LEDGER_DB_MIGRATION_PASSWORD` | có | Mật khẩu của `ledger_migration`, chỉ Flyway dùng |
+| `LEDGER_DB_MIGRATION_PASSWORD` | có | Mật khẩu của `ledger_migration`, chỉ Flyway dùng. Flyway chạy trong service, nên tiến trình của service giữ cả hai mật khẩu |
 | `WALLETPLATFORM_TENANTS_FILE` | có | File tenant, ví dụ `deploy/tenants/tenants.local.yaml` |
 | `WALLETPLATFORM_SAMPLEDATA_ENABLED` | không, mặc định `false` | Bật dữ liệu mẫu (`walletplatform.sample-data.enabled`) |
 | `WALLETPLATFORM_SAMPLEDATA_TENANTS` | khi bật | `id` các tenant cần nạp, cách nhau bằng dấu phẩy (`walletplatform.sample-data.tenants`) |

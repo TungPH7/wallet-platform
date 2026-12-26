@@ -36,10 +36,14 @@ Mỗi service sở hữu database của mình. Sổ cái dùng database `ledger`
 
 | Role | Ai dùng | Được làm gì |
 | --- | --- | --- |
-| `ledger_migration` | Chỉ Flyway | Sở hữu database `ledger`, nên tạo được bảng |
+| `ledger_migration` | Chỉ Flyway, chạy bên trong tiến trình của ứng dụng | Sở hữu database `ledger`, nên tạo được bảng |
 | `ledger_app` | Ứng dụng khi chạy | Kết nối, và đúng các quyền mà migration cấp trên từng bảng |
 
-Nếu ứng dụng bị chiếm, kẻ tấn công không xoá được bảng, không tắt được trigger. Mặc định PostgreSQL cho mọi role kết nối vào mọi database; script thu quyền đó lại (`REVOKE ALL ... FROM PUBLIC`), nên `keycloak` không vào được `ledger` và ngược lại.
+Việc tách này giới hạn thiệt hại khi kẻ tấn công chỉ dùng được **kết nối của `ledger_app`**, ví dụ qua lỗi chèn SQL: từ kết nối đó không xoá được bảng, không tắt được trigger.
+
+Nó **không** bảo vệ khi cả tiến trình của ứng dụng bị chiếm. Flyway chạy trong tiến trình đó, nên tiến trình cũng giữ mật khẩu của `ledger_migration`, và tài khoản này tắt được trigger, xoá được bút toán và bảng. Muốn bỏ điểm yếu này thì chạy migration thành một bước riêng, để ứng dụng không nhận mật khẩu đó.
+
+Mặc định PostgreSQL cho mọi role kết nối vào mọi database; script thu quyền đó lại (`REVOKE ALL ... FROM PUBLIC`), nên `keycloak` không vào được `ledger` và ngược lại.
 
 | Bảng | Quyền của `ledger_app` |
 | --- | --- |
@@ -54,7 +58,12 @@ Bút toán sai thì sửa bằng giao dịch đảo, không sửa hay xoá hàng
 1. **Quyền**: `ledger_app` không có `UPDATE`, `DELETE`, `TRUNCATE` trên `ledger_transaction` và `ledger_entry`.
 2. **Trigger**: từ chối ba lệnh đó với mọi tài khoản, kể cả chủ của bảng. Lỗi nêu tên bảng, mã SQLSTATE `23001`.
 
-Lớp thứ hai cần vì chủ bảng luôn có đủ quyền trên bảng của mình: một migration viết nhầm `UPDATE ledger_entry` vẫn chạy nếu chỉ có lớp thứ nhất. Trigger không chặn được người cố ý: chủ bảng tắt được trigger, và tài khoản quản trị bỏ qua được mọi thứ.
+Lớp thứ hai cần vì chủ bảng luôn có đủ quyền trên bảng của mình: một migration viết nhầm `UPDATE ledger_entry` vẫn chạy nếu chỉ có lớp thứ nhất.
+
+Trigger không chặn được mọi thứ:
+
+- **Người cố ý**: chủ bảng tắt được trigger hay xoá được bảng, và tài khoản quản trị bỏ qua được mọi thứ.
+- **Lệnh `ALTER TABLE` viết lại bảng**: nó đổi giá trị của các hàng mà không chạy trigger nào. Ví dụ, chủ bảng chạy `ALTER TABLE ledger_transaction ALTER COLUMN note TYPE text USING 'rewritten'` là đổi `note` của mọi giao dịch. Một migration có thể làm vậy do vô ý, nên lệnh đổi kiểu cột trên hai bảng này phải được soát kỹ.
 
 Trigger chạy theo câu lệnh (`FOR EACH STATEMENT`), không theo hàng. Nó từ chối cả câu lệnh không khớp hàng nào, và `TRUNCATE` chỉ có loại trigger này.
 

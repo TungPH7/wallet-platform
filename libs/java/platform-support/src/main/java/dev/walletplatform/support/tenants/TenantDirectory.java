@@ -3,6 +3,7 @@ package dev.walletplatform.support.tenants;
 import dev.walletplatform.support.yaml.YamlNode;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -18,6 +19,7 @@ public final class TenantDirectory {
   /** Reads the file. A file that is missing or incomplete stops the caller with a clear error. */
   public static TenantDirectory load(Path file) {
     var directory = new TenantDirectory();
+    var ids = new HashSet<String>();
     for (var node : YamlNode.load(file).mapping("walletplatform").mappings("tenants")) {
       var tenant =
           new TenantConfig(
@@ -28,6 +30,9 @@ public final class TenantDirectory {
               node.text("issuerInternalUrl"),
               node.text("audience"),
               node.text("webClientId"));
+      if (!ids.add(tenant.id())) {
+        throw node.invalid("id", "another tenant has the same id");
+      }
       if (directory.byHost.put(normalize(tenant.host()), tenant) != null) {
         throw node.invalid("host", "another tenant has the same host");
       }

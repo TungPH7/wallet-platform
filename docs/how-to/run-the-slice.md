@@ -64,12 +64,12 @@ Trước lời gọi đầu tiên, script kiểm mọi đầu vào theo khuôn d
 
 ## Cơ sở dữ liệu của sổ cái
 
-Ở lần bật đầu tiên, `deploy/postgres/init/02-ledger.sh` tạo database `ledger` và hai role: `ledger_migration` (chủ của database, chỉ Flyway dùng, mật khẩu `LEDGER_DB_MIGRATION_PASSWORD`) và `ledger_app` (tài khoản chạy của service, mật khẩu `LEDGER_DB_APP_PASSWORD`). Bảng do service `wallet-ledger` tạo khi nó khởi động; cách chạy service trên lát ở [README của nó](../../services/wallet-ledger/README.md).
+Ở lần bật đầu tiên, `deploy/postgres/init/02-ledger.sh` tạo database `ledger` và hai role: `ledger_migration` (chủ của database, chỉ Flyway trong service dùng, mật khẩu `LEDGER_DB_MIGRATION_PASSWORD`) và `ledger_app` (tài khoản chạy của service, mật khẩu `LEDGER_DB_APP_PASSWORD`). Bảng do service `wallet-ledger` tạo khi nó khởi động; cách chạy service trên lát ở [README của nó](../../services/wallet-ledger/README.md).
 
 Service nạp ví mẫu từ `deploy/tenants/sample-data.yaml` khi bật `walletplatform.sample-data.enabled`. Việc nạp chỉ xảy ra một lần, lúc bảng được tạo:
 
 - **Bật cờ trên cơ sở dữ liệu đã có bảng**, hoặc thêm một tenant vào danh sách nạp: service dừng với thông báo `Sample data is on, but the database has no wallet ...`.
-- **Sửa `sample-data.yaml`**: thêm người dùng hay đổi số ví thì service dừng như trên; đổi số dư mở đầu thì không có tác dụng và **không có thông báo nào**.
+- **Sửa `sample-data.yaml`**: thêm người dùng hay đổi số ví thì service dừng như trên; đổi số dư mở đầu hay bỏ một người dùng khỏi file thì không có tác dụng và **không có thông báo nào** (ví của người bị bỏ vẫn còn, vì service chỉ tìm ví của những người có trong file).
 - **Tắt cờ**: ví đã nạp ở lại.
 
 Muốn nạp lại thì `bash scripts/slice.sh down --volumes` rồi `up`: dữ liệu của lát mất.

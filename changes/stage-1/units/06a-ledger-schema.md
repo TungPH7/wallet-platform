@@ -10,6 +10,7 @@ title: "Đơn vị 06a: khung, lược đồ và dữ liệu mẫu của sổ c�
 - Commit:
   - `feat: add wallet-ledger service with append-only ledger schema`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 06a`: liên kết pull request.
+  - `fix: refuse repeated tenants and cover the ledger rights`: vòng sửa sau soát.
 
 ## Pull request
 
@@ -27,7 +28,7 @@ Giải thích: [PostgreSQL](../../../docs/topics/data/postgresql.md), [Java và 
 
 1. **Dữ liệu mẫu chỉ nạp được khi cơ sở dữ liệu được tạo.** Bật cờ muộn thì ứng dụng dừng và nói cách tạo lại. Đổi số dư mở đầu trong `sample-data.yaml` sau khi đã nạp thì không có tác dụng và không có cảnh báo nào.
 2. **Migration dữ liệu mẫu có trong mọi môi trường**, kể cả nơi tắt dữ liệu mẫu; ở đó nó không làm gì. Lý do ở mục dưới.
-3. **Trigger không chặn được người cố ý.** Chủ của bảng tắt được trigger. Nó chặn lỗi vô ý, ví dụ một migration viết nhầm `UPDATE`.
+3. **Trigger không chặn được người cố ý.** Chủ của bảng tắt được trigger. Nó chặn lỗi vô ý, ví dụ một migration viết nhầm `UPDATE`. Tiến trình của service giữ cả mật khẩu của chủ bảng, vì Flyway chạy trong đó: ai chiếm được tiến trình thì vượt được cả hai lớp chặn. Trang PostgreSQL nói rõ giới hạn này.
 
 ### Kết quả tra cứu và cách đã chọn
 
@@ -55,7 +56,7 @@ Nguồn và ngày đọc nằm ở cuối ba trang kiến thức.
 
 - `rowsOfTwoTenantsCannotBeLinked`, `everyTableHasTenant`.
 - `sampleDataStaysOnceWhenTheFlagIsSwitchedOffAndOn`, `tenantAddedAfterTheMigrationIsReported`, `failureLeavesNoPartOfTheSampleData`, `walletWithoutOpeningBalanceHasNoTransaction`, `wrongSettingsStopTheStart`.
-- `everyFieldIsRequired`, `rejectsAFileOfAnotherShape`, `rejectsTwoTenantsWithOneHostOrIssuer`, `byIssuerComparesTheWholeValue`.
+- `everyFieldIsRequired`, `rejectsAFileOfAnotherShape`, `rejectsTwoTenantsWithOneIdHostOrIssuer`, `byIssuerComparesTheWholeValue`.
 - `cleanupContainerRunsThePinnedImage`, `unknownRepositoryFileIsNamed`.
 
 ## Evidence
@@ -195,8 +196,52 @@ Sửa file ngoài thư mục project cũng chọn đúng project (`nx show proje
 
 ### Chưa chạy, chưa xác nhận
 
-- PostgreSQL treo mà không đóng kết nối (khác với bị dừng): giới hạn 3 giây chỉ áp dụng cho việc lấy kết nối. Task 8 thêm giới hạn cho câu lệnh.
+- PostgreSQL treo mà không đóng kết nối (khác với bị dừng): không có test. Người soát đã thử bằng cách tạm ngưng container: `readiness` trả 503 sau 5,0 giây. Task 8 thêm giới hạn cho câu lệnh.
 - Hai giao dịch song song commit ngược thứ tự `seq` của outbox: suy từ cách cột identity gán số, chưa dựng lại bằng test. Task 10 cần xử lý.
+
+### Vòng sửa sau soát
+
+Vòng soát độc lập kết luận: đúng yêu cầu, chất lượng cần sửa (2 lỗi quan trọng, 6 lỗi nhỏ).
+
+| Phát hiện | Sửa |
+| --- | --- |
+| Trang PostgreSQL nói ứng dụng bị chiếm vẫn không tắt được trigger. Sai: tiến trình giữ cả mật khẩu `ledger_migration` | Giới hạn câu đó ở kết nối của `ledger_app`, nêu điểm yếu và cách bỏ nó. Không đổi mã |
+| `cleanupContainerRunsThePinnedImage` vẫn qua khi mất dòng đăng ký trong `META-INF/services` | Test đi qua `ImageNameSubstitutor.instance()` |
+| Hai tenant trùng `id` được nhận | `TenantDirectory` từ chối |
+| Tenant lặp trong file dữ liệu mẫu bị bỏ qua, không báo | `SampleData` từ chối file |
+| Ba luật không có test nào canh | `applicationAccountHasOnlyTheRightsItNeeds`, `everyMissingWalletOfATenantIsReported`, thêm `account_balance` vào `rowsOfTwoTenantsCannotBeLinked` |
+| Tài liệu thiếu hai trường hợp | Bỏ người dùng khỏi file mẫu (test `walletOfAUserRemovedFromTheFileStays`); `ALTER TABLE` viết lại bảng không chạy trigger (người soát đã chạy) |
+
+Số dư mở đầu vượt giới hạn của ví vẫn được nạp; Task 7 xử lý, cùng `Money.MAX_AMOUNT`.
+
+Test trước khi sửa mã, chạy bằng lệnh `verify` ở trên:
+
+```text
+SampleDataTest.tenantRepeatedInTheFileIsRefused:170
+TenantDirectoryTest.rejectsTwoTenantsWithOneIdHostOrIssuer:105
+```
+
+Sau khi sửa:
+
+```text
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.testsupport.ContainerImagesTest
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.support.tenants.TenantDirectoryTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.health.HealthEndpointsTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.schema.LedgerSchemaTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- in dev.walletplatform.ledger.schema.SampleDataTest
+BUILD SUCCESS
+```
+
+Phá từng chỗ rồi trả về như cũ:
+
+| Phá | Test hỏng |
+| --- | --- |
+| Để trống file đăng ký trong `META-INF/services` | `cleanupContainerRunsThePinnedImage` (nhận `testcontainers/ryuk:some-version`, không có digest) |
+| Bỏ khoá ngoại của `account_balance` | `rowsOfTwoTenantsCannotBeLinked` |
+| Cấp `DELETE`, `UPDATE` trên `account`, `account_balance`, `outbox_event` cho `ledger_app` | `applicationAccountHasOnlyTheRightsItNeeds` |
+| `SampleDataCheck` chỉ xem ví đầu tiên, rồi chỉ xem ví cuối cùng của tenant | `everyMissingWalletOfATenantIsReported`, cả hai lần |
+
+`bash scripts/check.sh` thoát 0 sau khi sửa.
 
 ## Docs touched
 

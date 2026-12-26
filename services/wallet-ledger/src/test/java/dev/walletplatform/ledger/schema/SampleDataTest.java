@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -133,6 +134,47 @@ class SampleDataTest {
   }
 
   @Test
+  void everyMissingWalletOfATenantIsReported(@TempDir Path directory) throws IOException {
+    migrateWithSampleData();
+
+    for (var walletNumber : List.of("0000000001", "0000000002")) {
+      var changed =
+          edited(directory, "walletNumber: '" + walletNumber + "'", "walletNumber: '0000000009'");
+      assertThatThrownBy(() -> database.migrate(ENABLED, TENANTS + "alpha", FILE + changed))
+          .as(walletNumber)
+          .rootCause()
+          .hasMessageContaining("no wallet 0000000009 of tenant alpha")
+          .hasMessageContaining("slice.sh down --volumes");
+    }
+  }
+
+  @Test
+  void walletOfAUserRemovedFromTheFileStays(@TempDir Path directory) throws IOException {
+    migrateWithSampleData();
+    var loaded = balances("USER_WALLET");
+    var content = Files.readString(SAMPLE_DATA);
+    var secondUser =
+        content.substring(
+            content.indexOf("      - id: 9c2d5e7f"), content.indexOf("  - tenantId: beta"));
+    var shorter = edited(directory, secondUser, "");
+
+    database.migrate(ENABLED, TENANTS + "alpha", FILE + shorter);
+
+    assertThat(balances("USER_WALLET")).isEqualTo(loaded).hasSize(2);
+  }
+
+  @Test
+  void tenantRepeatedInTheFileIsRefused(@TempDir Path directory) throws IOException {
+    var repeated = edited(directory, "tenantId: beta", "tenantId: alpha");
+
+    assertThatThrownBy(() -> database.migrate(ENABLED, TENANTS + "alpha", FILE + repeated))
+        .rootCause()
+        .hasMessageContaining(repeated.toString())
+        .hasMessageContaining("tenants[1].tenantId")
+        .hasMessageContaining("alpha");
+  }
+
+  @Test
   void failureLeavesNoPartOfTheSampleData(@TempDir Path directory) throws IOException {
     // The second wallet has the number of the first, which the database rejects.
     var broken = edited(directory, "walletNumber: '0000000002'", "walletNumber: '0000000001'");
@@ -218,7 +260,8 @@ class SampleDataTest {
     var content = Files.readString(SAMPLE_DATA);
     assertThat(content).contains(text);
     return Files.writeString(
-        directory.resolve("sample-data.yaml"), content.replace(text, replacement));
+        directory.resolve("sample-data.yaml"),
+        content.replaceFirst(Pattern.quote(text), replacement));
   }
 
   record Opening(String ownerSubject, long transactions, long credit, long debit) {}

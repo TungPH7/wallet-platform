@@ -100,6 +100,43 @@ class LedgerSchemaTest {
     }
   }
 
+  /** Every right the account has, also through PUBLIC. A right that is not listed here fails. */
+  @Test
+  void applicationAccountHasOnlyTheRightsItNeeds() {
+    var rights =
+        app.sql(
+                """
+                SELECT c.relname || ': ' || p FROM pg_class c,
+                  unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES',
+                    'TRIGGER', 'MAINTAIN']) p
+                WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+                  AND has_table_privilege(c.oid, p)
+                UNION ALL
+                SELECT c.relname || '.' || a.attname || ': UPDATE' FROM pg_class c
+                JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+                WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+                  AND has_column_privilege(c.oid, a.attnum, 'UPDATE')
+                """)
+            .query(String.class)
+            .list();
+
+    assertThat(rights)
+        .containsExactlyInAnyOrder(
+            "account: SELECT",
+            "account: INSERT",
+            "ledger_transaction: SELECT",
+            "ledger_transaction: INSERT",
+            "ledger_entry: SELECT",
+            "ledger_entry: INSERT",
+            "account_balance: SELECT",
+            "account_balance: INSERT",
+            "account_balance.balance: UPDATE",
+            "account_balance.updated_at: UPDATE",
+            "outbox_event: SELECT",
+            "outbox_event: INSERT",
+            "outbox_event.published_at: UPDATE");
+  }
+
   @Test
   void ledgerTriggersRejectChangesForMigrationAccount_IT18() {
     insertEntry(tenant, 100);
@@ -186,6 +223,10 @@ class LedgerSchemaTest {
         () -> insertTransaction(tenant, "REVERSAL", "caller", "key-2", foreignTransaction),
         FOREIGN_KEY_VIOLATION,
         "ledger_transaction_reverses_fkey");
+    assertRejected(
+        () -> insertBalance(tenant, foreignAccount),
+        FOREIGN_KEY_VIOLATION,
+        "account_balance_account_fkey");
   }
 
   @Test
@@ -277,6 +318,15 @@ class LedgerSchemaTest {
         .param("transaction", transaction)
         .param("account", account)
         .param("amount", amount)
+        .update();
+  }
+
+  private void insertBalance(String tenantId, UUID account) {
+    app.sql(
+            "INSERT INTO account_balance (account_id, tenant_id, balance)"
+                + " VALUES (:account, :tenant, 0)")
+        .param("account", account)
+        .param("tenant", tenantId)
         .update();
   }
 
