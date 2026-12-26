@@ -10,6 +10,8 @@ title: "Đơn vị 03: hợp đồng trong repo và kiểm phá tương thích"
 - Commit:
   - `feat: add event and REST contracts with compatibility checks`: hợp đồng, hai project sinh mã, ba bước của `check.sh`.
   - `docs: document the contracts and their checks`: trang kiến thức, PRD, trang quyết định và bản ghi này.
+  - `docs: apply coordinator rulings for stage 1 task 3`: các quyết định của phiên điều phối.
+  - `docs: record the clean clone run for stage 1 task 3`: bằng chứng chạy lại trên bản clone sạch.
 
 ## Pull request
 
@@ -19,24 +21,37 @@ title: "Đơn vị 03: hợp đồng trong repo và kiểm phá tương thích"
 
 Repo có hợp đồng trước khi có service: một sự kiện Protobuf (`TransferCompleted`) và hai file OpenAPI. Mã Java và TypeScript sinh từ sự kiện lúc build, không commit. `check.sh` chặn thay đổi phá hợp đồng trước mọi bước Nx.
 
-### Cần quyết: oasdiff không chặn việc xoá `toWalletNumber`
+### Chủ dự án cần quyết
 
-Kế hoạch (Task 3 Step 6) mong `oasdiff breaking --fail-on ERR` hỏng khi xoá `toWalletNumber` khỏi thân của `POST /v1/transfers`. **Thực tế nó in cảnh báo và thoát 0**, vì oasdiff 1.46.0 xếp luật `request-property-removed` vào mức `WARN`. Bước `oasdiff` đang giữ đúng `--fail-on ERR` như 0010 ghi; nó vẫn chặn thay đổi mức `ERR` (đã thử hai trường hợp dưới đây).
+**oasdiff: giữ `--fail-on ERR` (0010) hay siết thành `--fail-on WARN`.** Danh sách luật của phiên bản đang khoá có 375 luật mức `error` và 24 luật mức `warning`.
 
-| Cách | Kết quả với thay đổi này | Cái giá |
+| | `--fail-on ERR` (đang dùng) | `--fail-on WARN` |
 | --- | --- | --- |
-| Giữ `--fail-on ERR` | Không chặn, chỉ in cảnh báo | Một thay đổi như vậy qua được CI |
-| `--fail-on WARN` | Chặn (thoát 1) | Chặn cả các luật `WARN` khác, ví dụ đổi `pattern` của một trường |
-| Nâng riêng luật này lên `err` bằng `--severity-levels` | Chặn (thoát 1) | Thêm một file cấu hình phải giữ |
+| Chặn | Mức `ERR`, ví dụ xoá `balance` khỏi câu trả lời | Mức `ERR` và `WARN`, ví dụ thêm việc xoá `toWalletNumber` khỏi thân yêu cầu |
+| Cái giá | Thay đổi mức `WARN` chỉ để lại vài dòng đầu ra | Chặn cả thay đổi chủ ý, như đổi `pattern` của một trường. Muốn cho qua thì phải ghi nó vào một file và truyền bằng cờ `--warn-ignore` ([tài liệu oasdiff](https://github.com/oasdiff/oasdiff/blob/main/docs/IGNORING-CHANGES.md), đọc ngày 2026-12-26) |
 
-Người làm task đề xuất `--fail-on WARN`: repo chưa có bên gọi ngoài nào, nên báo thừa rẻ hơn bỏ sót. Chưa áp dụng, vì nó khác câu chữ của 0010 và kế hoạch.
+Người làm task đề xuất `--fail-on WARN`, vì repo chưa có bên gọi ngoài nào nên báo thừa rẻ hơn bỏ sót. Phiên điều phối giữ `ERR`, xem mục dưới.
+
+### Quyết định của phiên điều phối
+
+1. **Giữ `--fail-on ERR`** (ngày 2026-12-26).
+   - *Lý do:* 0010 đã được chủ dự án nhận và ghi đúng mức này; đổi nó là việc của chủ dự án. Mong đợi của Task 3 Step 6 sai với mức đó, nên kế hoạch được sửa, không phải cổng kiểm.
+   - *Bù lại:* mục "Global Constraints" của kế hoạch buộc task sửa `contracts/openapi/` dán toàn bộ đầu ra của bước này và giải thích từng cảnh báo.
+   - *Cái giá nếu sai:* một thay đổi mức `WARN` của hợp đồng REST công khai có thể được merge mà chỉ để lại vài dòng đầu ra.
+
+### Sửa ngoài file của task, theo phiên điều phối
+
+- 0025 điểm 7 và kế hoạch điểm 7: lệnh gặp lỗi chỉ không giữ khoá khi **chưa được ghi**; lỗi lúc commit có thể để lại lệnh đã ghi, và khi đó khoá được giữ. Trang giữ `proposed`. Câu tương ứng ở tiêu đề quyết định trong bản ghi đơn vị 01 sửa theo.
+- 0025 điểm 7 và bản ghi đơn vị 01, phần rủi ro đã chấp nhận: thêm kết quả xấu nhất, hai lệnh chuyển cùng được ghi.
+- Kế hoạch, Task 8 Step 4: câu về lời gọi thua cuộc đua chỉ đúng khi lần đầu đã được ghi.
+- Kế hoạch, Task 3 Step 6 và "Global Constraints": như quyết định ở trên.
 
 ### Điều các task sau cần biết
 
 1. **Thứ tự build** khai ở khoá `nx:run-script` của `targetDefaults`: mọi script của gói TypeScript chờ `build` của các gói nó phụ thuộc. Khai theo tên target không có tác dụng, vì khoá theo executor thắng. Module Maven đã có sẵn thứ tự này qua `install`.
 2. **Project thêm `dependsOn` riêng** thì viết `["...", "build"]`. Thiếu `"..."` là mất `^build`.
 3. **Module Maven sinh mã** phải khai đầu ra mã sinh trong `project.json`. Không khai thì Nx lấy lại `generate-sources` từ cache mà không trả lại mã sinh, và mã cũ nằm lại trên đĩa. Đã gặp thật khi thử, đã sửa cho `contracts-events`.
-4. **Trường của sự kiện không xoá được trong `v1`**, kể cả khi đã `reserved`.
+4. **Trường của sự kiện không xoá được trong `v1`**, kể cả khi đã `reserved`. Trong `v1` sự kiện chỉ lớn thêm; xoá hay đổi tên một trường nghĩa là một phiên bản gói mới.
 5. **`amount` trong TypeScript là `bigint`**, không phải `number`.
 
 ### Lựa chọn khi làm
@@ -171,28 +186,44 @@ exit=100
 
 **Thêm `reserved 8;` và `reserved "amount";`** (commit `c5b15d2`): vẫn bị chặn, cùng thông báo, thoát 100. Với `--error-format json`, luật là `FIELD_NO_DELETE`. Trong `buf config ls-breaking-rules`, luật này thuộc nhóm `FILE` và `PACKAGE`; biến thể cho phép xoá khi đã `reserved` chỉ có ở `WIRE_JSON` và `WIRE`.
 
-**Xoá `toWalletNumber` khỏi thân của `POST /v1/transfers`** (commit `c0d1eee`): **không bị chặn, trái với kế hoạch**.
+**oasdiff, hai thay đổi mức `ERR`**: bị chặn. Sửa trên cây làm việc của bản clone thử, không commit, so với `f784841`. Các đoạn dưới lược dòng của `notification-v1.yaml` (`No changes detected`).
+
+```text
+--- xoá balance khỏi câu trả lời của GET /v1/wallets/me
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 1 error, 0 warning, 0 info
+error [response-required-property-removed] at contracts/openapi/wallet-ledger-v1.yaml
+  in API GET /v1/wallets/me
+    removed the required property `balance` from the response with the `200` status
+check-contracts: contracts/openapi/wallet-ledger-v1.yaml breaks its clients, or could not be compared with f784841
+exit=1
+--- note thành trường bắt buộc của POST /v1/transfers
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 1 error, 0 warning, 0 info
+error [request-property-became-required] at contracts/openapi/wallet-ledger-v1.yaml
+  in API POST /v1/transfers
+    the request property `note` became required
+check-contracts: contracts/openapi/wallet-ledger-v1.yaml breaks its clients, or could not be compared with f784841
+exit=1
+```
+
+**Xoá `toWalletNumber` khỏi thân của `POST /v1/transfers`** (commit `c0d1eee`): mức `WARN`, in cảnh báo và thoát 0.
 
 ```text
 $ bash scripts/check-contracts.sh oasdiff; echo exit=$?
 1 changes: 0 error, 1 warning, 0 info
-warning  [request-property-removed] at contracts/openapi/wallet-ledger-v1.yaml
+warning [request-property-removed] at contracts/openapi/wallet-ledger-v1.yaml
   in API POST /v1/transfers
     removed the request property `toWalletNumber`
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no ERR-level change against f784841
 exit=0
 ```
 
-Cùng thay đổi: `--fail-on WARN` thoát 1; `--fail-on ERR` với `--severity-levels` nâng luật này lên `err` thoát 1.
+Cùng thay đổi, gọi thẳng oasdiff với `--fail-on WARN` thì thoát 1. Xoá cả file `notification-v1.yaml` thì `check-contracts.sh` thoát 1.
 
-Thử thêm trên cây làm việc, không commit, để biết bước này có chặn được gì không:
+Kết quả: đạt
 
-| Thay đổi | Luật | Kết quả |
-| --- | --- | --- |
-| Xoá `balance` khỏi câu trả lời của `GET /v1/wallets/me` | `response-required-property-removed`, `error` | thoát 1 |
-| `note` thành bắt buộc | `request-property-became-required`, `error` | thoát 1 |
-| Xoá file `notification-v1.yaml` | kiểm của `check-contracts.sh` | thoát 1 |
-
-Chưa ghi dòng kết quả đạt cho IT-20: phần sự kiện đúng như mong đợi, phần oasdiff thì không và đang chờ quyết (mục "Cần quyết" ở trên).
+Giới hạn: thay đổi mức `WARN` được báo, không bị chặn.
 
 ### Project bị ảnh hưởng (Step 7)
 
@@ -232,7 +263,8 @@ exit=0
 - `docs/topics/architecture/rest-api.md`: viết nội dung; `build_status` là `in-progress` vì chưa có service.
 - `docs/features/prd.md`, `docs/features/internal-transfer/README.md`: giá trị của 0025 ở IT-01, IT-03, IT-04, IT-11, IT-15, IT-16. IT-17 giữ nguyên, vì điều kiện trước của IT-11 không đổi nghĩa.
 - `docs/how-to/run-checks.md`: ba bước mới, mục "Hợp đồng và nhánh gốc", bảng lỗi.
-- Trang quyết định 0009 (thứ tự build, đầu ra của mã sinh), 0010 và 0020 (kết quả kiểm), 0013 (hai công cụ mới).
+- Trang quyết định 0009 (thứ tự build, đầu ra của mã sinh), 0010 và 0020 (kết quả kiểm), 0013 (hai công cụ mới), 0025 (câu chữ của điểm 7).
+- `changes/stage-1/plan.md`, `changes/stage-1/units/01-stage-gate.md`: các sửa theo phiên điều phối.
 - `docs/how-to/setup-machine.md`, `CLAUDE.md`: công cụ, lệnh, bản đồ thư mục.
 
 ## Self-check questions
