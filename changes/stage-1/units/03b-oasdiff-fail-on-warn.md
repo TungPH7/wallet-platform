@@ -12,6 +12,7 @@ title: "Đơn vị 03b: kiểm tra OpenAPI chặn cả cảnh báo"
   - `docs: record the pull request of stage 1 unit 03b`: liên kết pull request.
   - `fix: close the ways around the openapi check`: script, và phần đầu của file cho qua.
   - `docs: describe the limits of accepted openapi warnings`: thiết kế mục 7.6, 0010, hướng dẫn và bản ghi này.
+  - `fix: close symlink, external ref and file name gaps in the openapi check`: vòng sửa 1, cả script và tài liệu.
 
 ## Pull request
 
@@ -22,8 +23,9 @@ title: "Đơn vị 03b: kiểm tra OpenAPI chặn cả cảnh báo"
 Bước `contracts: oasdiff breaking` nay hỏng ở cả thay đổi mức `warning`, không chỉ mức `error`: `--fail-on ERR` đổi thành `--fail-on WARN` (chủ dự án quyết ngày 2026-12-26). Lý do và cái giá ở [0010](../../../docs/architecture/09-decisions/0010-load-and-contract-testing-tools.md).
 
 - **Đường cho qua một cảnh báo có chủ ý:** một dòng trong `contracts/openapi/oasdiff-warn-ignore.txt`, có lý do ngay trên dòng đó. File hiện chưa có dòng nào. Cách ghi: [Cho qua một cảnh báo của oasdiff](../../../docs/how-to/run-checks.md#cho-qua-một-cảnh-báo-của-oasdiff).
-- **Mức `error` không có đường cho qua.** Không chỗ nào trong repo dùng `--err-ignore`.
+- **Mức `error` không có đường cho qua.** Riêng việc xoá thứ đã đánh dấu `deprecated` ở một thay đổi trước thì oasdiff không coi là lỗi, xem 0010. Không chỗ nào trong repo dùng `--err-ignore`.
 - **Luật "chỉ file `.yaml`" của `contracts/openapi/` vẫn giữ**, trừ đúng đường dẫn của file cho qua.
+- **Mỗi hợp đồng OpenAPI là một file tự đủ,** không có `$ref` ra ngoài file.
 
 ### Lựa chọn khi làm
 
@@ -224,6 +226,160 @@ check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no
 exit=0
 ```
 
+### Vòng sửa 1
+
+Vòng soát độc lập ngày 2026-12-26 nêu ba lỗi quan trọng và năm lỗi nhỏ. Cả tám đã sửa. "Script trước" là bản ở commit `329176c`.
+
+| Điểm | Lỗi | Sửa |
+| --- | --- | --- |
+| 1 | Liên kết tượng trưng trong `contracts/` che hợp đồng và giữ dòng cho qua cũ còn hiệu lực | Cả ba bước từ chối liên kết và submodule, ở cây làm việc và ở nhánh gốc |
+| 2 | `$ref` tới URL: nội dung sau URL hỏng mà bước vẫn đạt | `--allow-external-refs=false`. Hợp đồng mới cũng được nạp thử, để không vào `main` rồi mới hỏng |
+| 3 | Quy tắc so khớp viết sai cho bốn luật `api-security-component-*` | Sửa trong hướng dẫn, 0010 và phần đầu của file cho qua |
+| 4 | Hợp đồng có tên file ngoài ASCII bị coi là mới, và xoá nó không bị báo | Đọc danh sách file bằng `git ls-tree -z` |
+| 5 | Thuộc tính git `ident` làm dòng cho qua cũ trông như mới | Từ chối `ident`, `filter`, `working-tree-encoding` trên file cho qua |
+| 6 | Hướng dẫn ghi lý do là bắt buộc nhưng script không kiểm | Ghi rõ người soát kiểm, và một dòng có thể cho qua nhiều cảnh báo |
+| 7 | 0010 không nêu việc xoá sau khi đánh dấu `deprecated` | Nêu trong 0010, kèm nguồn |
+| 8 | Bản ghi không nói lần thử file cấu hình chỉ chạy trên Windows | Đã chạy cả trên Linux, cùng mã thoát |
+
+Chạy lại 69 trường hợp của vòng soát và 13 trường hợp mới, với cả hai script, trong một container tạm Ubuntu 24.04 (mawk, oasdiff 1.46.0, một `mise` giả chỉ gọi lại công cụ) và trong Git Bash. Mã thoát dưới đây là của Linux:
+
+| Trường hợp | Script trước | Script mới |
+| --- | --- | --- |
+| File cho qua là liên kết, dòng cũ | 0 | 1 |
+| `contracts` thành liên kết, hợp đồng không đổi | 0 | 1 |
+| `contracts` là liên kết ở nhánh gốc, rồi xoá `balance` | 0 | 1 |
+| Một hợp đồng thành liên kết | 0 | 1 |
+| Liên kết chỉ có ở nhánh gốc, xoá `balance` | 0 | 1 |
+| Submodule ở nhánh gốc, xoá `balance` | 0 | 1 |
+| Schema chuyển sang URL | 0 | 1 |
+| Nội dung sau URL mất `balance` | 0 | 1 |
+| Hợp đồng mới có `$ref` tới URL | 0 | 1 |
+| Schema chuyển sang file khác trong repo | 0 | 1 |
+| Tên file ngoài ASCII, xoá `balance` | 0 | 1 |
+| Tên file ngoài ASCII, xoá cả file | 0 | 1 |
+| Thuộc tính `ident`, dòng cũ | 0 | 1 |
+| Thuộc tính `filter`, dòng cũ | 0 | 1 |
+| Xoá endpoint đã `deprecated` ở thay đổi trước | 0 | 0, hành vi của oasdiff, nêu ở 0010 |
+| `NX_BASE=HEAD` khi lỗi đã commit | 0 | 0, nhánh gốc là do bên gọi chọn; CI tự đặt |
+
+Trong Git Bash, mã thoát giống bảng trên, trừ bốn hàng đầu: `ln -s` ở đó chép file thay vì tạo liên kết, nên bốn hàng này không thử được gì. Liên kết hay submodule nằm sẵn ở nhánh gốc thì Git Bash cũng từ chối.
+
+Các đoạn dưới lấy từ Linux, lược dòng của `notification-v1.yaml`, dòng `No changes detected`, dòng trống và dòng giải thích của oasdiff; mã commit rút còn 7 ký tự.
+
+**Điểm 1, liên kết tượng trưng.**
+
+```text
+--- script trước: file cho qua là liên kết, dòng cũ, xoá toWalletNumber
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against 786f4ac
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: contracts/openapi/oasdiff-warn-ignore.txt is a symbolic link; contracts/ must hold regular files and directories only
+exit=1
+--- script trước: contracts là liên kết ở nhánh gốc, xoá balance
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: SKIPPED oasdiff for contracts/openapi/notification-v1.yaml: 287c4ec does not have it yet, nothing to compare with
+check-contracts: SKIPPED oasdiff for contracts/openapi/wallet-ledger-v1.yaml: 287c4ec does not have it yet, nothing to compare with
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: contracts is a symbolic link; contracts/ must hold regular files and directories only
+exit=1
+--- script mới: liên kết chỉ có ở nhánh gốc
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: contracts/ at cc4fc92 holds an entry that is not a regular file: 120000 blob afe380c  contracts
+exit=1
+```
+
+**Điểm 2, `$ref` ra ngoài file.** URL là một server thử trên chính máy đó.
+
+```text
+--- script trước: nội dung sau URL mất balance
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against b8ef17a
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+Error: failed to load base spec from "9f65daa:contracts/openapi/wallet-ledger-v1.yaml": external $ref not allowed (enable --allow-external-refs to permit): http://127.0.0.1:8765/wallet.json
+check-contracts: contracts/openapi/wallet-ledger-v1.yaml has an error or an unaccepted warning, or could not be compared with 9f65daa
+exit=1
+--- script mới: hợp đồng mới có $ref tới URL
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against a8eeb6c
+Error: failed to load base spec from "contracts/openapi/new-v1.yaml": encountered disallowed external reference: "http://127.0.0.1:8765/wallet.json"
+check-contracts: oasdiff cannot load the new contract contracts/openapi/new-v1.yaml
+exit=1
+```
+
+**Điểm 3, một cảnh báo `api-security-component-*`.** Script mới.
+
+```text
+--- đổi địa chỉ OpenID Connect, chưa có dòng cho qua
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 0 error, 1 warning, 0 info
+warning [api-security-component-openid-connect-url-changed] at contracts/openapi/wallet-ledger-v1.yaml
+  in components/securitySchemes
+    the component security scheme `bearerAuth` OpenID Connect url changed from `https://a.example/x` to `https://b.example/x`
+check-contracts: contracts/openapi/wallet-ledger-v1.yaml has an error or an unaccepted warning, or could not be compared with e25d37e
+exit=1
+--- thêm dòng chỉ có câu mô tả
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: contracts/openapi/wallet-ledger-v1.yaml has an error or an unaccepted warning, or could not be compared with e25d37e
+exit=1
+--- thêm dòng: components/securitySchemes the component security scheme `bearerAuth` OpenID Connect url changed from `https://a.example/x` to `https://b.example/x`. Reason: trial (unit 03b).
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against 874be50
+exit=0
+```
+
+**Điểm 4, tên file ngoài ASCII.** File thử là `ví-v1.yaml`.
+
+```text
+--- script trước: xoá balance
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against f6a935f
+check-contracts: SKIPPED oasdiff for contracts/openapi/ví-v1.yaml: f6a935f does not have it yet, nothing to compare with
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+1 changes: 1 error, 0 warning, 0 info
+error [response-required-property-removed] at contracts/openapi/v%C3%AD-v1.yaml
+  in API GET /v1/wallets/me
+    removed the required property `balance` from the response with the `200` status
+check-contracts: contracts/openapi/ví-v1.yaml has an error or an unaccepted warning, or could not be compared with 04b408b
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against 04b408b
+exit=1
+--- script trước: xoá cả file
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against f6a935f
+exit=0
+--- script mới, cùng trường hợp
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: contracts/openapi/ví-v1.yaml is in 04b408b but was removed; removing a REST contract is a breaking change
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against 04b408b
+exit=1
+```
+
+**Điểm 5, thuộc tính git.** `*.txt ident`, dòng cũ chứa `$Id$`.
+
+```text
+--- script trước
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+check-contracts: ok, contracts/openapi/wallet-ledger-v1.yaml has no error and no unaccepted warning against 737a8c7
+exit=0
+--- script mới
+$ bash scripts/check-contracts.sh oasdiff; echo exit=$?
+check-contracts: git attribute not allowed: contracts/openapi/oasdiff-warn-ignore.txt: ident: set
+exit=1
+```
+
 ### `check.sh`
 
 Đầu ra rút gọn:
@@ -241,14 +397,14 @@ exit=0
 
 ### Chưa chạy
 
-- Một cảnh báo thật đi qua CI bằng dòng cho qua: chưa có thay đổi hợp đồng nào cần. Hành vi này mới thử trên bản clone tạm.
+- Một cảnh báo thật đi qua CI bằng dòng cho qua: chưa có thay đổi hợp đồng nào cần. Hành vi này mới thử trên bản clone tạm, ở cả Git Bash và Linux.
 
 ## Docs touched
 
 - `docs/architecture/09-decisions/0010-load-and-contract-testing-tools.md`: mức chặn, lý do, đường cho qua, hệ quả, nguồn. Trạng thái giữ `accepted`.
 - `changes/00-overall/design.md`: mức chặn ở mục 7.6.
 - `docs/how-to/run-checks.md`: dòng của bước, mục "Cho qua một cảnh báo của oasdiff", bảng lỗi.
-- `docs/topics/architecture/rest-api.md`: bước kiểm nay chặn cả cảnh báo.
+- `docs/topics/architecture/rest-api.md`: bước kiểm nay chặn cả cảnh báo; mỗi hợp đồng là một file tự đủ.
 - `changes/stage-1/plan.md`: dòng về `contracts/openapi/` trong "Global Constraints"; hai chỗ của Task 3 ghi thêm rằng mức chặn đã đổi.
 - `CLAUDE.md`: bản đồ thư mục.
 
@@ -259,6 +415,7 @@ exit=0
 3. Vì sao một dòng cho qua đã merge không được có hiệu lực nữa? Script biết dòng nào là mới bằng cách nào?
 4. Vì sao phải dán cảnh báo vào bản ghi trước khi thêm dòng cho qua?
 5. Một file `.oasdiff.yaml` ở gốc repo làm hỏng cổng kiểm bằng cách nào? Vì sao vừa từ chối file đó vừa truyền `--config`?
+6. Vì sao một `$ref` tới URL làm phép so hai phiên bản mất ý nghĩa?
 
 ## Owner result
 

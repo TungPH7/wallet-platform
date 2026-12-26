@@ -94,6 +94,8 @@ Vì vậy hợp đồng chưa có trường `status` của lệnh chuyển: ch�
 
 [scripts/check-contracts.sh](../../../scripts/check-contracts.sh) so mỗi file OpenAPI với bản ở nhánh gốc bằng oasdiff và dừng `check.sh` ở thay đổi mức `error` hoặc `warning`. Mức `warning` là thay đổi mà chỉ đọc đặc tả thì không biết chắc có làm hỏng bên gọi hay không, ví dụ xoá một trường khỏi thân yêu cầu. Thay đổi mức này mà có chủ ý thì [được cho qua bằng một dòng kèm lý do](../../how-to/run-checks.md#cho-qua-một-cảnh-báo-của-oasdiff); mức `error` thì không.
 
+Mỗi hợp đồng là một file tự đủ: `$ref` chỉ trỏ vào chính file đó, còn `$ref` tới một URL hay một file khác làm hỏng bước kiểm. Nếu cho phép, nội dung sau URL có thể đổi và làm hỏng bên gọi mà file hợp đồng không đổi dòng nào.
+
 ## Nguồn
 
 Đọc ngày 2026-12-26:

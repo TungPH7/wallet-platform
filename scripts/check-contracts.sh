@@ -29,15 +29,28 @@ require_base() {
     die "the base revision \"$base\" is not in this clone; run \`git fetch origin main\`, or check out with the full history"
 }
 
-# Files with the extension $2 under the directory $1 in the base revision, one path per line.
+# git stores a symbolic link as its target path, and lists nothing below a linked directory, so a link
+# (or a submodule) in contracts/ would hide contracts and warnings from the comparison. Refused in the
+# working tree and in the base revision.
+refuse_links() {
+  local found
+  found="$(find contracts -type l)" || die "could not look for symbolic links in contracts"
+  [ -z "$found" ] ||
+    die "${found//$'\n'/, } is a symbolic link; contracts/ must hold regular files and directories only"
+  found="$(git ls-tree -r "$base" -- contracts | awk '$1 !~ /^100/')" || die "could not list contracts at $base"
+  [ -z "$found" ] ||
+    die "contracts/ at $base holds an entry that is not a regular file: ${found//$'\n'/, }"
+}
+
+# Files with the extension $2 under the directory $1 in the base revision, one path per line. With -z
+# git prints every name as it is; without it, a name with a non-ASCII character comes out quoted.
 base_files() {
   local paths
-  paths="$(git ls-tree -r --name-only "$base" -- "$1")" || die "could not list $1 at $base"
+  paths="$(git ls-tree -r -z --name-only "$base" -- "$1" | tr '\0' '\n')" || die "could not list $1 at $base"
   awk -v ext="$2" 'substr($0, length($0) - length(ext) + 1) == ext' <<<"$paths"
 }
 
 buf_breaking() {
-  require_base
   local protos
   protos="$(base_files contracts/events .proto)"
   if [ -z "$protos" ]; then
@@ -66,8 +79,12 @@ refuse_oasdiff_config() {
 # belongs to an earlier change, so it must not accept the same warning again. Trailing white space is
 # dropped, so that a changed line ending does not make an old line new.
 added_entries() {
-  local listed old=''
+  local listed attributes old=''
   [ -f "$warn_ignore" ] || die "$warn_ignore is missing; it must exist even when it accepts nothing"
+  # These attributes make the checked-out text differ from the stored one, so old lines would look new.
+  attributes="$(git check-attr ident filter working-tree-encoding -- "$warn_ignore" |
+    awk '!/: (unspecified|unset)$/')" || die "could not read the git attributes of $warn_ignore"
+  [ -z "$attributes" ] || die "git attribute not allowed: ${attributes//$'\n'/, }"
   listed="$(git ls-tree --name-only "$base" -- "$warn_ignore")" || die "could not list $warn_ignore at $base"
   if [ -n "$listed" ]; then
     old="$(git show "$base:$warn_ignore")" || die "could not read $warn_ignore at $base"
@@ -76,8 +93,14 @@ added_entries() {
     die "could not compare $warn_ignore with $base"
 }
 
+# Compares two versions of an OpenAPI file. Each file must be self-contained: the content behind a $ref
+# to a URL or another file can change without a change of the contract file.
+run_oasdiff() {
+  mise exec -- oasdiff breaking --config "$work/config.yaml" --allow-external-refs=false \
+    --fail-on WARN --warn-ignore "$work/warn-ignore.txt" "$1" "$2"
+}
+
 oasdiff_breaking() {
-  require_base
   refuse_oasdiff_config
   local in_base in_tree file failed=0
   work="$(mktemp -d)"
@@ -92,8 +115,7 @@ oasdiff_breaking() {
     if [ ! -f "$file" ]; then
       printf 'check-contracts: %s is in %s but was removed; removing a REST contract is a breaking change\n' "$file" "$base" >&2
       failed=1
-    elif mise exec -- oasdiff breaking --config "$work/config.yaml" --fail-on WARN \
-      --warn-ignore "$work/warn-ignore.txt" "$base:$file" "$file"; then
+    elif run_oasdiff "$base:$file" "$file"; then
       printf 'check-contracts: ok, %s has no error and no unaccepted warning against %s\n' "$file" "$base"
     else
       printf 'check-contracts: %s has an error or an unaccepted warning, or could not be compared with %s\n' "$file" "$base" >&2
@@ -114,7 +136,15 @@ oasdiff_breaking() {
     in_tree=$((in_tree + 1))
     case $'\n'"$in_base"$'\n' in
       *$'\n'"$file"$'\n'*) ;;
-      *) printf 'check-contracts: SKIPPED oasdiff for %s: %s does not have it yet, nothing to compare with\n' "$file" "$base" ;;
+      *)
+        # Compared with itself, only to refuse a file that oasdiff cannot load as the next base.
+        if run_oasdiff "$file" "$file" >/dev/null; then
+          printf 'check-contracts: SKIPPED oasdiff for %s: %s does not have it yet, nothing to compare with\n' "$file" "$base"
+        else
+          printf 'check-contracts: oasdiff cannot load the new contract %s\n' "$file" >&2
+          failed=1
+        fi
+        ;;
     esac
   done <<<"$(find contracts/openapi -type f | LC_ALL=C sort)"
   [ "$in_tree" -gt 0 ] || die "found no OpenAPI file in contracts/openapi"
@@ -122,11 +152,17 @@ oasdiff_breaking() {
 }
 
 case "${1:-}" in
+  lint | buf-breaking | oasdiff) ;;
+  *) die "usage: bash scripts/check-contracts.sh lint|buf-breaking|oasdiff" ;;
+esac
+require_base
+refuse_links
+
+case "$1" in
   lint)
     mise exec -- buf lint contracts
     printf 'check-contracts: ok, buf lint found nothing\n'
     ;;
   buf-breaking) buf_breaking ;;
   oasdiff) oasdiff_breaking ;;
-  *) die "usage: bash scripts/check-contracts.sh lint|buf-breaking|oasdiff" ;;
 esac
