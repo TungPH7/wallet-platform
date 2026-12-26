@@ -1,5 +1,6 @@
 Accepted warnings of the OpenAPI breaking-change check (scripts/check-contracts.sh oasdiff).
 Rules for this file: docs/how-to/run-checks.md. Errors cannot be accepted here.
 One line per accepted change: method and path, the text oasdiff printed, then the reason and the unit.
+A line counts only in the change that adds it; after the merge it stays as a log.
 
 Entries:
