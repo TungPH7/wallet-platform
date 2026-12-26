@@ -43,7 +43,7 @@ Loại cập nhật có điều kiện, vì một giao dịch nhiều dòng vẫ
 - Good, because bên gọi dùng một giao dịch cho cả hai trường hợp, lệnh mới và lệnh gửi lại.
 - Bad, because các lệnh trên cùng một ví chạy lần lượt. Mọi giao dịch với `SYSTEM_TEST_FUNDS` của một tenant cũng vậy.
 - Bad, because bên gọi chỉ được ghi một lần trong mỗi giao dịch cơ sở dữ liệu. Ghi hai lần thì thứ tự khoá không còn bảo đảm; mã không chặn điều này, chỉ ghi trong tài liệu của lớp.
-- Bad, because lệnh chờ khoá không có giới hạn thời gian cho tới khi Task 8 đặt `statement-timeout`.
+- Bad, because lệnh chờ khoá không có giới hạn thời gian cho tới khi Task 8 đặt `statement-timeout`. Từ Task 8, giới hạn đó là 2 giây ([0030](0030-database-time-limits.md)).
 
 ### Confirmation
 

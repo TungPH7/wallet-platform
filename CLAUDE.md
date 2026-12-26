@@ -104,7 +104,8 @@ scripts/                            check.sh, check-public-safety.sh, check-nx-p
                                     test/ (<tên>.test.sh: test của phần bảo vệ dữ liệu và
                                     project Compose khác, và của bước kiểm giá trị viết cứng; bước "shell: tests" chạy mọi file)
 contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST;
-                                    oasdiff-warn-ignore.txt ghi cảnh báo của oasdiff được cho qua, kèm lý do)
+                                    oasdiff-warn-ignore.txt ghi cảnh báo của oasdiff được cho qua, kèm lý do),
+                                    errors/error-codes.yaml (mọi mã lỗi, mã trạng thái, câu chữ vi và en)
 deploy/versions.env                 tham chiếu image container kèm digest và cổng trên máy, nơi duy nhất ghi chúng
 deploy/compose/                     file Docker Compose của lát: infra.yaml (hạ tầng), services.yaml (service); .env.local do slice.sh sinh, git bỏ qua
 deploy/postgres/init/               script tạo role và database, chạy khi thư mục dữ liệu còn trống
@@ -120,10 +121,12 @@ libs/java/platform-parent/          POM cha cho mọi service Java
 libs/java/contracts-events/         lớp Java sinh từ contracts/events lúc build; mã sinh không commit
 libs/ts/contracts-events/           TypeScript sinh từ contracts/events bằng script build; mã sinh không commit
 libs/ts/test-support/               hàm cho test: đọc image từ versions.env, bật Keycloak hai tenant trong container
-libs/java/platform-support/         thư viện chung của service Java: đọc file tenant (TenantDirectory), đọc YAML
-libs/java/test-support/             hàm cho test Java: image từ versions.env, đường dẫn file trong repo
+libs/java/platform-support/         thư viện chung của service Java: đọc file tenant (TenantDirectory),
+                                    danh mục mã lỗi (ErrorCatalog), đọc YAML
+libs/java/test-support/             hàm cho test Java: image từ versions.env, đường dẫn file trong repo,
+                                    proxy làm chậm một phụ thuộc (LatencyProxy)
 services/wallet-ledger/             ví và sổ cái (Java, Spring Boot): lược đồ Flyway, dữ liệu mẫu, ghi bút toán kép,
-                                    kiểm khoẻ, Dockerfile; README.md ghi biến cấu hình và cách chạy
+                                    API ví và chuyển tiền (chưa nối token), kiểm khoẻ, Dockerfile; README.md ghi biến cấu hình và cách chạy
 spikes/pact-protobuf/               lần thử Pact với message Protobuf; ngoài workspace pnpm và reactor Maven, có file khoá
                                     riêng; chạy bằng run.sh và job CI pact-protobuf-spike; Task 15 của chặng 1 gỡ
 docs/                               tài liệu mô tả hệ thống như nó đang là

@@ -20,6 +20,7 @@ source_item: "Integration Tests"
 4. `@ServiceConnection` tự nối container vào Spring Boot. Vì sao ở sổ cái không dùng được?
 5. Test bị ngắt giữa chừng thì ai xoá container?
 6. Một test qua chưa chứng minh nó bắt được lỗi. Kiểm điều đó bằng cách nào?
+7. Làm chậm câu trả lời thay vì chặn yêu cầu cho phép thử tình huống nào của `COMMIT`?
 
 ## Integration test ở dự án này
 
@@ -61,6 +62,20 @@ Bật một container cho mỗi test thì tốn thời gian và bộ nhớ. Vì 
 - **Không dùng khoảng nghỉ để canh thời điểm.** Test cần "lệnh hai đang chờ khoá" thì hỏi `pg_stat_activity` tới khi thấy điều đó.
 - **Mọi lần chờ có giới hạn.** Quá giới hạn là test hỏng, không phải một kết quả.
 
+## Phụ thuộc chậm
+
+Container chạy trên cùng máy nên luôn trả lời nhanh. Để thử lúc chậm, [LatencyProxy](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/LatencyProxy.java) bật Toxiproxy giữa service và phụ thuộc:
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| `delayAnswers` | Mọi câu trả lời tới muộn, kể cả trên kết nối đang mở. Yêu cầu vẫn tới phụ thuộc ngay |
+| `disconnect` | Đóng mọi kết nối, không nhận kết nối mới |
+| `reset` | Trở lại bình thường |
+
+[DatabaseLimitsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/database/DatabaseLimitsTest.java) dùng nó ở ba tình huống: kết nối vừa dùng xong, kết nối đã nghỉ, và đúng lúc `COMMIT`. Mỗi tình huống báo lỗi bằng một đường khác nhau trong driver và bể kết nối, nên thử một tình huống không chứng minh được hai cái còn lại.
+
+Test đo thời gian gọi trước vài yêu cầu để nạp lớp, rồi mới đo.
+
 ## Container dọn dẹp
 
 Testcontainers bật thêm container Ryuk. Nó giữ một kết nối tới tiến trình test và xoá mọi container của lần chạy khi kết nối đó đứt, kể cả khi tiến trình bị ngắt.
@@ -77,4 +92,5 @@ Phá mã một chỗ rồi chạy lại: test canh chỗ đó phải hỏng. Đ�
 
 - Testcontainers với Spring Boot 4.2.0: <https://docs.spring.io/spring-boot/reference/testing/testcontainers.html>.
 - Thay tên image: <https://java.testcontainers.org/features/image_name_substitution/>.
+- Toxiproxy với Testcontainers: <https://java.testcontainers.org/modules/toxiproxy/>.
 - Thiết lập và Ryuk: <https://java.testcontainers.org/features/configuration/>. Tên image ghi sẵn và thứ tự áp dụng đọc từ mã `RyukContainer`, `ImageNameSubstitutor` của Testcontainers 2.0.5.

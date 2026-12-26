@@ -20,6 +20,7 @@ source_item: "ACID transactions"
 4. Sau lỗi vi phạm khoá duy nhất, câu lệnh tiếp theo trong cùng giao dịch nhận lỗi gì? Nêu ba cách tránh.
 5. Vì sao chèn hàng giữ khoá chống trùng trước khi kiểm số dư?
 6. `SERIALIZABLE` cũng ngăn được ví âm. Đổi lại phải làm gì?
+7. Service gửi `COMMIT` rồi hết giờ chờ. Giao dịch đã ghi hay chưa, và người gọi nên làm gì?
 
 ## Transaction ở sổ cái
 
@@ -71,6 +72,12 @@ Cách tránh là mọi giao dịch lấy khoá theo cùng một thứ tự. Ở 
 
 Thứ tự này chỉ đúng **trong một lần ghi**. Bên gọi ghi hai lần trong cùng một giao dịch thì vẫn có thể gặp khoá chéo.
 
+## Chờ khoá có giới hạn
+
+Một giao dịch giữ khoá lâu thì các giao dịch sau chờ theo. `statement_timeout` của PostgreSQL chặn điều đó: câu lệnh quá hạn, kể cả khi chỉ đang chờ khoá, bị huỷ với SQLSTATE `57014`. Sổ cái đặt 2 giây; người gọi nhận 503 và gửi lại cùng khoá chống trùng.
+
+Khó hơn là lúc `COMMIT`. Mạng đứt sau khi PostgreSQL nhận `COMMIT` thì service không biết giao dịch đã ghi hay chưa. Khoá chống trùng giải quyết điều đó: gửi lại thì nhận kết quả cũ nếu đã ghi. Chi tiết: [0030](../../architecture/09-decisions/0030-database-time-limits.md).
+
 ## Hai giao dịch cùng một khoá duy nhất
 
 Giao dịch thứ hai không báo lỗi ngay. Nó chờ giao dịch thứ nhất kết thúc:
@@ -104,8 +111,10 @@ Spring còn một lớp nữa: ngoại lệ đi qua `@Transactional` đánh dấ
 | Thứ tự khoá | `balancesAreLockedInTheOrderOfTheAccountIds` |
 | Lệnh trùng chờ lệnh đầu | `repeatedKeyWaitsAndIsADuplicateWhenTheFirstCommits_IT16`, `repeatedKeyWaitsAndIsPostedWhenTheFirstRollsBack` |
 | Đọc được giao dịch cũ sau khi trùng | `callerCanReadTheFirstTransactionAfterADuplicateKey_IT16` |
+| Chờ khoá có giới hạn | `lockWaitBeyondStatementTimeoutReturnsDependencyTimeout` |
+| Đã ghi mà hết giờ ở `COMMIT` | `transferThatCommittedBeforeTheTimeoutIsReplayed_IT16` |
 
-Chúng nằm trong [LedgerPostingServiceTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingServiceTest.java) và [LedgerPostingConcurrencyTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingConcurrencyTest.java).
+Chúng nằm trong [LedgerPostingServiceTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingServiceTest.java) và [LedgerPostingConcurrencyTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingConcurrencyTest.java), hai test cuối trong [DatabaseLimitsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/database/DatabaseLimitsTest.java).
 
 ## Nguồn
 
@@ -113,6 +122,7 @@ Tài liệu PostgreSQL 18, đọc ngày 2026-12-26:
 
 - Mức cô lập: <https://www.postgresql.org/docs/18/transaction-iso.html>.
 - Khoá hàng, khoá chéo: <https://www.postgresql.org/docs/18/explicit-locking.html>. `deadlock_timeout`: <https://www.postgresql.org/docs/18/runtime-config-locks.html>.
+- `statement_timeout`: <https://www.postgresql.org/docs/18/runtime-config-client.html>.
 - Quyền cần cho `FOR UPDATE`: <https://www.postgresql.org/docs/18/sql-select.html>.
 - Chờ ở khoá duy nhất: <https://www.postgresql.org/docs/18/index-unique-checks.html>. `ON CONFLICT`: <https://www.postgresql.org/docs/18/sql-insert.html>.
 - Giao dịch hỏng và `ROLLBACK TO`: <https://www.postgresql.org/docs/18/tutorial-transactions.html>. Mã lỗi: <https://www.postgresql.org/docs/18/errcodes-appendix.html>.

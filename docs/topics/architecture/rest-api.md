@@ -31,7 +31,7 @@ REST là giao thức từ bên ngoài vào cổng API. Hợp đồng viết trư
 | [wallet-ledger-v1.yaml](../../../contracts/openapi/wallet-ledger-v1.yaml) | `GET /v1/wallets/me`, `POST /v1/transfers` |
 | [notification-v1.yaml](../../../contracts/openapi/notification-v1.yaml) | `GET /v1/notifications` |
 
-Hiện repo có hợp đồng và kiểm tra tương thích, chưa có service nào trả lời các thao tác này.
+[wallet-ledger](../../../services/wallet-ledger/README.md) trả lời hai thao tác của ví; test của nó so từng câu trả lời với file hợp đồng. Chưa có service nào trả lời `GET /v1/notifications`. Ví chưa đọc token: chưa có danh tính người gọi thì mọi yêu cầu nhận 401.
 
 ## Tài nguyên, phương thức, mã trạng thái
 
@@ -68,9 +68,11 @@ Bên gọi tự sinh một khoá và gửi trong header `Idempotency-Key`. Gửi
 
 Chỉ lệnh đã ghi mới giữ khoá. Khi mất kết nối đúng lúc commit, lệnh có thể đã ghi, nên bên gọi không đoán: gửi lại cùng khoá là an toàn trong cả hai trường hợp. Lý do chọn ở [0025](../../architecture/09-decisions/0025-transfer-rules-stage-1.md) điểm 7.
 
+"Cùng nội dung" là cùng số ví nhận, số tiền, đơn vị tiền và ghi chú. Service so bằng một mã băm lưu cùng giao dịch. Ghi chú được lấy đúng từng ký tự: thêm một dấu cách là nội dung khác. Thứ tự các trường và khoảng trắng của JSON thì không ảnh hưởng.
+
 ## Kiểu dữ liệu trong JSON
 
-- **Số tiền** là số nguyên, tối đa 2^53 − 1. JavaScript đọc số của JSON thành số thực 64 bit, và vượt mức đó thì mất chính xác. Không dùng số thực cho tiền.
+- **Số tiền** là số nguyên, tối đa 2^53 − 1. JavaScript đọc số của JSON thành số thực 64 bit, và vượt mức đó thì mất chính xác. Không dùng số thực cho tiền: `1.0` và `1e3` cũng bị từ chối, và service đọc số tiền mà không đi qua số thực.
 - **Số ví** là chuỗi 10 chữ số, vì số 0 ở đầu phải được giữ.
 - **`note`** vắng mặt khi lệnh không có ghi chú, không phải `null`.
 - **Thời điểm** theo dạng `date-time` của OpenAPI.
@@ -78,6 +80,15 @@ Chỉ lệnh đã ghi mới giữ khoá. Khi mất kết nối đúng lúc commi
 ## Lỗi có một dạng chung
 
 Mọi lỗi là `application/problem+json` (RFC 9457): `type`, `title`, `status`, `detail`, cộng trường riêng `code`. `title` và `detail` đổi theo `Accept-Language`; `code` thì ổn định, nên chương trình so `code`. Mã mới có thể xuất hiện, nên bên gọi cần một nhánh cho mã lạ.
+
+Mã, mã trạng thái và câu chữ hai ngôn ngữ nằm trong một file: [error-codes.yaml](../../../contracts/errors/error-codes.yaml). Vài điểm của sổ cái:
+
+- **Lỗi không mong đợi** chỉ trả `INTERNAL_ERROR`. Tên bảng, tên lớp, câu SQL chỉ có trong log.
+- **Đường dẫn không có** trả 404 `NOT_FOUND`, khác với 404 `WALLET_NOT_FOUND` của lệnh chuyển. **Phương thức không có** trả 405 `METHOD_NOT_ALLOWED`, kèm header `Allow`.
+- **Lỗi khác của bên gọi** mà danh mục không có mã riêng, như header quá dài, trả 400 `MALFORMED_BODY`. RFC 9110 mục 15 cho bên gọi coi mọi mã 4xx lạ như 400.
+- **Yêu cầu sai tới mức Tomcat từ chối**, như `%zz` trong đường dẫn, cũng nhận cùng dạng lỗi. Riêng khi dòng đầu của yêu cầu đã hỏng, Tomcat không đọc tới header nên câu trả lời luôn bằng tiếng Việt.
+- **Header `Accept` bị bỏ qua**, câu trả lời luôn là JSON. Nếu trả 406 sau khi đã ghi, bên gọi sẽ thấy lỗi cho một lệnh thành công.
+- **Trường lạ trong thân yêu cầu bị bỏ qua**; trường lặp hai lần thì bị từ chối, vì không biết bên gọi muốn giá trị nào.
 
 ## Đổi API mà không làm hỏng bên gọi
 

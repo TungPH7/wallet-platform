@@ -60,9 +60,8 @@ class LedgerPostingConcurrencyTest {
             .newDatabase()
             .startApplication(
                 "--spring.datasource.hikari.maximum-pool-size=" + (MOST_COMMANDS + 1),
-                "--spring.datasource.hikari.connection-timeout=" + LIMIT.toMillis(),
-                "--spring.datasource.hikari.data-source-properties.options=-c lock_timeout="
-                    + LIMIT.toMillis());
+                "--walletplatform.database.statement-timeout=" + LIMIT,
+                "--walletplatform.database.socket-timeout=" + LIMIT);
     service = application.getBean(LedgerPostingService.class);
     client = application.getBean(JdbcClient.class);
     transaction = new TransactionTemplate(application.getBean(PlatformTransactionManager.class));

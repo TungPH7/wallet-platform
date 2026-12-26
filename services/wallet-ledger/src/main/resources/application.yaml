@@ -3,14 +3,19 @@
 spring:
   application:
     name: wallet-ledger
+  # The API takes no forms. Left on, Spring would read them before it looks for the operation: past
+  # the limit on the size of a body, and a broken one would be an error 500.
+  servlet:
+    multipart:
+      enabled: false
+  mvc:
+    formcontent:
+      filter:
+        enabled: false
   datasource:
     url: ${LEDGER_DB_URL}
     username: ledger_app
     password: ${LEDGER_DB_APP_PASSWORD}
-    hikari:
-      # Milliseconds a caller waits for a connection. Without it a readiness check would wait for the
-      # 30 seconds of the pool's default when the database is down.
-      connection-timeout: 3000
   flyway:
     # The migrations run with the account that owns the database, on the same URL.
     user: ledger_migration
@@ -28,6 +33,16 @@ management:
 walletplatform:
   # The one currency of stage 1 (decision 0025, point 1).
   currency: VND
+  database:
+    # The PostgreSQL server stops a statement that runs longer than this, waiting for locks included.
+    statement-timeout: 2s
+    # The driver gives up when the server or the network does not answer for this long, and closes the
+    # connection. Whole seconds. Also how long a caller waits for a connection of the pool. Longer than
+    # the limit above, so that a statement that is only slow ends on the server first.
+    socket-timeout: 3s
+  transfer:
+    # The longest request the contract allows is far below this.
+    max-body-size: 16KB
   tenants-file: ${WALLETPLATFORM_TENANTS_FILE}
   sample-data:
     enabled: false

@@ -1,0 +1,136 @@
+# Every error code of the platform: the one source of its HTTP status and of its text in Vietnamese and
+# English, for the ledger, the gateway, the notification service and the web application.
+# The set of codes is fixed by decision 0025, point 22. A new code is added there and in the table
+# "Danh mục mã lỗi" of changes/stage-1/plan.md too.
+# A code never changes its meaning: clients match on it. The text may change at any time.
+errors:
+  - code: INVALID_AMOUNT
+    status: 400
+    messages:
+      vi: Số tiền phải là số nguyên từ 1 đến 9007199254740991.
+      en: The amount must be a whole number from 1 to 9007199254740991.
+  - code: INVALID_CURRENCY
+    status: 400
+    messages:
+      vi: Đơn vị tiền phải là mã gồm ba chữ cái in hoa.
+      en: The currency must be a code of three capital letters.
+  - code: UNSUPPORTED_CURRENCY
+    status: 400
+    messages:
+      vi: Đơn vị tiền này chưa được hỗ trợ.
+      en: This currency is not supported.
+  - code: INVALID_WALLET_NUMBER
+    status: 400
+    messages:
+      vi: Số ví phải gồm đúng 10 chữ số.
+      en: The wallet number must have exactly 10 digits.
+  - code: INVALID_NOTE
+    status: 400
+    messages:
+      vi: Ghi chú phải là văn bản hợp lệ, tối đa 140 ký tự.
+      en: The note must be valid text of at most 140 characters.
+  - code: MALFORMED_BODY
+    status: 400
+    messages:
+      vi: Không đọc được nội dung yêu cầu.
+      en: The request could not be read.
+  - code: INVALID_LIMIT
+    status: 400
+    messages:
+      vi: Số mục cần lấy không hợp lệ.
+      en: The number of items to return is not valid.
+  - code: IDEMPOTENCY_KEY_REQUIRED
+    status: 400
+    messages:
+      vi: Yêu cầu thiếu header Idempotency-Key.
+      en: The Idempotency-Key header is missing.
+  - code: IDEMPOTENCY_KEY_INVALID
+    status: 400
+    messages:
+      vi: Khoá chống trùng phải có từ 1 đến 64 ký tự, chỉ gồm chữ cái không dấu, chữ số, gạch nối và gạch dưới.
+      en: The idempotency key must have 1 to 64 characters, only letters, digits, hyphens and underscores.
+  - code: UNAUTHENTICATED
+    status: 401
+    messages:
+      vi: Bạn chưa đăng nhập, hoặc phiên đăng nhập đã hết hạn.
+      en: You are not signed in, or your session has expired.
+  - code: TENANT_MISMATCH
+    status: 403
+    messages:
+      vi: Tài khoản này không thuộc ví đang truy cập.
+      en: This account does not belong to the wallet service you are using.
+  - code: ORIGIN_NOT_ALLOWED
+    status: 403
+    messages:
+      vi: Yêu cầu đến từ một trang không được phép.
+      en: The request comes from a page that is not allowed.
+  - code: NOT_FOUND
+    status: 404
+    messages:
+      vi: Địa chỉ này không tồn tại.
+      en: This address does not exist.
+  - code: WALLET_NOT_FOUND
+    status: 404
+    messages:
+      vi: Không tìm thấy ví.
+      en: The wallet was not found.
+  - code: UNKNOWN_TENANT_HOST
+    status: 404
+    messages:
+      vi: Địa chỉ này không thuộc ví nào.
+      en: No wallet service uses this address.
+  - code: METHOD_NOT_ALLOWED
+    status: 405
+    messages:
+      vi: Địa chỉ này không hỗ trợ thao tác đó.
+      en: This address does not support that method.
+  - code: PAYLOAD_TOO_LARGE
+    status: 413
+    messages:
+      vi: Nội dung yêu cầu quá lớn.
+      en: The request is too large.
+  - code: UNSUPPORTED_MEDIA_TYPE
+    status: 415
+    messages:
+      vi: Nội dung yêu cầu phải là application/json.
+      en: The request body must be application/json.
+  - code: INSUFFICIENT_FUNDS
+    status: 422
+    messages:
+      vi: Số dư không đủ để thực hiện lệnh chuyển.
+      en: The balance is too low for this transfer.
+  - code: SAME_WALLET
+    status: 422
+    messages:
+      vi: Không thể chuyển tiền tới chính ví của bạn.
+      en: You cannot transfer money to your own wallet.
+  - code: IDEMPOTENCY_KEY_REUSED
+    status: 422
+    messages:
+      vi: Khoá chống trùng này đã dùng cho một lệnh có nội dung khác.
+      en: This idempotency key was already used for a request with different content.
+  - code: BALANCE_LIMIT_EXCEEDED
+    status: 422
+    messages:
+      vi: Lệnh chuyển làm số dư của ví nhận vượt mức tối đa.
+      en: The transfer would take the recipient's balance above the limit.
+  - code: INTERNAL_ERROR
+    status: 500
+    messages:
+      vi: Hệ thống gặp lỗi. Vui lòng thử lại sau.
+      en: Something went wrong on our side. Please try again later.
+  - code: UPSTREAM_UNAVAILABLE
+    status: 503
+    messages:
+      vi: Dịch vụ tạm thời không hoạt động. Vui lòng thử lại sau.
+      en: The service is temporarily unavailable. Please try again later.
+  - code: DEPENDENCY_TIMEOUT
+    status: 503
+    messages:
+      vi: Hệ thống phản hồi quá chậm. Vui lòng thử lại sau.
+      en: The system took too long to respond. Please try again later.
+  - code: UPSTREAM_TIMEOUT
+    status: 504
+    messages:
+      vi: Dịch vụ không phản hồi kịp. Vui lòng thử lại sau.
+      en: The service did not respond in time. Please try again later.

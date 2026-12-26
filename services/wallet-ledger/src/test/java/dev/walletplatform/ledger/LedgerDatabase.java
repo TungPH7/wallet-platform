@@ -1,10 +1,13 @@
 package dev.walletplatform.ledger;
 
+import dev.walletplatform.testsupport.LatencyProxy;
 import dev.walletplatform.testsupport.RepositoryFiles;
 import java.util.stream.Stream;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -30,16 +33,36 @@ public record LedgerDatabase(String url, String appPassword, String migrationPas
   }
 
   /** Starts the application with a web server on a free port. */
-  public ConfigurableApplicationContext startWebApplication() {
-    return start(WebApplicationType.SERVLET, "--server.port=0");
+  public ConfigurableApplicationContext startWebApplication(String... arguments) {
+    return startWebApplication(context -> {}, arguments);
+  }
+
+  /** As above, with beans of the test added to those of the application. */
+  public ConfigurableApplicationContext startWebApplication(
+      ApplicationContextInitializer<GenericApplicationContext> testBeans, String... arguments) {
+    return start(
+        WebApplicationType.SERVLET,
+        testBeans,
+        Stream.concat(Stream.of("--server.port=0"), Stream.of(arguments)).toArray(String[]::new));
+  }
+
+  /** The same database, reached through a proxy. */
+  public LedgerDatabase through(LatencyProxy proxy) {
+    return new LedgerDatabase(
+        url.replaceFirst("//[^/]+/", "//%s:%d/".formatted(proxy.host(), proxy.port())),
+        appPassword,
+        migrationPassword);
   }
 
   /** Starts the application without a web server. The caller closes it. */
   public ConfigurableApplicationContext startApplication(String... arguments) {
-    return start(WebApplicationType.NONE, arguments);
+    return start(WebApplicationType.NONE, context -> {}, arguments);
   }
 
-  private ConfigurableApplicationContext start(WebApplicationType type, String... arguments) {
+  private ConfigurableApplicationContext start(
+      WebApplicationType type,
+      ApplicationContextInitializer<GenericApplicationContext> testBeans,
+      String... arguments) {
     var settings =
         Stream.of(
             "--spring.datasource.url=" + url,
@@ -49,6 +72,7 @@ public record LedgerDatabase(String url, String appPassword, String migrationPas
                 + RepositoryFiles.path("test-fixtures/two-tenants/tenants.yaml"));
     return new SpringApplicationBuilder(LedgerApplication.class)
         .web(type)
+        .initializers(testBeans)
         .run(Stream.concat(settings, Stream.of(arguments)).toArray(String[]::new));
   }
 }
