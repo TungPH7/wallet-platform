@@ -9,6 +9,7 @@ title: "Đơn vị 05a: realm Keycloak, theme và file tenant"
 - Nhánh: `stage-1/05a-keycloak-realms`, tạo từ `main` ở commit `b663c82` (merge của pull request #21).
 - Commit:
   - `feat: add keycloak realms, login theme and tenant files`: toàn bộ thay đổi và bản ghi này.
+  - `ci: print the output of every nx task in the check job`: log của CI cho thấy test nào đã chạy.
   - `docs: record pull request and ci evidence for stage 1 task 5a`: liên kết pull request và bằng chứng từ CI.
 
 ## Pull request
@@ -39,6 +40,8 @@ Giải thích: [Keycloak](../../../docs/topics/identity-security/keycloak.md). C
 - **Prettier nay kiểm cả `deploy/`**, nên `deploy/compose/infra.yaml` đổi dấu nháy kép sang nháy đơn. Nội dung thật chỉ đổi ở phần `keycloak`.
 
 - **`pnpm-lock.yaml` vào danh sách cho phép của `slice.test.sh`.** Lần chạy `check.sh` đầu tiên hỏng ở bước "shell: tests": Testcontainers kéo theo gói npm `docker-compose`, và phần quét theo chữ thấy tên gói trong file khoá. File khoá không chạy gì, nên nó được thêm vào danh sách kèm lý do, đúng cách mà Global Constraints nêu. *Cái giá nếu sai:* không có lời gọi thật nào nằm được trong file khoá. Mã của task không dùng phần Compose của Testcontainers.
+
+- **CI in đầu ra của mọi task Nx** (`--output-style=static` trong `check.sh`, chỉ khi có `NX_BASE`). Trước đó Nx giấu đầu ra của task đạt, nên log không cho biết test với Keycloak đã chạy hay bị bỏ qua. Log dài hơn, chủ yếu do Maven.
 
 ### Test thêm ngoài kế hoạch
 
@@ -160,6 +163,27 @@ slice.test.sh: ok, every Docker call is limited to the project wallet-platform
 == all checks passed
 exit=0
 ```
+
+### Test với Keycloak chạy trên Linux của CI
+
+Job `check` chạy trên `ubuntu-26.04` bản `20261214.36.1`; [readme của image](https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md) ghi có sẵn Docker Server 29.4.2. Log của [lần chạy 51895691703](https://github.com/TungPH7/wallet-platform/actions/runs/51895691703/job/160447209249), commit `c83adb9`:
+
+```text
+> nx run @wallet-platform/test-support:test
+ ✓ test/container-image.test.ts (1 test) 5ms
+ ✓ test/docker.test.ts (2 tests) 71ms
+ ✓ test/two-tenant-keycloak.test.ts (2 tests) 57007ms
+ Test Files  3 passed (3)
+      Tests  5 passed (5)
+> nx run @wallet-platform/deploy:test
+ ✓ test/tenants-files.test.ts (5 tests) 153ms
+ ✓ test/realms.test.ts (5 tests) 52067ms
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+== all checks passed
+```
+
+Không test nào bị bỏ qua.
 
 ### Chưa chạy, chưa xác nhận
 
