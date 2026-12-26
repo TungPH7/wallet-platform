@@ -66,11 +66,12 @@ render() {
   structurizr --out "$work/mmd" export -workspace "$WORKSPACE" -format mermaid -output /out >/dev/null
 
   local files=()
-  while IFS= read -r file; do files+=("$file"); done < <(cd "$work/mmd" && ls -1 | LC_ALL=C sort)
+  while IFS= read -r file; do files+=("$file"); done < <(cd "$work/mmd" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | LC_ALL=C sort)
   [ "${#files[@]}" -gt 0 ] || fail 'the export wrote no diagram'
 
   {
     printf -- '---\ntitle: "Sơ đồ C4"\n---\n%s\n\n' "$MARKER"
+    # shellcheck disable=SC2016 # the backticks are Markdown code marks in the page.
     printf 'Trang này được sinh từ mô hình [workspace.dsl](workspace.dsl) bằng `bash scripts/c4.sh export`; sửa mô hình rồi sinh lại, không sửa tay.\n'
     local file key
     for file in "${files[@]}"; do

@@ -1,0 +1,147 @@
+# Infrastructure of the local slice: PostgreSQL, Kafka, Keycloak, MongoDB.
+# Start it with `bash scripts/slice.sh up`, which sets every variable used here: images and ports
+# from deploy/versions.env, passwords from deploy/compose/.env.local.
+#
+# Ports are published on 127.0.0.1 only. Inside the slice, containers reach each other by service
+# name on the container port. Every directory that an image declares as a volume is mapped below, to
+# a named volume or to tmpfs, so that no anonymous volume is left behind by `slice.sh down`.
+#
+# scripts/slice.sh reads the project name from the next line.
+name: wallet-platform
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?run scripts/slice.sh}
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?run scripts/slice.sh}
+      # Read by the scripts in deploy/postgres/init, which run once, on an empty data directory.
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/slice.sh}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:?run scripts/slice.sh}:5432"
+    volumes:
+      # From version 18 on, the image keeps its data in a versioned directory below this one.
+      - postgres-data:/var/lib/postgresql
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: while the init scripts run, the server listens on its Unix socket only, so a check
+      # on the socket would report healthy too early.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    mem_limit: 512m
+
+  kafka:
+    image: ${KAFKA_IMAGE:?run scripts/slice.sh}
+    environment:
+      # One node in KRaft combined mode: broker and controller, no ZooKeeper.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # INTERNAL is for containers of the slice, EXTERNAL for processes on the host. A client is sent
+      # to the advertised address of the listener it connected to, so the two need different ones.
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:29092,CONTROLLER://localhost:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://127.0.0.1:${KAFKA_PORT:?run scripts/slice.sh}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # A topic is created on purpose, never by the first client that misspells its name.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      # The internal topics default to three replicas; there is one broker.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:?run scripts/slice.sh}:29092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    tmpfs:
+      - /etc/kafka/secrets
+      - /mnt/shared/config
+    healthcheck:
+      # A real request to the broker. It starts a second JVM in the container, hence the small heap.
+      test:
+        - CMD-SHELL
+        - KAFKA_HEAP_OPTS=-Xmx64m /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 60s
+    mem_limit: 1g
+
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:?run scripts/slice.sh}
+    # Production mode, as in the cluster; the settings below are what it needs to run without TLS and
+    # as a single node on the loopback address.
+    command: ["start"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run scripts/slice.sh}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/slice.sh}
+      KC_HTTP_ENABLED: "true"
+      # The host name is taken from each request.
+      KC_HOSTNAME_STRICT: "false"
+      KC_CACHE: local
+      # Served on the management port 9000, which is not published.
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:?run scripts/slice.sh}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The command given by the Keycloak health guide: the image has no curl.
+      test:
+        - CMD
+        - bash
+        - -c
+        - "{ printf 'HEAD /health/ready HTTP/1.0\\r\\n\\r\\n' >&0; grep 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/9000"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+    # The JVM of the image takes up to 70% of this as heap.
+    mem_limit: 1g
+
+  mongodb:
+    image: ${MONGO_IMAGE:?run scripts/slice.sh}
+    # Without this the cache may grow to half of the memory that mongod sees.
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?run scripts/slice.sh}
+    ports:
+      - "127.0.0.1:${MONGO_PORT:?run scripts/slice.sh}:27017"
+    volumes:
+      - mongodb-data:/data/db
+    tmpfs:
+      - /data/configdb
+    healthcheck:
+      # By container host name: during the first start a temporary server listens on 127.0.0.1 only,
+      # so a check on localhost would report healthy too early.
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --host "$$(hostname)"
+          --eval 'quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)'
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+    mem_limit: 768m
+
+volumes:
+  postgres-data:
+    name: wallet-platform-postgres-data
+  kafka-data:
+    name: wallet-platform-kafka-data
+  mongodb-data:
+    name: wallet-platform-mongodb-data

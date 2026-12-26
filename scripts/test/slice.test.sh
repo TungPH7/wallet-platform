@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Guards the boundary of scripts/slice.sh: whatever the caller has in the environment, every Docker
+# call it makes is limited to the Compose project of this repository. Other projects share the Docker
+# daemon, and `down` removes containers and volumes.
+#
+# It needs no Docker. A copy of the script runs in a scratch directory with a fake `docker` first on
+# PATH, which records each call. This proves what slice.sh asks for, not what Compose does with it.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+PROJECT=wallet-platform
+failures=0
+
+fail() {
+  printf 'FAIL %s\n' "$1"
+  failures=$((failures + 1))
+}
+
+# 1. Compose is called in one place of slice.sh and nowhere else in the repository, unless the file is
+# listed here with the reason. A listed file must itself pass the project name of the slice with
+# --project-name, an explicit --env-file, and no inherited COMPOSE_* variable; the review checks that.
+allowed=(
+  # 'path/to/file' # reason
+  'scripts/test/slice.test.sh' # the examples just below, which are never run
+)
+# Finds docker, or docker.exe, then any global options, then compose; the words may be separate
+# arguments in quotes. Also the older command with a hyphen.
+quote="['\"\`]"
+gap='[[:space:],[]+'
+option="${quote}?--?[[:alpha:]][^[:space:],'\"\`]*${quote}?"
+option_value="${quote}?[^-[:space:],'\"\`][^[:space:],'\"\`]*${quote}?"
+compose_call="docker(\\.exe)?(-compose|${quote}?(${gap}${option}(${gap}${option_value})?)*${gap}${quote}?compose)([^[:alnum:]_./-]|\\.exe|\$)"
+
+while IFS= read -r example; do
+  grep -qE "$compose_call" <<<"$example" || fail "the scan misses: $example"
+done <<'CALLS'
+docker compose up
+docker.exe compose up
+docker-compose down
+docker-compose.exe down
+docker --context x compose up
+docker --context=x --debug compose
+docker -H tcp://127.0.0.1:1 compose up
+"$(docker compose ps)"
+spawn('docker', ['compose', 'up'])
+spawn("docker.exe", ["--context", "x", "compose", "up"])
+CALLS
+while IFS= read -r example; do
+  if grep -qE "$compose_call" <<<"$example"; then fail "the scan wrongly reports: $example"; fi
+done <<'OTHERS'
+docker ps --filter label=com.docker.compose.project=x
+docker run --rm image compose
+docker cp deploy/compose/infra.yaml x:/
+OTHERS
+
+# Markdown and comment lines are skipped.
+calls="$(git grep -nIE "$compose_call" -- ':!*.md' |
+  grep -vE '^[^:]+:[0-9]+:[[:space:]]*(#|//|\*)' || true)"
+in_wrapper=0
+while IFS= read -r call; do
+  [ -n "$call" ] || continue
+  path="${call%%:*}"
+  if [ "$path" = scripts/slice.sh ]; then
+    in_wrapper=$((in_wrapper + 1))
+  elif [[ " ${allowed[*]} " != *" $path "* ]]; then
+    fail "calls Compose outside the wrapper of scripts/slice.sh: $call"
+  fi
+done <<<"$calls"
+[ "$in_wrapper" -eq 1 ] || fail "scripts/slice.sh must call Compose once, in its wrapper; found $in_wrapper calls"
+
+# 2. Run every command with an environment that points Compose at another project.
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/repo/scripts/lib" "$work/repo/deploy/compose" "$work/bin"
+cp scripts/slice.sh "$work/repo/scripts/"
+cp scripts/lib/secrets.sh "$work/repo/scripts/lib/"
+cp deploy/versions.env "$work/repo/deploy/"
+cp deploy/compose/infra.yaml "$work/repo/deploy/compose/"
+
+cat >"$work/bin/docker" <<'FAKE'
+#!/usr/bin/env bash
+{
+  printf '%s' "$*"
+  for name in $(compgen -e COMPOSE_); do printf ' [env %s]' "$name"; done
+  printf '\n'
+} >>"$FAKE_DOCKER_LOG"
+# Port 1: nothing listens there, so the port check passes.
+case " $* " in *' config '*) printf '        published: "1"\n' ;; esac
+FAKE
+chmod +x "$work/bin/docker"
+
+export FAKE_DOCKER_LOG="$work/calls"
+export PATH="$work/bin:$PATH"
+export COMPOSE_PROJECT_NAME=decoy COMPOSE_FILE=decoy.yaml COMPOSE_PROFILES=decoy \
+  COMPOSE_ENV_FILES=decoy.env COMPOSE_REMOVE_ORPHANS=1 COMPOSE_STATUS_STDOUT=1
+
+for arguments in up status logs 'logs kafka' down 'down --volumes'; do
+  : >"$FAKE_DOCKER_LOG"
+  # shellcheck disable=SC2086 # each entry is a command with its arguments.
+  bash "$work/repo/scripts/slice.sh" $arguments >"$work/output" 2>&1 || {
+    fail "slice.sh $arguments: exited with an error"
+    cat "$work/output"
+  }
+  grep -q '^compose ' "$FAKE_DOCKER_LOG" || fail "slice.sh $arguments: made no Compose call"
+  while IFS= read -r call; do
+    case "$call" in
+      *'[env COMPOSE_'*) fail "slice.sh $arguments: passes the caller's settings on: docker $call" ;;
+      info) ;;
+      "compose --project-name $PROJECT --env-file deploy/versions.env --file "*) ;;
+      'ps '* | 'volume ls '*)
+        [[ "$call " == *" --filter label=com.docker.compose.project=$PROJECT "* ]] ||
+          fail "slice.sh $arguments: lists objects of every project: docker $call"
+        ;;
+      *) fail "slice.sh $arguments: not limited to the project: docker $call" ;;
+    esac
+  done <"$FAKE_DOCKER_LOG"
+done
+
+[ "$failures" -eq 0 ] || { printf 'slice.test.sh: %d failed\n' "$failures" >&2; exit 1; }
+printf 'slice.test.sh: ok, every Docker call is limited to the project %s\n' "$PROJECT"

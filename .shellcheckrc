@@ -1,0 +1,5 @@
+# Settings for ShellCheck, read by the step "shell: shellcheck" of scripts/check.sh.
+# Follow sourced files, and look for them next to the script that sources them. No rule is disabled
+# here: an exception goes on the line above the command it concerns, with its reason.
+external-sources=true
+source-path=SCRIPTDIR
