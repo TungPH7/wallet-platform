@@ -12,6 +12,8 @@ title: "Đơn vị 04: lát hạ tầng trên máy bằng một lệnh"
   - `docs: record pull request and contract checks for stage 1 task 4`: liên kết pull request và bằng chứng từ CI.
   - `fix: pin the compose project name and make ensure_secrets append safely`: các sửa của vòng soát 1.
   - `docs: require the pinned compose project for every compose call`: hai quyết định của phiên điều phối sau vòng soát 1.
+  - `test: require owner-only permissions on the secrets file`: chỉ có test, để CI hỏng trên Linux trước khi sửa.
+  - `fix: create the secrets file with owner-only permissions`: các sửa của vòng soát 2.
 
 ## Pull request
 
@@ -72,11 +74,17 @@ Ngày 2026-12-26. Cả hai được ghi vào "Global Constraints" của kế ho�
 
 1. **Mọi lời gọi `docker compose` trong repo đi qua hàm chung của `slice.sh`, hoặc tự có cùng lớp bảo vệ.** Task 19 có câu trỏ tới quy tắc này.
    - *Lý do:* một lời gọi thiếu lớp bảo vệ có thể tác động lên project Compose khác trên máy.
-   - *Kiểm tự động:* `slice.test.sh` hỏng khi một file được theo dõi gọi Compose mà không có trong danh sách cho phép. Danh sách đang trống.
-   - *Cái giá nếu sai:* test tìm theo chữ. Nó không thấy lời gọi viết trên nhiều dòng, ghép từ biến, hay do một thư viện thực hiện. Nó cũng không kiểm file trong danh sách cho phép có đủ lớp bảo vệ hay không; vòng soát kiểm điều đó.
+   - *Kiểm tự động:* `slice.test.sh` hỏng khi một file được theo dõi gọi Compose mà không có trong danh sách cho phép. Danh sách chỉ có chính file test đó, vì nó chứa các ví dụ về lời gọi.
+   - *Cái giá nếu sai:* test tìm theo chữ. Nó không thấy: lời gọi viết trên nhiều dòng, ghép từ biến, hay do một thư viện thực hiện; lời gọi trong file Markdown. Nó cũng không kiểm file trong danh sách cho phép có đủ lớp bảo vệ hay không; vòng soát kiểm điều đó.
 2. **Script điều phối không có unit test, trừ các phần bảo vệ dữ liệu hoặc bảo vệ thứ của dự án khác.** Hiện là `ensure_secrets` và việc ghim project Compose.
    - *Lý do:* câu cũ của kế hoạch nói không script nào có test, trái với hai test đã thêm.
    - *Cái giá nếu sai:* không có, ngoài việc giữ cho kế hoạch đúng với repo.
+
+### Sửa sau vòng soát 2
+
+1. **File mật khẩu đọc được bởi người dùng khác trên Linux.** Lỗi do bản sửa của vòng 1: shell mở file đích trước khi `umask 077` chạy, nên file có quyền `0644`, kể cả khi file cũ là `0600`. Nay file tạm được tạo sau `umask`, và file tạm cũ bị xoá trước để không giữ lại quyền của nó.
+2. **File tạm `.env.local.new` không bị bỏ lại** khi sinh mật khẩu hỏng, khi `mv` hỏng, hay khi tiến trình nhận `HUP`, `INT`, `TERM`. Chỉ `SIGKILL` hoặc mất điện để nó lại, với quyền `0600`; lần chạy sau xoá nó.
+3. **Phần quét lời gọi `docker compose`** nay thấy cả tuỳ chọn chung đứng giữa (`docker --context x compose`), đuôi `.exe`, và quét cả `scripts/test/`. Mười ví dụ phải bị báo và ba ví dụ không được báo nằm ngay trong test.
 
 ### Điều gì quyết định một lệnh `docker compose` tác động lên đâu
 
@@ -280,6 +288,29 @@ exit=1
 Trên mã đã sửa, cả hai thoát 0. `slice.test.sh` cũng hỏng, đúng chỗ, với từng lỗi cài thử vào `slice.sh`: bỏ `--project-name`, bỏ việc xoá biến `COMPOSE_*`, bỏ nhãn lọc của `docker volume ls`, thêm một lời gọi `docker compose` ngoài hàm chung. Phần quét cả repo được thử với hai file tạm, và báo cả hai: một file TypeScript gọi `spawn('docker', ['compose', ...])` và một workflow có `run: docker compose up`.
 
 Giới hạn của `slice.test.sh`: nó chứng minh `slice.sh` yêu cầu gì, không chứng minh Compose làm gì với yêu cầu đó. Phần sau dựa vào lần chạy thật ở trên.
+
+### Vòng soát 2: quyền của file mật khẩu
+
+Test hỏi chính hệ thống file bằng cách tạo một file, đặt `600` rồi đọc lại. Trên Windows nó in `SKIP permissions: this file system does not keep file modes`.
+
+Commit `619fd9a` chỉ có test. Job `check` hỏng như mong đợi, [lần chạy 51891456184](https://github.com/TungPH7/wallet-platform/actions/runs/51891456184/job/160433619352):
+
+```text
+== shell: tests
+FAIL random_secret_fails: leaves no temporary file
+FAIL move_fails: leaves no temporary file
+FAIL interrupted_before_move: leaves no temporary file
+FAIL permissions, new file: only the owner can read it
+FAIL permissions, new file: nor was the temporary file open to others
+FAIL permissions, name added to a 0600 file: only the owner can read it
+FAIL permissions, name added to a 0600 file: nor was the temporary file open to others
+FAIL permissions, old temporary file in the way: only the owner can read the result
+FAIL permissions, old temporary file in the way: its mode is not reused
+secrets.test.sh: 9 failed
+##[error]Process completed with exit code 1.
+```
+
+Trên mã đã sửa, trong một container Linux trên máy: mọi trường hợp đạt, gồm chín trường hợp về quyền. Kết quả trên Linux của CI xem ở job `check` của commit cuối.
 
 ### Bộ nhớ khi lát rỗi (Step 6)
 

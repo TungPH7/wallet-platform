@@ -22,11 +22,40 @@ fail() {
 # --project-name, an explicit --env-file, and no inherited COMPOSE_* variable; the review checks that.
 allowed=(
   # 'path/to/file' # reason
+  'scripts/test/slice.test.sh' # the examples just below, which are never run
 )
-# Finds `docker compose`, `docker-compose` and the form of an argument list, 'docker', ['compose'.
-# It does not see a call spread over several lines, built from variables, or made by a library.
+# Finds docker, or docker.exe, then any global options, then compose; the words may be separate
+# arguments in quotes. Also the older command with a hyphen.
+quote="['\"\`]"
+gap='[[:space:],[]+'
+option="${quote}?--?[[:alpha:]][^[:space:],'\"\`]*${quote}?"
+option_value="${quote}?[^-[:space:],'\"\`][^[:space:],'\"\`]*${quote}?"
+compose_call="docker(\\.exe)?(-compose|${quote}?(${gap}${option}(${gap}${option_value})?)*${gap}${quote}?compose)([^[:alnum:]_./-]|\\.exe|\$)"
+
+while IFS= read -r example; do
+  grep -qE "$compose_call" <<<"$example" || fail "the scan misses: $example"
+done <<'CALLS'
+docker compose up
+docker.exe compose up
+docker-compose down
+docker-compose.exe down
+docker --context x compose up
+docker --context=x --debug compose
+docker -H tcp://127.0.0.1:1 compose up
+"$(docker compose ps)"
+spawn('docker', ['compose', 'up'])
+spawn("docker.exe", ["--context", "x", "compose", "up"])
+CALLS
+while IFS= read -r example; do
+  if grep -qE "$compose_call" <<<"$example"; then fail "the scan wrongly reports: $example"; fi
+done <<'OTHERS'
+docker ps --filter label=com.docker.compose.project=x
+docker run --rm image compose
+docker cp deploy/compose/infra.yaml x:/
+OTHERS
+
 # Markdown and comment lines are skipped.
-calls="$(git grep -nIE "docker(['\"\`[:space:],[]+|-)compose" -- ':!*.md' ':!scripts/test/' |
+calls="$(git grep -nIE "$compose_call" -- ':!*.md' |
   grep -vE '^[^:]+:[0-9]+:[[:space:]]*(#|//|\*)' || true)"
 in_wrapper=0
 while IFS= read -r call; do
