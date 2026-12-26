@@ -13,7 +13,7 @@ title: "Đơn vị 06b: cổng độ phủ, kiểm giá trị viết cứng, s�
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/26>. Kết quả CI của commit cuối xem ở pull request #26.
 
 ## What changed and why
 
