@@ -9,6 +9,28 @@
         "{workspaceRoot}/deploy/versions.env",
         "{workspaceRoot}/test-fixtures/two-tenants/**/*"
       ]
+    },
+    "coverage": {
+      "executor": "@nx/maven:maven",
+      "dependsOn": [
+        "test"
+      ],
+      "cache": false,
+      "inputs": [
+        "...",
+        {
+          "dependentTasksOutputFiles": "**/jacoco.exec"
+        },
+        "{projectRoot}/pom.xml"
+      ],
+      "options": {
+        "project": "dev.walletplatform:wallet-ledger",
+        "goals": [
+          "enforcer:enforce@coverage-data",
+          "jacoco:report@coverage-report",
+          "jacoco:check@coverage"
+        ]
+      }
     }
   }
 }

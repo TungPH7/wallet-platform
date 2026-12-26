@@ -8,6 +8,28 @@
         "{workspaceRoot}/deploy/tenants/tenants.local.yaml",
         "{workspaceRoot}/test-fixtures/two-tenants/tenants.yaml"
       ]
+    },
+    "coverage": {
+      "executor": "@nx/maven:maven",
+      "dependsOn": [
+        "test"
+      ],
+      "cache": false,
+      "inputs": [
+        "...",
+        {
+          "dependentTasksOutputFiles": "**/jacoco.exec"
+        },
+        "{projectRoot}/pom.xml"
+      ],
+      "options": {
+        "project": "dev.walletplatform:platform-support",
+        "goals": [
+          "enforcer:enforce@coverage-data",
+          "jacoco:report@coverage-report",
+          "jacoco:check@coverage"
+        ]
+      }
     }
   }
 }

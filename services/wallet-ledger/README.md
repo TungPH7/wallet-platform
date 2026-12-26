@@ -14,6 +14,7 @@ Hiện có: lược đồ của sổ cái, dữ liệu mẫu, hai điểm kiểm
 | `src/main/java/dev/walletplatform/ledger/sampledata/` | Migration 3, viết bằng Java: mở ví từ file dữ liệu mẫu |
 | `src/main/java/dev/walletplatform/ledger/tenants/` | Đọc file tenant lúc khởi động |
 | `src/main/resources/application.yaml` | Mọi thiết lập và giá trị mặc định |
+| `Dockerfile` | Image tối thiểu: jar do Maven dựng, trên `JAVA_BASE_IMAGE` của `deploy/versions.env`, chạy không phải root |
 
 Lược đồ, hai lớp chặn và hai tài khoản cơ sở dữ liệu: trang [PostgreSQL](../../docs/topics/data/postgresql.md). Cách Spring Boot nối các phần lại: trang [Java và Spring Boot](../../docs/topics/backend-java/java-spring-boot.md).
 
@@ -33,9 +34,18 @@ Hai biến `SAMPLEDATA` viết liền vì Spring Boot bỏ dấu gạch nối kh
 
 Dữ liệu mẫu chỉ nạp được khi cơ sở dữ liệu được tạo. Bật nó trên cơ sở dữ liệu đã có thì ứng dụng dừng và nói cách tạo lại; tắt nó sau khi đã nạp thì dữ liệu ở lại.
 
-## Chạy
+## Chạy trong lát
 
-Cần lát đang chạy (`bash scripts/slice.sh up`). Ở thư mục gốc của repo:
+```bash
+bash scripts/slice.sh up --all
+bash scripts/slice.sh logs wallet-ledger
+```
+
+Mục của service ở `deploy/compose/services.yaml`: bật dữ liệu mẫu cho `alpha`, không mở cổng ra máy. Cách xử lý lỗi: [Chạy lát trên máy](../../docs/how-to/run-the-slice.md).
+
+## Chạy ngoài lát
+
+Cần hạ tầng của lát đang chạy (`bash scripts/slice.sh up`). Ở thư mục gốc của repo:
 
 ```bash
 mise exec -- mvn -q -pl services/wallet-ledger -am package -DskipTests

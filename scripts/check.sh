@@ -94,4 +94,19 @@ for test in scripts/test/*.test.sh; do
   bash "$test"
 done
 
+# The Nx step above has run the tests, or taken them from the cache, and left their coverage in target/. So
+# --excludeTaskDependencies: without it Nx would start the tests again on a fresh checkout, because its cache
+# misses there (decision 0028). A module without a coverage result fails. The log of a failure names the
+# module and the ratio that is too low; --output-style=static prints it.
+if [ -n "${NX_BASE:-}" ]; then
+  step "coverage: java (affected since ${NX_BASE})"
+  mise exec -- pnpm nx affected -t coverage --excludeTaskDependencies --output-style=static --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+else
+  step "coverage: java"
+  mise exec -- pnpm nx run-many -t coverage --excludeTaskDependencies --output-style=static
+fi
+
+step "source: no hard-coded tenant or image"
+bash scripts/check-no-hardcoded-values.sh
+
 printf '== all checks passed\n'

@@ -38,3 +38,4 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0025. Quy ước của lệnh chuyển tiền và của chặng 1](0025-transfer-rules-stage-1.md) | `proposed` |
 | [0026. Kiểm tra an toàn công khai: luật đường dẫn thư mục người dùng không phân biệt hoa thường, không có danh sách cho qua](0026-public-safety-check.md) | `proposed` |
 | [0027. Xây xong mọi chặng trước, chủ dự án review theo từng chặng sau](0027-build-all-stages-before-owner-review.md) | `accepted` |
+| [0028. Cổng độ phủ test: JaCoCo cho Java, Vitest với V8 cho TypeScript, một ngưỡng chung](0028-test-coverage-gate.md) | `proposed` |

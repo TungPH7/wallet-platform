@@ -2,7 +2,7 @@
 title: "Chạy lát trên máy"
 ---
 
-Lát là phần của nền tảng chạy trên máy bằng container. Hiện lát có hạ tầng: PostgreSQL, Kafka, Keycloak, MongoDB. Các service vào lát ở những task sau của chặng 1.
+Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, Keycloak, MongoDB) và các service; hiện có một service, `wallet-ledger`. Các service khác vào lát ở những task sau của chặng 1.
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật.
 
@@ -16,15 +16,26 @@ bash scripts/slice.sh up
 
 Lệnh thoát 0 khi mọi container báo khoẻ và Keycloak đã có người dùng mẫu. Lần đầu nó tải bốn image và sinh mật khẩu. Chạy lại khi lát đang chạy thì không tạo lại gì.
 
+Lệnh trên chỉ bật hạ tầng. Muốn chạy cả các service:
+
+```bash
+bash scripts/slice.sh up --all
+```
+
+Lệnh này dựng jar của mỗi service bằng Maven (không chạy test), dựng image từ Dockerfile của nó, rồi bật và chờ điểm kiểm khoẻ `readiness`. Sửa mã thì chạy lại lệnh này; container nào có image mới thì được tạo lại. Bước dựng hỏng thì chưa container nào được bật hay thay.
+
 ## Các lệnh
 
 | Lệnh | Làm gì |
 | --- | --- |
-| `bash scripts/slice.sh up` | Bật lát, chờ mọi container khoẻ, nạp người dùng mẫu vào Keycloak |
+| `bash scripts/slice.sh up` | Bật hạ tầng, chờ mọi container khoẻ, nạp người dùng mẫu vào Keycloak |
+| `bash scripts/slice.sh up --all` | Dựng các service, rồi như trên với cả hạ tầng lẫn service |
 | `bash scripts/slice.sh status` | Mỗi container một dòng: tên, trạng thái, khoẻ hay không |
 | `bash scripts/slice.sh logs [<tên>]` | Log của mọi container, hoặc của một container, ví dụ `logs keycloak` |
 | `bash scripts/slice.sh down` | Dừng và gỡ container, giữ dữ liệu |
 | `bash scripts/slice.sh down --volumes` | Như trên, và **xoá dữ liệu của lát** |
+
+`status`, `logs` và `down` luôn gồm cả service. `up` khi service đang chạy thì để yên service.
 
 `down --volumes` chỉ xoá các volume khai trong file Compose của lát, tên bắt đầu bằng `wallet-platform-`. Nó không chạm tới dữ liệu của dự án khác trong cùng Docker: mọi lệnh của `slice.sh` ghim tên project Compose là `wallet-platform` và bỏ qua các biến `COMPOSE_*` của shell. Gọi `docker compose` bằng tay thì không có lớp bảo vệ này: `COMPOSE_PROJECT_NAME` thắng tên ghi trong file Compose.
 
@@ -38,6 +49,7 @@ Mọi cổng chỉ mở ở `127.0.0.1`. Số cổng nằm trong `deploy/version
 | Kafka | `127.0.0.1:<KAFKA_PORT>` | `kafka:9092` | không có xác thực |
 | Keycloak | `http://alpha.localhost:<KEYCLOAK_PORT>` | `http://keycloak:8080` | `admin`, mật khẩu `KEYCLOAK_ADMIN_PASSWORD` |
 | MongoDB | `127.0.0.1:<MONGO_PORT>` | `mongodb:27017` | `root`, mật khẩu `MONGO_ROOT_PASSWORD` |
+| `wallet-ledger` | không mở cổng | `wallet-ledger:8080` | không có |
 
 Kafka không tự tạo topic: gửi tới một topic chưa có thì nhận lỗi `UNKNOWN_TOPIC_OR_PARTITION`.
 
@@ -64,15 +76,25 @@ Trước lời gọi đầu tiên, script kiểm mọi đầu vào theo khuôn d
 
 ## Cơ sở dữ liệu của sổ cái
 
-Ở lần bật đầu tiên, `deploy/postgres/init/02-ledger.sh` tạo database `ledger` và hai role: `ledger_migration` (chủ của database, chỉ Flyway trong service dùng, mật khẩu `LEDGER_DB_MIGRATION_PASSWORD`) và `ledger_app` (tài khoản chạy của service, mật khẩu `LEDGER_DB_APP_PASSWORD`). Bảng do service `wallet-ledger` tạo khi nó khởi động; cách chạy service trên lát ở [README của nó](../../services/wallet-ledger/README.md).
+Ở lần bật đầu tiên, `deploy/postgres/init/02-ledger.sh` tạo database `ledger` và hai role: `ledger_migration` (chủ của database, chỉ Flyway trong service dùng, mật khẩu `LEDGER_DB_MIGRATION_PASSWORD`) và `ledger_app` (tài khoản chạy của service, mật khẩu `LEDGER_DB_APP_PASSWORD`). Bảng do service `wallet-ledger` tạo khi nó khởi động; `up --all` chạy nó trong lát, chạy riêng ngoài lát thì xem [README của nó](../../services/wallet-ledger/README.md).
 
-Service nạp ví mẫu từ `deploy/tenants/sample-data.yaml` khi bật `walletplatform.sample-data.enabled`. Việc nạp chỉ xảy ra một lần, lúc bảng được tạo:
+Container `wallet-ledger` giữ cả hai mật khẩu, vì Flyway chạy trong service. Ai chiếm được container thì có quyền của chủ database; giới hạn này nói ở trang [PostgreSQL](../topics/data/postgresql.md).
+
+Service nạp ví mẫu từ `deploy/tenants/sample-data.yaml` khi bật `walletplatform.sample-data.enabled`; trong lát cờ này luôn bật, cho tenant `alpha`. Việc nạp chỉ xảy ra một lần, lúc bảng được tạo:
 
 - **Bật cờ trên cơ sở dữ liệu đã có bảng**, hoặc thêm một tenant vào danh sách nạp: service dừng với thông báo `Sample data is on, but the database has no wallet ...`.
 - **Sửa `sample-data.yaml`**: thêm người dùng hay đổi số ví thì service dừng như trên; đổi số dư mở đầu hay bỏ một người dùng khỏi file thì không có tác dụng và **không có thông báo nào** (ví của người bị bỏ vẫn còn, vì service chỉ tìm ví của những người có trong file).
 - **Tắt cờ**: ví đã nạp ở lại.
 
-Muốn nạp lại thì `bash scripts/slice.sh down --volumes` rồi `up`: dữ liệu của lát mất.
+Vì vậy `up --all` chạy được trên lát mới, và trên lát đã bật bằng `up` nhưng chưa có service nào tạo bảng. Nó hỏng trên lát có bảng được tạo khi cờ tắt.
+
+Muốn nạp lại thì `bash scripts/slice.sh down --volumes` rồi `up --all`: dữ liệu của lát mất.
+
+Xem số dư các ví:
+
+```bash
+docker exec -u postgres wallet-platform-postgres-1 psql -d ledger -c "SELECT a.tenant_id, a.type, a.wallet_number, b.balance FROM account a JOIN account_balance b ON b.account_id = a.id ORDER BY a.type, a.wallet_number"
+```
 
 Xem role và database (`docker` gọi thẳng, chỉ đọc):
 
@@ -103,19 +125,40 @@ Script trong `deploy/postgres/init/` cũng chỉ chạy khi dữ liệu còn tr�
 | `user <tên> exists with the id ...` | Keycloak đã có người dùng cùng tên nhưng khác `id` trong dữ liệu mẫu | Sửa lại `id` trong file, hoặc `down --volumes` rồi `up` |
 | `... has <tên> more than once` | Một mật khẩu có hai dòng trong `.env.local` | Giữ dòng đang dùng, xoá dòng kia |
 
+Thêm cho `up --all`:
+
+| Thông báo | Nghĩa | Cách xử lý |
+| --- | --- | --- |
+| `the build of the services failed; nothing was started` | Maven báo lỗi; lỗi in ngay phía trên | Sửa mã rồi chạy lại |
+| `do not know how to build "<tên>"` | `services.yaml` có mục mà `services/<tên>/` không có file build | Đặt tên mục trùng tên thư mục trong `services/` |
+| `wallet-ledger-1 exited (1)`, log có `Sample data is on, but the database has no wallet` | Bảng của sổ cái được tạo khi chưa bật dữ liệu mẫu, hoặc `sample-data.yaml` đã đổi | `down --volumes` rồi `up --all`: dữ liệu của lát mất |
+| Log có `password authentication failed for user "ledger_migration"` | Lát được tạo trước khi có `02-ledger.sh`, nên chưa có hai role và database của sổ cái | Như trên |
+
 Container của lần `up` hỏng vẫn còn đó để đọc log; `down` gỡ chúng.
 
 ### Thời gian chờ
 
-`SLICE_WAIT_SECONDS` tính từ lúc mọi container đã được bật. Nó không gồm hai khoảng trước đó:
+`SLICE_WAIT_SECONDS` tính từ lúc mọi container đã được bật. Nó không gồm các khoảng trước đó:
 
+- dựng jar và image của `up --all`, không có giới hạn;
 - tải image, không có giới hạn;
-- giữ Keycloak lại tới khi PostgreSQL khoẻ. Kiểm khoẻ của PostgreSQL trong `deploy/compose/infra.yaml` giới hạn khoảng này ở khoảng 3 phút: 60 giây `start_period`, rồi 12 lần thử, mỗi lần nhiều nhất 10 giây (`interval` cộng `timeout`).
+- giữ Keycloak và `wallet-ledger` lại tới khi PostgreSQL khoẻ. Kiểm khoẻ của PostgreSQL trong `deploy/compose/infra.yaml` giới hạn khoảng này ở khoảng 3 phút: 60 giây `start_period`, rồi 12 lần thử, mỗi lần nhiều nhất 10 giây (`interval` cộng `timeout`).
 
 Khi đã có image, `up` vì vậy kết thúc sau nhiều nhất khoảng 3 phút cộng `SLICE_WAIT_SECONDS`.
+
+## Image cũ của service
+
+Mỗi lần mã đổi, `up --all` dựng một image mới và image trước đó còn lại, không tên. Liệt kê riêng image của lát này:
+
+```bash
+docker image ls --filter dangling=true --filter label=com.docker.compose.project=wallet-platform
+```
+
+Xoá bằng `docker image rm <mã>` theo đúng danh sách đó. Không dùng `docker image prune`: nó xoá cả image của dự án khác.
 
 ## Lần chạy thành công gần nhất
 
 | Ngày | Môi trường | Kết quả |
 | --- | --- | --- |
 | 2026-12-26 | Windows 10 với Git Bash | `up` thoát 0 hai lần liền, lần hai không đổi gì trong Keycloak; `status` in bốn dòng `healthy` |
+| 2026-12-26 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới; `status` in năm dòng `healthy`; hai ví của `alpha` có số dư mẫu |

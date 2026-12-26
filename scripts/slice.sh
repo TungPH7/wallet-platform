@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # The daily slice: the platform on this machine, in containers.
 #
-# Usage: bash scripts/slice.sh up                start, wait until every container is healthy, seed Keycloak
+# Usage: bash scripts/slice.sh up                start the infrastructure, wait until every container of it
+#                                                is healthy, seed Keycloak
+#        bash scripts/slice.sh up --all          build the services, then the same with the services too
 #        bash scripts/slice.sh status            one line per container: service, state, health
 #        bash scripts/slice.sh logs [<service>]  logs of every container, or of one
 #        bash scripts/slice.sh down              stop and remove the containers, keep the data
 #        bash scripts/slice.sh down --volumes    the same, and delete the data of the slice
 #
 # SLICE_WAIT_SECONDS (default 300) limits the wait for health once every container has been started. It
-# does not cover the time before that: pulling images, and holding Keycloak back until PostgreSQL is
-# healthy. The health check of PostgreSQL ends that second wait after about 3 minutes at most.
+# does not cover the time before that: building, pulling images, and holding containers back until PostgreSQL
+# is healthy. The health check of PostgreSQL ends that last wait after about 3 minutes at most.
 # Images and ports come from deploy/versions.env, passwords from deploy/compose/.env.local, which `up`
 # generates.
 #
@@ -34,14 +36,17 @@ export SEED_SAMPLE_DATA_FILE=deploy/tenants/sample-data.yaml
 
 VERSIONS_FILE=deploy/versions.env
 SECRETS_FILE=deploy/compose/.env.local
-COMPOSE_FILES=(deploy/compose/infra.yaml)
+INFRA_FILE=deploy/compose/infra.yaml
+SERVICES_FILE=deploy/compose/services.yaml
+# Always both, so that every command sees the containers that `up --all` started.
+COMPOSE_FILES=("$INFRA_FILE" "$SERVICES_FILE")
 # The project name is defined once, as `name` in the Compose file. Compose labels every container,
 # network and volume it creates with it.
-PROJECT="$(sed -n 's/^name: \([a-z0-9][a-z0-9_-]*\)$/\1/p' deploy/compose/infra.yaml)"
+PROJECT="$(sed -n 's/^name: \([a-z0-9][a-z0-9_-]*\)$/\1/p' "$INFRA_FILE")"
 PROJECT_LABEL="com.docker.compose.project=$PROJECT"
 
 usage() {
-  printf 'usage: bash scripts/slice.sh up | status | logs [<service>] | down [--volumes]\n' >&2
+  printf 'usage: bash scripts/slice.sh up [--all] | status | logs [<service>] | down [--volumes]\n' >&2
   exit 2
 }
 
@@ -81,6 +86,30 @@ compose() {
   local args=(--project-name "$PROJECT" --env-file "$VERSIONS_FILE") file
   for file in "${COMPOSE_FILES[@]}"; do args+=(--file "$file"); done
   docker compose "${args[@]}" "$@"
+}
+
+# The containers of the infrastructure, one name on each line. In a subshell: reads infra.yaml alone.
+infra_services() (
+  COMPOSE_FILES=("$INFRA_FILE")
+  compose config --services
+)
+
+# Builds what the Dockerfiles copy: a service of services.yaml is the directory services/<name>, and its
+# build file says which tool builds it.
+build_services() {
+  local names name modules=()
+  names="$(mise exec -- yq '.services | keys | .[]' "$SERVICES_FILE")" || fail "could not read $SERVICES_FILE"
+  while IFS= read -r name; do
+    name="${name%$'\r'}"
+    if [ -f "services/$name/pom.xml" ]; then
+      modules+=("services/$name")
+    else
+      fail "do not know how to build \"$name\" of $SERVICES_FILE: there is no services/$name/pom.xml"
+    fi
+  done <<<"$names"
+  printf 'slice.sh: building %s\n' "${modules[*]}"
+  (IFS=, && mise exec -- mvn --batch-mode --quiet --projects "${modules[*]}" --also-make -DskipTests package) ||
+    fail 'the build of the services failed; nothing was started'
 }
 
 # Passwords are set in the data when it is first created. New ones would not open old data.
@@ -126,14 +155,22 @@ status() {
   LC_ALL=C sort <<<"$lines" | awk -F'|' '{ printf "%-16s %-10s %s\n", $1, $2, ($3 == "" ? "-" : $3) }'
 }
 
-up() {
-  local wait_seconds="${SLICE_WAIT_SECONDS:-300}"
+up() { # up [--all]
+  local wait_seconds="${SLICE_WAIT_SECONDS:-300}" names what=()
   [[ "$wait_seconds" =~ ^[1-9][0-9]*$ ]] || fail "SLICE_WAIT_SECONDS must be a whole number of seconds, got \"$wait_seconds\""
+  if [ "${1:-}" = '--all' ]; then
+    build_services
+    what=(--build)
+  fi
   require_secrets_for_existing_data
   require_free_ports
   ensure_secrets "$SECRETS_FILE"
   load_env "$SECRETS_FILE"
-  if ! compose up --detach --wait --wait-timeout "$wait_seconds"; then
+  if [ "${1:-}" != '--all' ]; then
+    names="$(infra_services)" || fail "could not read $INFRA_FILE"
+    mapfile -t what <<<"$names"
+  fi
+  if ! compose up --detach --wait --wait-timeout "$wait_seconds" "${what[@]}"; then
     status >&2
     fail "not every container became healthy (limit after the start: $wait_seconds seconds); see \"bash scripts/slice.sh logs <service>\""
   fi
@@ -145,17 +182,18 @@ up() {
 command="${1:-}"
 [ "$#" -eq 0 ] || shift
 case "$command" in
-  up | status) [ "$#" -eq 0 ] || usage ;;
+  up) [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = '--all' ]; } || usage ;;
+  status) [ "$#" -eq 0 ] || usage ;;
   logs) [ "$#" -le 1 ] || usage ;;
   down) [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = '--volumes' ]; } || usage ;;
   *) usage ;;
 esac
 
-[ -n "$PROJECT" ] || fail 'found no project name in deploy/compose/infra.yaml'
+[ -n "$PROJECT" ] || fail "found no project name in $INFRA_FILE"
 require_docker
 load_env "$VERSIONS_FILE"
 case "$command" in
-  up) up ;;
+  up) up "$@" ;;
   status)
     load_secrets_or_placeholders
     status

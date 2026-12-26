@@ -20,9 +20,30 @@
       "dependsOn": ["^build"],
       "inputs": ["default", "^default"]
     },
-    "@nx/maven:maven": {
-      "inputs": ["...", "toolchain"]
-    }
+    "package": [
+      {
+        "filter": { "executor": "@nx/maven:maven" },
+        "inputs": ["...", "toolchain"],
+        "options": { "goals": ["compiler:compile@default-compile", "..."] }
+      }
+    ],
+    "test": [
+      {
+        "filter": {
+          "executor": "@nx/maven:maven",
+          "projects": ["*", "!dev.walletplatform:wallet-platform"]
+        },
+        "inputs": ["...", "toolchain"],
+        "outputs": ["...", "{projectRoot}/target/jacoco.exec"],
+        "options": { "goals": ["antrun:run@discard-coverage", "..."] }
+      }
+    ],
+    "*": [
+      {
+        "filter": { "executor": "@nx/maven:maven" },
+        "inputs": ["...", "toolchain"]
+      }
+    ]
   },
   "plugins": ["@nx/maven"]
 }

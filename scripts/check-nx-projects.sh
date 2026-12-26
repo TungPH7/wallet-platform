@@ -9,7 +9,9 @@
 #   - every workspace package (from `pnpm -r ls`, so pnpm-workspace.yaml stays the only list) that
 #     declares one of the scripts in PACKAGE_TARGETS must be an Nx project with a target of that name;
 #   - every Maven module of the reactor (the root pom.xml and its <module> entries, recursively) must
-#     be an Nx project named groupId:artifactId with every target in MAVEN_TARGETS.
+#     be an Nx project named groupId:artifactId with every target in MAVEN_TARGETS;
+#   - every Maven module with hand-written production code (src/main) must also have the target
+#     "coverage", unless it is listed in WITHOUT_COVERAGE.
 # Prints one line per missing project and target and exits 1; prints a summary and exits 0 otherwise.
 #
 # Usage: bash scripts/check-nx-projects.sh   (from check.sh, after MAVEN_HOME is set)
@@ -17,9 +19,13 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# The targets check.sh runs through Nx: `-t lint typecheck test` and the docs site `build`.
+# The targets check.sh runs through Nx: `-t lint typecheck test`, `-t coverage` and the docs site `build`.
 PACKAGE_TARGETS=(lint typecheck test build)
 MAVEN_TARGETS=(test)
+# Modules with src/main outside the coverage gate (decision 0028), each with its reason.
+WITHOUT_COVERAGE=(
+  dev.walletplatform:test-support # helpers for tests, never part of a running service
+)
 
 die() {
   printf 'check-nx-projects: %s\n' "$1" >&2
@@ -76,6 +82,7 @@ END {
 }'
 
 maven_ids=()
+coverage_ids=()
 
 # Adds the coordinates of the POM in directory $1 and, recursively, of its modules to maven_ids.
 read_reactor() {
@@ -87,7 +94,10 @@ read_reactor() {
       "id "*)
         id="${line#id }"
         case "$id" in
-          ?*:?*) maven_ids+=("$id") ;;
+          ?*:?*)
+            maven_ids+=("$id")
+            if [ -d "$dir/src/main" ] && [[ " ${WITHOUT_COVERAGE[*]} " != *" $id "* ]]; then coverage_ids+=("$id"); fi
+            ;;
           *) die "could not read groupId and artifactId from $dir/pom.xml (got \"$id\")" ;;
         esac
         ;;
@@ -131,9 +141,10 @@ nx_projects_with() {
 
 read_reactor .
 [ "${#maven_ids[@]}" -gt 0 ] || die "found no Maven module in pom.xml"
+[ "${#coverage_ids[@]}" -gt 0 ] || die "found no Maven module with src/main, so no coverage would be checked"
 
 declare -A seen=()
-for target in "${PACKAGE_TARGETS[@]}" "${MAVEN_TARGETS[@]}"; do
+for target in "${PACKAGE_TARGETS[@]}" "${MAVEN_TARGETS[@]}" coverage; do
   [ -n "${seen[$target]:-}" ] && continue
   seen[$target]="$(nx_projects_with "$target")" || die "nx show projects --with-target $target failed"
   [[ "${seen[$target]}" == "["* ]] || die "nx show projects --with-target $target did not print a JSON array"
@@ -167,6 +178,10 @@ for id in "${maven_ids[@]}"; do
   for target in "${MAVEN_TARGETS[@]}"; do
     expect "$id" "$target" "a module of the Maven reactor in pom.xml"
   done
+done
+
+for id in "${coverage_ids[@]}"; do
+  expect "$id" coverage "it has src/main; copy the target from another project.json, see decision 0028"
 done
 
 if [ "$missing" -ne 0 ]; then

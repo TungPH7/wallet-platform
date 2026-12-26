@@ -74,11 +74,12 @@ done <<<"$calls"
 # 2. Run every command with an environment that points Compose at another project.
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/repo/scripts/lib" "$work/repo/deploy/compose" "$work/bin"
+mkdir -p "$work/repo/scripts/lib" "$work/repo/deploy/compose" "$work/repo/services/ledger-of-test" "$work/bin"
 cp scripts/slice.sh "$work/repo/scripts/"
 cp scripts/lib/secrets.sh "$work/repo/scripts/lib/"
 cp deploy/versions.env "$work/repo/deploy/"
-cp deploy/compose/infra.yaml "$work/repo/deploy/compose/"
+cp deploy/compose/infra.yaml deploy/compose/services.yaml "$work/repo/deploy/compose/"
+: >"$work/repo/services/ledger-of-test/pom.xml"
 
 # Records its arguments and every SEED_* variable it is given.
 cat >"$work/repo/scripts/seed-identity.sh" <<'FAKE'
@@ -87,8 +88,16 @@ cat >"$work/repo/scripts/seed-identity.sh" <<'FAKE'
   for name in $(compgen -e SEED_ | LC_ALL=C sort); do printf '%s=%s\n' "$name" "${!name}"; done
 } >>"$FAKE_SEED_LOG"
 FAKE
-# slice.sh uses mise only to read the sample users, and a scratch directory has no pinned tools.
-printf '#!/usr/bin/env bash\nprintf "alpha\\tan\\tsome-id\\n"\n' >"$work/bin/mise"
+# A scratch directory has no pinned tools. slice.sh uses mise to read the sample users, to read the names
+# of the services and to build them. Builds go to the log of the Docker calls, so that it shows the order.
+cat >"$work/bin/mise" <<'FAKE'
+#!/usr/bin/env bash
+case "$*" in
+  *' yq '*'.services'*) printf '%s\n' "${FAKE_SERVICES:-ledger-of-test}" ;;
+  *' yq '*) printf 'alpha\tan\tsome-id\n' ;;
+  *) printf 'build %s\n' "$*" >>"$FAKE_DOCKER_LOG"; exit "${FAKE_BUILD_CODE:-0}" ;;
+esac
+FAKE
 chmod +x "$work/bin/mise"
 
 cat >"$work/bin/docker" <<'FAKE'
@@ -99,7 +108,10 @@ cat >"$work/bin/docker" <<'FAKE'
   printf '\n'
 } >>"$FAKE_DOCKER_LOG"
 # Port 1: nothing listens there, so the port check passes.
-case " $* " in *' config '*) printf '        published: "1"\n' ;; esac
+case " $* " in
+  *' config --services '*) printf 'infra-of-test\n' ;;
+  *' config '*) printf '        published: "1"\n' ;;
+esac
 FAKE
 chmod +x "$work/bin/docker"
 
@@ -112,7 +124,7 @@ export COMPOSE_PROJECT_NAME=decoy COMPOSE_FILE=decoy.yaml COMPOSE_PROFILES=decoy
 export SEED_KEYCLOAK_URL=http://decoy.test SEED_SECRETS_FILE=decoy.env SEED_TENANTS_FILE=decoy.yaml \
   SEED_SAMPLE_DATA_FILE=decoy.yaml SEED_PUBLIC_SCHEME=decoy SEED_PUBLIC_PORT=1 SEED_HTTP_TIMEOUT_SECONDS=1 SEED_DECOY=1
 
-for arguments in up status logs 'logs kafka' down 'down --volumes'; do
+for arguments in up 'up --all' status logs 'logs kafka' down 'down --volumes'; do
   : >"$FAKE_DOCKER_LOG"
   # shellcheck disable=SC2086 # each entry is a command with its arguments.
   bash "$work/repo/scripts/slice.sh" $arguments >"$work/output" 2>&1 || {
@@ -124,6 +136,7 @@ for arguments in up status logs 'logs kafka' down 'down --volumes'; do
     case "$call" in
       *'[env COMPOSE_'*) fail "slice.sh $arguments: passes the caller's settings on: docker $call" ;;
       info) ;;
+      'build '*) [ "$arguments" = 'up --all' ] || fail "slice.sh $arguments: builds something: $call" ;;
       "compose --project-name $PROJECT --env-file deploy/versions.env --file "*) ;;
       'ps '* | 'volume ls '*)
         [[ "$call " == *" --filter label=com.docker.compose.project=$PROJECT "* ]] ||
@@ -132,6 +145,50 @@ for arguments in up status logs 'logs kafka' down 'down --volumes'; do
       *) fail "slice.sh $arguments: not limited to the project: docker $call" ;;
     esac
   done <"$FAKE_DOCKER_LOG"
+done
+
+# 3. What "up" starts, and that the other commands see the containers of the services too.
+run() { # run <arguments>: runs slice.sh with an empty log and prints its exit code.
+  : >"$FAKE_DOCKER_LOG"
+  local code=0
+  # shellcheck disable=SC2086 # as above.
+  bash "$work/repo/scripts/slice.sh" $1 >"$work/output" 2>&1 || code=$?
+  printf '%s' "$code"
+}
+cp "$FAKE_SEED_LOG" "$work/seed-of-commands"
+infra='--file deploy/compose/infra.yaml'
+both="$infra --file deploy/compose/services.yaml"
+
+for command in status logs down 'down --volumes'; do
+  run "$command" >/dev/null
+  calls="$(grep '^compose ' "$FAKE_DOCKER_LOG" | grep -vF -- "$both " || true)"
+  [ -z "$calls" ] || fail "slice.sh $command: leaves out the containers of services.yaml"
+done
+
+run up >/dev/null
+grep -qE -- "$both up .* infra-of-test\$" "$FAKE_DOCKER_LOG" ||
+  fail 'slice.sh up: must name the containers of infra.yaml, and so start no service'
+
+run 'up --all' >/dev/null
+grep -qE -- "$both up .*--build" "$FAKE_DOCKER_LOG" || fail 'slice.sh up --all: does not build the images'
+if grep -qE ' up .*of-test' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: starts only some containers'; fi
+build="$(grep -m 1 -E '^(build|compose) ' "$FAKE_DOCKER_LOG")"
+grep -qE '^build .*mvn .*services/ledger-of-test' <<<"$build" ||
+  fail 'slice.sh up --all: must build the services before it calls Compose'
+# "package" makes the jar that the Dockerfile copies. Without --also-make Maven takes the libraries of the
+# service from the local repository, where they are old or missing.
+for word in package --also-make; do
+  [[ " $build " == *" $word "* ]] || fail "slice.sh up --all: the build lacks $word: $build"
+done
+
+[ "$(FAKE_BUILD_CODE=1 run 'up --all')" -ne 0 ] || fail 'slice.sh up --all: goes on after a failed build'
+if grep -q '^compose ' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: calls Compose after a failed build'; fi
+
+[ "$(FAKE_SERVICES=no-such-service run 'up --all')" -ne 0 ] || fail 'slice.sh up --all: accepts a service it cannot build'
+grep -q 'no-such-service' "$work/output" || fail 'slice.sh up --all: does not name the service it cannot build'
+
+for arguments in 'up --al' 'up --all x' 'down --all' 'status --all'; do
+  [ "$(run "$arguments")" -eq 2 ] || fail "slice.sh $arguments: must be refused"
 done
 
 port_of() { sed -n "s/^$1=//p" deploy/versions.env; }
@@ -145,8 +202,8 @@ SEED_SAMPLE_DATA_FILE=deploy/tenants/sample-data.yaml
 SEED_SECRETS_FILE=deploy/compose/.env.local
 SEED_TENANTS_FILE=deploy/tenants/tenants.local.yaml
 EXPECTED
-diff "$work/seed-expected" "$FAKE_SEED_LOG" ||
-  fail 'slice.sh must seed Keycloak once, in "up", with its own inputs only (expected <, got >)'
+cat "$work/seed-expected" "$work/seed-expected" | diff - "$work/seed-of-commands" ||
+  fail 'slice.sh must seed Keycloak once in "up" and in "up --all", with its own inputs only (expected <, got >)'
 
 [ "$failures" -eq 0 ] || { printf 'slice.test.sh: %d failed\n' "$failures" >&2; exit 1; }
 printf 'slice.test.sh: ok, every Docker call is limited to the project %s and the seeding to its own inputs\n' "$PROJECT"

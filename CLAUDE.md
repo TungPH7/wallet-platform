@@ -71,7 +71,9 @@ Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra �
 | `bash scripts/c4.sh check` | Kiểm mô hình và kiểm `c4-views.md` khớp từng byte với mô hình; một bước của `check.sh` |
 | `mise exec -- pnpm nx build docs-site` | Build trang web tài liệu (Docusaurus) từ `docs/` vào `apps/docs-site/build/`; một bước của `check.sh` |
 | `mise exec -- pnpm --filter docs-site run preview` | Phục vụ bản build của trang web tài liệu tại `http://localhost:3000`; `run dev` thì chạy thử, tự tải lại khi sửa trang |
+| `bash scripts/check-no-hardcoded-values.sh` | Tìm tenant, người dùng mẫu và image container viết cứng trong mã; một bước của `check.sh` |
 | `bash scripts/slice.sh up` | Bật lát hạ tầng trên máy (PostgreSQL, Kafka, Keycloak, MongoDB), chờ mọi container khoẻ, rồi nạp người dùng mẫu vào Keycloak; cần Docker đang chạy |
+| `bash scripts/slice.sh up --all` | Dựng các service trong `deploy/compose/services.yaml` rồi bật cùng hạ tầng |
 | `bash scripts/seed-identity.sh local` | Nạp người dùng mẫu, mật khẩu, bí mật và địa chỉ quay lại của `wallet-web` vào Keycloak đang chạy; `slice.sh up` tự gọi, chạy lại không đổi gì |
 | `bash scripts/slice.sh status` | Mỗi container của lát một dòng kèm trạng thái khoẻ; `logs [<tên>]` xem log |
 | `bash scripts/slice.sh down` | Dừng lát, giữ dữ liệu; `down --volumes` xoá cả dữ liệu của lát |
@@ -94,16 +96,17 @@ tsconfig.base.json, eslint.config.mjs, .prettierrc.json, .markdownlint-cli2.json
 .shellcheckrc                       cấu hình ShellCheck (bước "shell: shellcheck" của check.sh)
 .github/workflows/                  ci.yml (job check, gitleaks), links.yml (kiểm liên kết ngoài hằng tuần)
 scripts/                            check.sh, check-public-safety.sh, check-nx-projects.sh (mọi module Maven và
-                                    script của gói là target Nx), check-contracts.sh (buf, oasdiff), c4.sh (sơ đồ C4
+                                    script của gói là target Nx), check-contracts.sh (buf, oasdiff),
+                                    check-no-hardcoded-values.sh (giá trị viết cứng trong mã), c4.sh (sơ đồ C4
                                     từ Structurizr DSL),
                                     slice.sh (bật, tắt lát trên máy), seed-identity.sh (nạp người dùng mẫu
                                     vào Keycloak), lib/secrets.sh (danh sách và hàm sinh bí mật),
                                     test/ (<tên>.test.sh: test của phần bảo vệ dữ liệu và
-                                    project Compose khác; bước "shell: tests" chạy mọi file)
+                                    project Compose khác, và của bước kiểm giá trị viết cứng; bước "shell: tests" chạy mọi file)
 contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST;
                                     oasdiff-warn-ignore.txt ghi cảnh báo của oasdiff được cho qua, kèm lý do)
 deploy/versions.env                 tham chiếu image container kèm digest và cổng trên máy, nơi duy nhất ghi chúng
-deploy/compose/                     file Docker Compose của lát; .env.local do slice.sh sinh, git bỏ qua
+deploy/compose/                     file Docker Compose của lát: infra.yaml (hạ tầng), services.yaml (service); .env.local do slice.sh sinh, git bỏ qua
 deploy/postgres/init/               script tạo role và database, chạy khi thư mục dữ liệu còn trống
 deploy/keycloak/realms/             file realm, không có người dùng và bí mật: alpha (lát nạp), beta (chỉ test nạp)
 deploy/keycloak/themes/             theme trang đăng nhập, có dòng môi trường thử nghiệm
@@ -119,7 +122,7 @@ libs/ts/contracts-events/           TypeScript sinh từ contracts/events bằng
 libs/ts/test-support/               hàm cho test: đọc image từ versions.env, bật Keycloak hai tenant trong container
 libs/java/platform-support/         thư viện chung của service Java: đọc file tenant (TenantDirectory), đọc YAML
 libs/java/test-support/             hàm cho test Java: image từ versions.env, đường dẫn file trong repo
-services/wallet-ledger/             ví và sổ cái (Java, Spring Boot): lược đồ Flyway, dữ liệu mẫu, kiểm khoẻ; README.md
+services/wallet-ledger/             ví và sổ cái (Java, Spring Boot): lược đồ Flyway, dữ liệu mẫu, kiểm khoẻ, Dockerfile; README.md
                                     ghi biến cấu hình và cách chạy
 spikes/pact-protobuf/               lần thử Pact với message Protobuf; ngoài workspace pnpm và reactor Maven, có file khoá
                                     riêng; chạy bằng run.sh và job CI pact-protobuf-spike; Task 15 của chặng 1 gỡ

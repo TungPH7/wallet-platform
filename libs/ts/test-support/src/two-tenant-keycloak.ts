@@ -75,7 +75,7 @@ const randomPassword = (): string => randomBytes(24).toString('base64url');
 const passwordKey = (realm: string, username: string): string => `${realm}/${username}`;
 
 /**
- * Starts Keycloak in a container with the realms of deploy/keycloak/realms/ (alpha and beta), the realm
+ * Starts Keycloak in a container with the realms of deploy/keycloak/realms/ (one for each tenant), the realm
  * `untrusted` and the token clients of test-fixtures/two-tenants/. Every password is random and lives in
  * this process only. Give the hook that calls this KEYCLOAK_HOOK_TIMEOUT_MS.
  */

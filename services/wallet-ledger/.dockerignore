@@ -1,0 +1,3 @@
+# Only the jar goes to the image build.
+*
+!target/wallet-ledger-*.jar

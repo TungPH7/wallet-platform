@@ -38,7 +38,7 @@ Chọn "Luật như ở commit `b9fb9df`, thêm không phân biệt hoa thườn
 
 - Ba luật giữ nguyên biểu thức ở commit `b9fb9df`; `git-bash-home-path` và `unix-home-path` thêm `git grep -i` (`windows-home-path` đã có từ trước). Windows và hệ tệp mặc định của macOS coi chữ hoa và chữ thường là cùng một thư mục.
 - Không có danh sách cho qua: mọi thư mục ngay dưới thư mục home của Linux hay thư mục người dùng của macOS đều bị chặn, kể cả thư mục home của tài khoản dịch vụ.
-- Việc có cho qua thư mục home của tài khoản dịch vụ hay không còn mở, và phải được quyết trước Dockerfile đầu tiên (kế hoạch chặng 1, Task 6 Step 6). Mọi cơ chế cho qua sau này phải chứng minh bằng tự kiểm rằng mọi ca phải bị chặn của script vẫn bị chặn, kể cả các dạng `..` ở trên.
+- Việc có cho qua thư mục home của tài khoản dịch vụ hay không được để lại tới Dockerfile đầu tiên (kế hoạch chặng 1, Task 6b Step 4). Kết quả ngày 2026-12-26: không cho qua và không đổi luật. Dockerfile và mục Compose của `wallet-ledger` không cần đường dẫn home nào: thư mục làm việc nằm trong `/opt`, container chạy bằng một số uid không có tài khoản, nên không có thư mục home. Mọi cơ chế cho qua sau này phải chứng minh bằng tự kiểm rằng mọi ca phải bị chặn của script vẫn bị chặn, kể cả các dạng `..` ở trên.
 
 Bác "Danh sách tài khoản được cho qua", vì hai phiên bản đều để lọt đường dẫn của một người, và mỗi lần sửa chỉ bịt những dạng đã biết.
 
@@ -47,7 +47,7 @@ Bác "Đánh dấu cho qua ngay trên dòng", vì dấu đó đặt được c�
 ### Consequences
 
 - Good, because thư mục người dùng viết chữ thường hay chữ hoa đều bị bắt, và không đường dẫn nào luật cũ chặn lại lọt qua.
-- Bad, because Dockerfile, file Compose hay log CI nhắc nguyên văn thư mục home của tài khoản dịch vụ sẽ làm `check.sh` hỏng cho tới khi chính sách cho qua được quyết; trước đó phải mô tả các đường dẫn đó bằng lời hoặc tránh viết nguyên văn.
+- Bad, because Dockerfile, file Compose hay log CI nhắc nguyên văn thư mục home của tài khoản dịch vụ sẽ làm `check.sh` hỏng; phải mô tả các đường dẫn đó bằng lời hoặc tránh viết nguyên văn. Dockerfile đầu tiên (Task 6b của chặng 1) làm được như vậy.
 
 ### Confirmation
 
