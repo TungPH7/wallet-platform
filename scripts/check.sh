@@ -40,8 +40,8 @@ bash scripts/check-contracts.sh oasdiff
 # fails there. Point it at the Maven that mise pins.
 MAVEN_HOME="$(mise exec -- mvn --version | sed -n 's/^Maven home: //p' | tr -d '\r')"
 if [ -z "$MAVEN_HOME" ] || [ ! -d "$MAVEN_HOME" ]; then
-  printf 'check.sh: could not read the Maven home from `mise exec -- mvn --version` (got "%s").\n' "$MAVEN_HOME" >&2
-  printf 'check.sh: run `mise install --locked`, then `mise exec -- mvn --version` and look for its "Maven home:" line.\n' >&2
+  printf 'check.sh: could not read the Maven home from "mise exec -- mvn --version" (got "%s").\n' "$MAVEN_HOME" >&2
+  printf 'check.sh: run "mise install --locked", then "mise exec -- mvn --version" and look for its "Maven home:" line.\n' >&2
   exit 1
 fi
 export MAVEN_HOME
@@ -81,5 +81,11 @@ else
   step "docs site: build"
   mise exec -- pnpm nx build docs-site
 fi
+
+# ShellCheck reads .shellcheckrc. --format=gcc prints one line per finding without the source line: on
+# Windows the default format stops with "commitBuffer: invalid argument" at the first source line
+# with Vietnamese text. Only files known to git are checked; an empty list makes shellcheck fail.
+step "shell: shellcheck"
+git ls-files -z -- '*.sh' | xargs -0 mise exec -- shellcheck --format=gcc
 
 printf '== all checks passed\n'

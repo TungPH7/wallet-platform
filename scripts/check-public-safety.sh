@@ -87,7 +87,7 @@ self_test() {
   # shellcheck disable=SC2064
   trap "rm -rf '$tmp_root'" EXIT
 
-  local sep_win='\' users='Users' who='somebody' who_space='some body'
+  local sep_win="\\" users='Users' who='somebody' who_space='some body'
   local win_home unix_c_home linux_home mac_home
   local win_home_space unix_c_home_space win_home_bare linux_home_quoted
   win_home="$(printf '%s:%s%s%s%s%s' 'C' "$sep_win" "$users" "$sep_win" "$who" "$sep_win")"

@@ -11,7 +11,7 @@
 - Tài liệu và trao đổi bằng tiếng Việt có dấu; code, comment, tên file, tên thư mục, thông điệp commit bằng tiếng Anh.
 - Mọi script chạy được cả trong Git Bash trên Windows 10 lẫn trên Linux của CI. Không dùng lệnh chỉ có ở một bên.
 - Mọi lệnh công cụ chạy qua `mise exec -- <lệnh>`. Không phụ thuộc vào công cụ cài sẵn trên máy.
-- Phiên bản chỉ ghi ở một nơi cho mỗi loại: công cụ dòng lệnh trong `mise.toml` và `mise.lock`, gói npm trong `package.json` (và `pnpm-lock.yaml`), riêng công cụ npm mà cả gốc lẫn một gói workspace cùng khai thì trong mục `catalog` của `pnpm-workspace.yaml` (`package.json` ghi `catalog:`), Java, Spring Boot và plugin Maven trong các `pom.xml` (`libs/java/platform-parent/pom.xml` là POM cha). Đọc phiên bản ở đó, không chép số vào tài liệu. Gói npm khác cài bằng `pnpm add -D -E <gói>@latest` để khoá đúng phiên bản vào `package.json`; công cụ đã có trong `catalog` thì thêm bằng `pnpm add -D <gói>@catalog:`, vì `@latest` bỏ qua `catalog` mà không báo. Thư viện mà từ hai gói workspace trở lên cùng dùng cũng nằm trong `catalog`, để phiên bản chỉ ghi một lần. Gói workspace có phụ thuộc npm riêng thì khai mọi công cụ npm mà script của nó gọi.
+- Phiên bản chỉ ghi ở một nơi cho mỗi loại: công cụ dòng lệnh trong `mise.toml` và `mise.lock`, gói npm trong `package.json` (và `pnpm-lock.yaml`), riêng công cụ npm mà cả gốc lẫn một gói workspace cùng khai thì trong mục `catalog` của `pnpm-workspace.yaml` (`package.json` ghi `catalog:`), Java, Spring Boot và plugin Maven trong các `pom.xml` (`libs/java/platform-parent/pom.xml` là POM cha). Đọc phiên bản ở đó, không chép số vào tài liệu. Gói npm khác cài bằng `pnpm add -D -E <gói>@latest` để khoá đúng phiên bản vào `package.json`; công cụ đã có trong `catalog` thì thêm bằng `pnpm add -D <gói>@catalog:` (thư viện chạy thật thì bỏ `-D`), vì `@latest` bỏ qua `catalog` mà không báo. Thư viện mà từ hai gói workspace trở lên cùng dùng cũng nằm trong `catalog`, để phiên bản chỉ ghi một lần. Gói workspace có phụ thuộc npm riêng thì khai mọi công cụ npm mà script của nó gọi.
 - Action của bên thứ ba trong workflow ghi bằng mã commit đầy đủ, kèm comment tên phiên bản.
 - Thông điệp commit theo Conventional Commits.
 - Thông điệp commit không có dòng `Co-Authored-By` hay `Claude-Session`, và mô tả pull request không nhắc tới công cụ AI nào (chủ dự án quyết ngày 2026-12-11).
@@ -70,6 +70,9 @@ Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra �
 | `bash scripts/c4.sh check` | Kiểm mô hình và kiểm `c4-views.md` khớp từng byte với mô hình; một bước của `check.sh` |
 | `mise exec -- pnpm nx build docs-site` | Build trang web tài liệu (Docusaurus) từ `docs/` vào `apps/docs-site/build/`; một bước của `check.sh` |
 | `mise exec -- pnpm --filter docs-site run preview` | Phục vụ bản build của trang web tài liệu tại `http://localhost:3000`; `run dev` thì chạy thử, tự tải lại khi sửa trang |
+| `bash scripts/slice.sh up` | Bật lát hạ tầng trên máy (PostgreSQL, Kafka, Keycloak, MongoDB) và chờ mọi container khoẻ; cần Docker đang chạy |
+| `bash scripts/slice.sh status` | Mỗi container của lát một dòng kèm trạng thái khoẻ; `logs [<tên>]` xem log |
+| `bash scripts/slice.sh down` | Dừng lát, giữ dữ liệu; `down --volumes` xoá cả dữ liệu của lát |
 | `mise exec -- mvn -q spotless:apply` | Sửa định dạng mã Java |
 | `gh pr checks <số> --watch` | Chờ và xem kết quả CI của pull request |
 
@@ -86,11 +89,16 @@ pom.xml                             POM gốc, gom các module Maven
 lefthook.yml, commitlint.config.js  móc git
 tsconfig.base.json, eslint.config.mjs, .prettierrc.json, .markdownlint-cli2.jsonc
                                     cấu hình TypeScript, ESLint, Prettier, markdownlint
+.shellcheckrc                       cấu hình ShellCheck (bước "shell: shellcheck" của check.sh)
 .github/workflows/                  ci.yml (job check, gitleaks), links.yml (kiểm liên kết ngoài hằng tuần)
 scripts/                            check.sh, check-public-safety.sh, check-nx-projects.sh (mọi module Maven và
                                     script của gói là target Nx), check-contracts.sh (buf, oasdiff), c4.sh (sơ đồ C4
-                                    từ Structurizr DSL)
+                                    từ Structurizr DSL),
+                                    slice.sh (bật, tắt lát trên máy), lib/secrets.sh (danh sách và hàm sinh bí mật)
 contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST)
+deploy/versions.env                 tham chiếu image container kèm digest và cổng trên máy, nơi duy nhất ghi chúng
+deploy/compose/                     file Docker Compose của lát; .env.local do slice.sh sinh, git bỏ qua
+deploy/postgres/init/               script tạo role và database, chạy khi thư mục dữ liệu còn trống
 tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh mục lục và STATUS.md; lối vào src/main.ts
 apps/docs-site/                     trang web tài liệu (Docusaurus) dựng từ docs/; build/ và .docusaurus/ do git bỏ qua
 libs/java/platform-parent/          POM cha cho mọi service Java
@@ -145,6 +153,7 @@ Hai trạng thái (thiết kế mục 10.1): "Đã xây và kiểm chứng" khi 
 
 - `docs/how-to/work-with-the-agent.md`: vòng đời chặng, đơn vị review, cách chủ dự án review, cách ghi số giờ.
 - `docs/how-to/run-checks.md`: từng bước của `check.sh` và cách đọc lỗi.
+- `docs/how-to/run-the-slice.md`: bật, tắt, xem lát trên máy và cách xử lý lỗi.
 - `docs/how-to/setup-machine.md`: cài mise và chạy kiểm tra trên máy mới.
 - `docs/architecture/09-decisions/README.md`: mục lục các trang quyết định.
 - `docs/STATUS.md`: trạng thái mọi trang kiến thức, lab và tính năng.

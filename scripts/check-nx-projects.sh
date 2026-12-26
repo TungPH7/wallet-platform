@@ -106,6 +106,7 @@ packages_with_scripts() {
     printf 'check-nx-projects: "pnpm -r ls --depth -1 --json" failed\n' >&2
     return 1
   }
+  # shellcheck disable=SC2016 # the single-quoted text is JavaScript; ${...} in it is for node, not for bash.
   mise exec -- node -e '
     const { readFileSync } = require("node:fs");
     const { join, resolve } = require("node:path");

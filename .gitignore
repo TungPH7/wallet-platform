@@ -10,3 +10,6 @@ target/
 # Docusaurus build output and generated sources
 apps/docs-site/build/
 apps/docs-site/.docusaurus/
+# Credentials generated at run time (scripts/lib/secrets.sh)
+deploy/compose/.env.local
+deploy/.secrets/

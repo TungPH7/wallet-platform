@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# The daily slice: the platform on this machine, in containers.
+#
+# Usage: bash scripts/slice.sh up                start, wait until every container is healthy
+#        bash scripts/slice.sh status            one line per container: service, state, health
+#        bash scripts/slice.sh logs [<service>]  logs of every container, or of one
+#        bash scripts/slice.sh down              stop and remove the containers, keep the data
+#        bash scripts/slice.sh down --volumes    the same, and delete the data of the slice
+#
+# SLICE_WAIT_SECONDS is the longest time `up` waits for health (default 300). Images and ports come
+# from deploy/versions.env, passwords from deploy/compose/.env.local, which `up` generates.
+# How to use it: docs/how-to/run-the-slice.md
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# shellcheck source=lib/secrets.sh
+. scripts/lib/secrets.sh
+
+VERSIONS_FILE=deploy/versions.env
+SECRETS_FILE=deploy/compose/.env.local
+COMPOSE_FILES=(deploy/compose/infra.yaml)
+# The `name` in the Compose files. Compose labels every container and volume it creates with it.
+PROJECT_LABEL=com.docker.compose.project=wallet-platform
+
+usage() {
+  printf 'usage: bash scripts/slice.sh up | status | logs [<service>] | down [--volumes]\n' >&2
+  exit 2
+}
+
+fail() {
+  printf 'slice.sh: %s\n' "$1" >&2
+  exit 1
+}
+
+require_docker() {
+  command -v docker >/dev/null 2>&1 || fail 'docker is not installed or not on PATH'
+  docker info >/dev/null 2>&1 ||
+    fail 'Docker is not reachable: start Docker (Docker Desktop on Windows) and run again'
+}
+
+# Exports the variables of a NAME=value file. They replace variables of the same name in the calling
+# shell, which Compose would otherwise prefer over the file.
+load_env() {
+  set -a
+  # shellcheck disable=SC1090 # the path is an argument; both files hold NAME=value lines only.
+  . "$1"
+  set +a
+}
+
+# The Compose files refuse to load without the passwords. Commands that start nothing do not use
+# them, so they must also work when the secrets file is gone.
+load_secrets_or_placeholders() {
+  local name
+  if [ -f "$SECRETS_FILE" ]; then load_env "$SECRETS_FILE"; fi
+  for name in "${SECRET_NAMES[@]}"; do
+    export "$name=${!name:-unused}"
+  done
+}
+
+compose() {
+  local args=() file
+  for file in "${COMPOSE_FILES[@]}"; do args+=(--file "$file"); done
+  docker compose "${args[@]}" "$@"
+}
+
+# Passwords are set in the data when it is first created. New ones would not open old data.
+require_secrets_for_existing_data() {
+  local volumes
+  if [ -f "$SECRETS_FILE" ]; then return; fi
+  volumes="$(docker volume ls --quiet --filter "label=$PROJECT_LABEL")"
+  if [ -z "$volumes" ]; then return; fi
+  {
+    printf 'slice.sh: the slice has data but %s, which holds its passwords, is missing.\n' "$SECRETS_FILE"
+    printf 'slice.sh: volumes found:\n'
+    while IFS= read -r volume; do printf '  %s\n' "$volume"; done <<<"$volumes"
+    printf 'slice.sh: put the file back, or delete the data with "bash scripts/slice.sh down --volumes" and run "up" again.\n'
+  } >&2
+  exit 1
+}
+
+# Checked before starting anything: Docker reports a taken port only after it has created containers,
+# and on Windows it can bind 127.0.0.1 next to a program that listens on all addresses.
+require_free_ports() {
+  local ports ours port name taken=0
+  ports="$(load_secrets_or_placeholders && compose config | awk '$1 == "published:" { gsub(/"/, "", $2); print $2 }')"
+  [ -n "$ports" ] || fail 'found no published port in the Compose files'
+  ours="$(docker ps --filter "label=$PROJECT_LABEL" --format '{{.Ports}}')"
+  while IFS= read -r port; do
+    if [[ "$ours" == *"127.0.0.1:$port->"* ]]; then continue; fi
+    if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+      name="$(sed -n "s/^\([A-Z0-9_]*_PORT\)=$port\$/\1/p" "$VERSIONS_FILE")"
+      printf 'slice.sh: port %s (%s in %s) is already in use on 127.0.0.1\n' "$port" "$name" "$VERSIONS_FILE" >&2
+      taken=1
+    fi
+  done <<<"$ports"
+  [ "$taken" -eq 0 ] || fail 'stop the program that uses the port and run again; nothing was started'
+}
+
+status() {
+  local lines
+  lines="$(compose ps --all --format '{{.Service}}|{{.State}}|{{.Health}}')"
+  if [ -z "$lines" ]; then
+    printf 'slice.sh: the slice has no container\n'
+    return
+  fi
+  LC_ALL=C sort <<<"$lines" | awk -F'|' '{ printf "%-16s %-10s %s\n", $1, $2, ($3 == "" ? "-" : $3) }'
+}
+
+up() {
+  local wait_seconds="${SLICE_WAIT_SECONDS:-300}"
+  [[ "$wait_seconds" =~ ^[1-9][0-9]*$ ]] || fail "SLICE_WAIT_SECONDS must be a whole number of seconds, got \"$wait_seconds\""
+  require_secrets_for_existing_data
+  require_free_ports
+  ensure_secrets "$SECRETS_FILE"
+  load_env "$SECRETS_FILE"
+  if ! compose up --detach --wait --wait-timeout "$wait_seconds"; then
+    status >&2
+    fail "not every container became healthy (limit: $wait_seconds seconds); see \"bash scripts/slice.sh logs <service>\""
+  fi
+}
+
+command="${1:-}"
+[ "$#" -eq 0 ] || shift
+case "$command" in
+  up | status) [ "$#" -eq 0 ] || usage ;;
+  logs) [ "$#" -le 1 ] || usage ;;
+  down) [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = '--volumes' ]; } || usage ;;
+  *) usage ;;
+esac
+
+require_docker
+load_env "$VERSIONS_FILE"
+case "$command" in
+  up) up ;;
+  status)
+    load_secrets_or_placeholders
+    status
+    ;;
+  logs)
+    load_secrets_or_placeholders
+    compose logs "$@"
+    ;;
+  down)
+    load_secrets_or_placeholders
+    compose down --remove-orphans "$@"
+    ;;
+esac
