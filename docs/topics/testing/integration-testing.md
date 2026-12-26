@@ -6,7 +6,7 @@ also_in: []
 tier: deep
 level: core
 stage: 1
-build_status: planned
+build_status: in-progress
 learn_status: not-started
 last_reviewed: null
 source_item: "Integration Tests"
@@ -14,4 +14,58 @@ source_item: "Integration Tests"
 
 ## Câu hỏi tự kiểm
 
-Chưa viết. Nội dung được viết khi chặng 1 chạm tới mục này.
+1. Vì sao test lược đồ dùng PostgreSQL thật, không dùng cơ sở dữ liệu trong bộ nhớ?
+2. Vì sao test dùng chính script tạo role của lát thay vì tự tạo role?
+3. Các test dùng chung một container. Làm sao test này không làm sai kết quả của test kia?
+4. `@ServiceConnection` tự nối container vào Spring Boot. Vì sao ở sổ cái không dùng được?
+5. Test bị ngắt giữa chừng thì ai xoá container?
+6. Một test qua chưa chứng minh nó bắt được lỗi. Kiểm điều đó bằng cách nào?
+
+## Integration test ở dự án này
+
+Integration test chạy mã cùng phụ thuộc thật của nó. Dự án dùng Testcontainers để bật phụ thuộc trong container cho từng lần chạy test, bằng Java và TypeScript.
+
+| Thứ | Ở đâu |
+| --- | --- |
+| Test của sổ cái | [LedgerSchemaTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/LedgerSchemaTest.java), [SampleDataTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/SampleDataTest.java), [HealthEndpointsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/health/HealthEndpointsTest.java) |
+| Bật PostgreSQL và ứng dụng | [LedgerPostgres](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerPostgres.java), [LedgerDatabase](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerDatabase.java) |
+| Image cho test Java | [ContainerImages](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/ContainerImages.java) |
+| Test Keycloak bằng TypeScript | [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
+
+## Giống môi trường thật tới đâu
+
+Test chỉ có giá trị khi thứ nó chạy giống thứ được triển khai:
+
+- **Cùng image**: tên image kèm digest đọc từ `deploy/versions.env`. Không test nào tự ghi nhãn.
+- **Cùng script tạo role**: `02-ledger.sh` được chép vào container. Test tự tạo role thì có thể cấp thừa quyền mà không ai biết.
+- **Cùng đường khởi động**: test bật chính `LedgerApplication`, nên Flyway chạy qua cấu hình thật với hai tài khoản.
+
+Lỗi về quyền, trigger, khoá duy nhất là hành vi của PostgreSQL. Test trên một cơ sở dữ liệu khác không chứng minh được PostgreSQL xử như vậy.
+
+## Cô lập giữa các test
+
+Bật một container cho mỗi test thì tốn thời gian và bộ nhớ. Vì vậy hai lớp test về dữ liệu dùng chung một container:
+
+- Test cần lịch sử Flyway riêng thì gọi `newDatabase()`: một bản sao của database `ledger` còn trống.
+- Test lược đồ dùng chung một database, nhưng mỗi test có mã tenant ngẫu nhiên của mình.
+- Test kiểm khoẻ phải dừng PostgreSQL, nên có container riêng.
+
+`@ServiceConnection` của Spring Boot lấy một tài khoản từ container cho cả ứng dụng lẫn Flyway. Sổ cái cần hai tài khoản, nên `LedgerDatabase` truyền địa chỉ và mật khẩu bằng tham số khởi động.
+
+## Container dọn dẹp
+
+Testcontainers bật thêm container Ryuk. Nó giữ một kết nối tới tiến trình test và xoá mọi container của lần chạy khi kết nối đó đứt, kể cả khi tiến trình bị ngắt.
+
+Thư viện Java ghi sẵn nhãn của Ryuk, không kèm digest. Lớp [PinnedCleanupImage](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/PinnedCleanupImage.java) thay nó bằng `RYUK_IMAGE` của `deploy/versions.env`; Testcontainers tự tìm lớp này khi `test-support` có trong classpath của test.
+
+## Kiểm chính test
+
+Phá mã một chỗ rồi chạy lại: test canh chỗ đó phải hỏng. Đơn vị 06a làm vậy với bốn chỗ: quyền của `ledger_app`, trigger, phép kiểm dữ liệu mẫu lúc khởi động, và `db` trong nhóm `readiness`.
+
+## Nguồn
+
+Đọc ngày 2026-12-26:
+
+- Testcontainers với Spring Boot 4.2.0: <https://docs.spring.io/spring-boot/reference/testing/testcontainers.html>.
+- Thay tên image: <https://java.testcontainers.org/features/image_name_substitution/>.
+- Thiết lập và Ryuk: <https://java.testcontainers.org/features/configuration/>. Tên image ghi sẵn và thứ tự áp dụng đọc từ mã `RyukContainer`, `ImageNameSubstitutor` của Testcontainers 2.0.5.

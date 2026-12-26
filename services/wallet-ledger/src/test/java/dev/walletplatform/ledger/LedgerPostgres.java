@@ -1,0 +1,83 @@
+package dev.walletplatform.ledger;
+
+import dev.walletplatform.testsupport.ContainerImages;
+import dev.walletplatform.testsupport.RepositoryFiles;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
+
+/** A PostgreSQL container set up by deploy/postgres/init/02-ledger.sh, as in every environment. */
+public final class LedgerPostgres implements AutoCloseable {
+
+  private static final String INIT_SCRIPT = "deploy/postgres/init/02-ledger.sh";
+  private static final String DATABASE = "ledger";
+
+  private final String appPassword = UUID.randomUUID().toString();
+  private final String migrationPassword = UUID.randomUUID().toString();
+  private final AtomicInteger databases = new AtomicInteger();
+  private final PostgreSQLContainer container =
+      new PostgreSQLContainer(
+              DockerImageName.parse(ContainerImages.get("POSTGRES_IMAGE"))
+                  .asCompatibleSubstituteFor(PostgreSQLContainer.IMAGE))
+          .withPassword(UUID.randomUUID().toString())
+          .withEnv("LEDGER_DB_APP_PASSWORD", appPassword)
+          .withEnv("LEDGER_DB_MIGRATION_PASSWORD", migrationPassword)
+          .withCopyFileToContainer(
+              MountableFile.forHostPath(RepositoryFiles.path(INIT_SCRIPT), 0755),
+              "/docker-entrypoint-initdb.d/02-ledger.sh");
+
+  private LedgerPostgres() {
+    container.start();
+  }
+
+  /** The container that all test classes share. Testcontainers removes it when the JVM ends. */
+  public static LedgerPostgres shared() {
+    return Shared.INSTANCE;
+  }
+
+  /** A container of its own, for a test that stops it. */
+  public static LedgerPostgres startNew() {
+    return new LedgerPostgres();
+  }
+
+  /** The database {@code ledger} as the init script leaves it. */
+  public LedgerDatabase initialDatabase() {
+    return database(DATABASE);
+  }
+
+  /** A new, empty copy of the database {@code ledger}, with a Flyway history of its own. */
+  public LedgerDatabase newDatabase() {
+    var name = DATABASE + "_" + databases.incrementAndGet();
+    JdbcClient.create(
+            new DriverManagerDataSource(
+                container.getJdbcUrl(), container.getUsername(), container.getPassword()))
+        .sql(
+            "CREATE DATABASE %s TEMPLATE %s OWNER %s"
+                .formatted(name, DATABASE, LedgerDatabase.MIGRATION_ROLE))
+        .update();
+    return database(name);
+  }
+
+  @Override
+  public void close() {
+    container.stop();
+  }
+
+  private LedgerDatabase database(String name) {
+    var url =
+        "jdbc:postgresql://%s:%d/%s"
+            .formatted(
+                container.getHost(),
+                container.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT),
+                name);
+    return new LedgerDatabase(url, appPassword, migrationPassword);
+  }
+
+  private static final class Shared {
+    static final LedgerPostgres INSTANCE = new LedgerPostgres();
+  }
+}

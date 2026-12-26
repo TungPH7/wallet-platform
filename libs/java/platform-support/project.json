@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "dev.walletplatform:platform-support",
+  "targets": {
+    "test": {
+      "inputs": [
+        "...",
+        "{workspaceRoot}/deploy/tenants/tenants.local.yaml",
+        "{workspaceRoot}/test-fixtures/two-tenants/tenants.yaml"
+      ]
+    }
+  }
+}

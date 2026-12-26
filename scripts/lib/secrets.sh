@@ -9,6 +9,8 @@ SECRET_NAMES=(
   KEYCLOAK_ADMIN_PASSWORD
   MONGO_ROOT_PASSWORD
   WALLET_WEB_CLIENT_SECRET
+  LEDGER_DB_MIGRATION_PASSWORD
+  LEDGER_DB_APP_PASSWORD
 )
 
 # sample_users <file>: one line for each user of a sample data file: tenant, username and id, with tabs between.

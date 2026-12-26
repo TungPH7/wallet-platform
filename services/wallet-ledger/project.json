@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "dev.walletplatform:wallet-ledger",
+  "targets": {
+    "test": {
+      "inputs": [
+        "...",
+        "{workspaceRoot}/deploy/postgres/init/02-ledger.sh",
+        "{workspaceRoot}/deploy/versions.env",
+        "{workspaceRoot}/test-fixtures/two-tenants/**/*"
+      ]
+    }
+  }
+}
