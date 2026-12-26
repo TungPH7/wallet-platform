@@ -34,7 +34,7 @@ Loại "Dùng công cụ cài sẵn, không khoá", vì bản cài sẵn mỗi m
 
 Cách repo dùng mise:
 
-- `mise.toml` bật `lockfile = true` và ghi phiên bản đầy đủ của sáu công cụ: gitleaks, Java (Corretto), lychee, Maven, Node, pnpm.
+- `mise.toml` bật `lockfile = true` và ghi phiên bản đầy đủ của tám công cụ: buf, gitleaks, Java (Corretto), lychee, Maven, Node, oasdiff, pnpm (buf và oasdiff thêm ở đơn vị 03 của chặng 1; oasdiff không có trong registry của mise nên cài từ bản phát hành trên GitHub bằng backend `github:`).
 - `mise.lock` ghi đường dẫn tải và checksum cho các nền tảng, gồm `windows-x64` và `linux-x64` (`mise lock --platform windows-x64,linux-x64`).
 - Mọi lệnh công cụ chạy qua `mise exec -- <lệnh>`; `scripts/check.sh` bắt đầu bằng `mise install --locked`.
 - CI dùng `jdx/mise-action` (ghim bằng mã commit đầy đủ, kèm comment `v5`) để cài mise và các công cụ trong repo.

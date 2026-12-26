@@ -51,7 +51,7 @@ Bước `c4` của `check.sh` chạy Structurizr trong Docker, nên Docker phả
 bash scripts/check.sh
 ```
 
-Lần chạy đầu, `mise install --locked` tải đủ sáu công cụ theo `mise.lock` (khoảng 1,2 GB tính cả bộ nhớ đệm), rồi pnpm cài các gói trong `pnpm-lock.yaml`. Lệnh thoát mã 0 và in dòng `== all checks passed` khi mọi kiểm tra đều qua.
+Lần chạy đầu, `mise install --locked` tải đủ các công cụ theo `mise.lock` (khoảng 1,2 GB tính cả bộ nhớ đệm), rồi pnpm cài các gói trong `pnpm-lock.yaml`. Lệnh thoát mã 0 và in dòng `== all checks passed` khi mọi kiểm tra đều qua.
 
 Cache task của Nx nằm trong repo, ở `.nx/cache` (git bỏ qua cả thư mục `.nx/`), vì `nx.json` đặt `cacheDirectory`; mặc định của Nx là một thư mục trong thư mục người dùng, dùng chung cho mọi bản checkout. Mỗi bản clone vì thế có cache riêng, và bản clone mới chạy lạnh thật. Muốn xoá cache thì xoá `.nx/cache`. Nx cũng được đặt để không gọi Nx Cloud và không hỏi về việc thu thập số liệu dùng; lý do ở [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md).
 

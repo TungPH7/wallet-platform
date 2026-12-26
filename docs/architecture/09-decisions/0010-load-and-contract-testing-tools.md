@@ -68,6 +68,11 @@ Theo chặng: chặng 1 có một contract test cho sự kiện (thiết kế m�
 
 Chưa có kiểm tra nào trong repo; chưa có hợp đồng nào. Kiểm lần đầu ở chặng 1: contract test cho sự kiện chạy trong CI, và trang quyết định chọn schema registry có mặt. Đo tải kiểm lần đầu ở chặng 2, khi có báo cáo đo tải của sổ cái.
 
+Ngày 2026-12-26 (đơn vị 03 của chặng 1): `check.sh` chạy `buf lint`, `buf breaking` và `oasdiff breaking --fail-on ERR` trên `contracts/`. Các thay đổi thử và đầu ra ở [bản ghi đơn vị 03](../../../changes/stage-1/units/03-contracts.md). Hai điều đo được mà trang này chưa nói:
+
+- Nhóm luật `FILE` từ chối việc xoá một trường kể cả khi số và tên trường đã `reserved` (luật `FIELD_NO_DELETE`).
+- oasdiff 1.46.0 xếp việc xoá một trường khỏi thân yêu cầu vào mức `WARN`, nên `--fail-on ERR` không chặn nó. Mức chặn nào dùng cho dự án đang chờ quyết.
+
 ## Pros and Cons of the Options
 
 ### Pact, kèm Pact Broker tự chạy

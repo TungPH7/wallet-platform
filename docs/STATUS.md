@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 122 |
-| `in-progress` | 0 |
+| `planned` | 121 |
+| `in-progress` | 1 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -81,7 +81,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `postgresql` | [PostgreSQL](topics/data/postgresql.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `production-ready-architecture` | [Production-ready architecture](topics/architecture/production-ready-architecture.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `prometheus` | [Prometheus](topics/observability/prometheus.md) | `core` | `planned` | `not-started` | chưa ôn |
-| `rest-api` | [REST API](topics/architecture/rest-api.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `rest-api` | [REST API](topics/architecture/rest-api.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `tempo` | [Tempo](topics/observability/tempo.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `terraform` | [Terraform](topics/aws-iac/terraform.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `trivy` | [Trivy](topics/cicd/trivy.md) | `core` | `planned` | `not-started` | chưa ôn |

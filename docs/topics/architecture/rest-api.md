@@ -6,7 +6,7 @@ also_in: []
 tier: deep
 level: core
 stage: 1
-build_status: planned
+build_status: in-progress
 learn_status: not-started
 last_reviewed: null
 source_item: "REST API cho external clients"
@@ -14,4 +14,92 @@ source_item: "REST API cho external clients"
 
 ## Câu hỏi tự kiểm
 
-Chưa viết. Nội dung được viết khi chặng 1 chạm tới mục này.
+1. Người dùng bấm "Chuyển tiền", mạng đứt trước khi câu trả lời về. Ứng dụng ví phải gửi lại thế nào để tiền không bị trừ hai lần?
+2. Vì sao gửi lại một lệnh đã ghi trả 200, còn lần đầu trả 201?
+3. Vì sao số tiền có giới hạn 9007199254740991 dù cột trong cơ sở dữ liệu là số nguyên 64 bit?
+4. Vì sao số ví là chuỗi, không phải số?
+5. Thêm một trường vào câu trả lời và thêm một trường bắt buộc vào yêu cầu: cái nào phá bên gọi cũ? Vì sao?
+6. Ví nhận ở tenant khác: trả 403 hay 404? Mỗi cách để lộ điều gì?
+7. Vì sao bên gọi nên so `code` của lỗi, không so `title`?
+
+## REST ở dự án này
+
+REST là giao thức từ bên ngoài vào cổng API. Hợp đồng viết trước mã, dạng OpenAPI 3.0:
+
+| File | Thao tác |
+| --- | --- |
+| [wallet-ledger-v1.yaml](../../../contracts/openapi/wallet-ledger-v1.yaml) | `GET /v1/wallets/me`, `POST /v1/transfers` |
+| [notification-v1.yaml](../../../contracts/openapi/notification-v1.yaml) | `GET /v1/notifications` |
+
+Hiện repo có hợp đồng và kiểm tra tương thích, chưa có service nào trả lời các thao tác này.
+
+## Tài nguyên, phương thức, mã trạng thái
+
+Đường dẫn gọi tên tài nguyên (`/v1/transfers`), phương thức nói hành động:
+
+- **`GET`** chỉ đọc, gọi lại bao nhiêu lần cũng không đổi gì trên máy chủ.
+- **`POST`** tạo mới và theo chuẩn HTTP không idempotent: gọi hai lần có thể tạo hai lệnh. Chuyển tiền là `POST`, nên phải tự thêm cơ chế chống trùng.
+
+Ví của người gọi nằm ở `/v1/wallets/me`. Danh tính lấy từ token, nên đường dẫn không có mã ví để người gọi thử đổi sang ví của người khác.
+
+Mã trạng thái cho biết loại kết quả, `code` cho biết lý do cụ thể:
+
+| Mã | Ở lệnh chuyển tiền nghĩa là |
+| --- | --- |
+| 201 | Lệnh vừa được ghi |
+| 200 | Lệnh này đã ghi trước đó, đây là kết quả cũ |
+| 400 | Yêu cầu sai dạng: thiếu trường, số tiền không hợp lệ |
+| 401, 403 | Chưa xác thực; token của tenant khác |
+| 404 | Không có ví nhận trong tenant này |
+| 422 | Đúng dạng nhưng nghiệp vụ từ chối: không đủ tiền |
+| 5xx | Lỗi phía hệ thống; không biết chắc lệnh đã ghi hay chưa |
+
+Ví ở tenant khác cũng trả 404, giống ví không tồn tại. Trả 403 là xác nhận rằng ví đó có thật.
+
+## Gửi lại mà không trừ tiền hai lần
+
+Bên gọi tự sinh một khoá và gửi trong header `Idempotency-Key`. Gửi lại thì dùng đúng khoá đó.
+
+| Lần đầu | Gửi lại cùng khoá |
+| --- | --- |
+| Đã ghi, cùng nội dung | 200, kết quả cũ, header `Idempotent-Replayed: true` |
+| Đã ghi, khác nội dung | 422 `IDEMPOTENCY_KEY_REUSED` |
+| Bị từ chối, hoặc hỏng mà chưa ghi | Xét lại từ đầu |
+
+Chỉ lệnh đã ghi mới giữ khoá. Khi mất kết nối đúng lúc commit, lệnh có thể đã ghi, nên bên gọi không đoán: gửi lại cùng khoá là an toàn trong cả hai trường hợp. Lý do chọn ở [0025](../../architecture/09-decisions/0025-transfer-rules-stage-1.md) điểm 7.
+
+## Kiểu dữ liệu trong JSON
+
+- **Số tiền** là số nguyên, tối đa 2^53 − 1. JavaScript đọc số của JSON thành số thực 64 bit, và vượt mức đó thì mất chính xác. Không dùng số thực cho tiền.
+- **Số ví** là chuỗi 10 chữ số, vì số 0 ở đầu phải được giữ.
+- **`note`** vắng mặt khi lệnh không có ghi chú, không phải `null`.
+- **Thời điểm** theo dạng `date-time` của OpenAPI.
+
+## Lỗi có một dạng chung
+
+Mọi lỗi là `application/problem+json` (RFC 9457): `type`, `title`, `status`, `detail`, cộng trường riêng `code`. `title` và `detail` đổi theo `Accept-Language`; `code` thì ổn định, nên chương trình so `code`. Mã mới có thể xuất hiện, nên bên gọi cần một nhánh cho mã lạ.
+
+## Đổi API mà không làm hỏng bên gọi
+
+Phiên bản nằm trong đường dẫn (`/v1`). Trong cùng một phiên bản chỉ được đổi theo hướng tương thích:
+
+| Thay đổi | Bên gọi cũ |
+| --- | --- |
+| Thêm trường vào câu trả lời | Vẫn chạy, nếu nó bỏ qua trường lạ |
+| Thêm trường tuỳ chọn vào yêu cầu | Vẫn chạy |
+| Thêm trường bắt buộc vào yêu cầu | Hỏng: nó không gửi trường đó |
+| Xoá trường khỏi câu trả lời | Hỏng, nếu nó đọc trường đó |
+
+Vì vậy hợp đồng chưa có trường `status` của lệnh chuyển: chặng 1 chỉ có một kết quả thành công, và thêm trường đó về sau là thay đổi tương thích.
+
+[scripts/check-contracts.sh](../../../scripts/check-contracts.sh) so mỗi file OpenAPI với bản ở nhánh gốc bằng oasdiff và dừng `check.sh` ở thay đổi mức `ERR`. **Giới hạn cần biết**: oasdiff xếp việc xoá một trường khỏi thân yêu cầu vào mức `WARN`, nên bước này in cảnh báo mà không chặn.
+
+## Nguồn
+
+Đọc ngày 2026-12-26:
+
+- RFC 9110 mục 9.2 (phương thức an toàn và idempotent), mục 15 (mã trạng thái): <https://www.rfc-editor.org/rfc/rfc9110>.
+- RFC 9457, Problem Details: <https://www.rfc-editor.org/rfc/rfc9457>.
+- RFC 8259 mục 6, độ chính xác của số trong JSON: <https://www.rfc-editor.org/rfc/rfc8259#section-6>.
+- OpenAPI 3.0.3: <https://spec.openapis.org/oas/v3.0.3.html>.
+- oasdiff, cách xếp mức thay đổi: <https://github.com/oasdiff/oasdiff/blob/main/docs/WHAT-IS-BREAKING.md>.
