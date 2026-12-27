@@ -109,13 +109,26 @@ cat >"$work/bin/docker" <<'FAKE'
 } >>"$FAKE_DOCKER_LOG"
 # Port 1: nothing listens there, so the port check passes.
 case " $* " in
-  *' config --services '*) printf 'infra-of-test\n' ;;
+  *' config --services '*)
+    printf 'infra-of-test\njob-of-test\n'
+    if [[ " $* " == *services.yaml* ]]; then printf 'ledger-of-test\n'; fi
+    ;;
   *' config '*) printf '        published: "1"\n' ;;
+  *' ps --all '*)
+    # The states of one call: the first line of the file, which then goes, unless it is the last.
+    states="$(head -n 1 "$FAKE_STATES")"
+    if [ "$(wc -l <"$FAKE_STATES")" -gt 1 ]; then sed -i 1d "$FAKE_STATES"; fi
+    printf '%s\n' $states
+    ;;
+  *' logs '*) printf 'the log of %s\n' "${@: -1}" ;;
 esac
 FAKE
 chmod +x "$work/bin/docker"
 
-export FAKE_DOCKER_LOG="$work/calls" FAKE_SEED_LOG="$work/seed-calls"
+export FAKE_DOCKER_LOG="$work/calls" FAKE_SEED_LOG="$work/seed-calls" FAKE_STATES="$work/states"
+# As the script asks for them: service|state|health|exit code|label of a one-shot container.
+all_ready='infra-of-test|running|healthy|0| job-of-test|exited||0|true ledger-of-test|running|healthy|0|'
+printf '%s\n' "$all_ready" >"$FAKE_STATES"
 : >"$FAKE_SEED_LOG"
 export PATH="$work/bin:$PATH"
 export COMPOSE_PROJECT_NAME=decoy COMPOSE_FILE=decoy.yaml COMPOSE_PROFILES=decoy \
@@ -166,7 +179,7 @@ for command in status logs down 'down --volumes'; do
 done
 
 run up >/dev/null
-grep -qE -- "$both up .* infra-of-test\$" "$FAKE_DOCKER_LOG" ||
+grep -qE -- "$both up .* infra-of-test job-of-test\$" "$FAKE_DOCKER_LOG" ||
   fail 'slice.sh up: must name the containers of infra.yaml, and so start no service'
 
 run 'up --all' >/dev/null
@@ -190,6 +203,52 @@ grep -q 'no-such-service' "$work/output" || fail 'slice.sh up --all: does not na
 for arguments in 'up --al' 'up --all x' 'down --all' 'status --all'; do
   [ "$(run "$arguments")" -eq 2 ] || fail "slice.sh $arguments: must be refused"
 done
+
+# 4. "up" waits until every container is ready: healthy, or for a one-shot container ended with exit code 0.
+up_with() { # [wait_seconds=<n>] up_with <arguments> <states>...: one entry of states for each call of `ps`.
+  local arguments="$1"
+  shift
+  printf '%s\n' "$@" >"$FAKE_STATES"
+  : >"$FAKE_SEED_LOG"
+  SLICE_WAIT_SECONDS="${wait_seconds:-60}" run "$arguments"
+}
+seeded() { [ -s "$FAKE_SEED_LOG" ]; }
+healthy='infra-of-test|running|healthy|0|'
+job_done='job-of-test|exited||0|true'
+
+[ "$(up_with up "infra-of-test|running|starting|0| job-of-test|created||0|true" \
+  "$healthy job-of-test|running||0|true" "$healthy $job_done")" -eq 0 ] || fail 'slice.sh up: does not wait for the containers'
+seeded || fail 'slice.sh up: does not seed Keycloak once every container is ready'
+[ "$(grep -c ' ps --all ' "$FAKE_DOCKER_LOG")" -eq 3 ] || fail 'slice.sh up: goes on before every container is ready'
+
+[ "$(up_with up "$healthy job-of-test|exited||3|true")" -ne 0 ] || fail 'slice.sh up: accepts a one-shot container that failed'
+grep -q '^slice.sh: job-of-test failed' "$work/output" || fail 'slice.sh up: does not name the one-shot container that failed'
+grep -qx 'the log of job-of-test' "$work/output" || fail 'slice.sh up: does not print the log of a failed one-shot container'
+grep -qE '^job-of-test +exited +hỏng \(mã 3\)$' "$work/output" || fail 'slice.sh up: does not print the exit code of a one-shot container'
+if seeded; then fail 'slice.sh up: seeds Keycloak after a failed one-shot container'; fi
+
+for state in 'running|unhealthy|0' 'exited||0' 'exited||1' 'dead||0'; do
+  [ "$(up_with up "infra-of-test|$state| $job_done")" -ne 0 ] || fail "slice.sh up: accepts a container in the state $state"
+  grep -q '^slice.sh: infra-of-test failed' "$work/output" || fail "slice.sh up: does not name the container in the state $state"
+done
+# One time limit for both kinds, and a container that is not there at all.
+for states in "infra-of-test|running|starting|0| $job_done" "$healthy job-of-test|running||0|true" "$healthy"; do
+  [ "$(wait_seconds=2 up_with up "$states")" -ne 0 ] || fail "slice.sh up: does not end at the time limit with $states"
+  grep -q 'not ready within the time limit' "$work/output" || fail "slice.sh up: does not tell that the time is up with $states"
+done
+
+# A service counts for "up --all" only.
+[ "$(up_with up "$healthy $job_done ledger-of-test|running|unhealthy|0|")" -eq 0 ] || fail 'slice.sh up: depends on a service'
+[ "$(up_with 'up --all' "$healthy $job_done ledger-of-test|running|unhealthy|0|")" -ne 0 ] ||
+  fail 'slice.sh up --all: accepts a service that is not healthy'
+
+printf '%s\n' "$healthy $job_done" >"$FAKE_STATES"
+run status >/dev/null
+grep -qE '^infra-of-test +running +healthy$' "$work/output" || fail 'slice.sh status: does not print the health of a container'
+grep -qE '^job-of-test +exited +đã xong$' "$work/output" || fail 'slice.sh status: does not print that a one-shot container is done'
+printf '%s\n' "job-of-test|running||0|true" >"$FAKE_STATES"
+run status >/dev/null
+grep -qE '^job-of-test +running +-$' "$work/output" || fail 'slice.sh status: a running one-shot container is neither done nor broken'
 
 port_of() { sed -n "s/^$1=//p" deploy/versions.env; }
 cat >"$work/seed-expected" <<EXPECTED

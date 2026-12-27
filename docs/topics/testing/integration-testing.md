@@ -32,6 +32,7 @@ Integration test chạy mã cùng phụ thuộc thật của nó. Dự án dùng
 | Test của sổ cái | [LedgerSchemaTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/LedgerSchemaTest.java), [SampleDataTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/SampleDataTest.java), [LedgerPostingServiceTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingServiceTest.java), [HealthEndpointsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/health/HealthEndpointsTest.java) |
 | Bật PostgreSQL và ứng dụng | [LedgerPostgres](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerPostgres.java), [LedgerDatabase](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerDatabase.java) |
 | Image cho test Java | [ContainerImages](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/ContainerImages.java) |
+| Kafka với topic của lát | [LedgerKafka](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerKafka.java); dùng ở [OutboxRelayTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/OutboxRelayTest.java), [EventDeliveryTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/EventDeliveryTest.java) |
 | Keycloak với hai tenant, cho test Java | [TwoTenantKeycloak](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/TwoTenantKeycloak.java); dùng ở [LedgerSecurityTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/LedgerSecurityTest.java) |
 | Test Keycloak bằng TypeScript | [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
 
@@ -41,6 +42,7 @@ Test chỉ có giá trị khi thứ nó chạy giống thứ được triển kh
 
 - **Cùng image**: tên image kèm digest đọc từ `deploy/versions.env`. Không test nào tự ghi nhãn.
 - **Cùng script tạo role**: `02-ledger.sh` được chép vào container. Test tự tạo role thì có thể cấp thừa quyền mà không ai biết.
+- **Cùng script tạo topic**: `create-topics.sh` chạy trong container Kafka của test.
 - **Cùng đường khởi động**: test bật chính `LedgerApplication`, nên Flyway chạy qua cấu hình thật với hai tài khoản.
 
 Lỗi về quyền, trigger, khoá duy nhất là hành vi của PostgreSQL. Test trên một cơ sở dữ liệu khác không chứng minh được PostgreSQL xử như vậy.
@@ -77,6 +79,8 @@ Container chạy trên cùng máy nên luôn trả lời nhanh. Để thử lúc
 [DatabaseLimitsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/database/DatabaseLimitsTest.java) dùng nó ở ba tình huống: kết nối vừa dùng xong, kết nối đã nghỉ, và đúng lúc `COMMIT`. Mỗi tình huống báo lỗi bằng một đường khác nhau trong driver và bể kết nối, nên thử một tình huống không chứng minh được hai cái còn lại.
 
 Test đo thời gian gọi trước vài yêu cầu để nạp lớp, rồi mới đo.
+
+Kafka còn được thử bằng cách dừng và tạm dừng chính container của nó; hai cách cho hai lỗi khác nhau, xem trang [Apache Kafka](../messaging/kafka.md).
 
 ## Token trong test
 

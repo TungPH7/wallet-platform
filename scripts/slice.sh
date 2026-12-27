@@ -2,16 +2,20 @@
 # The daily slice: the platform on this machine, in containers.
 #
 # Usage: bash scripts/slice.sh up                start the infrastructure, wait until every container of it
-#                                                is healthy, seed Keycloak
+#                                                is ready, seed Keycloak
 #        bash scripts/slice.sh up --all          build the services, then the same with the services too
 #        bash scripts/slice.sh status            one line per container: service, state, health
+#                                                (for a container that does one job: its result)
 #        bash scripts/slice.sh logs [<service>]  logs of every container, or of one
 #        bash scripts/slice.sh down              stop and remove the containers, keep the data
 #        bash scripts/slice.sh down --volumes    the same, and delete the data of the slice
 #
-# SLICE_WAIT_SECONDS (default 300) limits the wait for health once every container has been started. It
+# A container is ready when its health check passes. One with the label wallet-platform.one-shot=true does one
+# job and ends: it is ready when it has ended with exit code 0. Another code makes `up` fail and print its log.
+#
+# SLICE_WAIT_SECONDS (default 300) limits the wait for all of them once every container has been started. It
 # does not cover the time before that: building, pulling images, and holding containers back until PostgreSQL
-# is healthy. The health check of PostgreSQL ends that last wait after about 3 minutes at most.
+# or Kafka is healthy. Their health checks end that last wait after about 5 minutes at most.
 # Images and ports come from deploy/versions.env, passwords from deploy/compose/.env.local, which `up`
 # generates.
 #
@@ -44,6 +48,8 @@ COMPOSE_FILES=("$INFRA_FILE" "$SERVICES_FILE")
 # network and volume it creates with it.
 PROJECT="$(sed -n 's/^name: \([a-z0-9][a-z0-9_-]*\)$/\1/p' "$INFRA_FILE")"
 PROJECT_LABEL="com.docker.compose.project=$PROJECT"
+# Marks the containers that do one job and end.
+ONE_SHOT_LABEL=wallet-platform.one-shot
 
 usage() {
   printf 'usage: bash scripts/slice.sh up [--all] | status | logs [<service>] | down [--volumes]\n' >&2
@@ -145,18 +151,73 @@ require_free_ports() {
   [ "$taken" -eq 0 ] || fail 'stop the program that uses the port and run again; nothing was started'
 }
 
+# One line per container: service|state|health|exit code|true for a one-shot container.
+containers() {
+  compose ps --all --format "{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}|{{.Label \"$ONE_SHOT_LABEL\"}}"
+}
+
 status() {
   local lines
-  lines="$(compose ps --all --format '{{.Service}}|{{.State}}|{{.Health}}')"
+  lines="$(containers)"
   if [ -z "$lines" ]; then
     printf 'slice.sh: the slice has no container\n'
     return
   fi
-  LC_ALL=C sort <<<"$lines" | awk -F'|' '{ printf "%-16s %-10s %s\n", $1, $2, ($3 == "" ? "-" : $3) }'
+  LC_ALL=C sort <<<"$lines" | awk -F'|' '{
+    result = $3 == "" ? "-" : $3
+    if ($5 == "true" && $2 == "exited") result = $4 == 0 ? "đã xong" : "hỏng (mã " $4 ")"
+    printf "%-16s %-10s %s\n", $1, $2, result
+  }'
+}
+
+# readiness_of <line of containers()>: prints ready, waiting or failed.
+readiness_of() {
+  local service state health code one_shot
+  IFS='|' read -r service state health code one_shot <<<"$1"
+  case "$one_shot:$state:$health:$code" in
+    true:exited:*:0) printf 'ready' ;;
+    true:exited:* | *:dead:*) printf 'failed' ;;
+    true:*) printf 'waiting' ;;
+    *:exited:* | *:unhealthy:*) printf 'failed' ;;
+    *:running:healthy:*) printf 'ready' ;;
+    *) printf 'waiting' ;;
+  esac
+}
+
+# wait_until_ready <seconds> <service>...: waits for all of them within one time limit. A container that has
+# failed ends the wait at once. Not `compose up --wait`: it takes the end of a one-shot container for a failure.
+wait_until_ready() {
+  local end=$((SECONDS + $1)) lines line name waiting
+  shift
+  while :; do
+    lines="$(containers)" || fail 'could not list the containers of the slice'
+    waiting=()
+    for name in "$@"; do
+      line="$(awk -F'|' -v name="$name" '$1 == name { print; exit }' <<<"$lines")"
+      case "$(readiness_of "$line")" in
+        ready) ;;
+        waiting) waiting+=("$name") ;;
+        failed)
+          status >&2
+          if [[ "$line" == *'|true' ]]; then
+            printf 'slice.sh: log of %s:\n' "$name" >&2
+            compose logs --no-log-prefix "$name" >&2 || true
+          fi
+          fail "$name failed; see \"bash scripts/slice.sh logs $name\""
+          ;;
+      esac
+    done
+    if [ "${#waiting[@]}" -eq 0 ]; then return; fi
+    if [ "$SECONDS" -ge "$end" ]; then
+      status >&2
+      fail "not ready within the time limit: ${waiting[*]}; see \"bash scripts/slice.sh logs <service>\""
+    fi
+    sleep 1
+  done
 }
 
 up() { # up [--all]
-  local wait_seconds="${SLICE_WAIT_SECONDS:-300}" names what=()
+  local wait_seconds="${SLICE_WAIT_SECONDS:-300}" names services what=()
   [[ "$wait_seconds" =~ ^[1-9][0-9]*$ ]] || fail "SLICE_WAIT_SECONDS must be a whole number of seconds, got \"$wait_seconds\""
   if [ "${1:-}" = '--all' ]; then
     build_services
@@ -166,14 +227,18 @@ up() { # up [--all]
   require_free_ports
   ensure_secrets "$SECRETS_FILE"
   load_env "$SECRETS_FILE"
-  if [ "${1:-}" != '--all' ]; then
+  if [ "${1:-}" = '--all' ]; then
+    names="$(compose config --services)" || fail "could not read ${COMPOSE_FILES[*]}"
+  else
     names="$(infra_services)" || fail "could not read $INFRA_FILE"
-    mapfile -t what <<<"$names"
   fi
-  if ! compose up --detach --wait --wait-timeout "$wait_seconds" "${what[@]}"; then
+  mapfile -t services <<<"${names//$'\r'/}"
+  if [ "${1:-}" != '--all' ]; then what=("${services[@]}"); fi
+  if ! compose up --detach "${what[@]}"; then
     status >&2
-    fail "not every container became healthy (limit after the start: $wait_seconds seconds); see \"bash scripts/slice.sh logs <service>\""
+    fail 'not every container could be started; see "bash scripts/slice.sh logs <service>"'
   fi
+  wait_until_ready "$wait_seconds" "${services[@]}"
   SEED_KEYCLOAK_URL="http://127.0.0.1:$KEYCLOAK_PORT" SEED_SECRETS_FILE="$SECRETS_FILE" \
     SEED_TENANTS_FILE=deploy/tenants/tenants.local.yaml SEED_PUBLIC_SCHEME=http SEED_PUBLIC_PORT="$WALLET_WEB_PORT" \
     SEED_HTTP_TIMEOUT_SECONDS=30 bash scripts/seed-identity.sh local

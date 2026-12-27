@@ -1,5 +1,7 @@
 package dev.walletplatform.ledger.transfer;
 
+import dev.walletplatform.ledger.outbox.CompletedTransfer;
+import dev.walletplatform.ledger.outbox.OutboxWriter;
 import dev.walletplatform.ledger.posting.BalanceLimitExceededException;
 import dev.walletplatform.ledger.posting.Direction;
 import dev.walletplatform.ledger.posting.DuplicateIdempotencyKeyException;
@@ -29,16 +31,19 @@ public class TransferService {
 
   private final LedgerPostingService posting;
   private final LedgerQueries queries;
+  private final OutboxWriter outbox;
   private final TransactionTemplate transaction;
   private final String currency;
 
   TransferService(
       LedgerPostingService posting,
       LedgerQueries queries,
+      OutboxWriter outbox,
       PlatformTransactionManager transactions,
       @Value("${walletplatform.currency}") String currency) {
     this.posting = posting;
     this.queries = queries;
+    this.outbox = outbox;
     this.transaction = new TransactionTemplate(transactions);
     // The level that posting is made for: at a stricter one, competing transfers fail (0029).
     this.transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -46,8 +51,9 @@ public class TransferService {
   }
 
   /**
-   * Writes the transfer, or finds the one that the key already has. Everything happens in one
-   * database transaction. After a refusal nothing of the command remains, its key included.
+   * Writes the transfer with its event, or finds the one that the key already has. Everything
+   * happens in one database transaction. After a refusal nothing of the command remains, its key
+   * included.
    *
    * @throws LedgerException when the transfer is refused
    */
@@ -115,6 +121,19 @@ public class TransferService {
                 List.of(
                     new PostingLine(sender.id(), Direction.DEBIT, command.amount()),
                     new PostingLine(recipient.id(), Direction.CREDIT, command.amount()))));
+    // After the posting, which holds the balance of the recipient until the commit. So the
+    // events of one recipient get their numbers in the order in which their transfers commit.
+    outbox.transferCompleted(
+        new CompletedTransfer(
+            command.tenantId(),
+            posted.transactionId(),
+            sender.walletNumber(),
+            recipient.walletNumber(),
+            sender.ownerSubject(),
+            recipient.ownerSubject(),
+            command.amount(),
+            command.currency(),
+            posted.createdAt()));
     return new TransferResult(
         posted.transactionId(),
         false,

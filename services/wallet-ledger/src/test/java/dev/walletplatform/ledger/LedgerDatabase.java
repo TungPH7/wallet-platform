@@ -17,6 +17,7 @@ public record LedgerDatabase(String url, String appPassword, String migrationPas
   static final String APP_ROLE = "ledger_app";
   static final String MIGRATION_ROLE = "ledger_migration";
   private static final String TENANTS_FILE = "--walletplatform.tenants-file=";
+  private static final String KAFKA = "--spring.kafka.bootstrap-servers=";
 
   /** Connects with the account that the running application uses. */
   public JdbcClient asApp() {
@@ -57,7 +58,13 @@ public record LedgerDatabase(String url, String appPassword, String migrationPas
 
   /** Starts the application without a web server. The caller closes it. */
   public ConfigurableApplicationContext startApplication(String... arguments) {
-    return start(WebApplicationType.NONE, context -> {}, arguments);
+    return startApplication(context -> {}, arguments);
+  }
+
+  /** As above, with beans of the test added to those of the application. */
+  public ConfigurableApplicationContext startApplication(
+      ApplicationContextInitializer<GenericApplicationContext> testBeans, String... arguments) {
+    return start(WebApplicationType.NONE, testBeans, arguments);
   }
 
   private ConfigurableApplicationContext start(
@@ -76,6 +83,13 @@ public record LedgerDatabase(String url, String appPassword, String migrationPas
               settings,
               Stream.of(
                   TENANTS_FILE + RepositoryFiles.path("test-fixtures/two-tenants/tenants.yaml")));
+    }
+    // Without a Kafka of the test, the relay of the outbox waits for a day before its first cycle.
+    if (Stream.of(arguments).noneMatch(argument -> argument.startsWith(KAFKA))) {
+      settings =
+          Stream.concat(
+              settings,
+              Stream.of(KAFKA + "localhost:1", "--walletplatform.outbox.poll-interval=1d"));
     }
     return new SpringApplicationBuilder(LedgerApplication.class)
         .web(type)

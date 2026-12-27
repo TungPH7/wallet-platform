@@ -25,6 +25,14 @@ spring:
     user: ledger_migration
     password: ${LEDGER_DB_MIGRATION_PASSWORD}
 
+  kafka:
+    # Kafka does not have to be there when the service starts, nor when money is transferred.
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      # The keys stay with the default, strings. The time limits of the producer come from
+      # walletplatform.outbox.send-timeout below.
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
 management:
   endpoints:
     web:
@@ -67,6 +75,16 @@ walletplatform:
     # How far the clocks of Keycloak and of this service may be apart: a token is accepted this long
     # after its end. The library would allow 60 seconds.
     clock-skew: 5s
+  outbox:
+    topic: wallet.transfer-completed.v1
+    # What goes into a Kafka message. "plain": the encoded Protobuf message and nothing else.
+    serializer: plain
+    # The pause between two cycles of the relay. A cycle that fails is repeated by the next one.
+    poll-interval: 1s
+    # The most events that one cycle sends.
+    batch-size: 100
+    # Limit of one send, until Kafka has confirmed the event.
+    send-timeout: 5s
   transfer:
     # The longest request the contract allows is far below this.
     max-body-size: 16KB

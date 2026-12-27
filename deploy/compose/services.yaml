@@ -15,6 +15,8 @@ services:
       LEDGER_DB_APP_PASSWORD: ${LEDGER_DB_APP_PASSWORD:?run scripts/slice.sh}
       # Flyway runs inside the service, so the container holds the password of the database owner too.
       LEDGER_DB_MIGRATION_PASSWORD: ${LEDGER_DB_MIGRATION_PASSWORD:?run scripts/slice.sh}
+      # No depends_on for Kafka: the ledger starts and takes transfers without it, and sends the events later.
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       WALLETPLATFORM_TENANTS_FILE: /etc/wallet-platform/tenants.yaml
       # walletplatform.sample-data.enabled and .tenants: Spring Boot drops the hyphen in these two names.
       WALLETPLATFORM_SAMPLEDATA_ENABLED: 'true'
