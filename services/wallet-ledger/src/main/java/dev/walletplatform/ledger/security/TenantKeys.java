@@ -27,6 +27,11 @@ import org.slf4j.LoggerFactory;
  * <p>There is at most one call to Keycloak at a time, and everyone who needs its result waits for
  * that call. So a slow Keycloak holds each request for at most the time limit. The cache of the
  * library lets waiting requests make their calls one after another, each with a new limit.
+ *
+ * <p>A failed call answers for a pause. After the pause one request calls again and waits, and the
+ * failure goes on answering all others until that call has brought keys. Otherwise every new call
+ * to a Keycloak that hangs would hold all requests of the tenant, and with them the threads that
+ * serve the other tenants.
  */
 class TenantKeys implements JWKSetSource<SecurityContext> {
 
@@ -42,6 +47,10 @@ class TenantKeys implements JWKSetSource<SecurityContext> {
   private final LongSupplier nanoTime;
 
   private volatile Loaded loaded;
+
+  /** The last failure, until keys are loaded. */
+  private volatile Failure failure;
+
   private Call lastCall;
 
   TenantKeys(
@@ -62,11 +71,11 @@ class TenantKeys implements JWKSetSource<SecurityContext> {
       JWKSetCacheRefreshEvaluator refresh, long currentTime, SecurityContext context)
       throws KeysNotLoadedException {
     var current = loaded;
-    if (isFresh(current) && !refresh.requiresRefresh(current.keys())) {
+    if (isGood(current, refresh)) {
       return current.keys();
     }
     try {
-      return (isFresh(current) ? callForUnknownKey() : callForMissingKeys()).join();
+      return resultFor(refresh).join();
     } catch (CompletionException e) {
       throw new KeysNotLoadedException(
           e.getCause() instanceof TimeoutException
@@ -89,22 +98,27 @@ class TenantKeys implements JWKSetSource<SecurityContext> {
     return nanoTime.getAsLong() - start < time.toNanos();
   }
 
-  private synchronized CompletableFuture<JWKSet> callForMissingKeys() {
-    if (isFresh(loaded)) {
-      return CompletableFuture.completedFuture(loaded.keys());
-    }
-    return lastCall != null && !lastCall.result().isDone() ? lastCall.result() : call();
+  private boolean isGood(Loaded keys, JWKSetCacheRefreshEvaluator refresh) {
+    return isFresh(keys) && !refresh.requiresRefresh(keys.keys());
   }
 
-  /**
-   * Anyone can send a token that names a key nobody has. The result of the last call therefore
-   * answers for a while, whether it brought keys or failed.
-   */
-  private synchronized CompletableFuture<JWKSet> callForUnknownKey() {
-    return !lastCall.result().isDone()
-            || isWithin(properties.keyRefreshInterval(), lastCall.start())
-        ? lastCall.result()
-        : call();
+  /** The result of a call that was made already, whenever it may answer, or else of a new one. */
+  private synchronized CompletableFuture<JWKSet> resultFor(JWKSetCacheRefreshEvaluator refresh) {
+    var current = loaded;
+    if (isGood(current, refresh)) {
+      return CompletableFuture.completedFuture(current.keys());
+    }
+    var running = lastCall != null && !lastCall.result().isDone();
+    var failed = failure;
+    if (failed != null) {
+      return running || isWithin(properties.keyRetryPause(), failed.at())
+          ? CompletableFuture.failedFuture(failed.cause())
+          : call();
+    }
+    // Anyone can send a token that names a key nobody has.
+    var justLoaded =
+        isFresh(current) && isWithin(properties.keyRefreshInterval(), lastCall.start());
+    return running || justLoaded ? lastCall.result() : call();
   }
 
   private CompletableFuture<JWKSet> call() {
@@ -115,17 +129,20 @@ class TenantKeys implements JWKSetSource<SecurityContext> {
         exchange
             .copy()
             .orTimeout(properties.fetchTimeout().toNanos(), TimeUnit.NANOSECONDS)
-            .whenComplete((response, failure) -> exchange.cancel(true))
+            .whenComplete((response, problem) -> exchange.cancel(true))
             .thenApply(TenantKeys::read)
-            .whenComplete((keys, failure) -> {
-              if (failure == null) {
+            .whenComplete((keys, problem) -> {
+              if (problem == null) {
                 loaded = new Loaded(keys, nanoTime.getAsLong());
+                failure = null;
               } else {
+                var cause = problem instanceof CompletionException ? problem.getCause() : problem;
+                failure = new Failure(cause, nanoTime.getAsLong());
                 log.warn(
-                    "Cannot load the keys of tenant {} from {}",
+                    "Cannot load the keys of tenant {} from {}: {}",
                     tenantId,
                     address,
-                    failure.toString());
+                    cause.toString());
               }
             });
     lastCall = new Call(result, start);
@@ -144,6 +161,8 @@ class TenantKeys implements JWKSetSource<SecurityContext> {
   }
 
   private record Loaded(JWKSet keys, long at) {}
+
+  private record Failure(Throwable cause, long at) {}
 
   private record Call(CompletableFuture<JWKSet> result, long start) {}
 }

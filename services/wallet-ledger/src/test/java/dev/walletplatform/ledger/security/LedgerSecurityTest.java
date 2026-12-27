@@ -1,6 +1,7 @@
 package dev.walletplatform.ledger.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import dev.walletplatform.ledger.LedgerClient;
 import dev.walletplatform.ledger.LedgerClient.Answer;
@@ -268,7 +269,8 @@ class LedgerSecurityTest {
         var slowApplication =
             startApplication(
                 keycloak.tenantsFile(proxy),
-                "--walletplatform.identity.fetch-timeout=" + limit.toMillis() + "ms");
+                "--walletplatform.identity.fetch-timeout=" + limit.toMillis() + "ms",
+                "--walletplatform.identity.key-retry-pause=2s");
         var caller = new LedgerClient(slowApplication)) {
       // The first calls of a process also load classes, which is not what the limit is about. The
       // keys of the other tenant are not those of this one.
@@ -280,14 +282,23 @@ class LedgerSecurityTest {
       assertThat(slow.header("WWW-Authenticate")).isNull();
       assertThat(slow.time()).isBetween(limit, LONGEST_ANSWER);
 
+      // The next request does not wait: the failure answers for the pause.
+      var next = caller.wallet(null, bearer(token));
+      assertProblem(next, "DEPENDENCY_TIMEOUT");
+      assertThat(next.time()).isLessThan(limit);
+
       proxy.disconnect();
-      assertProblem(caller.wallet(null, bearer(token)), "UPSTREAM_UNAVAILABLE");
+      await()
+          .untilAsserted(
+              () -> assertProblem(caller.wallet(null, bearer(token)), "UPSTREAM_UNAVAILABLE"));
       assertThat(output.getAll())
-          .contains("Cannot load the keys of tenant " + FIRST.tenantId())
+          .containsPattern(
+              "Cannot load the keys of tenant " + FIRST.tenantId() + " .*TimeoutException")
+          .containsPattern("Cannot load the keys of tenant " + FIRST.tenantId() + " .*IOException")
           .doesNotContain(token.split("\\.")[1], FIRST.id());
 
       proxy.reset();
-      assertThat(caller.wallet(null, bearer(token)).status()).isEqualTo(200);
+      await().until(() -> caller.wallet(null, bearer(token)).status() == 200);
       proxy.disconnect();
       assertThat(caller.wallet(null, bearer(token)).status()).isEqualTo(200);
     }

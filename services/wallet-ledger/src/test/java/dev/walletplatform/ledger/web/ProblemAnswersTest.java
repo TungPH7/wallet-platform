@@ -236,7 +236,8 @@ class ProblemAnswersTest {
   @Test
   void errorOutsideAControllerIsLocalisedToo_IT06() {
     var english =
-        client.send("GET", "/filter/fails", null, BodyPublishers.noBody(), "Accept-Language", "en");
+        client.send(
+            "GET", "/filter/fails", CALLER, BodyPublishers.noBody(), "Accept-Language", "en");
     assertThat(english.json().get("title").stringValue())
         .isEqualTo(CATALOG.message("INTERNAL_ERROR", Locale.ENGLISH));
     assertThat(get("/filter/fails").json().get("title").stringValue())

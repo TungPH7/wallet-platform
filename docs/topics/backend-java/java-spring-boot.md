@@ -97,12 +97,13 @@ Spring Security là một chuỗi filter chạy trước controller. [SecurityCo
 | Chuỗi | Đường dẫn | Luật |
 | --- | --- | --- |
 | `actuator` | `/actuator/**` | Hai điểm kiểm khoẻ mở, còn lại trả 404 |
-| `operations` | Mọi đường dẫn khác | Có mã xử lý thì cần token |
+| `operations` | Mọi đường dẫn khác | Cần token |
 
 Những chỗ mặc định không hợp với sổ cái:
 
-- **Filter đọc token được thêm bằng tay**, không qua `oauth2ResourceServer()`. Cách đó mở thêm trang `/.well-known/oauth-protected-resource`, và biến lỗi khi gọi Keycloak thành 500.
-- **`/error` phải được mở.** Spring Security kiểm cả lần chuyển tới `/error`; đóng nó thì 404 và 405 thành 401.
+- **Filter đọc token được thêm bằng tay**, không qua `oauth2ResourceServer()`. Cách đó luôn mở thêm trang `/.well-known/oauth-protected-resource`. Mặc định nó cũng biến lỗi khi gọi Keycloak thành 500, nhưng điều này sửa được. So sánh hai cách ở [0031](../../architecture/09-decisions/0031-access-token-checks.md).
+- **404 và 405 cho người không có token** do `OperationFinder` chọn, bằng cách hỏi các `HandlerMapping` của Spring MVC. Nó chỉ chọn mã lỗi. Nếu dùng nó để quyết định cho qua hay không, một servlet hay một route mà nó không thấy sẽ mở cho mọi người.
+- **`/error` phải được mở.** Spring Security kiểm cả lần chuyển tới `/error`; đóng nó thì lỗi của máy chủ web thành 401.
 - **Chống CSRF, phiên và `/logout` đều tắt.** Mỗi yêu cầu tự mang token, không có cookie.
 - **Lỗi trong filter không tới controller advice.** `Refusals` tự đưa lỗi cho `HandlerExceptionResolver`, nên 401 có cùng dạng với lỗi khác.
 

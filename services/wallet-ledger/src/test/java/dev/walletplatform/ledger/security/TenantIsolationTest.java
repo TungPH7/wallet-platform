@@ -16,36 +16,50 @@ import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
-import org.springframework.aop.support.AopUtils;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.test.util.AopTestUtils;
 
 /** No read of the ledger gives a caller a row of another tenant. */
 class TenantIsolationTest {
 
   private static final String KEY = "same-key";
 
+  /** They use the database for something else than to read for a caller. */
+  private static final Set<String> OTHER_USES =
+      Set.of(
+          // Writes. LedgerPostingServiceTest checks its tenants.
+          "dev.walletplatform.ledger.posting.LedgerPostingService",
+          // Compares the loaded wallets with the sample data when the application starts.
+          "dev.walletplatform.ledger.sampledata.SampleDataCheck",
+          "dev.walletplatform.ledger.database.LedgerTransactionManager");
+
   /**
-   * Calls every public method of every repository, including those that later changes add. One user
-   * of each tenant has the same name, wallet number and idempotency key.
+   * Calls every method of every class that reads the database, including those that later changes
+   * add. One user of each tenant has the same name, wallet number and idempotency key.
    */
   @Test
   void everyRepositoryQueryFiltersByTenant() {
     var users = List.of(SampleUsers.ofFirstTenant().get(0), SampleUsers.ofSecondTenant().get(0));
     assertThat(users.get(0).walletNumber()).isEqualTo(users.get(1).walletNumber());
     try (var application =
-        LedgerPostgres.shared().newDatabase().startApplication(SampleUsers.settings())) {
+        LedgerPostgres.shared().newDatabase().startWebApplication(SampleUsers.settings())) {
       users.forEach(user -> transferWithSameKey(application, user));
 
-      var repositories = application.getBeansWithAnnotation(Repository.class).values();
-      assertThat(repositories).isNotEmpty();
-      for (var repository : repositories) {
+      var readers = readers(application);
+      assertThat(readers).isNotEmpty();
+      for (var repository : readers) {
         var methods =
-            Arrays.stream(AopUtils.getTargetClass(repository).getDeclaredMethods())
-                .filter(method -> Modifier.isPublic(method.getModifiers()))
+            Arrays.stream(repository.getClass().getDeclaredMethods())
+                .filter(method -> !Modifier.isPrivate(method.getModifiers()))
                 .filter(method -> !method.isSynthetic())
                 .toList();
         assertThat(methods).isNotEmpty();
@@ -67,6 +81,34 @@ class TenantIsolationTest {
     }
   }
 
+  /**
+   * Every bean of the ledger that is given access to the database, whatever it is annotated with.
+   */
+  private static List<Object> readers(ConfigurableApplicationContext application) {
+    return Arrays.stream(application.getBeanDefinitionNames())
+        .map(application::getBean)
+        .map(AopTestUtils::<Object>getUltimateTargetObject)
+        .filter(bean -> bean.getClass().getName().startsWith("dev.walletplatform."))
+        .filter(bean -> !OTHER_USES.contains(bean.getClass().getName()))
+        .filter(bean ->
+            bean.getClass().isAnnotationPresent(Repository.class)
+                || Arrays.stream(bean.getClass().getDeclaredConstructors())
+                    .flatMap(constructor -> Arrays.stream(constructor.getParameterTypes()))
+                    .anyMatch(TenantIsolationTest::isDatabaseAccess)
+                || Arrays.stream(bean.getClass().getDeclaredFields())
+                    .anyMatch(field -> isDatabaseAccess(field.getType())))
+        .toList();
+  }
+
+  private static boolean isDatabaseAccess(Class<?> type) {
+    return Stream.of(
+            JdbcClient.class,
+            JdbcOperations.class,
+            NamedParameterJdbcOperations.class,
+            DataSource.class)
+        .anyMatch(access -> access.isAssignableFrom(type));
+  }
+
   /** The result as text, of a call for a tenant with what names the row of a user. */
   private static String call(Object repository, Method method, String tenantId, User owner) {
     var values =
@@ -82,6 +124,7 @@ class TenantIsolationTest {
     assertThat(values)
         .as("this test needs a value for each parameter of %s", method)
         .containsKeys(names.toArray(String[]::new));
+    method.setAccessible(true);
     try {
       return String.valueOf(method.invoke(repository, names.stream().map(values::get).toArray()));
     } catch (InvocationTargetException e) {

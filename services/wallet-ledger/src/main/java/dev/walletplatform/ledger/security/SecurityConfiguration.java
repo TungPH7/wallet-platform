@@ -2,7 +2,6 @@ package dev.walletplatform.ledger.security;
 
 import dev.walletplatform.support.tenants.TenantDirectory;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -15,7 +14,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtIssuerAuthenticationManagerResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.servlet.HandlerMapping;
 
 /** Who may call what: every operation needs an access token of a tenant, the health checks none. */
 @Configuration(proxyBeanMethods = false)
@@ -51,10 +49,10 @@ class SecurityConfiguration {
   SecurityFilterChain operations(
       HttpSecurity http,
       AuthenticationManagerResolver<HttpServletRequest> tenantOfToken,
-      ObjectProvider<HandlerMapping> mappings,
       Refusals refusals) {
-    // Added by hand: oauth2ResourceServer() would also open a page that describes this service, and
-    // would turn a failed call to Keycloak into an error 500.
+    // Added by hand, because oauth2ResourceServer() always opens a page that describes this
+    // service.
+    // Decision 0031 compares the two.
     var tokens = new BearerTokenAuthenticationFilter(tenantOfToken);
     tokens.setAuthenticationEntryPoint(refusals::notAuthenticated);
     tokens.setAuthenticationFailureHandler(refusals::notAuthenticated);
@@ -65,12 +63,9 @@ class SecurityConfiguration {
                 // The web server forwards errors here; called from outside it is a 404.
                 .requestMatchers("/error")
                 .permitAll()
-                .requestMatchers(new OperationMatcher(mappings))
-                .authenticated()
-                // Nothing handles these: Spring MVC answers 404 or 405.
                 .anyRequest()
-                .permitAll())
-        .exceptionHandling(errors -> errors.authenticationEntryPoint(refusals::notAuthenticated))
+                .authenticated())
+        .exceptionHandling(errors -> errors.authenticationEntryPoint(refusals::noToken))
         .build();
   }
 

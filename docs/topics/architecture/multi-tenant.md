@@ -36,7 +36,7 @@ Có ba cách chia dữ liệu:
 | Mỗi tenant một lược đồ | Tên lược đồ | Migration vẫn chạy nhiều lần |
 | Chung bảng, có cột tenant | Điều kiện trong từng câu truy vấn | Quên điều kiện là lộ dữ liệu |
 
-Sổ cái dùng cách thứ ba: mọi bảng có `tenant_id`, và mọi khoá duy nhất bắt đầu bằng nó. Chặng 2 so các cách trong một trang quyết định và thêm Row-Level Security của PostgreSQL, để cơ sở dữ liệu chặn cả khi mã quên lọc.
+Sổ cái dùng cách thứ ba: mọi bảng có `tenant_id`, và mọi khoá duy nhất về nghiệp vụ, như số ví hay khoá chống trùng, bắt đầu bằng nó. Khoá chính và `event_id` của outbox thì không: chúng là UUID ngẫu nhiên. Chặng 2 so các cách trong một trang quyết định và thêm Row-Level Security của PostgreSQL, để cơ sở dữ liệu chặn cả khi mã quên lọc.
 
 ## Một yêu cầu thuộc tenant nào
 
@@ -71,6 +71,8 @@ Hai địa chỉ của một realm khác nhau: `issuer` là địa chỉ mà tr�
 | Đường dẫn nào cần token | [SecurityConfiguration](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/security/SecurityConfiguration.java) |
 | Danh sách tenant | [TenantDirectory](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/tenants/TenantDirectory.java), đọc [tenants.local.yaml](../../../deploy/tenants/tenants.local.yaml) |
 
+Mỗi tenant có bộ khoá, bộ đệm và khoảng nghỉ sau lỗi riêng. Vì vậy Keycloak treo ở realm của tenant này không làm hỏng yêu cầu của tenant kia.
+
 Luật đầy đủ, bộ đệm khoá và câu trả lời khi Keycloak chậm: [0031](../../architecture/09-decisions/0031-access-token-checks.md).
 
 ## Vì sao service tự kiểm token
@@ -82,7 +84,7 @@ Cổng API sẽ kiểm trước, nhưng sổ cái không dựa vào điều đó
 Biết đúng tenant mà quên lọc thì vẫn lộ dữ liệu. Hai điều giữ việc này:
 
 - **Mọi phương thức đọc nhận `tenantId`**, như trong [LedgerQueries](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/transfer/LedgerQueries.java).
-- **Một test gọi mọi phương thức đọc**, [TenantIsolationTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/TenantIsolationTest.java). Nó tự liệt kê phương thức của mọi lớp `@Repository`, nên phương thức thêm sau cũng bị kiểm. Mỗi phương thức được gọi hai lần: với tenant chủ của hàng thì phải thấy hàng, với tenant kia thì không được thấy.
+- **Một test gọi mọi phương thức đọc**, [TenantIsolationTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/TenantIsolationTest.java). Nó tự tìm mọi lớp của service được nối với cơ sở dữ liệu, dù chú thích là gì, và gọi mọi phương thức không `private` của chúng, nên phương thức thêm sau cũng bị kiểm. Ba lớp được miễn đích danh trong test, ví dụ lớp ghi bút toán, vì nó có test riêng. Mỗi phương thức được gọi hai lần: với tenant chủ của hàng thì phải thấy hàng, với tenant kia thì không được thấy.
 
 Dữ liệu của test cố ý trùng: cả hai tenant có người dùng `an`, cùng số ví, cùng khoá chống trùng. Dữ liệu không trùng thì câu truy vấn quên lọc vẫn cho kết quả đúng, và test qua nhầm.
 

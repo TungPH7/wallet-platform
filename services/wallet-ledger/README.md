@@ -50,7 +50,8 @@ Mã lỗi và câu chữ lấy từ [error-codes.yaml](../../contracts/errors/er
 | `WALLETPLATFORM_DATABASE_SOCKETTIMEOUT` | không, mặc định `3s` | Giới hạn chờ PostgreSQL trả lời, số giây nguyên (`walletplatform.database.socket-timeout`). Bể kết nối dùng cùng giá trị |
 | `WALLETPLATFORM_IDENTITY_FETCHTIMEOUT` | không, mặc định `2s` | Giới hạn của một lời gọi tới Keycloak để tải khoá (`walletplatform.identity.fetch-timeout`) |
 | `WALLETPLATFORM_IDENTITY_KEYCACHETIME` | không, mặc định `5m` | Dùng khoá đã tải bao lâu rồi tải lại (`walletplatform.identity.key-cache-time`) |
-| `WALLETPLATFORM_IDENTITY_KEYREFRESHINTERVAL` | không, mặc định `10s` | Khoảng cách tối thiểu giữa hai lời gọi do token mang khoá lạ gây ra (`walletplatform.identity.key-refresh-interval`) |
+| `WALLETPLATFORM_IDENTITY_KEYREFRESHINTERVAL` | không, mặc định `10s` | Khi khoá đã tải: khoảng cách tối thiểu giữa hai lời gọi do token mang khoá lạ gây ra (`walletplatform.identity.key-refresh-interval`) |
+| `WALLETPLATFORM_IDENTITY_KEYRETRYPAUSE` | không, mặc định `5s` | Sau một lần tải khoá hỏng: trả 503 ngay trong khoảng này, không gọi Keycloak (`walletplatform.identity.key-retry-pause`) |
 | `WALLETPLATFORM_IDENTITY_CLOCKSKEW` | không, mặc định `5s` | Token còn được nhận bao lâu sau khi hết hạn, vì đồng hồ hai máy lệch nhau (`walletplatform.identity.clock-skew`) |
 | `WALLETPLATFORM_TRANSFER_MAXBODYSIZE` | không, mặc định `16KB` | Cỡ tối đa của thân yêu cầu chuyển tiền (`walletplatform.transfer.max-body-size`) |
 | `WALLETPLATFORM_SAMPLEDATA_ENABLED` | không, mặc định `false` | Bật dữ liệu mẫu (`walletplatform.sample-data.enabled`) |
@@ -59,7 +60,9 @@ Mã lỗi và câu chữ lấy từ [error-codes.yaml](../../contracts/errors/er
 
 Các tên như `SAMPLEDATA`, `STATEMENTTIMEOUT` viết liền vì Spring Boot bỏ dấu gạch nối khi đổi tên thuộc tính thành tên biến môi trường.
 
-Hai giới hạn thời gian không áp cho migration. Quá hạn thì trả 503 `DEPENDENCY_TIMEOUT`; lý do ở [0030](../../docs/architecture/09-decisions/0030-database-time-limits.md).
+Bốn khoảng thời gian về khoá phải theo thứ tự `FETCHTIMEOUT` < `KEYRETRYPAUSE` ≤ `KEYREFRESHINTERVAL` < `KEYCACHETIME`; sai thứ tự thì service không khởi động.
+
+Hai giới hạn thời gian của PostgreSQL không áp cho migration. Quá hạn thì trả 503 `DEPENDENCY_TIMEOUT`; lý do ở [0030](../../docs/architecture/09-decisions/0030-database-time-limits.md).
 
 Dữ liệu mẫu chỉ nạp được khi cơ sở dữ liệu được tạo. Bật nó trên cơ sở dữ liệu đã có thì ứng dụng dừng và nói cách tạo lại; tắt nó sau khi đã nạp thì dữ liệu ở lại.
 

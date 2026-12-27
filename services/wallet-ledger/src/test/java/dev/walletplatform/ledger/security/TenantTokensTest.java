@@ -2,6 +2,7 @@ package dev.walletplatform.ledger.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.awaitility.Awaitility.await;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -12,6 +13,7 @@ import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
 import dev.walletplatform.ledger.web.LedgerErrorCode;
 import dev.walletplatform.support.tenants.TenantDirectory;
+import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -20,8 +22,11 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
@@ -43,6 +48,7 @@ class TenantTokensTest {
 
   private static final Duration LIMIT = Duration.ofSeconds(1);
   private static final Duration CACHE_TIME = Duration.ofMinutes(5);
+  private static final Duration RETRY_PAUSE = Duration.ofSeconds(5);
   private static final Duration REFRESH_INTERVAL = Duration.ofSeconds(10);
   private static final Duration SKEW = Duration.ofSeconds(5);
 
@@ -55,7 +61,7 @@ class TenantTokensTest {
   private final AuthenticationManager tokens = manager(SKEW);
 
   private AuthenticationManager manager(Duration skew) {
-    var properties = new IdentityProperties(LIMIT, CACHE_TIME, REFRESH_INTERVAL, skew);
+    var properties = new IdentityProperties(LIMIT, RETRY_PAUSE, REFRESH_INTERVAL, CACHE_TIME, skew);
     return new JwtIssuerAuthenticationManagerResolver(
             new TenantTokens(TenantDirectory.load(issuer.tenantsFile), properties, nanoTime::get))
         .resolve(null);
@@ -275,9 +281,174 @@ class TenantTokensTest {
     pass(CACHE_TIME);
     assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
 
-    // The first request after Keycloak is back is answered; the failure is not remembered.
+    // Keycloak is back, but the failure answers until the pause ends.
     issuer.handler = null;
+    assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    pass(RETRY_PAUSE);
     assertThat(callerOf(token)).isNotNull();
+  }
+
+  @Test
+  void failedLoadCausesOneCallInEachPauseWithoutKeys() {
+    assertOneCallInEachPause();
+  }
+
+  @Test
+  void failedLoadCausesOneCallInEachPauseWithKeys() {
+    callerOf(issuer.token(issuer.first));
+    pass(REFRESH_INTERVAL);
+    issuer.calls.clear();
+    assertOneCallInEachPause();
+  }
+
+  private void assertOneCallInEachPause() {
+    issuer.handler =
+        exchange -> {
+          if (exchange.getRequestURI().getPath().equals(issuer.first.keysPath())) {
+            FakeIssuer.send(exchange, 500, "");
+          } else {
+            issuer.sendKeys(exchange);
+          }
+        };
+    for (var pause = 1; pause <= 3; pause++) {
+      for (var i = 0; i < 20; i++) {
+        assertNotChecked(
+            FakeIssuer.sign(FakeIssuer.newKey(), FakeIssuer.claims(issuer.first)),
+            LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+      }
+      assertThat(issuer.calls).hasSize(pause).containsOnly(issuer.first.keysPath());
+      pass(RETRY_PAUSE);
+    }
+    // The other tenant has no pause.
+    assertThat(callerOf(issuer.token(issuer.second))).isNotNull();
+  }
+
+  /** Keycloak is well again, so the shorter pause no longer counts. */
+  @Test
+  void inventedKeysWaitForTheIntervalAgainAfterAFailure() {
+    issuer.handler = exchange -> FakeIssuer.send(exchange, 500, "");
+    var token = issuer.token(issuer.first);
+    assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    issuer.handler = null;
+    pass(RETRY_PAUSE);
+    assertThat(callerOf(token)).isNotNull();
+
+    pass(RETRY_PAUSE);
+    for (var i = 0; i < 20; i++) {
+      assertRefused(FakeIssuer.sign(FakeIssuer.newKey(), FakeIssuer.claims(issuer.first)));
+    }
+    assertThat(issuer.calls).hasSize(2);
+  }
+
+  /** Otherwise every new try would hold all requests of the tenant for the time limit again. */
+  @Test
+  void afterATimeoutOnlyOneRequestAtATimeWaits() throws Exception {
+    warmUp();
+    issuer.handler = exchange -> end.await();
+    var token = issuer.token(issuer.first);
+    assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT);
+    assertThat(timeOf(() -> assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT)))
+        .isLessThan(LIMIT.dividedBy(2));
+
+    pass(RETRY_PAUSE);
+    issuer.calls.clear();
+    try (var thread = Executors.newSingleThreadExecutor()) {
+      var retry =
+          thread.submit(
+              () -> timeOf(() -> assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT)));
+      await().until(() -> issuer.calls.size() == 1);
+      assertThat(timeOf(() -> assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT)))
+          .isLessThan(LIMIT.dividedBy(2));
+      assertThat(retry.isDone()).isFalse();
+      assertThat(retry.get()).isGreaterThanOrEqualTo(LIMIT.multipliedBy(9).dividedBy(10));
+    }
+    assertThat(issuer.calls).hasSize(1);
+  }
+
+  /** Whatever Keycloak does and whenever keys end, a token is judged right or not at all. */
+  @Test
+  void noTokenIsMisjudgedWhileCallsFail() throws Exception {
+    var good = issuer.token(issuer.first);
+    var goodOfOther = issuer.token(issuer.second);
+    var tokens =
+        List.of(
+            good,
+            goodOfOther,
+            FakeIssuer.sign(issuer.keyOf(issuer.second), FakeIssuer.claims(issuer.first)),
+            FakeIssuer.sign(FakeIssuer.newKey(), FakeIssuer.claims(issuer.first)));
+    issuer.handler =
+        exchange -> {
+          // Of four calls for a tenant, one fails and one is too slow.
+          var path = exchange.getRequestURI().getPath();
+          var call = issuer.calls.stream().filter(path::equals).count() % 4;
+          if (call == 2) {
+            FakeIssuer.send(exchange, 500, "");
+          } else {
+            end.await(call == 3 ? LIMIT.toMillis() * 2 : 5, TimeUnit.MILLISECONDS);
+            issuer.sendKeys(exchange);
+          }
+        };
+    var results = ConcurrentHashMap.<String>newKeySet();
+    var stop = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+    try (var threads = Executors.newFixedThreadPool(32)) {
+      var workers =
+          IntStream.range(0, 32)
+              .mapToObj(i ->
+                  threads.submit(() -> {
+                    while (System.nanoTime() < stop) {
+                      var number = ThreadLocalRandom.current().nextInt(tokens.size());
+                      results.add(number + " " + resultOf(tokens.get(number)));
+                    }
+                  }))
+              .toList();
+      while (System.nanoTime() < stop) {
+        Thread.sleep(20);
+        pass(ThreadLocalRandom.current().nextInt(8) == 0 ? CACHE_TIME : RETRY_PAUSE);
+      }
+      for (var worker : workers) {
+        worker.get(10, TimeUnit.SECONDS);
+      }
+    }
+    assertThat(results)
+        .contains(
+            "0 " + new CallerContext(issuer.first.id(), "some-user"),
+            "1 " + new CallerContext(issuer.second.id(), "some-user"),
+            "2 refused",
+            "3 refused")
+        .anyMatch(result -> result.endsWith(LedgerErrorCode.UPSTREAM_UNAVAILABLE.toString()))
+        .anyMatch(result -> result.endsWith(LedgerErrorCode.DEPENDENCY_TIMEOUT.toString()))
+        .doesNotContain("0 refused", "1 refused")
+        .noneMatch(result -> result.matches("[23] .*CallerContext.*"));
+  }
+
+  private String resultOf(String token) {
+    try {
+      return callerOf(token).toString();
+    } catch (InvalidBearerTokenException e) {
+      return "refused";
+    } catch (AuthenticationException e) {
+      return codeOf(e).toString();
+    }
+  }
+
+  /** A call that nobody waits for any more is ended, and does not go on in the background. */
+  @Test
+  void callIsCancelledAtTheLimit() throws Exception {
+    var cancelled = new CountDownLatch(1);
+    issuer.handler =
+        exchange -> {
+          exchange.sendResponseHeaders(200, 0);
+          try {
+            while (!end.await(20, TimeUnit.MILLISECONDS)) {
+              exchange.getResponseBody().write(' ');
+              exchange.getResponseBody().flush();
+            }
+          } catch (IOException e) {
+            cancelled.countDown();
+          }
+        };
+    assertNotChecked(issuer.token(issuer.first), LedgerErrorCode.DEPENDENCY_TIMEOUT);
+    assertThat(cancelled.await(10, TimeUnit.SECONDS)).isTrue();
   }
 
   static Stream<Arguments> uselessAnswers() {
@@ -370,13 +541,18 @@ class TenantTokensTest {
 
   /** The token may be good; the service cannot tell. */
   private void assertNotChecked(String token, LedgerErrorCode code) {
-    Throwable cause = failure(tokens, token);
-    assertThat(cause).isNotInstanceOf(InvalidBearerTokenException.class);
+    var failure = failure(tokens, token);
+    assertThat(failure).isNotInstanceOf(InvalidBearerTokenException.class);
+    assertThat(codeOf(failure)).isEqualTo(code);
+  }
+
+  private static LedgerErrorCode codeOf(AuthenticationException failure) {
+    Throwable cause = failure;
     while (!(cause instanceof KeysNotLoadedException)) {
       assertThat(cause).isNotNull();
       cause = cause.getCause();
     }
-    assertThat(((KeysNotLoadedException) cause).code()).isEqualTo(code);
+    return ((KeysNotLoadedException) cause).code();
   }
 
   private static AuthenticationException failure(AuthenticationManager manager, String token) {

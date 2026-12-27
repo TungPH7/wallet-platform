@@ -21,12 +21,29 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 class Refusals {
 
   private final HandlerExceptionResolver errors;
+  private final OperationFinder operations;
 
-  Refusals(@Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) {
+  Refusals(
+      @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors,
+      OperationFinder operations) {
     this.errors = errors;
+    this.operations = operations;
   }
 
-  /** There is no token, it is not good, or it could not be checked. */
+  /**
+   * There is no token. Where there is nothing to call either, the answer says that instead: which
+   * operations there are is public. The request is refused in every case.
+   */
+  void noToken(
+      HttpServletRequest request, HttpServletResponse response, AuthenticationException reason) {
+    operations
+        .whyNone(request)
+        .ifPresentOrElse(
+            why -> errors.resolveException(request, response, null, why),
+            () -> notAuthenticated(request, response, reason));
+  }
+
+  /** A token is needed and missing, or it is not good, or it could not be checked. */
   void notAuthenticated(
       HttpServletRequest request, HttpServletResponse response, AuthenticationException reason) {
     var code = codeOf(reason);
