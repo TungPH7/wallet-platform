@@ -221,9 +221,13 @@ Ngưỡng: 85% dòng, 80% nhánh. `wallet-ledger`: 779/792 dòng (98,4%), 256/26
 | Lần | Kết quả |
 | --- | --- |
 | 1, 2 | Thoát 1. Trong 124 task của Nx, 122 đạt; test của `@wallet-platform/test-support` và `@wallet-platform/deploy` hỏng vì Keycloak không khởi động xong trong 180 giây khi máy quá tải |
-| 3 | Thoát 0, sau khi hai bộ test đó được chạy riêng từng bộ và đạt đủ 7 và 29 test |
+| 3 | Thoát 0, 124 task đều đạt. Hai bộ test đó chạy lại trong lần này và đạt; trước đó chúng đã đạt khi chạy riêng từng bộ, đủ 7 và 29 test |
 
-Lần 3 lấy kết quả test từ bộ đệm của Nx, vì mã không đổi từ các lần trước. CI không chạy lại hai bộ đó: Nx không coi chúng bị ảnh hưởng bởi thay đổi này.
+Ở lần 3, 109 task lấy từ bộ đệm của Nx, trong đó có mọi test Java; test của sổ cái chạy thật ở lần 1. Test của các gói Node chạy thật ở cả ba lần, vì Nx không giữ kết quả của chúng: ở lần 3, `@wallet-platform/test-support` mất 114 giây và `@wallet-platform/deploy` mất 155 giây.
+
+Commit sửa câu chữ sau vòng soát lại chạy `check.sh` hai lần: lần đầu thoát 1 vì Keycloak lại quá 180 giây ở hai bộ test đó, lần hai thoát 0.
+
+CI không chạy lại hai bộ đó: Nx không coi chúng bị ảnh hưởng bởi thay đổi này.
 
 ### Chưa chạy, chưa xác nhận
 
