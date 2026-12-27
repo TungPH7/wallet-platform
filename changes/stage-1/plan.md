@@ -1574,6 +1574,7 @@ git commit -m "feat: add trace-correlated logs, metrics and a RED dashboard"
 - Consumes: bốn Dockerfile tối thiểu và mục của chúng trong `deploy/compose/services.yaml`; các đường dẫn ở dòng "Điểm kiểm khoẻ".
 - Produces: bước "images: trivy config scan" trong `check.sh`: Trivy quét cấu hình của các Dockerfile và của `deploy/`, thoát khác 0 theo mức đã chọn. Lúc này `deploy/` chưa có chart; Task 23a, 23b lo giá trị mà việc quét chart cần và chứng minh chart được quét thật. Quét image không nằm trong `check.sh`; nó chạy trong job `images` của CI (Task 25).
 - Produces: `bash scripts/images.sh build|scan [<tên>]`. `build` dựng bốn image với tên `wallet-platform/<thành phần>` và nhãn là mã commit; `scan` chạy Trivy trên từng image và thoát khác 0 khi có lỗ hổng từ mức đã chọn trở lên có bản vá. Task 23a, 24, 25, 28 dùng đúng tên image này.
+- Mọi image có jar chứa `kafka-protobuf-provider`, trước hết là `wallet-ledger`, mang theo thông báo mà Confluent Community License đòi kèm mỗi bản, và `images.sh build` có một kiểm tra cho thấy thông báo nằm trong image (0020, mục "Giấy phép của serializer Java").
 
 - [ ] **Step 1: Chọn cách dựng image bằng trang quyết định**
 
@@ -1820,6 +1821,7 @@ git commit -m "feat: run the slice on local kubernetes behind gateway api"
   - `gitleaks`: không đổi;
   - `publish-images`: chỉ trên `main`, sau `check`, đẩy image lên registry của GitHub (`ghcr.io/<chủ repo>/wallet-platform/<thành phần>`) theo 0025 điểm 18. Mỗi commit của `main` có đủ bốn image mang nhãn là mã commit đó, kể cả khi commit không đổi thành phần nào; job này không dựng lại: nó nạp bốn image từ tệp đính kèm của job `images` trong cùng lần chạy rồi đẩy chúng, nên image được đẩy đúng là image đã qua quét. CI không có quyền nào trên AWS. Task 28 chép image từ đây sang ECR trong buổi dựng.
 - Job `images` hay `e2e` không có việc phải làm (ví dụ pull request chỉ sửa tài liệu) thì vẫn chạy, in lý do và kết thúc `success`; không dùng điều kiện làm job bị bỏ qua, vì `check` coi `skipped` là hỏng.
+- `publish-images` không đẩy image có jar chứa `kafka-protobuf-provider` mà thiếu thông báo của Confluent Community License (0020, mục "Giấy phép của serializer Java"; kiểm tra của Task 22).
 
 - [ ] **Step 1: Ghi cách đẩy image bằng trang quyết định**
 

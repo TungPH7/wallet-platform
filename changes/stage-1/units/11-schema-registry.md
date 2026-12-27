@@ -10,6 +10,7 @@ title: "Đơn vị 11: schema registry và chế độ tương thích"
 - Commit:
   - `feat: add schema registry with backward-transitive compatibility`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 11`: liên kết pull request.
+  - `test: show that the registry compares with every earlier version`: vòng sửa sau soát.
 
 ## Pull request
 
@@ -28,7 +29,7 @@ Lược đồ của sự kiện chuyển tiền nay được một schema regist
 
 ### Chủ dự án nên xem trước
 
-1. **Một thư viện trong jar của sổ cái theo Confluent Community License**, không phải Apache 2.0 như 0020 viết trước đây: `kafka-protobuf-provider`, phụ thuộc bắt buộc của serializer. Dùng thì được; đẩy image của sổ cái lên registry công khai thì phải kèm đoạn thông báo giấy phép. Việc này chưa làm, cần xong trước task đẩy image đầu tiên.
+1. **Một thư viện trong jar của sổ cái theo Confluent Community License**, không phải Apache 2.0 như 0020 viết trước đây: `kafka-protobuf-provider`, phụ thuộc bắt buộc của serializer. Dùng thì được; đẩy image của sổ cái lên registry công khai thì phải kèm đoạn thông báo giấy phép. Việc này chưa làm; Task 22 và Task 25 của kế hoạch nay có yêu cầu đó.
 2. **Một lần gửi hỏng nay lâu nhất 7 giây** thay vì 5, và giữ một kết nối cơ sở dữ liệu suốt thời gian đó. Chỉ xảy ra khi service chưa có mã lược đồ.
 3. **Service vừa khởi động cần registry để gửi sự kiện đầu tiên.** Sau đó registry ngừng cũng không sao.
 
@@ -82,7 +83,7 @@ Phá từng chỗ, chạy các lớp test canh chỗ đó, rồi trả về như
 | Để thư viện tự thử lại | `failuresDoNotTellThePayload` |
 | Để thư viện tự tìm subject | `asksTheRegistryOnceForTheIdOfItsSchema` |
 | Gửi message không khung | `relayPublishesFramedMessage`, `asksTheRegistryOnceForTheIdOfItsSchema` |
-| Script đặt `BACKWARD` | `subjectUsesBackwardTransitive` |
+| Script đặt `BACKWARD` | `subjectUsesBackwardTransitive`, `schemaIsComparedWithEveryEarlierVersion` (thêm ở vòng sửa) |
 | Script đặt `NONE` | `incompatibleSchemaIsRejectedByRegistry`, `subjectUsesBackwardTransitive` |
 | Script đăng ký một lược đồ khác ở mỗi lần chạy | `registerSchemasIsIdempotent`, `compatibleSchemaIsAccepted` |
 | Script không yêu cầu chuẩn hoá | `relayPublishesFramedMessage` và hai test khác của `RegistryRelayTest` |
@@ -175,6 +176,36 @@ thoát 0
 
 Plugin nhận giá trị đã khai, `9223372036854775807`.
 
+### Vòng sửa sau soát
+
+Vòng soát đạt, với năm điểm nhỏ. Cả năm đã sửa:
+
+- **Phần "transitive" nay có test theo hành vi**, `schemaIsComparedWithEveryEarlierVersion`: phiên bản 1 có trường `int64`, phiên bản 2 bỏ trường, phiên bản 3 dùng lại số đó cho `string`. Test dùng chế độ mà script đã đặt, trên một subject riêng.
+- **Trang Event-driven design và 0032** nói đúng những dòng log xuất hiện khi schema registry hỏng. Trước đó hai trang nói chỉ có một dòng.
+- **Trang Chạy các kiểm tra** nêu Kafka và schema registry trong các container mà test của sổ cái bật.
+- **0020** liệt kê đủ tám thư viện của Confluent trong jar, nơi đọc giấy phép của từng cái, và ghi rõ câu nào là cách hiểu của người viết. Task 22 và Task 25 của kế hoạch nhận yêu cầu kèm thông báo giấy phép.
+- **Một comment bị ngắt dòng sai** trong `RegistryTransferEventSerializer` được viết lại.
+
+```text
+$ mise exec -- mvn -pl services/wallet-ledger -am test -Dtest=SchemaCompatibilityTest -Dsurefire.failIfNoSpecifiedTests=false     (script đặt BACKWARD)
+Tests run: 5, Failures: 2, Errors: 0, Skipped: 0
+schemaIsComparedWithEveryEarlierVersion: expected: 409 but was: 200
+subjectUsesBackwardTransitive: hỏng
+$ mise exec -- mvn -pl services/wallet-ledger -am test -Dtest='SchemaCompatibilityTest,RegistryTransferEventSerializerTest' -Dsurefire.failIfNoSpecifiedTests=false     (script thật)
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+```
+
+Log khi registry hỏng, xem trong lát với sổ cái vừa khởi động lại và một hàng chờ gửi:
+
+| Cách làm hỏng | Dòng của `RestService` |
+| --- | --- |
+| Dừng container của registry | `ERROR` kèm stack trace, rồi `WARN` |
+| Registry đang khởi động, chưa nhận kết nối | `ERROR` kèm stack trace, rồi `WARN` |
+| Tạm dừng container (`docker pause`) | `WARN` |
+| Xoá subject | Không có |
+
+Cả bốn lần đều có dòng cảnh báo nêu `event_id`, và không dòng nào chứa khoá hay nội dung của sự kiện.
+
 ### Toàn bộ kiểm tra
 
 ```text
@@ -183,11 +214,14 @@ thoát 0; sổ cái: 368 test, 0 hỏng, 0 lỗi
 $ bash scripts/check.sh                                          (sau khi khai maxsize)
 == all checks passed
 thoát 0; sổ cái: 368 test, 0 hỏng, 0 lỗi
+$ bash scripts/check.sh                                          (sau vòng sửa)
+== all checks passed
+thoát 0; sổ cái: 369 test, 0 hỏng, 0 lỗi
 ```
 
-Độ phủ của `wallet-ledger`: 957/979 dòng (97,8%), 286/298 nhánh (96,0%). Ngưỡng: 85% dòng, 80% nhánh.
+Độ phủ của `wallet-ledger`: 959/979 dòng (98,0%), 286/298 nhánh (96,0%) ở lần chạy cuối. Ngưỡng: 85% dòng, 80% nhánh.
 
-Sau lần chạy này chỉ có bản ghi đơn vị được sửa. Kết quả CI của commit cuối xem ở pull request #31.
+Sau lần chạy cuối chỉ có bản ghi đơn vị được sửa. Kết quả CI của commit cuối xem ở pull request #31.
 
 ## Docs touched
 
@@ -200,6 +234,7 @@ Sau lần chạy này chỉ có bản ghi đơn vị được sửa. Kết quả
 - `docs/architecture/09-decisions/0032-outbox-relay-lock-and-order.md`: kết nối bị giữ lâu nhất bao lâu.
 - `docs/architecture/workspace.dsl`, `docs/architecture/c4-views.md`: thêm schema registry.
 - `services/wallet-ledger/README.md`: hai biến mới, cách chạy ngoài lát.
+- `changes/stage-1/plan.md`: một yêu cầu về thông báo giấy phép ở Task 22 và một ở Task 25.
 - `CLAUDE.md`: bảng lệnh, bản đồ thư mục.
 
 ## Self-check questions

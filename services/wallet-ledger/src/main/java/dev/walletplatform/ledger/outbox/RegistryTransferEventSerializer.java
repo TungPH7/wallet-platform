@@ -56,9 +56,8 @@ class RegistryTransferEventSerializer implements TransferEventSerializer, AutoCl
             // registry compares them in their normal form.
             KafkaProtobufSerializerConfig.NORMALIZE_SCHEMAS,
             true,
-            // The subject that register-schemas.sh uses. The default asks the registry for a
-            // subject
-            // first, which is one more call.
+            // The subject that register-schemas.sh uses. By default the client first asks the
+            // registry which subject to use, which is one more call.
             KafkaProtobufSerializerConfig.VALUE_SUBJECT_NAME_STRATEGY,
             TopicNameStrategy.class,
             // The client limits the connection and each read, not the call. serialize() does that.

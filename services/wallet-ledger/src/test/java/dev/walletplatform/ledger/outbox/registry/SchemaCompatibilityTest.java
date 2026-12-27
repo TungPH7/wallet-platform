@@ -56,6 +56,29 @@ class SchemaCompatibilityTest {
     assertThat(registry.latest(SUBJECT)).isEqualTo(before);
   }
 
+  /**
+   * The middle version no longer has the field, so only a mode that looks at every version sees
+   * that its number comes back with another type. A subject of its own, with the mode the script
+   * has set.
+   */
+  @Test
+  void schemaIsComparedWithEveryEarlierVersion() throws IOException {
+    var subject = "transitive-value";
+    var mode = registry.compatibility(SUBJECT).json().get("compatibilityLevel").stringValue();
+    registry.setCompatibility(subject, mode);
+    var field = "int64 amount = 8;";
+    assertThat(registry.register(subject, edited(field, field)).status()).isEqualTo(200);
+    assertThat(registry.register(subject, edited(field, "")).status()).isEqualTo(200);
+
+    var answer = registry.register(subject, edited(field, "string amount = 8;"));
+
+    assertThat(answer.status()).as("%s", answer).isEqualTo(409);
+    assertThat(answer.json().get("message").stringValue())
+        .contains("FIELD_SCALAR_KIND_CHANGED")
+        .contains("oldSchemaVersion: 1}");
+    assertThat(registry.versions(subject)).containsExactly(1, 2);
+  }
+
   @Test
   void compatibleSchemaIsAccepted() throws IOException {
     var lastField = "google.protobuf.Timestamp occurred_at = 10;";

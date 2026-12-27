@@ -122,6 +122,12 @@ public final class LedgerSchemaRegistry {
     return call("GET", "/config/" + subject, null);
   }
 
+  /** Sets the mode of a subject, which need not have a version yet. */
+  public void setCompatibility(String subject, String mode) {
+    var body = JSON.createObjectNode().put("compatibility", mode);
+    expectOk(call("PUT", "/config/" + subject, body.toString()));
+  }
+
   /** Tries to add a version, as a client with the right to do so would. */
   public Answer register(String subject, String schema) {
     var body = JSON.createObjectNode().put("schemaType", "PROTOBUF").put("schema", schema);
