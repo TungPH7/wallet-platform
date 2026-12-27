@@ -20,7 +20,8 @@ source_item: "Integration Tests"
 4. `@ServiceConnection` tự nối container vào Spring Boot. Vì sao ở sổ cái không dùng được?
 5. Test bị ngắt giữa chừng thì ai xoá container?
 6. Một test qua chưa chứng minh nó bắt được lỗi. Kiểm điều đó bằng cách nào?
-7. Làm chậm câu trả lời thay vì chặn yêu cầu cho phép thử tình huống nào của `COMMIT`?
+7. Token hỏng của Keycloak thật và token tự ký trong test: mỗi loại chứng minh được điều gì mà loại kia không?
+8. Làm chậm câu trả lời thay vì chặn yêu cầu cho phép thử tình huống nào của `COMMIT`?
 
 ## Integration test ở dự án này
 
@@ -31,6 +32,7 @@ Integration test chạy mã cùng phụ thuộc thật của nó. Dự án dùng
 | Test của sổ cái | [LedgerSchemaTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/LedgerSchemaTest.java), [SampleDataTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/SampleDataTest.java), [LedgerPostingServiceTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/posting/LedgerPostingServiceTest.java), [HealthEndpointsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/health/HealthEndpointsTest.java) |
 | Bật PostgreSQL và ứng dụng | [LedgerPostgres](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerPostgres.java), [LedgerDatabase](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerDatabase.java) |
 | Image cho test Java | [ContainerImages](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/ContainerImages.java) |
+| Keycloak với hai tenant, cho test Java | [TwoTenantKeycloak](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/TwoTenantKeycloak.java); dùng ở [LedgerSecurityTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/LedgerSecurityTest.java) |
 | Test Keycloak bằng TypeScript | [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
 
 ## Giống môi trường thật tới đâu
@@ -75,6 +77,14 @@ Container chạy trên cùng máy nên luôn trả lời nhanh. Để thử lúc
 [DatabaseLimitsTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/database/DatabaseLimitsTest.java) dùng nó ở ba tình huống: kết nối vừa dùng xong, kết nối đã nghỉ, và đúng lúc `COMMIT`. Mỗi tình huống báo lỗi bằng một đường khác nhau trong driver và bể kết nối, nên thử một tình huống không chứng minh được hai cái còn lại.
 
 Test đo thời gian gọi trước vài yêu cầu để nạp lớp, rồi mới đo.
+
+## Token trong test
+
+Test về đăng nhập dùng token của Keycloak thật, từ chính hai file realm của lát. Realm khai thiếu audience hay sai issuer thì test hỏng.
+
+Keycloak không cấp được mọi loại token hỏng: không có token thiếu `sub`, ký bằng thuật toán khác, hay mang khoá bịa. [FakeIssuer](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/FakeIssuer.java) là một nơi cấp token giả trong tiến trình test: nó ký bất cứ thứ gì, và đếm mọi lời gọi tới nó. Nhờ bộ đếm, test chứng minh được cả điều **không** xảy ra, ví dụ issuer lạ không gây lời gọi nào.
+
+Các test khác của API không cần Keycloak. Chúng đặt người gọi bằng một filter chỉ có trong mã test.
 
 ## Container dọn dẹp
 

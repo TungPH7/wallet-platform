@@ -104,6 +104,7 @@ graph LR
     17-. "<div>Gọi</div><div style='font-size: 70%'>[gRPC]</div>" .->24
     19-. "<div>Gọi</div><div style='font-size: 70%'>[gRPC]</div>" .->18
     19-. "<div>Gọi</div><div style='font-size: 70%'>[gRPC]</div>" .->22
+    18-. "<div>Tải khoá công khai</div><div style='font-size: 70%'></div>" .->25
     18-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->29
     19-. "<div>Lưu sự kiện</div><div style='font-size: 70%'></div>" .->27
     20-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->30

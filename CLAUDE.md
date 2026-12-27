@@ -124,9 +124,9 @@ libs/ts/test-support/               hàm cho test: đọc image từ versions.en
 libs/java/platform-support/         thư viện chung của service Java: đọc file tenant (TenantDirectory),
                                     danh mục mã lỗi (ErrorCatalog), đọc YAML
 libs/java/test-support/             hàm cho test Java: image từ versions.env, đường dẫn file trong repo,
-                                    proxy làm chậm một phụ thuộc (LatencyProxy)
+                                    proxy làm chậm một phụ thuộc (LatencyProxy), Keycloak hai tenant (TwoTenantKeycloak)
 services/wallet-ledger/             ví và sổ cái (Java, Spring Boot): lược đồ Flyway, dữ liệu mẫu, ghi bút toán kép,
-                                    API ví và chuyển tiền (chưa nối token), kiểm khoẻ, Dockerfile; README.md ghi biến cấu hình và cách chạy
+                                    API ví và chuyển tiền, kiểm access token, kiểm khoẻ, Dockerfile; README.md ghi biến cấu hình và cách chạy
 spikes/pact-protobuf/               lần thử Pact với message Protobuf; ngoài workspace pnpm và reactor Maven, có file khoá
                                     riêng; chạy bằng run.sh và job CI pact-protobuf-spike; Task 15 của chặng 1 gỡ
 docs/                               tài liệu mô tả hệ thống như nó đang là

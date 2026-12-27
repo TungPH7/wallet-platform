@@ -2,12 +2,17 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "name": "dev.walletplatform:test-support",
   "namedInputs": {
-    "images": ["{workspaceRoot}/deploy/versions.env"],
-    "default": ["{projectRoot}/**/*", "sharedGlobals", "images"]
+    "testEnvironment": [
+      "{workspaceRoot}/deploy/versions.env",
+      "{workspaceRoot}/deploy/compose/infra.yaml",
+      "{workspaceRoot}/deploy/keycloak/**/*",
+      "{workspaceRoot}/test-fixtures/two-tenants/**/*"
+    ],
+    "default": ["{projectRoot}/**/*", "sharedGlobals", "testEnvironment"]
   },
   "targets": {
     "test": {
-      "inputs": ["...", "images"]
+      "inputs": ["...", "testEnvironment"]
     }
   }
 }

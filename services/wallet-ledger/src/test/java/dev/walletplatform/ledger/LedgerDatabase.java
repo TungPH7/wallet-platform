@@ -16,6 +16,7 @@ public record LedgerDatabase(String url, String appPassword, String migrationPas
 
   static final String APP_ROLE = "ledger_app";
   static final String MIGRATION_ROLE = "ledger_migration";
+  private static final String TENANTS_FILE = "--walletplatform.tenants-file=";
 
   /** Connects with the account that the running application uses. */
   public JdbcClient asApp() {
@@ -67,9 +68,15 @@ public record LedgerDatabase(String url, String appPassword, String migrationPas
         Stream.of(
             "--spring.datasource.url=" + url,
             "--spring.datasource.password=" + appPassword,
-            "--spring.flyway.password=" + migrationPassword,
-            "--walletplatform.tenants-file="
-                + RepositoryFiles.path("test-fixtures/two-tenants/tenants.yaml"));
+            "--spring.flyway.password=" + migrationPassword);
+    // Spring joins the values of a setting that is given twice.
+    if (Stream.of(arguments).noneMatch(argument -> argument.startsWith(TENANTS_FILE))) {
+      settings =
+          Stream.concat(
+              settings,
+              Stream.of(
+                  TENANTS_FILE + RepositoryFiles.path("test-fixtures/two-tenants/tenants.yaml")));
+    }
     return new SpringApplicationBuilder(LedgerApplication.class)
         .web(type)
         .initializers(testBeans)

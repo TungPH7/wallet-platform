@@ -12,6 +12,10 @@ spring:
     formcontent:
       filter:
         enabled: false
+  # There are no static files. Left on, a handler for them would match every path.
+  web:
+    resources:
+      add-mappings: false
   datasource:
     url: ${LEDGER_DB_URL}
     username: ledger_app
@@ -22,6 +26,11 @@ spring:
     password: ${LEDGER_DB_MIGRATION_PASSWORD}
 
 management:
+  endpoints:
+    web:
+      # No page that lists the endpoints. SecurityConfiguration opens the two health checks only.
+      discovery:
+        enabled: false
   endpoint:
     health:
       group:
@@ -40,6 +49,24 @@ walletplatform:
     # connection. Whole seconds. Also how long a caller waits for a connection of the pool. Longer than
     # the limit above, so that a statement that is only slow ends on the server first.
     socket-timeout: 3s
+  identity:
+    # The four times below must stay in the order fetch-timeout < key-retry-pause <=
+    # key-refresh-interval < key-cache-time; the service does not start otherwise.
+    #
+    # Limit of one call to Keycloak for the keys of a tenant, from the connection to the last byte.
+    fetch-timeout: 2s
+    # Loaded keys are used this long without asking again. A key that was withdrawn in Keycloak is
+    # accepted for at most this long.
+    key-cache-time: 5m
+    # A token can name a key that is not among the loaded ones: a new key, or an invented one. While
+    # keys are loaded, such tokens cause at most one call to Keycloak in this time, for each tenant.
+    key-refresh-interval: 10s
+    # After a call that failed, Keycloak is left alone for this long, for each tenant. Requests that
+    # need the call are answered 503 at once, also when Keycloak is back in the meantime.
+    key-retry-pause: 5s
+    # How far the clocks of Keycloak and of this service may be apart: a token is accepted this long
+    # after its end. The library would allow 60 seconds.
+    clock-skew: 5s
   transfer:
     # The longest request the contract allows is far below this.
     max-body-size: 16KB

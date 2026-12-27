@@ -21,6 +21,8 @@ source_item: "Java springboot"
 5. Vì sao `liveness` không kiểm cơ sở dữ liệu, còn `readiness` thì có?
 6. Vì sao cần đặt giới hạn chờ kết nối của HikariCP để `readiness` có ích?
 7. Kết nối đã đóng giữa giao dịch. Vì sao lỗi mà controller nhận có thể không phải lỗi đầu tiên?
+8. Có hai `SecurityFilterChain`. Một yêu cầu đi qua cái nào?
+9. Vì sao 401 không tự đi qua lớp `@RestControllerAdvice`?
 
 ## Spring Boot ở dự án này
 
@@ -31,7 +33,7 @@ Hai thư viện dùng chung:
 | Artifact | Nội dung |
 | --- | --- |
 | [platform-support](../../../libs/java/platform-support/pom.xml) | `TenantDirectory` đọc file tenant; `ErrorCatalog` đọc danh mục mã lỗi; `YamlNode` đọc YAML và báo lỗi kèm đường dẫn file, tên trường |
-| [test-support](../../../libs/java/test-support/pom.xml) | Image container, đường dẫn file trong repo, proxy làm chậm một phụ thuộc; chỉ cho test |
+| [test-support](../../../libs/java/test-support/pom.xml) | Image container, đường dẫn file trong repo, proxy làm chậm một phụ thuộc, Keycloak với hai tenant; chỉ cho test |
 
 ## Cấu hình
 
@@ -88,6 +90,25 @@ HikariCP mặc định chờ một kết nối 30 giây. Với mặc định đ�
 
 Khi kết nối đã đóng, Spring vẫn thử huỷ giao dịch và lỗi của việc huỷ thay chỗ lỗi đầu. Vì vậy sổ cái có `LedgerTransactionManager`. Lý do đầy đủ: [0030](../../architecture/09-decisions/0030-database-time-limits.md).
 
+## Spring Security
+
+Spring Security là một chuỗi filter chạy trước controller. [SecurityConfiguration](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/security/SecurityConfiguration.java) khai hai chuỗi; một yêu cầu chỉ đi qua chuỗi đầu tiên khớp với đường dẫn của nó:
+
+| Chuỗi | Đường dẫn | Luật |
+| --- | --- | --- |
+| `actuator` | `/actuator/**` | Hai điểm kiểm khoẻ mở, còn lại trả 404 |
+| `operations` | Mọi đường dẫn khác | Cần token |
+
+Những chỗ mặc định không hợp với sổ cái:
+
+- **Filter đọc token được thêm bằng tay**, không qua `oauth2ResourceServer()`. Cách đó luôn mở thêm trang `/.well-known/oauth-protected-resource`. Mặc định nó cũng biến lỗi khi gọi Keycloak thành 500, nhưng điều này sửa được. So sánh hai cách ở [0031](../../architecture/09-decisions/0031-access-token-checks.md).
+- **404 và 405 cho người không có token** do `OperationFinder` chọn, bằng cách hỏi các `HandlerMapping` của Spring MVC. Nó chỉ chọn mã lỗi. Nếu dùng nó để quyết định cho qua hay không, một servlet hay một route mà nó không thấy sẽ mở cho mọi người.
+- **`/error` phải được mở.** Spring Security kiểm cả lần chuyển tới `/error`; đóng nó thì lỗi của máy chủ web thành 401.
+- **Chống CSRF, phiên và `/logout` đều tắt.** Mỗi yêu cầu tự mang token, không có cookie.
+- **Lỗi trong filter không tới controller advice.** `Refusals` tự đưa lỗi cho `HandlerExceptionResolver`, nên 401 có cùng dạng với lỗi khác.
+
+Token nào được nhận: [0031](../../architecture/09-decisions/0031-access-token-checks.md).
+
 ## Lỗi của API
 
 Mọi ngoại lệ đi qua một lớp `@RestControllerAdvice`, [ProblemAdvice](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/web/ProblemAdvice.java). Lỗi xảy ra trước controller, ví dụ trong một filter, thì không qua đó: máy chủ web chuyển nó tới `/error`, và `ProblemErrorController` trả lời cùng một dạng.
@@ -102,6 +123,7 @@ Dạng của lỗi: [REST API](../architecture/rest-api.md).
 
 Đọc ngày 2026-12-26:
 
+- Spring Security 7.2.0, đọc ngày 2026-12-27: chuỗi filter, <https://docs.spring.io/spring-security/reference/servlet/architecture.html>; luật theo đường dẫn và lần chuyển `ERROR`, <https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html>; CSRF, <https://docs.spring.io/spring-security/reference/features/exploits/csrf.html>. Trang `oauth-protected-resource` và lỗi 500 đọc từ mã `OAuth2ResourceServerConfigurer`, `BearerTokenAuthenticationFilter`.
 - Thuộc tính `errorReportValveClass`: <https://tomcat.apache.org/tomcat-11.0-doc/config/host.html>, đọc ngày 2026-12-27.
 - `spring.servlet.multipart.enabled`, `spring.mvc.formcontent.filter.enabled`, mặc định đều bật: <https://docs.spring.io/spring-boot/appendix/application-properties/index.html>, đọc ngày 2026-12-27.
 - Problem Details và `ResponseEntityExceptionHandler`: <https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html>.
