@@ -13,7 +13,7 @@ title: "Đơn vị 11: schema registry và chế độ tương thích"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/31>. Kết quả CI của commit cuối xem ở pull request #31.
 
 ## What changed and why
 
@@ -187,7 +187,7 @@ thoát 0; sổ cái: 368 test, 0 hỏng, 0 lỗi
 
 Độ phủ của `wallet-ledger`: 957/979 dòng (97,8%), 286/298 nhánh (96,0%). Ngưỡng: 85% dòng, 80% nhánh.
 
-Sau lần chạy này chỉ có bản ghi đơn vị được sửa. Kết quả CI của commit cuối xem ở pull request.
+Sau lần chạy này chỉ có bản ghi đơn vị được sửa. Kết quả CI của commit cuối xem ở pull request #31.
 
 ## Docs touched
 
