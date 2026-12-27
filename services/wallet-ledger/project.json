@@ -7,6 +7,7 @@
         "...",
         "{workspaceRoot}/contracts/openapi/wallet-ledger-v1.yaml",
         "{workspaceRoot}/deploy/compose/infra.yaml",
+        "{workspaceRoot}/deploy/kafka/create-topics.sh",
         "{workspaceRoot}/deploy/keycloak/**/*",
         "{workspaceRoot}/deploy/postgres/init/02-ledger.sh",
         "{workspaceRoot}/deploy/versions.env",

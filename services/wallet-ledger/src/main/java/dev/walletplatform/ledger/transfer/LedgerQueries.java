@@ -11,7 +11,7 @@ public class LedgerQueries {
 
   private static final String WALLET =
       """
-      SELECT a.id, a.wallet_number, a.currency, b.balance
+      SELECT a.id, a.owner_subject, a.wallet_number, a.currency, b.balance
       FROM account a
       JOIN account_balance b ON b.tenant_id = a.tenant_id AND b.account_id = a.id
       WHERE a.tenant_id = :tenant AND
@@ -84,7 +84,8 @@ public class LedgerQueries {
   }
 
   /** A wallet with its balance at the time of reading. */
-  public record Wallet(UUID id, String walletNumber, String currency, long balance) {}
+  public record Wallet(
+      UUID id, String ownerSubject, String walletNumber, String currency, long balance) {}
 
   /** A transfer with the hash of the command that made it. */
   public record StoredTransfer(String requestHash, TransferResult result) {}

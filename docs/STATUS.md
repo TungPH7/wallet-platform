@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 113 |
-| `in-progress` | 9 |
+| `planned` | 110 |
+| `in-progress` | 12 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -56,13 +56,13 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `distributed-systems` | [Hệ phân tán (distributed systems)](topics/distributed-systems/distributed-systems.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `e-wallet` | [Ví điện tử (e-wallet)](topics/fintech/e-wallet.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `e2e-testing-playwright` | [E2E test với Playwright](topics/testing/e2e-testing-playwright.md) | `core` | `planned` | `not-started` | chưa ôn |
-| `event-driven-design` | [Event-driven design](topics/messaging/event-driven-design.md) | `core` | `planned` | `not-started` | chưa ôn |
-| `eventual-consistency` | [Eventual consistency (nhất quán cuối)](topics/distributed-systems/eventual-consistency.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `event-driven-design` | [Event-driven design](topics/messaging/event-driven-design.md) | `core` | `in-progress` | `not-started` | chưa ôn |
+| `eventual-consistency` | [Eventual consistency (nhất quán cuối)](topics/distributed-systems/eventual-consistency.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `grafana` | [Grafana](topics/observability/grafana.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `helm` | [Helm](topics/platform/helm.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `integration-testing` | [Integration test](topics/testing/integration-testing.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `java-spring-boot` | [Java và Spring Boot](topics/backend-java/java-spring-boot.md) | `core` | `in-progress` | `not-started` | chưa ôn |
-| `kafka` | [Apache Kafka](topics/messaging/kafka.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `kafka` | [Apache Kafka](topics/messaging/kafka.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `kafkajs` | [KafkaJS](topics/backend-polyglot/kafkajs.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `keycloak` | [Keycloak](topics/identity-security/keycloak.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `kubernetes` | [Kubernetes (K8s)](topics/platform/kubernetes.md) | `core` | `planned` | `not-started` | chưa ôn |

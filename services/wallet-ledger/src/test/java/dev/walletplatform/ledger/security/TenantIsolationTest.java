@@ -33,11 +33,18 @@ class TenantIsolationTest {
 
   private static final String KEY = "same-key";
 
+  private static final String RELAY = "dev.walletplatform.ledger.outbox.OutboxRelay";
+
   /** They use the database for something else than to read for a caller. */
   private static final Set<String> OTHER_USES =
       Set.of(
           // Writes. LedgerPostingServiceTest checks its tenants.
           "dev.walletplatform.ledger.posting.LedgerPostingService",
+          // Writes. TransferOutboxTest checks its tenant.
+          "dev.walletplatform.ledger.outbox.OutboxWriter",
+          // Reads the unsent events of every tenant on purpose: one relay sends them all, and each
+          // message carries its tenant. relayGivesNoRowToACaller checks that it only sends.
+          RELAY,
           // Compares the loaded wallets with the sample data when the application starts.
           "dev.walletplatform.ledger.sampledata.SampleDataCheck",
           "dev.walletplatform.ledger.database.LedgerTransactionManager");
@@ -79,6 +86,18 @@ class TenantIsolationTest {
         }
       }
     }
+  }
+
+  /**
+   * What makes it safe to leave the relay out above: nothing in the service can read through it.
+   */
+  @Test
+  void relayGivesNoRowToACaller() throws ClassNotFoundException {
+    assertThat(Class.forName(RELAY).getDeclaredMethods())
+        .filteredOn(method -> !Modifier.isPrivate(method.getModifiers()))
+        .filteredOn(method -> !method.isSynthetic())
+        .isNotEmpty()
+        .allSatisfy(method -> assertThat(method.getReturnType()).isIn(void.class, boolean.class));
   }
 
   /**

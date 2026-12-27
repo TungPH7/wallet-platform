@@ -6,6 +6,9 @@
 # name on the container port. Every directory that an image declares as a volume is mapped below, to
 # a named volume or to tmpfs, so that no anonymous volume is left behind by `slice.sh down`.
 #
+# A container that does one job and ends carries the label wallet-platform.one-shot=true. For it,
+# `slice.sh up` waits for exit code 0 instead of a health check.
+#
 # scripts/slice.sh reads the project name from the next line.
 name: wallet-platform
 
@@ -75,6 +78,25 @@ services:
       retries: 8
       start_period: 60s
     mem_limit: 1g
+
+  # The topics, once Kafka is healthy. Runs again on every `up` and then changes nothing.
+  create-topics:
+    image: ${KAFKA_IMAGE:?run scripts/slice.sh}
+    labels:
+      wallet-platform.one-shot: 'true'
+    entrypoint: ['bash', '/opt/wallet-platform/create-topics.sh']
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - ../kafka/create-topics.sh:/opt/wallet-platform/create-topics.sh:ro
+    tmpfs:
+      - /etc/kafka/secrets
+      - /mnt/shared/config
+      - /var/lib/kafka/data
+    depends_on:
+      kafka:
+        condition: service_healthy
+    mem_limit: 256m
 
   keycloak:
     image: ${KEYCLOAK_IMAGE:?run scripts/slice.sh}

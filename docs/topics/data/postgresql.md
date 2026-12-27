@@ -30,6 +30,7 @@ Mỗi service sở hữu database của mình. Sổ cái dùng database `ledger`
 | Tạo role và database | [01-keycloak.sh](../../../deploy/postgres/init/01-keycloak.sh), [02-ledger.sh](../../../deploy/postgres/init/02-ledger.sh) |
 | Bảng của sổ cái | [V1__ledger_schema.sql](../../../services/wallet-ledger/src/main/resources/db/migration/V1__ledger_schema.sql) |
 | Quyền và trigger | [V2__append_only_guards.sql](../../../services/wallet-ledger/src/main/resources/db/migration/V2__append_only_guards.sql) |
+| Chỉ mục cho sự kiện chưa gửi | [V4__outbox_unpublished_index.sql](../../../services/wallet-ledger/src/main/resources/db/migration/V4__outbox_unpublished_index.sql) |
 | Test với PostgreSQL thật | [LedgerSchemaTest.java](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/schema/LedgerSchemaTest.java) |
 
 ## Hai tài khoản
@@ -85,7 +86,20 @@ Trigger chạy theo câu lệnh (`FOR EACH STATEMENT`), không theo hàng. Nó t
 
 ## Số thứ tự của outbox
 
-`outbox_event.seq` là cột `GENERATED ALWAYS AS IDENTITY`: cơ sở dữ liệu gán lúc chèn, ứng dụng không tự đặt. Số được gán lúc chèn chứ không phải lúc commit. Hai giao dịch chạy song song vì vậy có thể commit ngược thứ tự: hàng `seq` 8 hiện ra trước hàng `seq` 7.
+`outbox_event.seq` là cột `GENERATED ALWAYS AS IDENTITY`: cơ sở dữ liệu gán lúc chèn, ứng dụng không tự đặt. Số được gán lúc chèn chứ không phải lúc commit. Hai giao dịch chạy song song vì vậy có thể commit ngược thứ tự: hàng `seq` 8 hiện ra trước hàng `seq` 7. Điều này ảnh hưởng gì tới thứ tự gửi: trang [Event-driven design](../messaging/event-driven-design.md).
+
+Hàng đã gửi ở lại trong bảng. Chỉ mục `outbox_event_unpublished_idx` chỉ gồm các hàng có `published_at` trống (`WHERE published_at IS NULL`), nên việc tìm hàng tiếp theo không chậm đi khi bảng lớn dần.
+
+## Khoá tư vấn
+
+Khoá tư vấn là một con số mà các phiên thoả thuận dùng làm khoá; PostgreSQL không gắn nó với hàng hay bảng nào. Sổ cái dùng nó để mỗi lúc chỉ một bản của service gửi sự kiện:
+
+| Loại | Được nhả khi |
+| --- | --- |
+| Theo giao dịch, `pg_try_advisory_xact_lock` | Giao dịch kết thúc, dù commit hay huỷ |
+| Theo phiên, `pg_try_advisory_lock` | Gọi nhả, hoặc phiên kết thúc; huỷ giao dịch thì khoá vẫn còn |
+
+Sổ cái dùng loại thứ nhất. Với bể kết nối, phiên sống lâu hơn một lượt dùng, nên khoá theo phiên bị quên sẽ ở lại trong bể. So sánh đầy đủ: [0032](../../architecture/09-decisions/0032-outbox-relay-lock-and-order.md).
 
 ## Script khởi tạo
 
@@ -98,4 +112,5 @@ Tài liệu PostgreSQL 18, đọc ngày 2026-12-26:
 - Trigger theo câu lệnh, `TRUNCATE`: <https://www.postgresql.org/docs/18/sql-createtrigger.html>.
 - Cột identity, giá trị trống trong khoá duy nhất: <https://www.postgresql.org/docs/18/sql-createtable.html>.
 - `now()` là lúc giao dịch bắt đầu: <https://www.postgresql.org/docs/18/functions-datetime.html>.
+- Khoá tư vấn, đọc ngày 2026-12-28: <https://www.postgresql.org/docs/18/explicit-locking.html>.
 - Quyền trên lược đồ `public`: <https://www.postgresql.org/docs/18/ddl-schemas.html>.

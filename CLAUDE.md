@@ -72,10 +72,10 @@ Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra �
 | `mise exec -- pnpm nx build docs-site` | Build trang web tài liệu (Docusaurus) từ `docs/` vào `apps/docs-site/build/`; một bước của `check.sh` |
 | `mise exec -- pnpm --filter docs-site run preview` | Phục vụ bản build của trang web tài liệu tại `http://localhost:3000`; `run dev` thì chạy thử, tự tải lại khi sửa trang |
 | `bash scripts/check-no-hardcoded-values.sh` | Tìm tenant, người dùng mẫu và image container viết cứng trong mã; một bước của `check.sh` |
-| `bash scripts/slice.sh up` | Bật lát hạ tầng trên máy (PostgreSQL, Kafka, Keycloak, MongoDB), chờ mọi container khoẻ, rồi nạp người dùng mẫu vào Keycloak; cần Docker đang chạy |
+| `bash scripts/slice.sh up` | Bật lát hạ tầng trên máy (PostgreSQL, Kafka, Keycloak, MongoDB), tạo topic của Kafka, chờ mọi container sẵn sàng (khoẻ, hoặc đã xong với container chạy một lần), rồi nạp người dùng mẫu vào Keycloak; cần Docker đang chạy |
 | `bash scripts/slice.sh up --all` | Dựng các service trong `deploy/compose/services.yaml` rồi bật cùng hạ tầng |
 | `bash scripts/seed-identity.sh local` | Nạp người dùng mẫu, mật khẩu, bí mật và địa chỉ quay lại của `wallet-web` vào Keycloak đang chạy; `slice.sh up` tự gọi, chạy lại không đổi gì |
-| `bash scripts/slice.sh status` | Mỗi container của lát một dòng kèm trạng thái khoẻ; `logs [<tên>]` xem log |
+| `bash scripts/slice.sh status` | Mỗi container của lát một dòng kèm trạng thái khoẻ, hoặc kết quả của container chạy một lần; `logs [<tên>]` xem log |
 | `bash scripts/slice.sh down` | Dừng lát, giữ dữ liệu; `down --volumes` xoá cả dữ liệu của lát |
 | `mise exec -- mvn -q spotless:apply` | Sửa định dạng mã Java |
 | `gh pr checks <số> --watch` | Chờ và xem kết quả CI của pull request |
@@ -108,6 +108,7 @@ contracts/                          hợp đồng: events/ (Protobuf, cấu hìn
                                     errors/error-codes.yaml (mọi mã lỗi, mã trạng thái, câu chữ vi và en)
 deploy/versions.env                 tham chiếu image container kèm digest và cổng trên máy, nơi duy nhất ghi chúng
 deploy/compose/                     file Docker Compose của lát: infra.yaml (hạ tầng), services.yaml (service); .env.local do slice.sh sinh, git bỏ qua
+deploy/kafka/                       create-topics.sh: tạo topic, chạy trong KAFKA_IMAGE, chạy lại không đổi gì
 deploy/postgres/init/               script tạo role và database, chạy khi thư mục dữ liệu còn trống
 deploy/keycloak/realms/             file realm, không có người dùng và bí mật: alpha (lát nạp), beta (chỉ test nạp)
 deploy/keycloak/themes/             theme trang đăng nhập, có dòng môi trường thử nghiệm
@@ -126,7 +127,7 @@ libs/java/platform-support/         thư viện chung của service Java: đọc
 libs/java/test-support/             hàm cho test Java: image từ versions.env, đường dẫn file trong repo,
                                     proxy làm chậm một phụ thuộc (LatencyProxy), Keycloak hai tenant (TwoTenantKeycloak)
 services/wallet-ledger/             ví và sổ cái (Java, Spring Boot): lược đồ Flyway, dữ liệu mẫu, ghi bút toán kép,
-                                    API ví và chuyển tiền, kiểm access token, kiểm khoẻ, Dockerfile; README.md ghi biến cấu hình và cách chạy
+                                    API ví và chuyển tiền, kiểm access token, phát sự kiện ra Kafka qua outbox, kiểm khoẻ, Dockerfile; README.md ghi biến cấu hình và cách chạy
 spikes/pact-protobuf/               lần thử Pact với message Protobuf; ngoài workspace pnpm và reactor Maven, có file khoá
                                     riêng; chạy bằng run.sh và job CI pact-protobuf-spike; Task 15 của chặng 1 gỡ
 docs/                               tài liệu mô tả hệ thống như nó đang là

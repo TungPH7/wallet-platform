@@ -14,7 +14,7 @@ Cần Docker đang chạy (Docker Desktop trên Windows) và Git Bash hoặc she
 bash scripts/slice.sh up
 ```
 
-Lệnh thoát 0 khi mọi container báo khoẻ và Keycloak đã có người dùng mẫu. Lần đầu nó tải bốn image và sinh mật khẩu. Chạy lại khi lát đang chạy thì không tạo lại gì.
+Lệnh thoát 0 khi mọi container đã sẵn sàng, topic của Kafka đã có, và Keycloak đã có người dùng mẫu. Lần đầu nó tải bốn image và sinh mật khẩu. Chạy lại khi lát đang chạy thì không tạo lại gì.
 
 Lệnh trên chỉ bật hạ tầng. Muốn chạy cả các service:
 
@@ -28,9 +28,9 @@ Lệnh này dựng jar của mỗi service bằng Maven (không chạy test), d�
 
 | Lệnh | Làm gì |
 | --- | --- |
-| `bash scripts/slice.sh up` | Bật hạ tầng, chờ mọi container khoẻ, nạp người dùng mẫu vào Keycloak |
+| `bash scripts/slice.sh up` | Bật hạ tầng, tạo topic của Kafka, chờ mọi container sẵn sàng, nạp người dùng mẫu vào Keycloak |
 | `bash scripts/slice.sh up --all` | Dựng các service, rồi như trên với cả hạ tầng lẫn service |
-| `bash scripts/slice.sh status` | Mỗi container một dòng: tên, trạng thái, khoẻ hay không |
+| `bash scripts/slice.sh status` | Mỗi container một dòng: tên, trạng thái, khoẻ hay không; container chạy một lần thì "đã xong" hoặc "hỏng (mã N)" |
 | `bash scripts/slice.sh logs [<tên>]` | Log của mọi container, hoặc của một container, ví dụ `logs keycloak` |
 | `bash scripts/slice.sh down` | Dừng và gỡ container, giữ dữ liệu |
 | `bash scripts/slice.sh down --volumes` | Như trên, và **xoá dữ liệu của lát** |
@@ -38,6 +38,12 @@ Lệnh này dựng jar của mỗi service bằng Maven (không chạy test), d�
 `status`, `logs` và `down` luôn gồm cả service. `up` khi service đang chạy thì để yên service.
 
 `down --volumes` chỉ xoá các volume khai trong file Compose của lát, tên bắt đầu bằng `wallet-platform-`. Nó không chạm tới dữ liệu của dự án khác trong cùng Docker: mọi lệnh của `slice.sh` ghim tên project Compose là `wallet-platform` và bỏ qua các biến `COMPOSE_*` của shell. Gọi `docker compose` bằng tay thì không có lớp bảo vệ này: `COMPOSE_PROJECT_NAME` thắng tên ghi trong file Compose.
+
+### Container chạy một lần
+
+Có container làm một việc rồi kết thúc, như `create-topics`. Nó mang nhãn `wallet-platform.one-shot=true` trong file Compose. `up` coi nó là xong khi nó kết thúc với mã 0; mã khác 0 thì `up` hỏng, nêu tên nó và in log của nó. Các container khác xong khi kiểm khoẻ đạt. Mọi container dùng chung một giới hạn thời gian.
+
+Container này chạy lại ở mỗi lần `up`, nên việc của nó phải chạy lại được mà không đổi gì.
 
 ## Địa chỉ
 
@@ -51,7 +57,11 @@ Mọi cổng chỉ mở ở `127.0.0.1`. Số cổng nằm trong `deploy/version
 | MongoDB | `127.0.0.1:<MONGO_PORT>` | `mongodb:27017` | `root`, mật khẩu `MONGO_ROOT_PASSWORD` |
 | `wallet-ledger` | không mở cổng | `wallet-ledger:8080` | không có |
 
-Kafka không tự tạo topic: gửi tới một topic chưa có thì nhận lỗi `UNKNOWN_TOPIC_OR_PARTITION`.
+Kafka không tự tạo topic: gửi tới một topic chưa có thì nhận lỗi `UNKNOWN_TOPIC_OR_PARTITION`. Topic khai trong [create-topics.sh](../../deploy/kafka/create-topics.sh); thêm topic thì sửa ở đó rồi chạy lại `up`. Script không đổi topic đã có. Xem danh sách:
+
+```bash
+docker exec wallet-platform-kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+```
 
 ## Keycloak: realm và địa chỉ issuer
 
@@ -117,7 +127,9 @@ Script trong `deploy/postgres/init/` cũng chỉ chạy khi dữ liệu còn tr�
 | `Docker is not reachable` | Không gọi được Docker | Bật Docker rồi chạy lại |
 | `port <số> (<tên biến> ...) is already in use` | Một chương trình khác giữ cổng; chưa container nào được bật | Dừng chương trình đó, hoặc đổi cổng trong `deploy/versions.env` |
 | `the slice has data but deploy/compose/.env.local ... is missing` | Có dữ liệu cũ mà mất file mật khẩu; script không sinh file mới vì mật khẩu mới không mở được dữ liệu cũ | Đưa file cũ về. Không còn file cũ thì `down --volumes` rồi `up`: dữ liệu của lát mất |
-| `not every container became healthy` | Hết thời gian chờ, hoặc một container hỏng; danh sách trạng thái in ngay phía trên. Xem [Thời gian chờ](#thời-gian-chờ) | `bash scripts/slice.sh logs <tên>`. Máy chậm thì tăng thời gian chờ: `SLICE_WAIT_SECONDS=600 bash scripts/slice.sh up` (mặc định 300 giây) |
+| `<tên> failed` | Container đó dừng hoặc báo không khoẻ; danh sách trạng thái in ngay phía trên. Container chạy một lần thì log của nó cũng được in | `bash scripts/slice.sh logs <tên>` |
+| `not ready within the time limit: <tên> ...` | Hết thời gian chờ. Xem [Thời gian chờ](#thời-gian-chờ) | `bash scripts/slice.sh logs <tên>`. Máy chậm thì tăng thời gian chờ: `SLICE_WAIT_SECONDS=600 bash scripts/slice.sh up` (mặc định 300 giây) |
+| `not every container could be started` | Compose không bật được một container, hoặc PostgreSQL hay Kafka không khoẻ nên container chờ nó không được bật | Đọc lỗi của Compose ngay phía trên, rồi `bash scripts/slice.sh logs <tên>` |
 | `... has CRLF line endings` | `.env.local` đã bị lưu lại với kiểu xuống dòng của Windows; mật khẩu sẽ dính thêm một ký tự | Đổi file về LF rồi chạy lại |
 | `seed-identity: ... has no value for: <tên>` | File bí mật thiếu biến đó; chưa có gì được đổi trong Keycloak | Chạy `bash scripts/slice.sh up`, lệnh này sinh biến còn thiếu |
 | `seed-identity: <file>: not allowed by <lược đồ>: <trường>` | Một giá trị sai khuôn dạng, ví dụ `id` không phải UUID; chưa có gì được đổi trong Keycloak | Sửa trường được nêu; số trong đường dẫn đếm từ 0 |
@@ -131,7 +143,7 @@ Thêm cho `up --all`:
 | --- | --- | --- |
 | `the build of the services failed; nothing was started` | Maven báo lỗi; lỗi in ngay phía trên | Sửa mã rồi chạy lại |
 | `do not know how to build "<tên>"` | `services.yaml` có mục mà `services/<tên>/` không có file build | Đặt tên mục trùng tên thư mục trong `services/` |
-| `wallet-ledger-1 exited (1)`, log có `Sample data is on, but the database has no wallet` | Bảng của sổ cái được tạo khi chưa bật dữ liệu mẫu, hoặc `sample-data.yaml` đã đổi | `down --volumes` rồi `up --all`: dữ liệu của lát mất |
+| `wallet-ledger failed`, log có `Sample data is on, but the database has no wallet` | Bảng của sổ cái được tạo khi chưa bật dữ liệu mẫu, hoặc `sample-data.yaml` đã đổi | `down --volumes` rồi `up --all`: dữ liệu của lát mất |
 | Log có `password authentication failed for user "ledger_migration"` | Lát được tạo trước khi có `02-ledger.sh`, nên chưa có hai role và database của sổ cái | Như trên |
 
 Container của lần `up` hỏng vẫn còn đó để đọc log; `down` gỡ chúng.
@@ -142,9 +154,9 @@ Container của lần `up` hỏng vẫn còn đó để đọc log; `down` gỡ 
 
 - dựng jar và image của `up --all`, không có giới hạn;
 - tải image, không có giới hạn;
-- giữ Keycloak và `wallet-ledger` lại tới khi PostgreSQL khoẻ. Kiểm khoẻ của PostgreSQL trong `deploy/compose/infra.yaml` giới hạn khoảng này ở khoảng 3 phút: 60 giây `start_period`, rồi 12 lần thử, mỗi lần nhiều nhất 10 giây (`interval` cộng `timeout`).
+- giữ Keycloak và `wallet-ledger` lại tới khi PostgreSQL khoẻ, và giữ `create-topics` tới khi Kafka khoẻ. Kiểm khoẻ trong `deploy/compose/infra.yaml` giới hạn khoảng này: 60 giây `start_period`, rồi một số lần thử, mỗi lần nhiều nhất `interval` cộng `timeout`. PostgreSQL là khoảng 3 phút (12 lần, 10 giây), Kafka khoảng 4 phút rưỡi (8 lần, 25 giây).
 
-Khi đã có image, `up` vì vậy kết thúc sau nhiều nhất khoảng 3 phút cộng `SLICE_WAIT_SECONDS`.
+Khi đã có image, `up` vì vậy kết thúc sau nhiều nhất khoảng 5 phút cộng `SLICE_WAIT_SECONDS`.
 
 ## Image cũ của service
 
@@ -162,3 +174,4 @@ Xoá bằng `docker image rm <mã>` theo đúng danh sách đó. Không dùng `d
 | --- | --- | --- |
 | 2026-12-26 | Windows 10 với Git Bash | `up` thoát 0 hai lần liền, lần hai không đổi gì trong Keycloak; `status` in bốn dòng `healthy` |
 | 2026-12-26 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới; `status` in năm dòng `healthy`; hai ví của `alpha` có số dư mẫu |
+| 2026-12-28 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới, rồi `up` thoát 0; `status` in năm dòng `healthy` và `create-topics` là "đã xong" |
