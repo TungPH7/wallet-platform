@@ -5,9 +5,9 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Reads the outbox of one tenant. */
-record OutboxRows(JdbcClient client, String tenant) {
+public record OutboxRows(JdbcClient client, String tenant) {
 
-  List<Row> all() {
+  public List<Row> all() {
     return client
         .sql(
             """
@@ -20,11 +20,11 @@ record OutboxRows(JdbcClient client, String tenant) {
         .list();
   }
 
-  List<String> eventIds() {
+  public List<String> eventIds() {
     return all().stream().map(Row::eventId).toList();
   }
 
-  List<String> published() {
+  public List<String> published() {
     return all().stream().filter(Row::published).map(Row::eventId).toList();
   }
 
@@ -45,7 +45,7 @@ record OutboxRows(JdbcClient client, String tenant) {
     }
   }
 
-  record Row(
+  public record Row(
       long seq,
       String eventId,
       String eventType,

@@ -1,4 +1,4 @@
-# Infrastructure of the local slice: PostgreSQL, Kafka, Keycloak, MongoDB.
+# Infrastructure of the local slice: PostgreSQL, Kafka, the schema registry, Keycloak, MongoDB.
 # Start it with `bash scripts/slice.sh up`, which sets every variable used here: images and ports
 # from deploy/versions.env, passwords from deploy/compose/.env.local.
 #
@@ -97,6 +97,51 @@ services:
       kafka:
         condition: service_healthy
     mem_limit: 256m
+
+  # Keeps the schemas in a topic of Kafka, _schemas, which it creates itself. No port on the host: it is
+  # called from inside the slice.
+  schema-registry:
+    image: ${SCHEMA_REGISTRY_IMAGE:?run scripts/slice.sh}
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: kafka:9092
+      # The default is three replicas; there is one broker.
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 1
+      SCHEMA_REGISTRY_HEAP_OPTS: -Xms64m -Xmx256m
+    tmpfs:
+      - /etc/schema-registry/secrets
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      # The tool of the image: it has no curl.
+      test: ['CMD', 'ub', 'sr-ready', 'localhost', '8081', '5']
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 120s
+    mem_limit: 512m
+
+  # The event schemas and their compatibility mode, once the registry is healthy and the topics are there.
+  # Runs again on every `up` and then changes nothing.
+  register-schemas:
+    image: ${SCHEMA_REGISTRY_IMAGE:?run scripts/slice.sh}
+    labels:
+      wallet-platform.one-shot: 'true'
+    entrypoint: ['bash', '/opt/wallet-platform/contracts/registry/register-schemas.sh']
+    environment:
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+    volumes:
+      - ../../contracts:/opt/wallet-platform/contracts:ro
+    tmpfs:
+      - /etc/schema-registry/secrets
+    depends_on:
+      schema-registry:
+        condition: service_healthy
+      create-topics:
+        condition: service_completed_successfully
+    mem_limit: 128m
 
   keycloak:
     image: ${KEYCLOAK_IMAGE:?run scripts/slice.sh}

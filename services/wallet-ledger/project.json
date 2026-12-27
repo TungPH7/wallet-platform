@@ -5,7 +5,9 @@
     "test": {
       "inputs": [
         "...",
+        "{workspaceRoot}/contracts/events/**/*",
         "{workspaceRoot}/contracts/openapi/wallet-ledger-v1.yaml",
+        "{workspaceRoot}/contracts/registry/**/*",
         "{workspaceRoot}/deploy/compose/infra.yaml",
         "{workspaceRoot}/deploy/kafka/create-topics.sh",
         "{workspaceRoot}/deploy/keycloak/**/*",

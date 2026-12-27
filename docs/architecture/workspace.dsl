@@ -96,6 +96,11 @@ workspace "wallet-platform" "Nền tảng ví điện tử trắng nhãn đa ten
                     "stage" "1"
                 }
             }
+            schemaRegistry = container "Schema registry" "Giữ các phiên bản lược đồ sự kiện, từ chối phiên bản phá tương thích." "Confluent Schema Registry" {
+                properties {
+                    "stage" "1"
+                }
+            }
             axonServer = container "Axon Server" "Kho sự kiện của điều phối thanh toán." "Axon Server" {
                 properties {
                     "stage" "3"
@@ -190,6 +195,12 @@ workspace "wallet-platform" "Nền tảng ví điện tử trắng nhãn đa ten
         tenantAdmin -> kafka "Phát và nghe sự kiện" "Kafka"
         onboarding -> kafka "Phát và nghe sự kiện" "Kafka"
         notification -> kafka "Nghe sự kiện" "Kafka"
+
+        // Decision 0020. The registry keeps the schemas in a topic of Kafka. The ledger asks it for the id of its
+        // schema; the consumer reads the schema of a message from it.
+        schemaRegistry -> kafka "Lưu lược đồ" "Kafka"
+        ledger -> schemaRegistry "Hỏi mã lược đồ" "HTTP"
+        notification -> schemaRegistry "Đọc lược đồ" "HTTP"
 
         // External partners (5.1, 5.3, 6.1, 7.2, 7.7). Each stands behind an adapter (5.3).
         bankConnector -> switchSimulator "Chuyển tiền liên ngân hàng" "TCP"

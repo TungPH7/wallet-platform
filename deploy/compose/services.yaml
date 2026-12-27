@@ -17,6 +17,9 @@ services:
       LEDGER_DB_MIGRATION_PASSWORD: ${LEDGER_DB_MIGRATION_PASSWORD:?run scripts/slice.sh}
       # No depends_on for Kafka: the ledger starts and takes transfers without it, and sends the events later.
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # No depends_on for the schema registry either, for the same reason.
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      WALLETPLATFORM_OUTBOX_SERIALIZER: registry
       WALLETPLATFORM_TENANTS_FILE: /etc/wallet-platform/tenants.yaml
       # walletplatform.sample-data.enabled and .tenants: Spring Boot drops the hyphen in these two names.
       WALLETPLATFORM_SAMPLEDATA_ENABLED: 'true'

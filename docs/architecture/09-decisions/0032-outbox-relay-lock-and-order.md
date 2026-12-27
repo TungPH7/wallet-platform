@@ -33,7 +33,7 @@ Mỗi hàng đi qua năm bước trong một giao dịch: thử lấy khoá, đ�
 
 - **Lấy khoá và đọc hàng là hai câu lệnh.** Ở `READ COMMITTED` mỗi câu lệnh thấy dữ liệu đã commit lúc nó bắt đầu. Gộp làm một thì có thể đọc phải hàng mà bản giữ khoá trước đó vừa đánh dấu.
 - **Gửi từng hàng, chờ xác nhận.** Nhờ vậy lần gửi hỏng chặn được mọi hàng sau nó.
-- **Một giới hạn cho cả lần gửi**, `walletplatform.outbox.send-timeout`. Bên phát của Kafka có ba giới hạn riêng (`max.block.ms`, `request.timeout.ms`, `delivery.timeout.ms`); cả ba được đặt theo giá trị này, và tiến trình chuyển tiếp chờ không quá nó tính từ lúc gọi. Giới hạn đầu và giới hạn cuối của bên phát nối tiếp nhau, nên sau khi tiến trình chuyển tiếp bỏ cuộc, bên phát có thể còn làm tiếp thêm khoảng một `send-timeout` và sinh bản trùng.
+- **Một giới hạn cho cả lần gửi**, `walletplatform.outbox.send-timeout`. Bên phát của Kafka có ba giới hạn riêng (`max.block.ms`, `request.timeout.ms`, `delivery.timeout.ms`); cả ba được đặt theo giá trị này, và tiến trình chuyển tiếp chờ không quá nó tính từ lúc gọi. Giới hạn đầu và giới hạn cuối của bên phát nối tiếp nhau, nên sau khi tiến trình chuyển tiếp bỏ cuộc, bên phát có thể còn làm tiếp thêm khoảng một `send-timeout` và sinh bản trùng. Lời gọi tới schema registry đứng trước lần gửi và có giới hạn riêng, `walletplatform.schema-registry.request-timeout`.
 - **Dừng có kế hoạch thì gửi xong hàng đang gửi rồi mới dừng**, nên không gửi trùng.
 - **Có thêm chỉ mục** cho hàng chưa gửi (migration `V4`). Hàng đã gửi ở lại trong bảng; thiếu chỉ mục thì câu hỏi "hàng nào tiếp theo" chậm dần.
 
@@ -56,7 +56,7 @@ Bảo đảm theo người nhận còn cần hai điều: mọi nơi ghi outbox 
 - Good, because khoá và câu ghi `published_at` đi trên cùng một kết nối: mất kết nối là mất khoá, và cũng không đánh dấu được nữa.
 - Bad, because mỗi sự kiện tốn một giao dịch và một lần chờ Kafka. Một chu kỳ gửi nhiều nhất `batch-size` hàng, nên với giá trị mặc định tốc độ không quá 100 sự kiện mỗi giây.
 - Bad, because "mỗi lúc chỉ một bản gửi" có một ngoại lệ: phiên cơ sở dữ liệu đứt mà tiến trình còn sống (PostgreSQL khởi động lại, kết nối rơi) thì khoá đã nhả trong khi lần gửi còn dở, và bản khác có thể gửi cùng lúc. Hàng đang gửi dở có thêm một bản trùng; không mất gì, và lần đầu của mỗi sự kiện vẫn theo `seq`.
-- Bad, because trong lúc gửi, một kết nối của bể bị giữ, lâu nhất bằng `send-timeout`.
+- Bad, because trong lúc gửi, một kết nối của bể bị giữ, lâu nhất bằng `request-timeout` của schema registry cộng `send-timeout`: 7 giây với giá trị mặc định. Khi service đã có mã lược đồ thì chỉ còn `send-timeout`.
 - Bad, because một hàng không bao giờ gửi được sẽ chặn mọi hàng sau nó, của mọi tenant (0025 điểm 13 đã nhận cái giá này). Dấu hiệu duy nhất ở chặng 1 là dòng cảnh báo trong log, có `event_id` của hàng đó.
 - Bad, because khi máy chạy service biến mất mà không đóng kết nối, PostgreSQL chỉ biết qua TCP keepalive. Mặc định đó là của hệ điều hành và có thể tới hàng giờ; trong lúc ấy không bản nào gửi được. Chuyển tiền không bị ảnh hưởng. Cách chữa khi chạy nhiều máy: đặt `idle_in_transaction_session_timeout` hoặc `tcp_keepalives_idle`.
 - Bad, because hàng đã gửi không được xoá; bảng lớn dần.

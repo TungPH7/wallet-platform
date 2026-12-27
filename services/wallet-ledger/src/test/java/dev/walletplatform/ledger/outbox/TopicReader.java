@@ -18,14 +18,14 @@ import org.apache.kafka.common.serialization.ByteArrayDeserializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 
 /** Reads what arrives on the topic of the events from the moment the reader is made. */
-final class TopicReader implements AutoCloseable {
+public final class TopicReader implements AutoCloseable {
 
   private static final Duration POLL = Duration.ofMillis(100);
 
   private final KafkaConsumer<String, byte[]> consumer;
   private final List<ConsumerRecord<String, byte[]>> records = new ArrayList<>();
 
-  TopicReader(LedgerKafka kafka, String topic) {
+  public TopicReader(LedgerKafka kafka, String topic) {
     consumer =
         new KafkaConsumer<>(
             Map.of("bootstrap.servers", kafka.bootstrapServers()),
@@ -42,7 +42,7 @@ final class TopicReader implements AutoCloseable {
   }
 
   /** Reads until this many messages match, and returns those. Fails at the time limit. */
-  List<ConsumerRecord<String, byte[]>> await(
+  public List<ConsumerRecord<String, byte[]>> await(
       int count, Duration limit, Predicate<ConsumerRecord<String, byte[]>> wanted) {
     var end = System.nanoTime() + limit.toNanos();
     while (matching(wanted).size() < count && System.nanoTime() < end) {
@@ -72,7 +72,7 @@ final class TopicReader implements AutoCloseable {
   }
 
   /** The value of the only header with this name. */
-  static String header(ConsumerRecord<String, byte[]> record, String name) {
+  public static String header(ConsumerRecord<String, byte[]> record, String name) {
     var headers = new ArrayList<String>();
     record
         .headers()

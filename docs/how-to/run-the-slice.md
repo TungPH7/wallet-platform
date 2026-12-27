@@ -2,7 +2,7 @@
 title: "Chạy lát trên máy"
 ---
 
-Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, Keycloak, MongoDB) và các service; hiện có một service, `wallet-ledger`. Các service khác vào lát ở những task sau của chặng 1.
+Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, schema registry, Keycloak, MongoDB) và các service; hiện có một service, `wallet-ledger`. Các service khác vào lát ở những task sau của chặng 1.
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật.
 
@@ -14,7 +14,7 @@ Cần Docker đang chạy (Docker Desktop trên Windows) và Git Bash hoặc she
 bash scripts/slice.sh up
 ```
 
-Lệnh thoát 0 khi mọi container đã sẵn sàng, topic của Kafka đã có, và Keycloak đã có người dùng mẫu. Lần đầu nó tải bốn image và sinh mật khẩu. Chạy lại khi lát đang chạy thì không tạo lại gì.
+Lệnh thoát 0 khi mọi container đã sẵn sàng, topic của Kafka và lược đồ sự kiện đã có, và Keycloak đã có người dùng mẫu. Lần đầu nó tải năm image và sinh mật khẩu. Chạy lại khi lát đang chạy thì không tạo lại gì.
 
 Lệnh trên chỉ bật hạ tầng. Muốn chạy cả các service:
 
@@ -28,7 +28,7 @@ Lệnh này dựng jar của mỗi service bằng Maven (không chạy test), d�
 
 | Lệnh | Làm gì |
 | --- | --- |
-| `bash scripts/slice.sh up` | Bật hạ tầng, tạo topic của Kafka, chờ mọi container sẵn sàng, nạp người dùng mẫu vào Keycloak |
+| `bash scripts/slice.sh up` | Bật hạ tầng, tạo topic của Kafka, đăng ký lược đồ sự kiện, chờ mọi container sẵn sàng, nạp người dùng mẫu vào Keycloak |
 | `bash scripts/slice.sh up --all` | Dựng các service, rồi như trên với cả hạ tầng lẫn service |
 | `bash scripts/slice.sh status` | Mỗi container một dòng: tên, trạng thái, khoẻ hay không; container chạy một lần thì "đã xong" hoặc "hỏng (mã N)" |
 | `bash scripts/slice.sh logs [<tên>]` | Log của mọi container, hoặc của một container, ví dụ `logs keycloak` |
@@ -41,7 +41,7 @@ Lệnh này dựng jar của mỗi service bằng Maven (không chạy test), d�
 
 ### Container chạy một lần
 
-Có container làm một việc rồi kết thúc, như `create-topics`. Nó mang nhãn `wallet-platform.one-shot=true` trong file Compose. `up` coi nó là xong khi nó kết thúc với mã 0; mã khác 0 thì `up` hỏng, nêu tên nó và in log của nó. Các container khác xong khi kiểm khoẻ đạt. Mọi container dùng chung một giới hạn thời gian.
+Có container làm một việc rồi kết thúc: `create-topics` tạo topic, `register-schemas` đăng ký lược đồ sau khi topic đã có và schema registry đã khoẻ. Container loại này mang nhãn `wallet-platform.one-shot=true` trong file Compose. `up` coi nó là xong khi nó kết thúc với mã 0; mã khác 0 thì `up` hỏng, nêu tên nó và in log của nó. Các container khác xong khi kiểm khoẻ đạt. Mọi container dùng chung một giới hạn thời gian.
 
 Container này chạy lại ở mỗi lần `up`, nên việc của nó phải chạy lại được mà không đổi gì.
 
@@ -53,6 +53,7 @@ Mọi cổng chỉ mở ở `127.0.0.1`. Số cổng nằm trong `deploy/version
 | --- | --- | --- | --- |
 | PostgreSQL | `127.0.0.1:<POSTGRES_PORT>` | `postgres:5432` | `postgres`, mật khẩu `POSTGRES_SUPERUSER_PASSWORD` |
 | Kafka | `127.0.0.1:<KAFKA_PORT>` | `kafka:9092` | không có xác thực |
+| Schema registry | không mở cổng | `http://schema-registry:8081` | không có xác thực |
 | Keycloak | `http://alpha.localhost:<KEYCLOAK_PORT>` | `http://keycloak:8080` | `admin`, mật khẩu `KEYCLOAK_ADMIN_PASSWORD` |
 | MongoDB | `127.0.0.1:<MONGO_PORT>` | `mongodb:27017` | `root`, mật khẩu `MONGO_ROOT_PASSWORD` |
 | `wallet-ledger` | không mở cổng | `wallet-ledger:8080` | không có |
@@ -62,6 +63,23 @@ Kafka không tự tạo topic: gửi tới một topic chưa có thì nhận l�
 ```bash
 docker exec wallet-platform-kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
 ```
+
+## Lược đồ sự kiện
+
+Lược đồ nằm trong `contracts/events/`. [register-schemas.sh](../../contracts/registry/register-schemas.sh) đặt chế độ `BACKWARD_TRANSITIVE` cho subject của topic rồi đăng ký lược đồ. Service không tự đăng ký. Xem kết quả:
+
+```bash
+bash scripts/slice.sh logs register-schemas
+docker exec wallet-platform-schema-registry-1 python3 -c "import urllib.request as r; [print(r.urlopen('http://localhost:8081' + p).read().decode()) for p in ('/subjects', '/config/wallet.transfer-completed.v1-value', '/subjects/wallet.transfer-completed.v1-value/versions')]"
+```
+
+- **Sửa lược đồ theo cách tương thích** (thêm trường với số mới): chạy lại `up`, subject có thêm một phiên bản.
+- **Sửa theo cách không tương thích**: registry từ chối, `register-schemas` hỏng và `up` in lý do. `buf breaking` trong `check.sh` bắt lỗi này sớm hơn.
+- **Thêm loại sự kiện**: thêm topic vào `create-topics.sh` và một dòng `register` vào cuối `register-schemas.sh`.
+
+Lược đồ được lưu trong Kafka, topic `_schemas`, nên `down --volumes` xoá chúng và `up` đăng ký lại.
+
+Message gửi trước khi lát có schema registry không có khung, và bên nghe dùng registry không đọc được. Lát có dữ liệu từ lúc đó thì `down --volumes` rồi `up --all`: dữ liệu của lát mất.
 
 ## Keycloak: realm và địa chỉ issuer
 
@@ -129,13 +147,20 @@ Script trong `deploy/postgres/init/` cũng chỉ chạy khi dữ liệu còn tr�
 | `the slice has data but deploy/compose/.env.local ... is missing` | Có dữ liệu cũ mà mất file mật khẩu; script không sinh file mới vì mật khẩu mới không mở được dữ liệu cũ | Đưa file cũ về. Không còn file cũ thì `down --volumes` rồi `up`: dữ liệu của lát mất |
 | `<tên> failed` | Container đó dừng hoặc báo không khoẻ; danh sách trạng thái in ngay phía trên. Container chạy một lần thì log của nó cũng được in | `bash scripts/slice.sh logs <tên>` |
 | `not ready within the time limit: <tên> ...` | Hết thời gian chờ. Xem [Thời gian chờ](#thời-gian-chờ) | `bash scripts/slice.sh logs <tên>`. Máy chậm thì tăng thời gian chờ: `SLICE_WAIT_SECONDS=600 bash scripts/slice.sh up` (mặc định 300 giây) |
-| `not every container could be started` | Compose không bật được một container, hoặc PostgreSQL hay Kafka không khoẻ nên container chờ nó không được bật | Đọc lỗi của Compose ngay phía trên, rồi `bash scripts/slice.sh logs <tên>` |
+| `not every container could be started` | Compose không bật được một container, hoặc PostgreSQL, Kafka hay schema registry không khoẻ nên container chờ nó không được bật | Đọc lỗi của Compose ngay phía trên, rồi `bash scripts/slice.sh logs <tên>` |
 | `... has CRLF line endings` | `.env.local` đã bị lưu lại với kiểu xuống dòng của Windows; mật khẩu sẽ dính thêm một ký tự | Đổi file về LF rồi chạy lại |
 | `seed-identity: ... has no value for: <tên>` | File bí mật thiếu biến đó; chưa có gì được đổi trong Keycloak | Chạy `bash scripts/slice.sh up`, lệnh này sinh biến còn thiếu |
 | `seed-identity: <file>: not allowed by <lược đồ>: <trường>` | Một giá trị sai khuôn dạng, ví dụ `id` không phải UUID; chưa có gì được đổi trong Keycloak | Sửa trường được nêu; số trong đường dẫn đếm từ 0 |
 | `could not log in as admin with KEYCLOAK_ADMIN_PASSWORD ...` | Mật khẩu quản trị trong file khác mật khẩu trong dữ liệu | Đưa file cũ về, hoặc `down --volumes` rồi `up` |
 | `user <tên> exists with the id ...` | Keycloak đã có người dùng cùng tên nhưng khác `id` trong dữ liệu mẫu | Sửa lại `id` trong file, hoặc `down --volumes` rồi `up` |
 | `... has <tên> more than once` | Một mật khẩu có hai dòng trong `.env.local` | Giữ dòng đang dùng, xoá dòng kia |
+
+Khi `register-schemas failed`, log của nó nêu lý do:
+
+| Log | Nghĩa | Cách xử lý |
+| --- | --- | --- |
+| `status 409` và `incompatible` | Lược đồ mới phá tương thích với một phiên bản đã đăng ký | Sửa lược đồ. Trên máy thử thì có thể `down --volumes`: dữ liệu của lát mất |
+| `status 422` | Registry không đọc được file `.proto` | Sửa file; `bash scripts/check-contracts.sh lint` chỉ ra chỗ sai |
 
 Thêm cho `up --all`:
 
@@ -154,9 +179,15 @@ Container của lần `up` hỏng vẫn còn đó để đọc log; `down` gỡ 
 
 - dựng jar và image của `up --all`, không có giới hạn;
 - tải image, không có giới hạn;
-- giữ Keycloak và `wallet-ledger` lại tới khi PostgreSQL khoẻ, và giữ `create-topics` tới khi Kafka khoẻ. Kiểm khoẻ trong `deploy/compose/infra.yaml` giới hạn khoảng này: 60 giây `start_period`, rồi một số lần thử, mỗi lần nhiều nhất `interval` cộng `timeout`. PostgreSQL là khoảng 3 phút (12 lần, 10 giây), Kafka khoảng 4 phút rưỡi (8 lần, 25 giây).
+- giữ container lại tới khi thứ nó cần đã khoẻ: Keycloak và `wallet-ledger` chờ PostgreSQL; `create-topics` và schema registry chờ Kafka; `register-schemas` chờ schema registry và `create-topics`. Kiểm khoẻ trong `deploy/compose/infra.yaml` giới hạn khoảng này: `start_period`, rồi một số lần thử, mỗi lần nhiều nhất `interval` cộng `timeout`.
 
-Khi đã có image, `up` vì vậy kết thúc sau nhiều nhất khoảng 5 phút cộng `SLICE_WAIT_SECONDS`.
+| Container | `start_period` | Số lần thử | Mỗi lần | Lâu nhất |
+| --- | --- | --- | --- | --- |
+| PostgreSQL | 60 giây | 12 | 10 giây | khoảng 3 phút |
+| Kafka | 60 giây | 8 | 25 giây | khoảng 4 phút rưỡi |
+| Schema registry, sau Kafka | 120 giây | 12 | 15 giây | khoảng 5 phút |
+
+Khi đã có image, `up` vì vậy kết thúc sau nhiều nhất khoảng 10 phút cộng `SLICE_WAIT_SECONDS`. Khi không có gì hỏng, nó xong trong một hai phút.
 
 ## Image cũ của service
 
@@ -175,3 +206,4 @@ Xoá bằng `docker image rm <mã>` theo đúng danh sách đó. Không dùng `d
 | 2026-12-26 | Windows 10 với Git Bash | `up` thoát 0 hai lần liền, lần hai không đổi gì trong Keycloak; `status` in bốn dòng `healthy` |
 | 2026-12-26 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới; `status` in năm dòng `healthy`; hai ví của `alpha` có số dư mẫu |
 | 2026-12-28 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới, rồi `up` thoát 0; `status` in năm dòng `healthy` và `create-topics` là "đã xong" |
+| 2026-12-28 | Windows 10 với Git Bash | `down --volumes` rồi `up --all` thoát 0 với schema registry, rồi `up` thoát 0; `status` in sáu dòng `healthy`, `create-topics` và `register-schemas` là "đã xong" |

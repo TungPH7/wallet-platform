@@ -29,13 +29,41 @@
     <google-java-format.version>2.0.0</google-java-format.version>
     <jacoco.version>0.8.16</jacoco.version>
     <openapi-request-validator.version>3.0.0</openapi-request-validator.version>
+    <kafka-protobuf-serializer.version>8.4.1</kafka-protobuf-serializer.version>
     <!-- Lowest accepted coverage of a module (decision 0028). Do not lower these to pass: add tests. -->
     <coverage.minimum.line>0.85</coverage.minimum.line>
     <coverage.minimum.branch>0.80</coverage.minimum.branch>
   </properties>
 
+  <!--
+    Confluent does not publish its serializers to Maven Central. Central is named too, because Maven asks the
+    repositories in this order and would otherwise ask Confluent first for every artifact.
+  -->
+  <repositories>
+    <repository>
+      <id>central</id>
+      <url>https://repo.maven.apache.org/maven2</url>
+      <snapshots>
+        <enabled>false</enabled>
+      </snapshots>
+    </repository>
+    <repository>
+      <id>confluent</id>
+      <url>https://packages.confluent.io/maven/</url>
+      <snapshots>
+        <enabled>false</enabled>
+      </snapshots>
+    </repository>
+  </repositories>
+
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <!-- Apache License 2.0, but it needs kafka-protobuf-provider: Confluent Community License (decision 0020). -->
+        <groupId>io.confluent</groupId>
+        <artifactId>kafka-protobuf-serializer</artifactId>
+        <version>${kafka-protobuf-serializer.version}</version>
+      </dependency>
       <dependency>
         <!-- Tests only: compares the answers of a service with its OpenAPI file. -->
         <groupId>com.atlassian.oai</groupId>
@@ -113,6 +141,8 @@
                 <requireFilesSize>
                   <message>${project.artifactId}: the last test run recorded no coverage (target/jacoco.exec is empty or missing). Either no test ran, or the module sets its own Surefire argLine without the JaCoCo agent of platform-parent.</message>
                   <minsize>1</minsize>
+                  <!-- Only an empty file is wrong. Unset, the rule refuses more than 10000 bytes. -->
+                  <maxsize>9223372036854775807</maxsize>
                   <files>
                     <file>${project.build.directory}/jacoco.exec</file>
                   </files>
