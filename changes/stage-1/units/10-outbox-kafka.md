@@ -13,7 +13,7 @@ title: "Đơn vị 10: outbox và phát sự kiện ra Kafka"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/30>. Kết quả CI của commit cuối xem ở pull request #30.
 
 ## What changed and why
 
