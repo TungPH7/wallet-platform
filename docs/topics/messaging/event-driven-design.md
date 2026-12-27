@@ -92,11 +92,13 @@ Hàng commit muộn được gửi muộn, không bị mất: tiến trình tìm
 
 Mỗi bản của service có một tiến trình chuyển tiếp, và chỉ bản lấy được khoá tư vấn của PostgreSQL mới gửi. Khoá sống theo giao dịch: tiến trình chết thì PostgreSQL huỷ giao dịch và nhả khoá.
 
+Có một ngoại lệ: phiên cơ sở dữ liệu đứt mà tiến trình còn sống, ví dụ khi PostgreSQL khởi động lại. Khoá đã nhả nhưng tiến trình cũ còn đang dở một lần gửi, nên trong chốc lát hai tiến trình cùng gửi. Kết quả là một bản trùng; lần đầu của mỗi sự kiện vẫn theo đúng thứ tự.
+
 ## Khi Kafka ngừng
 
 - **Chuyển tiền vẫn thành công**: lệnh chuyển không gọi Kafka. Vì vậy `readiness` của service cũng không kiểm Kafka.
 - **Sự kiện chờ trong bảng.** Mỗi chu kỳ thử lại hàng đầu tiên; không có số lần tối đa, vì bỏ cuộc là mất sự kiện.
-- **Một hàng hỏng chặn các hàng sau.** Gửi vượt lên trước sẽ phá thứ tự. Ở chặng 1 dấu hiệu là dòng `The relay of the outbox stopped its batch` trong log.
+- **Một hàng hỏng chặn các hàng sau.** Gửi vượt lên trước sẽ phá thứ tự. Ở chặng 1 dấu hiệu duy nhất là dòng `The relay of the outbox stopped its batch at event <event_id>` trong log, lặp lại ở mỗi chu kỳ với cùng một `event_id`.
 
 ## Bảng outbox được sửa
 
@@ -111,6 +113,7 @@ Hàng đã gửi ở lại trong bảng. Chưa có việc dọn chúng.
 | Cùng ghi hoặc cùng không | `transferWritesOutboxRowInSameTransaction_IT19`, `rolledBackTransferLeavesNoOutboxRow_IT19` |
 | Gửi lại lệnh không sinh sự kiện mới | `replayedTransferWritesNoSecondEvent_IT16` |
 | Nội dung và header | `relayPublishesProtobufWithHeaders_IT20` |
+| Log nêu sự kiện bị kẹt | `warningNamesTheEventThatKafkaRefuses`, `warningNamesTheEventThatCannotBeSerialized` |
 | Kafka ngừng | `transferSucceedsWhileKafkaIsDown`, `slowKafkaSendTimesOutAndRowStaysUnpublished`, `relayWaitsNoLongerThanItsOwnLimit` |
 | Chết sau khi gửi | `relayCrashAfterSendRepublishesSameEventId` |
 | Một tiến trình hoạt động | `onlyOneRelayIsActiveAtATime` |

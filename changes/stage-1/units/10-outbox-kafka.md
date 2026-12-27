@@ -10,6 +10,7 @@ title: "Đơn vị 10: outbox và phát sự kiện ra Kafka"
 - Commit:
   - `feat: publish transfer events through a transactional outbox`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 10`: liên kết pull request.
+  - `fix: name the event that holds back the outbox`: vòng sửa sau soát.
 
 ## Pull request
 
@@ -29,7 +30,7 @@ Giải thích: [Event-driven design](../../../docs/topics/messaging/event-driven
 ### Chủ dự án nên xem trước
 
 1. **Thứ tự chỉ được bảo đảm theo từng người nhận**, và chỉ cho lần xuất hiện đầu tiên của mỗi sự kiện. Giữa hai người nhận thì không. Service nghe không được dựa vào điều gì hơn thế.
-2. **Một hàng không gửi được chặn mọi hàng sau nó, của mọi tenant.** 0025 điểm 13 đã chọn như vậy. Hiện chỉ có một dòng cảnh báo trong log.
+2. **Một hàng không gửi được chặn mọi hàng sau nó, của mọi tenant.** 0025 điểm 13 đã chọn như vậy. Hiện chỉ có một dòng cảnh báo trong log, nêu `event_id` của hàng đó.
 3. **Máy chạy service biến mất mà không đóng kết nối** thì khoá ở lại tới khi PostgreSQL phát hiện, có thể hàng giờ. Trên một máy thì không gặp. Cần quyết trước khi chạy nhiều máy; cách chữa ở 0032.
 4. **Hàng đã gửi không được dọn.** Bảng `outbox_event` lớn dần.
 
@@ -116,8 +117,9 @@ Kết quả: đạt
 | --- | --- | --- | --- |
 | Chỉ các test của outbox | 996 ms | 1404 ms | 6.000 ms |
 | `verify`, lần hỏng ở một test của đơn vị 09 | 999 ms | 1008 ms | 6.000 ms |
-| `verify`, mã cuối | 1004 ms | 1010 ms | 6.000 ms |
-| `check.sh`, mã cuối | 1003 ms | 1011 ms | 6.000 ms |
+| `verify`, trước vòng sửa | 1004 ms | 1010 ms | 6.000 ms |
+| `check.sh`, trước vòng sửa | 1003 ms | 1011 ms | 6.000 ms |
+| `check.sh`, sau vòng sửa | 1004 ms | 1010 ms | 6.000 ms |
 
 Các lệnh chạy nối nhau, mỗi lệnh bắt đầu ngay sau khi sự kiện trước tới nơi, tức là ngay sau một chu kỳ quét. Vì vậy con số nằm gần một chu kỳ đầy đủ, là trường hợp gần xấu nhất khi không có hàng chờ, không phải trường hợp trung bình.
 
@@ -142,17 +144,39 @@ Phá từng chỗ, chạy các lớp test của phần đó, rồi trả về nh
 | Để listener mặc định ghi khoá vào log | `transferSucceedsWhileKafkaIsDown` |
 | Bỏ giới hạn chờ thông tin topic | `slowKafkaSendTimesOutAndRowStaysUnpublished` |
 | Bỏ giới hạn của tiến trình chuyển tiếp | `relayWaitsNoLongerThanItsOwnLimit` |
-| Bỏ giới hạn trả lời và giao của bên phát | `producerGivesUpNoLaterThanTheRelay` |
+| Bỏ giới hạn trả lời và giao của bên phát | `limitsOfTheProducerAreTheSendTimeout` |
 | `OutboxWriter` tự mở giao dịch khi không có | `eventNeedsTheTransactionOfItsTransfer` |
 | `OutboxWriter` luôn dùng giao dịch riêng | `rolledBackTransferLeavesNoOutboxRow_IT19`, `transferWritesOutboxRowInSameTransaction_IT19` |
 | Ghi sự kiện trước bút toán | `eventIsNumberedWhenTheTransferBeforeItHasCommitted` |
 | Ghi sự kiện cả khi gửi lại lệnh | `replayedTransferWritesNoSecondEvent_IT16` |
 
-Lần đầu, ba chỗ không làm test nào hỏng: ghi sự kiện trước bút toán, bỏ giới hạn của tiến trình chuyển tiếp, và bỏ giới hạn của bên phát. Chỗ đầu tiên là nền của bảo đảm thứ tự, và test có nhiều lệnh tranh chấp không bắt được nó. Ba test `eventIsNumberedWhenTheTransferBeforeItHasCommitted`, `relayWaitsNoLongerThanItsOwnLimit`, `producerGivesUpNoLaterThanTheRelay` được thêm vì vậy.
+Lần đầu, ba chỗ không làm test nào hỏng: ghi sự kiện trước bút toán, bỏ giới hạn của tiến trình chuyển tiếp, và bỏ giới hạn của bên phát. Chỗ đầu tiên là nền của bảo đảm thứ tự, và test có nhiều lệnh tranh chấp không bắt được nó. Ba test `eventIsNumberedWhenTheTransferBeforeItHasCommitted`, `relayWaitsNoLongerThanItsOwnLimit`, `limitsOfTheProducerAreTheSendTimeout` được thêm vì vậy.
 
 Với `slice.sh`, `scripts/test/slice.test.sh` hỏng ở mỗi chỗ phá sau: script trước đơn vị này; coi mọi mã thoát của container chạy một lần là đạt; không in log của container hỏng; coi container đã dừng là sẵn sàng.
 
 Không phá được để kiểm: gộp lấy khoá và đọc hàng vào một câu lệnh. Lỗi của nó cần hai tiến trình lệch nhau trong một khoảng rất ngắn; lý do giữ hai câu lệnh nằm ở 0032, chưa có test.
+
+### Vòng sửa sau soát
+
+Vòng soát thấy dòng cảnh báo khi outbox bị kẹt không nêu sự kiện nào, trừ khi chính tiến trình chuyển tiếp hết giờ chờ, trong khi trang Kafka nói là có. Test được viết trước và hỏng trên mã cũ:
+
+```text
+$ mise exec -- mvn -pl services/wallet-ledger -am test -Dtest=OutboxRelayTest -Dsurefire.failIfNoSpecifiedTests=false
+Tests run: 14, Failures: 2, Errors: 0, Skipped: 0
+warningNamesTheEventThatKafkaRefuses: ... stopped its batch and starts again in PT1S: ...RecordTooLargeException: The message is 2100204 bytes ...
+warningNamesTheEventThatCannotBeSerialized: ... stopped its batch and starts again in PT1S: java.lang.IllegalStateException: no schema
+```
+
+Dòng cảnh báo nay nêu `event_id` với mọi lỗi từ lúc tuần tự hoá tới lúc ghi `published_at`; khoá và nội dung không có trong đó:
+
+```text
+$ mise exec -- mvn -pl services/wallet-ledger -am test -Dtest='OutboxRelayTest,EventDeliveryTest,TransferOutboxTest' -Dsurefire.failIfNoSpecifiedTests=false
+Tests run: 22, Failures: 0, Errors: 0, Skipped: 0
+... stopped its batch at event e74ae7ed-808d-412c-aed5-2a82e8603dc9 and starts again in PT1S: ...RecordTooLargeException: The message is 1300204 bytes ...
+... stopped its batch at event 0229b33c-3eb1-4f2c-8caf-80408c2cd243 and starts again in PT1S: java.lang.IllegalStateException: no schema
+```
+
+Tài liệu cũng được sửa ở ba chỗ nói quá: hai tiến trình có thể cùng gửi trong chốc lát khi phiên cơ sở dữ liệu đứt mà tiến trình còn sống; bên phát có thể còn làm tiếp thêm khoảng một `send-timeout` sau khi tiến trình chuyển tiếp bỏ cuộc; Kafka dừng thì lần gửi vẫn chạy hết giới hạn thời gian.
 
 ### Chạy trong lát
 
@@ -203,11 +227,16 @@ Container `create-topics` kết thúc ngay nên không thêm mức dùng lâu d�
 
 ### Độ phủ
 
-Ngưỡng: 85% dòng, 80% nhánh. `wallet-ledger`: 920/937 dòng (98,2%), 279/290 nhánh (96,2%), theo target `coverage` của Nx.
+Ngưỡng: 85% dòng, 80% nhánh. `wallet-ledger`: 921/940 dòng (98,0%), 280/292 nhánh (95,9%), theo target `coverage` của Nx.
 
 ### Toàn bộ kiểm tra
 
-`bash scripts/check.sh` chạy một lần trên mã cuối, thoát 0. Nx lấy 65 trong 131 task từ bộ đệm; test của sổ cái chạy thật trong lần này.
+| Lần | Kết quả |
+| --- | --- |
+| Trước vòng sửa | `bash scripts/check.sh` thoát 0. Nx lấy 65 trong 131 task từ bộ đệm |
+| Sau vòng sửa | `bash scripts/check.sh` thoát 0. Nx lấy 69 trong 131 task từ bộ đệm; sổ cái có 356 test, 0 hỏng, 0 lỗi |
+
+Test của sổ cái chạy thật trong cả hai lần. Sau lần thứ hai chỉ bản ghi này đổi.
 
 ### Một test của đơn vị 09 hỏng một lần
 
@@ -215,8 +244,9 @@ Trong lần `verify` đầy đủ đầu tiên, `slowKeyFetchReturnsDependencyTi
 
 - **Điều log cho thấy**: lời gọi Keycloak của yêu cầu đó chỉ bắt đầu khoảng 2 giây sau khi client gửi. Lúc ấy khoảng nghỉ 2 giây mà test đặt đã hết, nên service gọi lại Keycloak và chờ thêm 1 giây.
 - **Điều chưa biết**: vì sao có 2 giây đó. Máy có lúc quá tải vì công việc khác, nhưng chưa chứng minh được đó là nguyên nhân.
-- **Vì sao không cho là do đơn vị này**: tiến trình chuyển tiếp không chạy trong ứng dụng của test đó, và đường đi của yêu cầu không có mã mới. Đây là suy luận; chưa chạy đối chứng trên `main`.
+- **Vì sao không cho là do đơn vị này**: tiến trình chuyển tiếp không chạy trong ứng dụng của test đó, và đường đi của yêu cầu không có mã mới. Đây là suy luận.
 - **Chạy lại**: test đó đạt 5 trên 5 lần khi chạy riêng, và đạt trong hai lần chạy đầy đủ sau (`verify`, `check.sh`).
+- **Đối chứng do vòng soát độc lập chạy**: `verify` đầy đủ đạt 2 trên 2 lần trên `main` ở commit `dbbfe83` và 2 trên 2 lần trên nhánh này. Riêng test đó đạt 40 trên 40 lần ở mỗi bên. Lần 3,09 giây không lặp lại, nên nguyên nhân vẫn chưa biết.
 
 Không sửa test hay mức thời gian của nó.
 

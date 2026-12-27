@@ -18,9 +18,10 @@ class OutboxConfiguration {
         factory.updateConfigs(
             Map.of(
                 // Kafka limits three waits of a send separately: for the metadata of the topic, for
-                // one answer, and for the confirmation, repeated requests included. None may be
-                // longer than the limit of the relay, or the producer goes on with an event that
-                // the relay has given up.
+                // one answer, and for the confirmation, repeated requests included. Its defaults
+                // are far longer than the limit of the relay. The first and the last follow each
+                // other, so after the relay has given up, the producer can still go on for about
+                // one more send-timeout and deliver the event. It is then a repeated one.
                 ProducerConfig.MAX_BLOCK_MS_CONFIG, limit,
                 ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, limit,
                 ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, limit,

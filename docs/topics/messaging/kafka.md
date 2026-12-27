@@ -70,7 +70,7 @@ Một lần gửi có thể chờ ở ba chỗ. Mặc định của thư viện 
 | `request.timeout.ms` | Câu trả lời của một yêu cầu | 30 giây | `send-timeout` |
 | `delivery.timeout.ms` | Kết quả cuối, gồm cả các lần thư viện tự gửi lại | 2 phút | `send-timeout` |
 
-Hai giới hạn đầu và cuối có thể cộng dồn, nên tiến trình chuyển tiếp còn tự chờ không quá `send-timeout` (mặc định 5 giây) cho cả lần gửi. `linger.ms` đặt bằng 0: tiến trình chờ từng message, nên chờ gom thêm chỉ làm chậm.
+Giới hạn đầu tính trong lúc gọi `send()`, giới hạn cuối tính từ lúc `send()` trả về, nên hai khoảng cộng dồn. Vì vậy tiến trình chuyển tiếp còn tự chờ không quá `send-timeout` (mặc định 5 giây) cho cả lần gửi. Sau khi nó bỏ cuộc, bên phát có thể còn làm tiếp thêm khoảng một `send-timeout` nữa và vẫn giao được message; khi đó lần gửi lại là bản trùng. `linger.ms` đặt bằng 0: tiến trình chờ từng message, nên chờ gom thêm chỉ làm chậm.
 
 ## Bên phát idempotent
 
@@ -78,13 +78,19 @@ Mặc định bên phát đánh số message để broker bỏ bản trùng do *
 
 ## Log không chứa khoá và nội dung
 
-Khi gửi hỏng, listener mặc định của Spring Kafka ghi khoá của message vào log. Khoá có số ví, nên service thay listener đó bằng một listener không làm gì; tiến trình chuyển tiếp tự ghi một dòng có `event_id` và lý do.
+Khi gửi hỏng, listener mặc định của Spring Kafka ghi khoá của message vào log. Khoá có số ví, nên service thay listener đó bằng một listener không làm gì; tiến trình chuyển tiếp tự ghi một dòng cảnh báo:
+
+```text
+The relay of the outbox stopped its batch at event <event_id> and starts again in PT1S: <lỗi gốc>
+```
+
+Dòng này có `event_id` với mọi lỗi từ lúc tuần tự hoá sự kiện tới lúc ghi xong `published_at`, kể cả lỗi do Kafka báo. Lỗi xảy ra khi chưa đọc được hàng nào, như mất cơ sở dữ liệu, thì chỗ đó là `before its next event`. Từ `event_id` tìm được hàng trong `outbox_event`.
 
 ## Test
 
 [LedgerKafka](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerKafka.java) bật Kafka thật từ `KAFKA_IMAGE`. Hai cách làm hỏng nó cho hai kết quả khác nhau:
 
-- **Dừng container**: kết nối bị đóng, client biết ngay là không nối được.
+- **Dừng container**: kết nối bị đóng, và client biết ngay là không nối được. Lần gửi thì không hỏng ngay: bên phát tiếp tục thử nối lại, nên lần gửi vẫn kéo dài tới `send-timeout`.
 - **Tạm dừng container** (`docker pause`): kết nối còn mở mà không ai trả lời. Chỉ giới hạn thời gian mới kết thúc được lần gửi.
 
 Client của test đi qua một proxy, vì container bật lại nhận cổng mới trên máy.

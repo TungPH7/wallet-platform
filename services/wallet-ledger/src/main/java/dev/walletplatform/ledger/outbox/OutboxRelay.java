@@ -8,6 +8,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +31,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * instances of the service can run; only the one that holds the lock sends. When a process dies,
  * PostgreSQL ends its transaction and with it the lock, and at most the one row that was being sent
  * is sent again.
+ *
+ * <p>When only the database session ends and the process lives, another relay can get the lock
+ * while this one is still in its send. That row is then sent twice, too.
  *
  * <p>A row that cannot be sent ends the cycle, and the next cycle starts with the same row.
  */
@@ -103,22 +107,30 @@ class OutboxRelay implements SmartLifecycle {
 
   /** Sends at most one batch. Never throws: an exception would end the schedule without a word. */
   void runCycle() {
+    var current = new AtomicReference<UUID>();
     try {
       var sent = 0;
-      while (sent < settings.batchSize() && !stopping && sendNext()) {
+      while (sent < settings.batchSize() && !stopping && sendNext(current)) {
         sent++;
       }
     } catch (RuntimeException | Error e) {
       log.warn(
-          "The relay of the outbox stopped its batch and starts again in {}: {}",
+          "The relay of the outbox stopped its batch {} and starts again in {}: {}",
+          // An event that cannot be sent holds back all the others, and this line is the only sign.
+          current.get() == null ? "before its next event" : "at event " + current.get(),
           settings.pollInterval(),
           String.valueOf(NestedExceptionUtils.getMostSpecificCause(e)));
       log.debug("Why the relay stopped its batch", e);
     }
   }
 
-  /** False when there is nothing to send, or another relay has the lock. */
-  private boolean sendNext() {
+  /**
+   * False when there is nothing to send, or another relay has the lock.
+   *
+   * @param current receives the id of the event, for the log; an exception may not know it
+   */
+  private boolean sendNext(AtomicReference<UUID> current) {
+    current.set(null);
     return Boolean.TRUE.equals(
         transaction.execute(status -> {
           if (!lock()) {
@@ -126,6 +138,7 @@ class OutboxRelay implements SmartLifecycle {
           }
           var next = nextUnsent();
           next.ifPresent(row -> {
+            current.set(row.eventId());
             send(row);
             markPublished(row);
           });
@@ -170,14 +183,12 @@ class OutboxRelay implements SmartLifecycle {
       var rest = settings.sendTimeout().minusNanos(System.nanoTime() - start);
       confirmation.get(rest.toNanos(), TimeUnit.NANOSECONDS);
     } catch (ExecutionException e) {
-      throw new KafkaException("Kafka did not take event " + row.eventId(), e.getCause());
+      throw new KafkaException("Kafka did not take the event", e.getCause());
     } catch (TimeoutException e) {
-      throw new KafkaException(
-          "Kafka did not confirm event %s within %s"
-              .formatted(row.eventId(), settings.sendTimeout()));
+      throw new KafkaException("No confirmation from Kafka within " + settings.sendTimeout());
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new KafkaException("Interrupted while sending event " + row.eventId(), e);
+      throw new KafkaException("Interrupted while sending", e);
     }
   }
 

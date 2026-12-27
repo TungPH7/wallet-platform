@@ -12,6 +12,7 @@ import dev.walletplatform.ledger.posting.TestLedger.Wallet;
 import dev.walletplatform.ledger.transfer.TransferCommand;
 import dev.walletplatform.ledger.transfer.TransferResult;
 import dev.walletplatform.ledger.transfer.TransferService;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +30,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
@@ -40,6 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * The relay on a real database and a real Kafka. The relay of the application waits for a day; each
  * test makes relays of its own, and runs their cycles by hand unless it is about their timing.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class OutboxRelayTest {
 
   private static final Duration SEND_TIMEOUT = Duration.ofSeconds(1);
@@ -230,14 +235,72 @@ class OutboxRelayTest {
     assertThat(outbox.published()).isEmpty();
   }
 
-  /** Otherwise it could deliver an event long after the relay has begun to send it again. */
+  /**
+   * With the defaults of Kafka the producer could deliver an event minutes after the relay has
+   * given it up. Two of the limits follow each other, so it can still go on for one more
+   * send-timeout.
+   */
   @Test
-  void producerGivesUpNoLaterThanTheRelay() {
+  void limitsOfTheProducerAreTheSendTimeout() {
     var limit = (int) SEND_TIMEOUT.toMillis();
     assertThat(producers().getConfigurationProperties())
         .containsEntry("max.block.ms", limit)
         .containsEntry("request.timeout.ms", limit)
         .containsEntry("delivery.timeout.ms", limit);
+  }
+
+  /**
+   * An event that cannot be sent holds back all the others, and the warning is the only sign of it.
+   * So it names the event, also when Kafka is the one that reports the failure.
+   */
+  @Test
+  void warningNamesTheEventThatKafkaRefuses(CapturedOutput output) {
+    var tooLong = "who-paid-whom".repeat(100_000).getBytes(StandardCharsets.UTF_8);
+    client
+        .sql(
+            """
+            INSERT INTO outbox_event (id, event_id, tenant_id, event_type, message_key, payload)
+            VALUES (:id, :eventId, :tenant, 'type', :key, :payload)
+            """)
+        .param("id", UUID.randomUUID())
+        .param("eventId", UUID.randomUUID())
+        .param("tenant", tenant)
+        .param("key", tenant + ":0000000002")
+        .param("payload", tooLong)
+        .update();
+    write("0000000002", 1);
+    var ids = outbox.eventIds();
+    var relay = relay(observed());
+
+    relay.runCycle();
+    relay.runCycle();
+
+    assertThat(outbox.published()).isEmpty();
+    assertThat(warnings(output))
+        .hasSize(2)
+        .allSatisfy(
+            line -> assertThat(line).contains(ids.get(0)).contains("RecordTooLargeException"));
+    assertThat(output.getAll()).doesNotContain(tenant).doesNotContain("who-paid-whom");
+  }
+
+  @Test
+  void warningNamesTheEventThatCannotBeSerialized(CapturedOutput output) {
+    write("0000000002", 2);
+    var ids = outbox.eventIds();
+    var observed = observed();
+    TransferEventSerializer broken =
+        payload -> {
+          throw new IllegalStateException("no schema");
+        };
+
+    relay(observed, broken, settings().batchSize(), settings().sendTimeout()).runCycle();
+
+    assertThat(observed.calls).isEmpty();
+    assertThat(outbox.published()).isEmpty();
+    assertThat(warnings(output))
+        .singleElement()
+        .satisfies(line -> assertThat(line).contains(ids.get(0)).contains("no schema"));
+    assertThat(output.getAll()).doesNotContain(tenant);
   }
 
   /** The connection of the relay dies after Kafka has the message and before the row is marked. */
@@ -406,12 +469,21 @@ class OutboxRelayTest {
   }
 
   private OutboxRelay relay(ObservedKafka sender, int batchSize, Duration sendTimeout) {
+    var serializer = application.getBean(TransferEventSerializer.class);
+    return relay(sender, serializer, batchSize, sendTimeout);
+  }
+
+  private OutboxRelay relay(
+      ObservedKafka sender,
+      TransferEventSerializer serializer,
+      int batchSize,
+      Duration sendTimeout) {
     var relay =
         new OutboxRelay(
             client,
             transactions,
             sender,
-            application.getBean(TransferEventSerializer.class),
+            serializer,
             new OutboxProperties(settings().topic(), POLL_INTERVAL, batchSize, sendTimeout));
     relays.add(relay);
     return relay;
@@ -439,6 +511,14 @@ class OutboxRelayTest {
             .query(Boolean.class)
             .list();
     assertThat(ended).containsExactly(true);
+  }
+
+  private static List<String> warnings(CapturedOutput output) {
+    return output
+        .getAll()
+        .lines()
+        .filter(line -> line.contains("The relay of the outbox stopped its batch"))
+        .toList();
   }
 
   private static boolean aStatementWaitsForALock() {
