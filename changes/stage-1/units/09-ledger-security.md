@@ -216,15 +216,14 @@ Ngưỡng: 85% dòng, 80% nhánh. `wallet-ledger`: 779/792 dòng (98,4%), 256/26
 
 ### Toàn bộ kiểm tra
 
-Ở vòng sửa, `bash scripts/check.sh` thoát 1 cả hai lần trên máy, vì cùng một lý do: Keycloak không khởi động xong trong 180 giây khi máy quá tải.
+Ở vòng sửa, `bash scripts/check.sh` chạy ba lần trên máy:
 
-```text
-NX   124 tasks: 122 succeeded, 109 cached, 2 failed
-nx run @wallet-platform/test-support:test   Error: Keycloak did not start: URL /health/ready not accessible after 180000ms
-nx run @wallet-platform/deploy:test         Error: Keycloak did not start: URL /health/ready not accessible after 180000ms
-```
+| Lần | Kết quả |
+| --- | --- |
+| 1, 2 | Thoát 1. Trong 124 task của Nx, 122 đạt; test của `@wallet-platform/test-support` và `@wallet-platform/deploy` hỏng vì Keycloak không khởi động xong trong 180 giây khi máy quá tải |
+| 3 | Thoát 0, sau khi hai bộ test đó được chạy riêng từng bộ và đạt đủ 7 và 29 test |
 
-Hai gói đó không có thay đổi nào ở đơn vị này. Mọi task khác của Nx, gồm toàn bộ test của sổ cái, đạt. Các bước còn lại của `check.sh` được chạy từng bước bằng tay, đều thoát 0: spotless, `docs:check`, C4, trang web tài liệu, ShellCheck, test của script, độ phủ, giá trị viết cứng. Kết luận cho cả hai gói trên là lần chạy `check` của CI trên commit cuối của pull request #29.
+Lần 3 lấy kết quả test từ bộ đệm của Nx, vì mã không đổi từ các lần trước. CI không chạy lại hai bộ đó: Nx không coi chúng bị ảnh hưởng bởi thay đổi này.
 
 ### Chưa chạy, chưa xác nhận
 
