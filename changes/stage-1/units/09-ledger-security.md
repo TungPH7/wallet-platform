@@ -191,7 +191,7 @@ Test của vòng sửa được viết trước. Chạy trên mã cũ, các test
 
 Đợt chờ đầu tiên dài hơn giới hạn vì các yêu cầu đã dồn lại còn phải được trả lời. `TenantTokensTest` chạy lặp 15 lần, đều đạt. Sau các vòng lặp, mã chính không đổi; test có thêm `inventedKeysWaitForTheIntervalAgainAfterAFailure`, và mức cho phép của đợt chờ đầu tiên đổi từ 4 giây thành 5 giây kèm điều kiện chỉ có một lời gọi.
 
-Bản đầu của `hangingKeysOfOneTenantDoNotSlowTheOthers` có lúc vượt mức 1 giây. Lấy mẫu ngăn xếp của luồng chậm thì thấy nó chờ PostgreSQL, không chờ khoá. Test nay dùng một yêu cầu cần token mà không cần cơ sở dữ liệu, và các client không tới cùng một lúc. Mức 1 giây giữ nguyên.
+Bản đầu của `hangingKeysOfOneTenantDoNotSlowTheOthers` có lúc vượt mức 1 giây. Lấy mẫu ngăn xếp của luồng chậm thì thấy nó chờ PostgreSQL, không chờ khoá. Lần chờ lấy mẫu được dài 629 ms; với các lần dài hơn 1 giây, nguyên nhân này là suy ra. Test nay dùng một yêu cầu cần token mà không cần cơ sở dữ liệu, và các client không tới cùng một lúc. Mức 1 giây giữ nguyên.
 
 ### Chạy trong lát
 

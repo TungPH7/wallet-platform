@@ -92,7 +92,7 @@ Mặc định 5 giây vì: Keycloak treo thì mỗi tenant chỉ giữ một lu�
 
 ### Cách có sẵn làm được tới đâu
 
-Đã thử trên chính sổ cái, giới hạn đặt 1 giây:
+Hai dòng đầu được thử trên chính sổ cái. Hai dòng về 20 yêu cầu đến từ một phép thử riêng với bộ đệm của Nimbus, không qua sổ cái: nguồn khoá là giả lập và hỏng sau 1 giây.
 
 | Điểm | `oauth2ResourceServer()` và bộ đệm có sẵn |
 | --- | --- |
@@ -113,7 +113,8 @@ Loại token introspection, vì mỗi yêu cầu của ví thành một lời g�
 
 - Good, because thêm tenant chỉ là thêm vào file tenant.
 - Good, because Keycloak treo ở một tenant không làm chậm tenant khác, trừ đợt chờ đầu tiên ở dòng dưới.
-- Bad, because lần đầu Keycloak treo, chưa ai biết điều đó: mọi yêu cầu cần khoá cùng chờ. Đủ nhiều yêu cầu thì mọi luồng bận, và cả tenant khác lẫn điểm kiểm khoẻ chậm khoảng một `fetch-timeout` cộng thời gian trả lời số yêu cầu đã dồn lại, một lần cho mỗi sự cố.
+- Bad, because lần đầu Keycloak treo, chưa ai biết điều đó: mọi yêu cầu cần khoá cùng chờ. Đủ nhiều yêu cầu thì mọi luồng bận, và cả tenant khác lẫn điểm kiểm khoẻ chậm khoảng một `fetch-timeout` cộng thời gian trả lời số yêu cầu đã dồn lại, một lần cho mỗi sự cố. Mỗi lần treo mới là một sự cố: tải được khoá thì service quên lần hỏng trước, nên Keycloak lúc chạy lúc treo sẽ gây lại đợt chờ này mỗi lần.
+- Bad, because Keycloak chậm mà vẫn trả lời trong `fetch-timeout` thì không tính là hỏng, nên không có khoảng nghỉ. Khi có token bịa, mỗi lần tải lại (mỗi `key-refresh-interval`) có thể giữ các luồng xử lý tới khi có câu trả lời, lâu nhất một `fetch-timeout`; trước khi có `key-retry-pause` cũng vậy. Phép thử của người soát, không phải test trong repo, với câu trả lời sau 1,5 giây và 400 client: tenant kia mất 1293 và 1001 ms ở 2 trong 3 lần tải lại.
 - Bad, because sau khi Keycloak khoẻ lại, người dùng của tenant đó còn có thể nhận 503 thêm tối đa một `key-retry-pause` và thời gian của lời gọi lại.
 - Bad, because service có một lớp đồng thời tự viết (`TenantKeys`), phải tự kiểm khi nâng thư viện.
 - Bad, because token đã cấp còn dùng được tới `exp`, dù người dùng đã bị khoá trong Keycloak.
