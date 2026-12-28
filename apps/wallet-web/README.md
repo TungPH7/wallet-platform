@@ -36,7 +36,7 @@ Câu chữ của mã lỗi đến từ `@wallet-platform/platform-support`, khô
 - **Gọi API bằng `apiFetch(path, init)`.** Nó tự thêm tenant, token và ngôn ngữ, và làm mới token. Lỗi trên đường đi cũng là một câu trả lời có `code`, như lỗi của API: `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`, `DEPENDENCY_TIMEOUT`.
 - **Đừng bắt lỗi quanh `apiFetch`.** Không có phiên thì nó gọi `redirect()` của Next.js, và hàm này hoạt động bằng cách ném lỗi.
 - **Không dùng `fetch` để gọi cổng:** `fetch` của Node bỏ qua header `Host`.
-- **Không `GET` nào được đổi trạng thái:** cookie phiên đi kèm khi một site khác dẫn trình duyệt tới đây.
+- **Không `GET` nào được đổi trạng thái:** cookie phiên đi kèm khi một site khác dẫn trình duyệt tới đây. Chỉ có hai ngoại lệ, là hai bước đăng nhập: `/auth/login` ghi cookie của lần đăng nhập, `/auth/callback` mở phiên. `state` canh bước mở phiên: chỉ nhận câu trả lời cho lần đăng nhập mà chính trình duyệt đó đã bắt đầu.
 - **Server Action hoặc Route Handler nào đổi trạng thái thì gọi `assertSameOrigin()` ở dòng đầu**, dù `proxy.ts` đã kiểm.
 - **Route Handler nằm ngoài `src/app/[locale]/`** không có ngôn ngữ đang chọn; ở đó `apiFetch` dùng tiếng Việt.
 - **Dẫn tới `/auth/login` bằng thẻ `<a>`, không bằng `Link`:** `Link` tải trước địa chỉ đó và bắt đầu một lần đăng nhập.

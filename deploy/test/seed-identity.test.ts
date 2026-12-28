@@ -202,7 +202,7 @@ test(
     expect(run.status, run.output).toBe(0);
     const client = await walletWebOf('alpha');
     expect(client.redirectUris).toEqual(['https://alpha.localhost/auth/callback']);
-    expect(client.attributes['post.logout.redirect.uris']).toBe('https://alpha.localhost/');
+    expect(client.attributes['post.logout.redirect.uris']).toBe('-');
     expect(client.secret === secrets.get('WALLET_WEB_CLIENT_SECRET'), 'the secret is the one in the file').toBe(true);
 
     const statusFor = async (redirectUri: string): Promise<number> => {
@@ -232,6 +232,37 @@ test(
     ]) {
       expect(await statusFor(refused), refused).toBe(400);
     }
+  },
+  KEYCLOAK_HOOK_TIMEOUT_MS,
+);
+
+test(
+  'noAddressIsAcceptedAfterLogoutEvenInARealmSeededBefore',
+  async () => {
+    const port = /^WALLET_WEB_PORT=(\d+)$/m.exec(readFileSync(join(ROOT, 'deploy/versions.env'), 'utf8'))?.[1];
+    const home = `http://alpha.localhost:${port}/`;
+    const statusFor = async (address: string): Promise<number> => {
+      const query = new URLSearchParams({ client_id: 'wallet-web', post_logout_redirect_uri: address });
+      const logout = `${keycloak.baseUrl}/realms/alpha/protocol/openid-connect/logout?${query}`;
+      return (await fetch(logout, { redirect: 'manual' })).status;
+    };
+    // What the script registered before.
+    const { id, attributes, ...client } = await walletWebOf('alpha');
+    const old = { ...client, id, attributes: { ...attributes, 'post.logout.redirect.uris': home } };
+    await adminApi(keycloak, adminPath('alpha', 'clients', id), { method: 'PUT', body: old });
+    expect(await statusFor(home)).toBe(302);
+
+    const run = seed();
+    expect(run.status, run.output).toBe(0);
+    const corrected = await walletWebOf('alpha');
+    expect(corrected.attributes['post.logout.redirect.uris']).toBe('-');
+    // The address after login too: Keycloak falls back to it when the attribute is empty.
+    for (const refused of [home, ...corrected.redirectUris]) expect(await statusFor(refused), refused).toBe(400);
+
+    const second = seed();
+    expect(second.status, second.output).toBe(0);
+    expect(second.output).not.toMatch(/set the/);
+    expect(await walletWebOf('alpha')).toEqual(corrected);
   },
   KEYCLOAK_HOOK_TIMEOUT_MS,
 );

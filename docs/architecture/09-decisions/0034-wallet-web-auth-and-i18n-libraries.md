@@ -72,6 +72,8 @@ Phiên của ứng dụng kết thúc trước, rồi mới tới lời gọi n�
 - log có một dòng `Keycloak: <mã lỗi>`;
 - phiên ở Keycloak sống tới khi hết hạn. Ứng dụng không tự thử lại.
 
+Với một token hỏng, đã hết hạn, hoặc thuộc phiên không còn, `/revoke` vẫn trả 200, và `openid-client` chỉ xem mã trạng thái. Lần đăng xuất đó vì vậy được coi là trọn vẹn.
+
 ### Phiên: ở server, cookie chỉ giữ tên phiên
 
 Token nằm trong bộ nhớ của tiến trình. Cookie chứa một mã ngẫu nhiên, được mã hoá và ký bằng `WALLET_WEB_SESSION_SECRET`.
@@ -148,7 +150,7 @@ Turbopack đóng gói cả gói workspace, kể cả khi gói đó nằm trong `
 - Good, because địa chỉ nội bộ và địa chỉ công khai của Keycloak tách nhau ngay trong cấu hình của client.
 - Bad, because luồng đăng nhập là mã của dự án, khoảng ba file. Một thư viện đăng nhập trọn gói sẽ lo phần này.
 - Bad, because khi realm có thêm một ứng dụng dùng chung phiên đăng nhập, đăng xuất ở ví không kết thúc phiên chung: lần đăng nhập tới sẽ không hỏi mật khẩu. Lúc đó phải xét lại cách đăng xuất.
-- Bad, because việc thu hồi refresh token kết thúc cả phiên là hành vi của Keycloak, không phải điều RFC 7009 đòi. Nâng cấp Keycloak thì phải thử lại.
+- Bad, because việc thu hồi refresh token kết thúc cả phiên là hành vi của Keycloak, không phải điều RFC 7009 đòi. Nâng cấp Keycloak thì phải thử lại: test của ứng dụng dùng Keycloak giả, nên chỉ `logoutEndsTheSession` của Task 19 (`changes/stage-1/plan.md`), chạy trên lát, sẽ tự báo. Test đó phải đòi trang đăng nhập hỏi lại mật khẩu.
 - Bad, because phiên mất khi khởi động lại, và ứng dụng chạy một bản sao cho tới khi có kho chung.
 - Bad, because trang không tìm thấy được Next.js gửi dưới dạng dữ liệu để trình duyệt dựng; tắt JavaScript thì trang đó trống. Mã trạng thái vẫn là 404.
 - Bad, because rewrite của Next.js tự gọi chính nó mãi khi `next start` nhận `--hostname 127.0.0.1`: Next.js đổi địa chỉ đó thành `localhost` ở một chỗ và không đổi ở chỗ kia. Dockerfile không đặt `--hostname`.
@@ -191,7 +193,7 @@ Test trong `apps/wallet-web`: `src/auth/sign-in.test.ts` (chữ ký, `iss`, `sta
 Đọc ngày 2026-12-29:
 
 - Next.js: [xác thực](https://nextjs.org/docs/app/guides/authentication), [đa ngôn ngữ](https://nextjs.org/docs/app/guides/internationalization), [bảo mật dữ liệu](https://nextjs.org/docs/app/guides/data-security), [Server Actions](https://nextjs.org/docs/app/guides/server-actions), [proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy), [serverExternalPackages](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverExternalPackages), [telemetry](https://nextjs.org/telemetry). Việc so `Origin`: hàm `handleAction` trong `dist/server/app-render/action-handler.js` của `next` 16.5.3. Việc đổi `127.0.0.1`: `dist/server/web/next-url.js` và `dist/server/lib/router-utils/resolve-routes.js`.
-- Điểm đăng xuất và điểm thu hồi token: <https://www.keycloak.org/securing-apps/oidc-layers>, mục "Logout endpoint" và "Token Revocation endpoint"; RFC 7009, <https://www.rfc-editor.org/rfc/rfc7009.html>; hàm `revokeToken` trong `DefaultRefreshTokenProvider.java` của Keycloak 26.8.4. "Login timeout": `docs/documentation/server_admin/topics/sessions/timeouts.adoc` trong <https://github.com/keycloak/keycloak>, thẻ 26.8.4.
+- Điểm đăng xuất và điểm thu hồi token: <https://www.keycloak.org/securing-apps/oidc-layers>, mục "Logout endpoint" và "Token Revocation endpoint"; RFC 7009, <https://www.rfc-editor.org/rfc/rfc7009.html>; hàm `revokeToken` trong `DefaultRefreshTokenProvider.java` của Keycloak 26.8.4. Trả 200 cho token không nhận: hàm `checkToken` và phần kiểm phiên trong [`TokenRevocationEndpoint.java`](https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/protocol/oidc/endpoints/TokenRevocationEndpoint.java), RFC 7009 mục 2.2, và hàm `processRevocationResponse` của `oauth4webapi` 3.8.9, thư viện mà `openid-client` dùng. "Login timeout": `docs/documentation/server_admin/topics/sessions/timeouts.adoc` trong <https://github.com/keycloak/keycloak>, thẻ 26.8.4.
 - Mã lỗi được ghi vào log: RFC 6749 mục 4.1.2.1 và 5.2, RFC 7009 mục 2.2.1, OpenID Connect Core 1.0 mục 3.1.2.6.
 - `openid-client`: <https://github.com/panva/openid-client>, và `build/index.d.ts` của bản 6.9.1.
 - `iron-session`: <https://github.com/vvo/iron-session>.

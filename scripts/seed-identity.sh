@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Seeds a running Keycloak: the sample users with their passwords, and the secret and return addresses of
+# Seeds a running Keycloak: the sample users with their passwords, and the secret and return address of
 # the wallet web client. The realms must be there already (deploy/keycloak/realms/).
 #
 # Usage: bash scripts/seed-identity.sh local
@@ -140,15 +140,16 @@ seed_client() {
   id="$(json '.[0].id // ""' <<<"$found")"
   [ -n "$id" ] || fail "$tenant: the realm has no client $client_id"
   current="$(json '.[0]' <<<"$found")"
-  # One address each. After login CALLBACK_PATH of apps/wallet-web/src/auth/paths.ts, after logout the home page.
+  # After login one address, CALLBACK_PATH of apps/wallet-web/src/auth/paths.ts. After logout none, which Keycloak
+  # writes as "-": without a value it would accept the address after login (docs/topics/identity-security/keycloak.md).
   wanted="$(SECRET="$(secret WALLET_WEB_CLIENT_SECRET)" ORIGIN="$origin" json '.[0] |
     .secret = strenv(SECRET) |
     .redirectUris = [strenv(ORIGIN) + "/auth/callback"] |
-    .attributes["post.logout.redirect.uris"] = strenv(ORIGIN) + "/"' <<<"$found")"
+    .attributes["post.logout.redirect.uris"] = "-"' <<<"$found")"
   if [ "$current" != "$wanted" ]; then
     url="$(realm_url "$tenant" clients "$id")"
     admin_api PUT "$url" "$wanted" >/dev/null
-    say "$tenant: set the secret and the return addresses of $client_id under $origin/"
+    say "$tenant: set the secret and the return address of $client_id under $origin/, and no address after logout"
   fi
 }
 

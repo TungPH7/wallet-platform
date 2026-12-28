@@ -10,6 +10,7 @@ title: "Đơn vị 16a: Ứng dụng ví, hai ngôn ngữ và đăng nhập"
 - Commit:
   - `feat: add wallet web app with server-side login and two languages`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 16a`: liên kết pull request.
+  - `fix: register no after-logout address for the wallet web client`: địa chỉ sau đăng xuất, và câu chữ mà vòng soát lại nêu.
 
 ## Pull request
 
@@ -21,7 +22,7 @@ Người dùng mẫu nay đăng nhập được vào ứng dụng ví bằng tr�
 
 - **`apps/wallet-web`** là ứng dụng Next.js mới. Server của nó giữ token; trình duyệt chỉ có một cookie đã mã hoá, mang tên của phiên. `getSession()`, `apiFetch()` và `assertSameOrigin()` là ba hàm mà Task 17 dùng.
 - **Lát** có thêm container `wallet-web`. `slice.sh` nay dựng được cả ứng dụng trong `apps/`.
-- **Địa chỉ quay lại** đăng ký ở Keycloak là đúng `/auth/callback`, thay cho mọi đường dẫn của ứng dụng.
+- **Địa chỉ quay lại** đăng ký ở Keycloak là đúng `/auth/callback`, thay cho mọi đường dẫn của ứng dụng. Client này không có địa chỉ nào sau đăng xuất, vì server tự kết thúc phiên ở Keycloak.
 - **`libs/ts/platform-support`** nhập danh mục mã lỗi như một module JSON, vì bản đóng gói của Next.js không đọc được file YAML cạnh thư viện.
 
 Lựa chọn thư viện, nơi giữ phiên và cookie nằm ở [0034](../../../docs/architecture/09-decisions/0034-wallet-web-auth-and-i18n-libraries.md), trạng thái `proposed`.
@@ -30,7 +31,7 @@ Lựa chọn thư viện, nơi giữ phiên và cookie nằm ở [0034](../../..
 
 1. **`SameSite` là `Lax`: lựa chọn của phiên điều phối theo [0027](../../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md), trái với lời khuyên `Strict` của RFC 10017.**
    - Lý do: `Strict` làm mất cookie khi đăng nhập bắt đầu từ một site khác trong lúc Keycloak còn phiên, và khi bấm một liên kết thường từ site khác. Yêu cầu đổi trạng thái từ site khác đã bị phép kiểm `Origin` từ chối.
-   - Cái giá: cookie đi kèm khi site khác dẫn trình duyệt tới đây bằng `GET`, nên không `GET` nào được đổi trạng thái.
+   - Cái giá: cookie đi kèm khi site khác dẫn trình duyệt tới đây bằng `GET`, nên không `GET` nào được đổi trạng thái, trừ hai bước đăng nhập (`/auth/login` ghi cookie của lần đăng nhập, `/auth/callback` mở phiên). `state` canh bước mở phiên.
 2. **Phiên nằm trong bộ nhớ của server.** Khởi động lại thì mọi người phải đăng nhập lại, và ứng dụng chạy một bản sao cho tới khi có kho chung (Redis, chặng 2).
 3. **Đăng xuất dựa vào một hành vi của Keycloak.** Server thu hồi refresh token, và Keycloak kết thúc phiên khi không còn client nào dùng nó. RFC 7009 không đòi điều này. Realm có thêm ứng dụng dùng chung phiên thì phải xét lại cách đăng xuất.
 4. **Cookie `Secure` trên `http://alpha.localhost` mới thử với Chromium.** Firefox và Safari chưa thử; một bảng năm 2023 nói Safari từ chối cookie như vậy ở `localhost`.
@@ -42,6 +43,7 @@ Lựa chọn thư viện, nơi giữ phiên và cookie nằm ở [0034](../../..
 | Yêu cầu thiếu `Origin` cũng bị từ chối | Trình duyệt luôn gửi header này với phương thức ngoài `GET` và `HEAD`. Next.js cho qua trường hợp này |
 | `Origin` được kiểm hai lần, ở `src/proxy.ts` và trong từng Server Action | Next.js trả 500 khi `Origin` sai, kế hoạch đòi 403; tài liệu của Next.js dặn không chỉ dựa vào proxy |
 | Đăng xuất gọi Keycloak từ server, không chuyển trình duyệt tới đó | Cách chuẩn của OIDC đưa ID token vào địa chỉ của trình duyệt, trái với [0019](../../../docs/architecture/09-decisions/0019-ui-login-through-nextjs-server.md) |
+| Client `wallet-web` không có địa chỉ quay lại sau đăng xuất; kế hoạch đòi đúng trang chủ | Phiên điều phối quyết ngày 2026-12-29: đăng xuất không đi qua trang của Keycloak nữa. Cái giá nếu sai: sau này muốn đăng xuất qua trình duyệt thì phải đăng ký lại địa chỉ |
 | Tối đa năm lần đăng nhập mở cùng lúc, mỗi lần 30 phút (`WALLET_WEB_SIGN_IN_TIMEOUT_MS`) | Hai thẻ đăng nhập từng làm hỏng nhau; trang của Keycloak cũng sống 30 phút |
 | `apiFetch` dùng `node:http`, không dùng `fetch` | `fetch` của Node bỏ qua `Host` mà không báo |
 | Sửa `libs/ts/platform-support`, và đưa `jose`, `react`, `react-dom` vào `catalog` | Nêu ở trên; mỗi gói nay có hai nơi dùng |
@@ -55,12 +57,13 @@ Lựa chọn thư viện, nơi giữ phiên và cookie nằm ở [0034](../../..
 $ mise exec -- pnpm nx run-many -t lint typecheck test build -p wallet-web      # thoát 0
 Tests  71 passed (71)     dòng 98,69%, nhánh 89,21%
 $ bash scripts/nx-maven.sh test @wallet-platform/deploy
-Tests  29 passed (29)
+Tests  30 passed (30)
 ```
 
 - 17 test mà kế hoạch nêu tên đều có. `test/wallet-web.test.ts` chạy **bản build thật** qua HTTP, với Keycloak và cổng API giả; các test khác gọi thẳng hàm.
 - Không file nào bị loại khỏi phép đo độ phủ.
 - Test được viết và chạy hỏng trước khi có mã. Riêng phần địa chỉ quay lại, lần chạy hỏng cho thấy `redirectUris` là `.../*` trong khi test đòi `.../auth/callback`.
+- `noAddressIsAcceptedAfterLogoutEvenInARealmSeededBefore` chạy với Keycloak thật: đặt lại địa chỉ cũ thì Keycloak nhận nó (302); chạy lại script thì Keycloak từ chối cả trang chủ lẫn `/auth/callback` (400); chạy lần nữa không đổi gì. Test hỏng trước khi script được sửa.
 
 ### Test có bắt được lỗi không
 
@@ -84,7 +87,7 @@ Tests  29 passed (29)
 
 ### Trên lát
 
-Lát mới, dữ liệu trống, chạy với mã cuối cùng của đơn vị. Riêng các lời gọi `curl` dưới đây là của lần chạy trước vòng soát; các phần sau là của lần chạy cuối.
+Lát mới, dữ liệu trống, chạy với mã của commit `3e56408`. Sau đó chỉ một giá trị mà `seed-identity.sh` đặt là đổi (địa chỉ sau đăng xuất); ứng dụng không dùng nó, và test với Keycloak thật ở trên kiểm nó. Riêng các lời gọi `curl` dưới đây là của lần chạy trước vòng soát; các phần sau là của lần chạy cuối.
 
 ```text
 $ bash scripts/slice.sh up --all        # thoát 0
@@ -180,6 +183,8 @@ Lần chạy trước vòng soát bị chặn trên máy này vì Docker hết d
 | Proxy không thấy Server Action gửi tới `/_next/static/...` | Bỏ `matcher`; trả 403 `ORIGIN_NOT_ALLOWED` ở mọi địa chỉ |
 | Lỗi của Keycloak bị báo là "chưa đăng nhập" | Thành `UPSTREAM_UNAVAILABLE`, có dòng log |
 | `GET /%E0%A4%A` trả 500 | Proxy trả 404 |
+| Keycloak còn đăng ký một địa chỉ sau đăng xuất mà không ai dùng | `seed-identity.sh` đặt `-`, tức không có; realm đã nạp trước đó được sửa khi chạy lại |
+| Câu "không `GET` nào được đổi trạng thái" bỏ sót hai bước đăng nhập | Nêu cả hai, và `state` canh bước mở phiên |
 | Thiếu bộ nhớ của cả lát; thiếu kết quả lưu lại của phép bỏ luật | Có ở trên |
 
 ## Docs touched

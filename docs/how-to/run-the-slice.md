@@ -96,7 +96,7 @@ Lát nạp một realm, `alpha`, từ `deploy/keycloak/realms/alpha-realm.json`.
 `up` gọi `bash scripts/seed-identity.sh local`. Script đọc `deploy/tenants/sample-data.yaml` và `deploy/tenants/tenants.local.yaml`, rồi với mỗi tenant có ở cả hai file:
 
 - tạo người dùng với đúng `id` trong file, và đặt mật khẩu `SAMPLE_PASSWORD_<TENANT>_<USERNAME>`, ví dụ `SAMPLE_PASSWORD_ALPHA_AN`;
-- đặt bí mật của client `wallet-web` từ `WALLET_WEB_CLIENT_SECRET`, và địa chỉ quay lại của nó: sau đăng nhập là đúng `http://alpha.localhost:<WALLET_WEB_PORT>/auth/callback`, sau đăng xuất là đúng trang chủ.
+- đặt bí mật của client `wallet-web` từ `WALLET_WEB_CLIENT_SECRET`, và địa chỉ quay lại của nó: sau đăng nhập là đúng `http://alpha.localhost:<WALLET_WEB_PORT>/auth/callback`, sau đăng xuất thì không có địa chỉ nào.
 
 Mọi giá trị nằm trong `deploy/compose/.env.local`; script chỉ in tên. Chạy lại thì người dùng và mật khẩu đã có được giữ nguyên, nên sửa tên hay email trong `sample-data.yaml` cần `down --volumes` rồi `up`. Bí mật và địa chỉ quay lại của `wallet-web` thì luôn được đặt lại cho khớp.
 
