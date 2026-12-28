@@ -6,18 +6,20 @@ Nghe sự kiện chuyển tiền hoàn tất từ Kafka và lưu một thông b�
 
 ## Một message đi qua những gì
 
-| Bước                                         | Ở đâu                         | Hỏng thì                                              |
-| -------------------------------------------- | ----------------------------- | ----------------------------------------------------- |
-| Đọc khung, lấy lược đồ từ registry, giải mã  | `transfer-event.decoder.ts`   | Message hỏng: bỏ qua. Registry không trả lời: thử lại |
-| Kiểm nội dung, dựng thông báo cho người nhận | `transfer-notification.ts`    | Bỏ qua                                                |
-| Lưu vào MongoDB, `_id` là `event_id`         | `notification.repository.ts`  | Thử lại                                               |
-| Commit offset                                | `transfer-events.consumer.ts` | Thử lại                                               |
+| Bước                                         | Ở đâu                         | Hỏng thì                                                            |
+| -------------------------------------------- | ----------------------------- | ------------------------------------------------------------------- |
+| Đọc khung, lấy lược đồ từ registry, giải mã  | `transfer-event.decoder.ts`   | Message hỏng: bỏ qua. Registry không cho lược đồ dùng được: thử lại |
+| Kiểm nội dung, dựng thông báo cho người nhận | `transfer-notification.ts`    | Bỏ qua                                                              |
+| Lưu vào MongoDB, `_id` là `event_id`         | `notification.repository.ts`  | Thử lại                                                             |
+| Commit offset                                | `transfer-events.consumer.ts` | Thử lại                                                             |
 
-**Bỏ qua** là ghi log lỗi kèm topic, partition, offset, tăng metric `notification.events.skipped` (nhãn `topic`, `reason`), rồi commit. Nội dung sai gồm: `event_id`, `tenant_id` hay `recipient_subject` rỗng; `amount` ngoài khoảng 1 tới 9007199254740991; thiếu `occurred_at`.
+**Bỏ qua** là ghi log lỗi kèm topic, partition, offset, và tăng metric `notification.events.skipped` (nhãn `topic`, `reason`), ngay sau khi commit. Nội dung sai gồm: `event_id`, `tenant_id` hay `recipient_subject` rỗng; `amount` ngoài khoảng 1 tới 9007199254740991; thiếu `occurred_at`.
 
 **Thử lại** có giới hạn. Hết số lần thì tiến trình thoát với mã 1 mà không commit, để hệ điều phối bật lại nó; message đó tới lần nữa. Một sự kiện tới nhiều lần vẫn chỉ thành một thông báo.
 
 Service khởi động được khi Kafka, MongoDB hay schema registry chưa chạy, và tự nối khi chúng có mặt. Riêng topic thì phải có trước: client chỉ tìm lại một topic còn thiếu sau vài phút.
+
+**Giới hạn đã biết:** khi client Kafka gặp lỗi không cứu được, nó ghi log và tự thử lại bên trong, và tiến trình không thoát. `/health/live` vẫn trả 200, còn `/health/ready` chỉ chuyển sang 503 nếu service mất chỗ trong nhóm. Docker Compose không bật lại container chỉ vì nó không khoẻ, nên lúc này phải có người xem log. Điều này biết được từ mã nguồn của client, chưa tái hiện; cảnh báo cho nó thuộc các task thêm metric và cảnh báo.
 
 Lựa chọn client Kafka: [0033](../../docs/architecture/09-decisions/0033-node-kafka-client.md). Giải thích: trang [NestJS](../../docs/topics/backend-polyglot/nestjs.md), [Apache Kafka](../../docs/topics/messaging/kafka.md#bên-nghe) và [MongoDB](../../docs/topics/data/mongodb.md).
 

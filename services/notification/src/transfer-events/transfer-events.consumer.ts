@@ -78,8 +78,13 @@ export class TransferEventsConsumer {
     for (let attempt = 1; ; attempt++) {
       this.stopping.signal.throwIfAborted();
       try {
-        await this.storeOrSkip(incoming, position);
+        const malformed = await this.storeUnlessMalformed(incoming);
         await commit();
+        // Not before the commit: when that fails, the message is read again and would count twice.
+        if (malformed) {
+          this.logger.error(`skipped a malformed message (${position}): ${malformed.message}`);
+          this.skipped.increment(malformed.reason);
+        }
         return;
       } catch (error) {
         this.logger.warn(`attempt ${attempt} of ${maxAttempts} failed (${position}): ${textOf(error)}`);
@@ -94,13 +99,14 @@ export class TransferEventsConsumer {
     }
   }
 
-  private async storeOrSkip({ topic, message }: IncomingMessage, position: string): Promise<void> {
+  /** Gives the reason when the message is malformed and nothing was stored. */
+  private async storeUnlessMalformed({ topic, message }: IncomingMessage): Promise<MalformedMessageError | undefined> {
     try {
       await this.handleEvent(await this.decoder.decode(topic, message.value));
+      return undefined;
     } catch (error) {
-      if (!(error instanceof MalformedMessageError)) throw error;
-      this.logger.error(`skipped a malformed message (${position}): ${error.message}`);
-      this.skipped.increment(error.reason);
+      if (error instanceof MalformedMessageError) return error;
+      throw error;
     }
   }
 

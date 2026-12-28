@@ -57,6 +57,30 @@ test('counts and commits a malformed message without another attempt', async () 
   expect(commit).toHaveBeenCalledOnce();
 });
 
+test('counts and logs a malformed message once when its commit fails at first', async () => {
+  const logged = vi.spyOn(Logger.prototype, 'error');
+  decode.mockRejectedValue(new MalformedMessageError('undecodable', 'broken'));
+  commit.mockRejectedValueOnce(new Error('rebalance'));
+
+  await consumer.handleMessage(incoming, commit);
+
+  expect(commit).toHaveBeenCalledTimes(2);
+  expect(increment).toHaveBeenCalledExactlyOnceWith('undecodable');
+  expect(logged).toHaveBeenCalledExactlyOnceWith(
+    'skipped a malformed message (topic topic, partition 2, offset 41): broken',
+  );
+});
+
+test('does not count a malformed message whose offset is never committed', async () => {
+  decode.mockRejectedValue(new MalformedMessageError('undecodable', 'broken'));
+  commit.mockRejectedValue(new Error('no broker'));
+
+  await expect(consumer.handleMessage(incoming, commit)).rejects.toThrow('no broker');
+
+  expect(increment).not.toHaveBeenCalled();
+  expect(onGiveUp).toHaveBeenCalledOnce();
+});
+
 test('tries again after a failed commit', async () => {
   commit.mockRejectedValueOnce(new Error('rebalance'));
 
