@@ -11,10 +11,12 @@ title: "Đơn vị 11: schema registry và chế độ tương thích"
   - `feat: add schema registry with backward-transitive compatibility`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 11`: liên kết pull request.
   - `test: show that the registry compares with every earlier version`: vòng sửa sau soát.
+  - Merge `main` ở `ee37ee5` (đơn vị 11a) vào nhánh.
+  - `docs: record the merge of unit 11a into stage 1 unit 11`: bản ghi này.
 
 ## Pull request
 
-<https://github.com/TungPH7/wallet-platform/pull/31>. Kết quả CI của commit cuối xem ở pull request #31.
+<https://github.com/TungPH7/wallet-platform/pull/31>. `check` từng đỏ trên commit `74fa1ef`; lý do và kết quả sau đó ở mục [CI](#ci). Kết quả CI của commit cuối xem ở pull request #31.
 
 ## What changed and why
 
@@ -217,11 +219,31 @@ thoát 0; sổ cái: 368 test, 0 hỏng, 0 lỗi
 $ bash scripts/check.sh                                          (sau vòng sửa)
 == all checks passed
 thoát 0; sổ cái: 369 test, 0 hỏng, 0 lỗi
+$ bash scripts/check.sh                                          (sau khi merge main, có đơn vị 11a)
+== all checks passed
+thoát 0; sổ cái: 369 test, 0 hỏng, 0 lỗi; bước nx: 118 task trong một lượt, 0 kết quả mất
 ```
 
-Độ phủ của `wallet-ledger`: 959/979 dòng (98,0%), 286/298 nhánh (96,0%) ở lần chạy cuối. Ngưỡng: 85% dòng, 80% nhánh.
+Độ phủ của `wallet-ledger`: 957/979 dòng (97,8%), 286/298 nhánh (96,0%) ở lần chạy cuối. Ngưỡng: 85% dòng, 80% nhánh.
 
-Sau lần chạy cuối chỉ có bản ghi đơn vị được sửa. Kết quả CI của commit cuối xem ở pull request #31.
+Sau lần chạy cuối chỉ có bản ghi đơn vị được sửa.
+
+### CI
+
+Trên `74fa1ef`, commit của vòng sửa, `gitleaks` xanh nhưng **`check` đỏ** (lần chạy 52189327776):
+
+```text
+dev.walletplatform:contracts-events:install
+The packaging plugin for project contracts-events did not assign a file to the build artifact
+```
+
+369 test của sổ cái đã qua trong lần đó; các bước sau bước `nx` không chạy. Nguyên nhân không nằm ở thay đổi của đơn vị này: bộ chạy Maven của Nx làm mất kết quả của task, và Nx chạy lại chúng sai thứ tự. `main` cũng đỏ vì lỗi này. [Đơn vị 11a](11a-ci-install-race.md) xử lý nó, rồi `main` được merge vào nhánh.
+
+Kiểm phần của đơn vị này với cách xử lý đó:
+
+- Test và hàm hỗ trợ mới không mở tiến trình `java` nào trên máy. Registry và `register-schemas.sh` chạy trong container, không nhận biến môi trường của máy.
+- `services/wallet-ledger/project.json` giữ `"..."`, nên `JDK_JAVA_OPTIONS` vẫn là đầu vào của các target của sổ cái.
+- Lần chạy `check.sh` ở trên chạy cả 369 test của sổ cái, không lấy từ cache, và có 0 dòng `Picked up JDK_JAVA_OPTIONS`.
 
 ## Docs touched
 
