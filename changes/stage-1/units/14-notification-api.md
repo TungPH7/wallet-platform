@@ -13,7 +13,7 @@ title: "Đơn vị 14: API đọc thông báo"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/36>. Kết quả CI của commit cuối xem ở pull request #36.
 
 ## What changed and why
 
