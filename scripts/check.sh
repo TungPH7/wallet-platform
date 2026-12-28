@@ -51,14 +51,15 @@ export MAVEN_HOME
 step "nx: every package script and Maven module is an Nx target"
 bash scripts/check-nx-projects.sh
 
-# CI sets NX_BASE and NX_HEAD (nrwl/nx-set-shas); then only the tasks a change reaches run. There the
-# output of every task is printed, so that the log shows which tests ran and which were skipped.
+# CI sets NX_BASE and NX_HEAD (nrwl/nx-set-shas); then only the tasks a change reaches run.
+# scripts/nx-maven.sh runs Nx where Maven tasks can be among the targets; it says why. It prints the output
+# of every task, so that the log shows which tests ran and which were skipped.
 if [ -n "${NX_BASE:-}" ]; then
   step "nx: lint, typecheck, test (affected since ${NX_BASE})"
-  mise exec -- pnpm nx affected -t lint typecheck test --output-style=static --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+  bash scripts/nx-maven.sh affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
 else
   step "nx: lint, typecheck, test (all projects)"
-  mise exec -- pnpm nx run-many -t lint typecheck test
+  bash scripts/nx-maven.sh run-many -t lint typecheck test
 fi
 
 step "java: format check (spotless)"
@@ -97,13 +98,13 @@ done
 # The Nx step above has run the tests, or taken them from the cache, and left their coverage in target/. So
 # --excludeTaskDependencies: without it Nx would start the tests again on a fresh checkout, because its cache
 # misses there (decision 0028). A module without a coverage result fails. The log of a failure names the
-# module and the ratio that is too low; --output-style=static prints it.
+# module and the ratio that is too low.
 if [ -n "${NX_BASE:-}" ]; then
   step "coverage: java (affected since ${NX_BASE})"
-  mise exec -- pnpm nx affected -t coverage --excludeTaskDependencies --output-style=static --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+  bash scripts/nx-maven.sh affected -t coverage --excludeTaskDependencies --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
 else
   step "coverage: java"
-  mise exec -- pnpm nx run-many -t coverage --excludeTaskDependencies --output-style=static
+  bash scripts/nx-maven.sh run-many -t coverage --excludeTaskDependencies
 fi
 
 step "source: no hard-coded tenant or image"
