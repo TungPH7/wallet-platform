@@ -300,7 +300,13 @@ $ bash scripts/check.sh     # thoát 0
 == all checks passed
 ```
 
-Kết quả CI của các commit sửa: xem ở pull request #35.
+[Lần chạy CI](https://github.com/TungPH7/wallet-platform/actions/runs/52279623040) trên commit `ff13723`: `check` và `gitleaks` đạt. Log của `check`:
+
+```text
+ ✓ test/notification-service.spec.ts (25 tests) 72928ms
+    ✓ unusableRegistryAnswerIsRetriedNotSkipped 734ms
+       Tests  83 passed (83)
+```
 
 ## Docs touched
 
