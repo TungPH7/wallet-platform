@@ -344,6 +344,13 @@ $ bash scripts/check.sh     # thoát 0
 == all checks passed
 ```
 
+[Lần chạy CI](https://github.com/TungPH7/wallet-platform/actions/runs/52287738111) trên commit `79b46fe`: `check` và `gitleaks` đạt. Log của `check`:
+
+```text
+ ✓ test/notification-service.spec.ts (25 tests) 77865ms
+      Tests  90 passed (90)
+```
+
 ## Docs touched
 
 - `docs/architecture/09-decisions/0033-node-kafka-client.md`: trang mới.
