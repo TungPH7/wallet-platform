@@ -16,8 +16,18 @@
   <name>wallet-ledger</name>
   <description>Wallets and the double-entry ledger.</description>
 
+  <properties>
+    <!-- Read by Surefire. These tests need the contract files of the consumers: see the profile below. -->
+    <excludedGroups>pact-provider</excludedGroups>
+  </properties>
+
   <!-- Versions managed by spring-boot-dependencies and platform-parent. -->
   <dependencies>
+    <dependency>
+      <groupId>au.com.dius.pact.provider</groupId>
+      <artifactId>junit5</artifactId>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>dev.walletplatform</groupId>
       <artifactId>contracts-events</artifactId>
@@ -103,4 +113,32 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <!-- Only the tests that verify the contracts of the consumers. The Nx target pact-verify uses it. -->
+      <id>pact-provider</id>
+      <properties>
+        <groups>pact-provider</groups>
+        <excludedGroups/>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <!-- No coverage agent: it would replace the coverage result of the other tests. -->
+              <argLine combine.self="override"/>
+              <failIfNoTests>true</failIfNoTests>
+              <environmentVariables>
+                <!-- Pact sends usage statistics unless this is set. -->
+                <PACT_DO_NOT_TRACK>true</PACT_DO_NOT_TRACK>
+              </environmentVariables>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

@@ -1,6 +1,9 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "dev.walletplatform:wallet-ledger",
+  "implicitDependencies": [
+    "notification"
+  ],
   "targets": {
     "test": {
       "inputs": [
@@ -36,6 +39,38 @@
           "jacoco:report@coverage-report",
           "jacoco:check@coverage"
         ]
+      }
+    },
+    "pact-verify": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "process-test-classes",
+        {
+          "projects": [
+            "notification"
+          ],
+          "target": "pact-generate"
+        }
+      ],
+      "cache": false,
+      "inputs": [
+        "toolchain",
+        "{projectRoot}/**/*",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": true
+        },
+        "{workspaceRoot}/libs/java/platform-parent/pom.xml",
+        "{workspaceRoot}/test-fixtures/two-tenants/**/*"
+      ],
+      "metadata": {
+        "description": "Verifies the contracts of the event consumers. Calls Maven itself: the batch runner of @nx/maven ignores -P (decision 0009)."
+      },
+      "options": {
+        "command": "mvn --batch-mode --no-transfer-progress --activate-profiles pact-provider --projects services/wallet-ledger surefire:test@default-test",
+        "env": {
+          "JDK_JAVA_OPTIONS": ""
+        }
       }
     }
   }

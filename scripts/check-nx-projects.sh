@@ -13,7 +13,12 @@
 #   - every Maven module with hand-written production code (src/main) must also have the target
 #     "coverage", unless it is listed in WITHOUT_COVERAGE;
 #   - every workspace package with a directory src/ must also have the script and target "coverage-check",
-#     unless it is listed in WITHOUT_COVERAGE.
+#     unless it is listed in WITHOUT_COVERAGE;
+#   - every Maven module with the profile pact-provider must also have the target "pact-verify": the ordinary
+#     tests leave out what that profile runs;
+#   - that target must depend on the target "pact-generate" of at least one project, each project it names must
+#     have that target, and every package with the script pact-generate must be named by a pact-verify. Without
+#     the first two, pact-verify would check a contract left on the disk by an earlier run.
 # Prints one line per missing project and target and exits 1; prints a summary and exits 0 otherwise.
 #
 # Usage: bash scripts/check-nx-projects.sh   (from check.sh, after MAVEN_HOME is set)
@@ -21,9 +26,9 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# The targets check.sh runs through Nx: `-t lint typecheck test`, `-t coverage`, `-t coverage-check` and the docs
-# site `build`.
-PACKAGE_TARGETS=(lint typecheck test build coverage-check)
+# The targets check.sh runs through Nx: `-t pact-verify` (which needs pact-generate), `-t lint typecheck test`,
+# `-t coverage`, `-t coverage-check` and the docs site `build`.
+PACKAGE_TARGETS=(lint typecheck test build coverage-check pact-generate)
 MAVEN_TARGETS=(test)
 # Modules with src/main and packages with src/ outside the coverage gate (decision 0028), each with its reason.
 WITHOUT_COVERAGE=(
@@ -88,6 +93,7 @@ END {
 
 maven_ids=()
 coverage_ids=()
+pact_ids=()
 
 # Adds the coordinates of the POM in directory $1 and, recursively, of its modules to maven_ids.
 read_reactor() {
@@ -102,6 +108,7 @@ read_reactor() {
           ?*:?*)
             maven_ids+=("$id")
             if [ -d "$dir/src/main" ] && [[ " ${WITHOUT_COVERAGE[*]} " != *" $id "* ]]; then coverage_ids+=("$id"); fi
+            if grep -q '<id>pact-provider</id>' "$dir/pom.xml"; then pact_ids+=("$id"); fi
             ;;
           *) die "could not read groupId and artifactId from $dir/pom.xml (got \"$id\")" ;;
         esac
@@ -146,12 +153,31 @@ nx_projects_with() {
   mise exec -- pnpm nx show projects --with-target "$1" --json
 }
 
+# Prints the projects whose target pact-generate the target pact-verify of project $1 depends on, one per line.
+# Only the forms that name a project count: {"projects": ..., "target": ...} and "<project>:pact-generate".
+contract_sources_of() {
+  local project
+  project="$(mise exec -- pnpm nx show project "$1" --json)" || return 1
+  # On stdin: the description of a project is too long for an argument on Windows.
+  printf '%s' "$project" | mise exec -- node -e '
+    const project = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+    const suffix = ":pact-generate";
+    for (const dependency of project.targets["pact-verify"].dependsOn ?? []) {
+      if (typeof dependency === "string") {
+        if (dependency.endsWith(suffix)) console.log(dependency.slice(0, -suffix.length));
+      } else if (dependency.target === "pact-generate") {
+        for (const name of [dependency.projects ?? []].flat()) console.log(name);
+      }
+    }'
+}
+
 read_reactor .
 [ "${#maven_ids[@]}" -gt 0 ] || die "found no Maven module in pom.xml"
 [ "${#coverage_ids[@]}" -gt 0 ] || die "found no Maven module with src/main, so no coverage would be checked"
+[ "${#pact_ids[@]}" -gt 0 ] || die "found no Maven module with the profile pact-provider, so no message contract would be verified"
 
 declare -A seen=()
-for target in "${PACKAGE_TARGETS[@]}" "${MAVEN_TARGETS[@]}" coverage; do
+for target in "${PACKAGE_TARGETS[@]}" "${MAVEN_TARGETS[@]}" coverage pact-verify; do
   [ -n "${seen[$target]:-}" ] && continue
   seen[$target]="$(nx_projects_with "$target")" || die "nx show projects --with-target $target failed"
   [[ "${seen[$target]}" == "["* ]] || die "nx show projects --with-target $target did not print a JSON array"
@@ -199,8 +225,32 @@ for id in "${coverage_ids[@]}"; do
   expect "$id" coverage "it has src/main; copy the target from another project.json, see decision 0028"
 done
 
+contract_sources=$'\n'
+for id in "${pact_ids[@]}"; do
+  expect "$id" pact-verify "its pom.xml has the profile pact-provider; see services/wallet-ledger/project.json"
+  [[ "${seen[pact-verify]}" == *"\"$id\""* ]] || continue
+  sources="$(contract_sources_of "$id")" || die "could not read what the target pact-verify of $id depends on"
+  if [ -z "$sources" ]; then
+    checked=$((checked + 1))
+    missing=$((missing + 1))
+    printf 'check-nx-projects: the target "pact-verify" of "%s" depends on no target "pact-generate"; name the consumer in its dependsOn\n' "$id" >&2
+    continue
+  fi
+  contract_sources+="$sources"$'\n'
+  while IFS= read -r name; do
+    expect "$name" pact-generate "the target pact-verify of $id depends on it"
+  done <<<"$sources"
+done
+while IFS=' ' read -r target name; do
+  [ "$target" = pact-generate ] || continue
+  checked=$((checked + 1))
+  [[ "$contract_sources" == *$'\n'"$name"$'\n'* ]] && continue
+  missing=$((missing + 1))
+  printf 'check-nx-projects: no target "pact-verify" depends on "pact-generate" of "%s"; its contract would not be verified\n' "$name" >&2
+done <<<"$package_lines"
+
 if [ "$missing" -ne 0 ]; then
-  printf 'check-nx-projects: %d of %d project targets missing; Nx would skip them without an error\n' "$missing" "$checked" >&2
+  printf 'check-nx-projects: %d of %d checks failed; Nx would skip what is missing without an error\n' "$missing" "$checked" >&2
   exit 1
 fi
-printf 'check-nx-projects: ok, %d project targets present (%d Maven modules)\n' "$checked" "${#maven_ids[@]}"
+printf 'check-nx-projects: ok, %d checks of project targets passed (%d Maven modules)\n' "$checked" "${#maven_ids[@]}"

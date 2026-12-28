@@ -2,4 +2,5 @@
 dist/
 image/
 coverage/
+pacts/
 .vitest/

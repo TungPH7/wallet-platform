@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 105 |
-| `in-progress` | 17 |
+| `planned` | 104 |
+| `in-progress` | 18 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -52,7 +52,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `aws-route53` | [Amazon Route 53](topics/aws-iac/aws-route53.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `aws-systems-manager` | [AWS Systems Manager](topics/aws-iac/aws-systems-manager.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `aws-vpc-security-group` | [Amazon VPC và security group](topics/aws-iac/aws-vpc-security-group.md) | `reference` | `planned` | `not-started` | chưa ôn |
-| `contract-testing` | [Contract test](topics/testing/contract-testing.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `contract-testing` | [Contract test](topics/testing/contract-testing.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `distributed-systems` | [Hệ phân tán (distributed systems)](topics/distributed-systems/distributed-systems.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `e-wallet` | [Ví điện tử (e-wallet)](topics/fintech/e-wallet.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `e2e-testing-playwright` | [E2E test với Playwright](topics/testing/e2e-testing-playwright.md) | `core` | `planned` | `not-started` | chưa ôn |
