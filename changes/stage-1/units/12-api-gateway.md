@@ -195,7 +195,7 @@ thoát 0
 
 Độ phủ của cổng: dòng 0,965, nhánh 0,865.
 
-CI của vòng sửa: chưa chạy.
+CI trên commit `aee0bd5`: `check` đạt (10 phút 8 giây), `gitleaks` và `pact-protobuf-spike` đạt, <https://github.com/TungPH7/wallet-platform/actions/runs/52241066758>.
 
 ### Chưa có
 
