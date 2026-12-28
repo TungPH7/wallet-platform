@@ -31,7 +31,7 @@ REST là giao thức từ bên ngoài vào cổng API. Hợp đồng viết trư
 | [wallet-ledger-v1.yaml](../../../contracts/openapi/wallet-ledger-v1.yaml) | `GET /v1/wallets/me`, `POST /v1/transfers` |
 | [notification-v1.yaml](../../../contracts/openapi/notification-v1.yaml) | `GET /v1/notifications` |
 
-[wallet-ledger](../../../services/wallet-ledger/README.md) trả lời hai thao tác của ví; test của nó so từng câu trả lời với file hợp đồng. Chưa có service nào trả lời `GET /v1/notifications`. Cả hai thao tác cần access token ([Multi-tenant](multi-tenant.md)).
+[wallet-ledger](../../../services/wallet-ledger/README.md) trả lời hai thao tác của ví; test của nó so từng câu trả lời với file hợp đồng. [Cổng API](api-gateway.md) chuyển yêu cầu tới nó. Chưa có service nào trả lời `GET /v1/notifications`. Cả hai thao tác cần access token ([Multi-tenant](multi-tenant.md)).
 
 ## Tài nguyên, phương thức, mã trạng thái
 

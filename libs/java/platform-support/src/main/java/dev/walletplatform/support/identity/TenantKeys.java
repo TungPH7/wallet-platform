@@ -1,10 +1,11 @@
-package dev.walletplatform.ledger.security;
+package dev.walletplatform.support.identity;
 
+import com.nimbusds.jose.jwk.JWK;
+import com.nimbusds.jose.jwk.JWKSelector;
 import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.source.JWKSetCacheRefreshEvaluator;
-import com.nimbusds.jose.jwk.source.JWKSetSource;
+import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
-import dev.walletplatform.ledger.web.LedgerErrorCode;
+import dev.walletplatform.support.identity.KeysNotLoadedException.Reason;
 import dev.walletplatform.support.tenants.TenantConfig;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -13,6 +14,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.text.ParseException;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
@@ -26,14 +28,15 @@ import org.slf4j.LoggerFactory;
  *
  * <p>There is at most one call to Keycloak at a time, and everyone who needs its result waits for
  * that call. So a slow Keycloak holds each request for at most the time limit. The cache of the
- * library lets waiting requests make their calls one after another, each with a new limit.
+ * library lets waiting requests make their calls one after another, each with a new limit, and it
+ * needs a thread for each request that waits.
  *
  * <p>A failed call answers for a pause. After the pause one request calls again and waits, and the
  * failure goes on answering all others until that call has brought keys. Otherwise every new call
  * to a Keycloak that hangs would hold all requests of the tenant, and with them the threads that
  * serve the other tenants.
  */
-class TenantKeys implements JWKSetSource<SecurityContext> {
+class TenantKeys implements JWKSource<SecurityContext> {
 
   private static final Logger log = LoggerFactory.getLogger(TenantKeys.class);
 
@@ -62,32 +65,43 @@ class TenantKeys implements JWKSetSource<SecurityContext> {
     this.nanoTime = nanoTime;
   }
 
-  /**
-   * The library asks a second time, with a {@code refresh} that wants another set, when the first
-   * one does not have the key that a token names.
-   */
+  /** As {@link #find}, but the thread waits for the result. */
   @Override
-  public JWKSet getJWKSet(
-      JWKSetCacheRefreshEvaluator refresh, long currentTime, SecurityContext context)
-      throws KeysNotLoadedException {
-    var current = loaded;
-    if (isGood(current, refresh)) {
-      return current.keys();
-    }
+  public List<JWK> get(JWKSelector wanted, SecurityContext context) throws KeysNotLoadedException {
     try {
-      return resultFor(refresh).join();
+      return find(wanted).join();
     } catch (CompletionException e) {
-      throw new KeysNotLoadedException(
-          e.getCause() instanceof TimeoutException
-              ? LedgerErrorCode.DEPENDENCY_TIMEOUT
-              : LedgerErrorCode.UPSTREAM_UNAVAILABLE,
-          e.getCause());
+      throw (KeysNotLoadedException) e.getCause();
     }
   }
 
-  @Override
-  public void close() {
-    // The HTTP client is shared by all tenants and lives as long as the application.
+  /**
+   * The keys that can have signed a token; none when the tenant has no such key. When the loaded
+   * keys do not have it, newer ones are asked for once. Never waits. The result can fail with a
+   * {@link KeysNotLoadedException} and nothing else.
+   */
+  CompletableFuture<List<JWK>> find(JWKSelector wanted) {
+    return keysOtherThan(null)
+        .thenCompose(keys -> {
+          var found = wanted.select(keys);
+          return found.isEmpty()
+              ? keysOtherThan(keys).thenApply(wanted::select)
+              : CompletableFuture.completedFuture(found);
+        })
+        .exceptionallyCompose(problem -> CompletableFuture.failedFuture(notLoaded(problem)));
+  }
+
+  private static KeysNotLoadedException notLoaded(Throwable problem) {
+    var cause = problem instanceof CompletionException ? problem.getCause() : problem;
+    return new KeysNotLoadedException(
+        cause instanceof TimeoutException ? Reason.TIMEOUT : Reason.UNAVAILABLE, cause);
+  }
+
+  private CompletableFuture<JWKSet> keysOtherThan(JWKSet unwanted) {
+    var current = loaded;
+    return isGood(current, unwanted)
+        ? CompletableFuture.completedFuture(current.keys())
+        : resultFor(unwanted);
   }
 
   private boolean isFresh(Loaded keys) {
@@ -98,14 +112,14 @@ class TenantKeys implements JWKSetSource<SecurityContext> {
     return nanoTime.getAsLong() - start < time.toNanos();
   }
 
-  private boolean isGood(Loaded keys, JWKSetCacheRefreshEvaluator refresh) {
-    return isFresh(keys) && !refresh.requiresRefresh(keys.keys());
+  private boolean isGood(Loaded keys, JWKSet unwanted) {
+    return isFresh(keys) && keys.keys() != unwanted;
   }
 
   /** The result of a call that was made already, whenever it may answer, or else of a new one. */
-  private synchronized CompletableFuture<JWKSet> resultFor(JWKSetCacheRefreshEvaluator refresh) {
+  private synchronized CompletableFuture<JWKSet> resultFor(JWKSet unwanted) {
     var current = loaded;
-    if (isGood(current, refresh)) {
+    if (isGood(current, unwanted)) {
       return CompletableFuture.completedFuture(current.keys());
     }
     var running = lastCall != null && !lastCall.result().isDone();

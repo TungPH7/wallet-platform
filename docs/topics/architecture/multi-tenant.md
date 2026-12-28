@@ -44,21 +44,21 @@ Có hai nguồn, và cả hai phải khớp nhau ([0016](../../architecture/09-d
 
 | Nguồn | Nơi đọc | Trạng thái |
 | --- | --- | --- |
-| Tên miền con, ví dụ `alpha.localhost` | Cổng API | Chưa xây |
-| `iss` trong access token | Mọi service | Sổ cái đã làm |
+| Tên miền con, ví dụ `alpha.localhost` | Cổng API | Cổng đã làm |
+| `iss` trong access token | Mọi service | Cổng và sổ cái đã làm |
 
-Cổng API so hai nguồn, khác nhau thì trả 403 `TENANT_MISMATCH`. Sổ cái chỉ thấy token, không có tên miền để so, nên không bao giờ trả mã đó.
+Cổng API so hai nguồn, khác nhau thì trả 403 `TENANT_MISMATCH` ([API gateway](api-gateway.md)). Sổ cái chỉ thấy token, không có tên miền để so, nên không bao giờ trả mã đó.
 
 Service không nhận tenant từ header, tham số hay cookie, vì ai cũng tự viết được chúng.
 
 ## Từ token ra tenant
 
-Mỗi tenant là một realm của Keycloak, có khoá ký và issuer riêng ([0018](../../architecture/09-decisions/0018-keycloak-realm-per-tenant.md)). Sổ cái làm bốn bước:
+Mỗi tenant là một realm của Keycloak, có khoá ký và issuer riêng ([0018](../../architecture/09-decisions/0018-keycloak-realm-per-tenant.md)). Cổng và sổ cái dùng chung mã cho ba bước đầu:
 
 1. Đọc `iss` khi chưa tin gì. Tìm tenant có đúng `issuer` đó trong file tenant. Không có thì trả 401 và không gọi đâu cả.
 2. Lấy khoá công khai của **tenant đó**, ở `issuerInternalUrl` ghi trong file tenant.
 3. Kiểm chữ ký, rồi kiểm `aud`, `exp`, loại token, `sub`.
-4. Tạo `CallerContext(tenantId, subject)`. Controller nhận nó làm tham số.
+4. Ở sổ cái: tạo `CallerContext(tenantId, subject)`. Controller nhận nó làm tham số. Cổng chỉ giữ tenant, để so với tên miền.
 
 `iss` ở bước 1 chỉ dùng để chọn khoá. Nó đáng tin từ bước 3: chỉ realm của `alpha` có khoá ký ra chữ ký mà khoá công khai của `alpha` nhận. Token do `beta` ký mà ghi `iss` là `alpha` thì hỏng ở chữ ký.
 
@@ -66,9 +66,10 @@ Hai địa chỉ của một realm khác nhau: `issuer` là địa chỉ mà tr�
 
 | Thứ | Ở đâu |
 | --- | --- |
-| Chọn tenant theo `iss`, luật của token | [TenantTokens](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/security/TenantTokens.java) |
-| Tải và giữ khoá | [TenantKeys](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/security/TenantKeys.java) |
-| Đường dẫn nào cần token | [SecurityConfiguration](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/security/SecurityConfiguration.java) |
+| Luật của token | [TokenRules](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TokenRules.java) |
+| Chọn tenant theo `iss` | [TenantTokens](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TenantTokens.java) cho sổ cái, [ReactiveTenantTokens](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/ReactiveTenantTokens.java) cho cổng |
+| Tải và giữ khoá | [TenantKeys](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TenantKeys.java) |
+| Đường dẫn nào cần token, ở sổ cái | [SecurityConfiguration](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/security/SecurityConfiguration.java) |
 | Danh sách tenant | [TenantDirectory](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/tenants/TenantDirectory.java), đọc [tenants.local.yaml](../../../deploy/tenants/tenants.local.yaml) |
 
 Mỗi tenant có bộ khoá, bộ đệm và khoảng nghỉ sau lỗi riêng. Vì vậy Keycloak treo ở realm của tenant này không làm hỏng yêu cầu của tenant kia.
@@ -77,7 +78,7 @@ Luật đầy đủ, bộ đệm khoá và câu trả lời khi Keycloak chậm:
 
 ## Vì sao service tự kiểm token
 
-Cổng API sẽ kiểm trước, nhưng sổ cái không dựa vào điều đó. Ai vào được mạng nội bộ mà không qua cổng, hoặc khi cổng cấu hình sai, thì vẫn phải có token đúng. Cổng lo phần mà chỉ nó thấy: tên miền của yêu cầu.
+Cổng API kiểm trước, nhưng sổ cái không dựa vào điều đó. Ai vào được mạng nội bộ mà không qua cổng, hoặc khi cổng cấu hình sai, thì vẫn phải có token đúng. Cổng lo phần mà chỉ nó thấy: tên miền của yêu cầu.
 
 ## Lọc theo tenant ở mọi truy vấn
 

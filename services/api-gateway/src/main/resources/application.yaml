@@ -1,0 +1,82 @@
+# Settings of api-gateway. A ${NAME} without a default has to come from the environment; README.md
+# lists every variable.
+server:
+  request:
+    header:
+      forwarded:
+        # X-Forwarded-* and Forwarded are what a client says about itself. Not left to the default: on
+        # Kubernetes the web server would rewrite the address of a request with them. The tenant does not
+        # depend on this setting, because TenantResolver reads the Host header itself.
+        strategy: none
+
+spring:
+  application:
+    name: api-gateway
+  # There are no static files. Left on, a handler for them would match every path.
+  web:
+    resources:
+      add-mappings: false
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # trusted-proxies stays unset: then the gateway reads no X-Forwarded-* or Forwarded header, and
+          # removes them from the request that it forwards.
+          default-filters:
+            # The service gets the Host header of the client, not its own address.
+            - PreserveHostHeader
+          routes:
+            - id: wallet-ledger
+              uri: ${walletplatform.gateway.wallet-ledger-url}
+              predicates:
+                - Path=/v1/wallets/**,/v1/transfers/**
+            - id: notification
+              uri: ${walletplatform.gateway.notification-url}
+              predicates:
+                - Path=/v1/notifications/**
+          httpclient:
+            pool:
+              # Shorter than the time after which a service closes an idle connection (Node.js: 5
+              # seconds). A call on a connection that is just being closed fails, and is not repeated.
+              max-idle-time: 3s
+
+management:
+  endpoints:
+    web:
+      # No page that lists the endpoints. SecurityConfiguration opens the two health checks only.
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      group:
+        # Neither Keycloak nor a service behind the gateway counts: when one of them is down, the gateway
+        # still serves the others, and says which error it is.
+        readiness:
+          include: readinessState
+
+walletplatform:
+  gateway:
+    wallet-ledger-url: ${WALLET_LEDGER_URL}
+    notification-url: ${NOTIFICATION_URL}
+    # Limit of one call to a service, from the connection to the last byte of the answer.
+    backend-timeout: 5s
+  identity:
+    # The same settings as in the ledger, which decision 0031 explains. The four times below must stay in
+    # the order fetch-timeout < key-retry-pause <= key-refresh-interval < key-cache-time; the gateway does
+    # not start otherwise.
+    #
+    # Limit of one call to Keycloak for the keys of a tenant, from the connection to the last byte.
+    fetch-timeout: 2s
+    # Loaded keys are used this long without asking again.
+    key-cache-time: 5m
+    # Tokens that name an unknown key cause at most one call in this time, for each tenant.
+    key-refresh-interval: 10s
+    # After a call that failed, Keycloak is left alone for this long, for each tenant. Requests that need
+    # the call are answered 503 at once, also when Keycloak is back in the meantime.
+    key-retry-pause: 5s
+    # A token is accepted this long after its end.
+    clock-skew: 5s
+  # GET /internal/diagnostics/host tells which Host header arrived, without a token. For checks of the edge.
+  diagnostics:
+    enabled: false
+  tenants-file: ${WALLETPLATFORM_TENANTS_FILE}

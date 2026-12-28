@@ -66,7 +66,7 @@ Cách cổng nhận diện tenant từ tên miền: [0016](0016-tenant-by-subdom
 
 ### Confirmation
 
-Chưa có kiểm tra nào trong repo; cổng chưa được xây. Kiểm lần đầu ở chặng 1: luồng E2E của chặng 1 đi qua cổng với token của Keycloak và tenant được nhận diện (thiết kế mục 12.2), và trang quyết định về bản cài Gateway API có mặt trong `docs/architecture/09-decisions/`.
+Cổng ứng dụng có từ đơn vị 12 của chặng 1; `ApiGatewayTest` kiểm token và tenant với token của Keycloak thật. Lớp biên và luồng E2E chưa có. Phần còn lại kiểm ở chặng 1: luồng E2E của chặng 1 đi qua cổng với token của Keycloak và tenant được nhận diện (thiết kế mục 12.2), và trang quyết định về bản cài Gateway API có mặt trong `docs/architecture/09-decisions/`.
 
 ## Pros and Cons of the Options
 

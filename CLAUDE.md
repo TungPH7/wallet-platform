@@ -11,7 +11,7 @@
 - Tài liệu và trao đổi bằng tiếng Việt có dấu; code, comment, tên file, tên thư mục, thông điệp commit bằng tiếng Anh.
 - Mọi script chạy được cả trong Git Bash trên Windows 10 lẫn trên Linux của CI. Không dùng lệnh chỉ có ở một bên.
 - Mọi lệnh công cụ chạy qua `mise exec -- <lệnh>`. Không phụ thuộc vào công cụ cài sẵn trên máy.
-- Phiên bản chỉ ghi ở một nơi cho mỗi loại: công cụ dòng lệnh trong `mise.toml` và `mise.lock`, gói npm trong `package.json` (và `pnpm-lock.yaml`), riêng công cụ npm mà cả gốc lẫn một gói workspace cùng khai thì trong mục `catalog` của `pnpm-workspace.yaml` (`package.json` ghi `catalog:`), Java, Spring Boot và plugin Maven trong các `pom.xml` (`libs/java/platform-parent/pom.xml` là POM cha). Đọc phiên bản ở đó, không chép số vào tài liệu. Gói npm khác cài bằng `pnpm add -D -E <gói>@latest` để khoá đúng phiên bản vào `package.json`; công cụ đã có trong `catalog` thì thêm bằng `pnpm add -D <gói>@catalog:` (thư viện chạy thật thì bỏ `-D`), vì `@latest` bỏ qua `catalog` mà không báo. Thư viện mà từ hai gói workspace trở lên cùng dùng cũng nằm trong `catalog`, để phiên bản chỉ ghi một lần. Gói workspace có phụ thuộc npm riêng thì khai mọi công cụ npm mà script của nó gọi.
+- Phiên bản chỉ ghi ở một nơi cho mỗi loại: công cụ dòng lệnh trong `mise.toml` và `mise.lock`, gói npm trong `package.json` (và `pnpm-lock.yaml`), riêng công cụ npm mà cả gốc lẫn một gói workspace cùng khai thì trong mục `catalog` của `pnpm-workspace.yaml` (`package.json` ghi `catalog:`), Java, Spring Boot, Spring Cloud và plugin Maven trong các `pom.xml` (`libs/java/platform-parent/pom.xml` là POM cha). Đọc phiên bản ở đó, không chép số vào tài liệu. Gói npm khác cài bằng `pnpm add -D -E <gói>@latest` để khoá đúng phiên bản vào `package.json`; công cụ đã có trong `catalog` thì thêm bằng `pnpm add -D <gói>@catalog:` (thư viện chạy thật thì bỏ `-D`), vì `@latest` bỏ qua `catalog` mà không báo. Thư viện mà từ hai gói workspace trở lên cùng dùng cũng nằm trong `catalog`, để phiên bản chỉ ghi một lần. Gói workspace có phụ thuộc npm riêng thì khai mọi công cụ npm mà script của nó gọi.
 - Action của bên thứ ba trong workflow ghi bằng mã commit đầy đủ, kèm comment tên phiên bản.
 - Thông điệp commit theo Conventional Commits.
 - Thông điệp commit không có dòng `Co-Authored-By` hay `Claude-Session`, và mô tả pull request không nhắc tới công cụ AI nào (chủ dự án quyết ngày 2026-12-11).
@@ -122,14 +122,18 @@ deploy/package.json, deploy/test/   gói @wallet-platform/deploy: test của fil
 test-fixtures/two-tenants/          dữ liệu hai tenant alpha, beta; mọi test cần hai tenant dùng thư mục này
 tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh mục lục và STATUS.md; lối vào src/main.ts
 apps/docs-site/                     trang web tài liệu (Docusaurus) dựng từ docs/; build/ và .docusaurus/ do git bỏ qua
-libs/java/platform-parent/          POM cha cho mọi service Java
+libs/java/platform-parent/          POM cha cho mọi service Java; ghi phiên bản Spring Cloud
 libs/java/contracts-events/         lớp Java sinh từ contracts/events lúc build; mã sinh không commit
 libs/ts/contracts-events/           TypeScript sinh từ contracts/events bằng script build; mã sinh không commit
 libs/ts/test-support/               hàm cho test: đọc image từ versions.env, bật Keycloak hai tenant trong container
 libs/java/platform-support/         thư viện chung của service Java: đọc file tenant (TenantDirectory),
-                                    danh mục mã lỗi (ErrorCatalog), đọc YAML
+                                    danh mục mã lỗi (ErrorCatalog), đọc YAML, kiểm access token (gói identity:
+                                    TenantTokens cho Spring MVC, ReactiveTenantTokens cho WebFlux)
 libs/java/test-support/             hàm cho test Java: image từ versions.env, đường dẫn file trong repo,
-                                    proxy làm chậm một phụ thuộc (LatencyProxy), Keycloak hai tenant (TwoTenantKeycloak)
+                                    proxy làm chậm một phụ thuộc (LatencyProxy), Keycloak hai tenant (TwoTenantKeycloak),
+                                    nơi cấp token giả (FakeIssuer)
+services/api-gateway/               cổng API (Java, Spring Cloud Gateway bản WebFlux): tenant từ Host, kiểm token,
+                                    so tenant, chuyển tiếp; README.md ghi biến cấu hình và cách chạy
 services/wallet-ledger/             ví và sổ cái (Java, Spring Boot): lược đồ Flyway, dữ liệu mẫu, ghi bút toán kép,
                                     API ví và chuyển tiền, kiểm access token, phát sự kiện ra Kafka qua outbox, kiểm khoẻ, Dockerfile; README.md ghi biến cấu hình và cách chạy
 spikes/pact-protobuf/               lần thử Pact với message Protobuf; ngoài workspace pnpm và reactor Maven, có file khoá

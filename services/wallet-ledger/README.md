@@ -15,7 +15,7 @@ Hiện có: lược đồ của sổ cái, dữ liệu mẫu, phần ghi bút to
 | `src/main/java/dev/walletplatform/ledger/transfer/` | Lệnh chuyển tiền và hai thao tác của API: `TransferService`, `TransferController`, `WalletController` |
 | `src/main/java/dev/walletplatform/ledger/outbox/` | Sự kiện chuyển tiền: `OutboxWriter` ghi hàng cùng giao dịch với bút toán, `OutboxRelay` gửi hàng lên Kafka mỗi giây, `RegistryTransferEventSerializer` đóng khung message theo schema registry |
 | `src/main/java/dev/walletplatform/ledger/web/` | Câu trả lời lỗi: `ProblemAdvice`, `LedgerErrorCode`; `ProblemReportValve` cho yêu cầu mà Tomcat tự từ chối |
-| `src/main/java/dev/walletplatform/ledger/security/` | Kiểm access token: `SecurityConfiguration` (đường dẫn nào cần token), `TenantTokens` (token nào được nhận), `TenantKeys` (tải khoá của Keycloak). Kết quả là `CallerContext`: tenant và người gọi |
+| `src/main/java/dev/walletplatform/ledger/security/` | Kiểm access token: `SecurityConfiguration` (đường dẫn nào cần token), `Refusals` (câu trả lời khi từ chối). Luật của token và phần tải khoá nằm ở `libs/java/platform-support`, gói `identity`, dùng chung với cổng API. Kết quả là `CallerContext`: tenant và người gọi |
 | `src/main/java/dev/walletplatform/ledger/database/` | Nguồn dữ liệu, giới hạn thời gian, phân loại lỗi của PostgreSQL |
 | `src/main/java/dev/walletplatform/ledger/sampledata/` | Migration 3, viết bằng Java: mở ví từ file dữ liệu mẫu |
 | `src/main/java/dev/walletplatform/ledger/tenants/` | Đọc file tenant lúc khởi động |

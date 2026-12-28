@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import dev.walletplatform.ledger.LedgerClient;
 import dev.walletplatform.ledger.LedgerPostgres;
 import dev.walletplatform.ledger.SampleUsers;
+import dev.walletplatform.testsupport.FakeIssuer;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.time.Duration;
 import java.util.ArrayList;

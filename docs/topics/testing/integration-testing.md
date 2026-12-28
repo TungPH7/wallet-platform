@@ -88,7 +88,7 @@ Kafka còn được thử bằng cách dừng và tạm dừng chính container 
 
 Test về đăng nhập dùng token của Keycloak thật, từ chính hai file realm của lát. Realm khai thiếu audience hay sai issuer thì test hỏng.
 
-Keycloak không cấp được mọi loại token hỏng: không có token thiếu `sub`, ký bằng thuật toán khác, hay mang khoá bịa. [FakeIssuer](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/FakeIssuer.java) là một nơi cấp token giả trong tiến trình test: nó ký bất cứ thứ gì, và đếm mọi lời gọi tới nó. Nhờ bộ đếm, test chứng minh được cả điều **không** xảy ra, ví dụ issuer lạ không gây lời gọi nào.
+Keycloak không cấp được mọi loại token hỏng: không có token thiếu `sub`, ký bằng thuật toán khác, hay mang khoá bịa. [FakeIssuer](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/FakeIssuer.java) là một nơi cấp token giả trong tiến trình test: nó ký bất cứ thứ gì, và đếm mọi lời gọi tới nó. Nhờ bộ đếm, test chứng minh được cả điều **không** xảy ra, ví dụ issuer lạ không gây lời gọi nào.
 
 Các test khác của API không cần Keycloak. Chúng đặt người gọi bằng một filter chỉ có trong mã test.
 

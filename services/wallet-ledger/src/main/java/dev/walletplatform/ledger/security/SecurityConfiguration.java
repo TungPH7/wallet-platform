@@ -1,5 +1,7 @@
 package dev.walletplatform.ledger.security;
 
+import dev.walletplatform.support.identity.IdentityProperties;
+import dev.walletplatform.support.identity.TenantTokens;
 import dev.walletplatform.support.tenants.TenantDirectory;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -25,7 +27,11 @@ class SecurityConfiguration {
   AuthenticationManagerResolver<HttpServletRequest> tenantOfToken(
       TenantDirectory tenants, IdentityProperties properties) {
     return new JwtIssuerAuthenticationManagerResolver(
-        new TenantTokens(tenants, properties, System::nanoTime));
+        new TenantTokens(
+            tenants,
+            properties,
+            (tenant, token) ->
+                new CallerAuthentication(new CallerContext(tenant.id(), token.getSubject()))));
   }
 
   /** Of Actuator only the two health checks are open. The rest is closed, with a token too. */

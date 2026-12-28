@@ -14,7 +14,7 @@
   <artifactId>platform-support</artifactId>
   <packaging>jar</packaging>
   <name>platform-support</name>
-  <description>What every Java service shares: the reader of the tenants file and the error catalog.</description>
+  <description>What every Java service shares: the reader of the tenants file, the error catalog and the check of access tokens.</description>
 
   <!-- Versions managed by spring-boot-dependencies. -->
   <dependencies>
@@ -23,19 +23,42 @@
       <artifactId>snakeyaml</artifactId>
     </dependency>
     <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-oauth2-resource-server</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-oauth2-jose</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.projectreactor</groupId>
+      <artifactId>reactor-core</artifactId>
+      <!-- For ReactiveTenantTokens only. A service that uses that class has Reactor already. -->
+      <optional>true</optional>
+    </dependency>
+    <dependency>
       <groupId>dev.walletplatform</groupId>
       <artifactId>test-support</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.junit.jupiter</groupId>
-      <artifactId>junit-jupiter</artifactId>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.assertj</groupId>
-      <artifactId>assertj-core</artifactId>
+      <!-- Named by the class of Spring Security that the test puts TenantTokens into. -->
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

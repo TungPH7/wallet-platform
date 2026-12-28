@@ -1,4 +1,4 @@
-package dev.walletplatform.ledger.security;
+package dev.walletplatform.support.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -11,8 +11,9 @@ import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
-import dev.walletplatform.ledger.web.LedgerErrorCode;
+import dev.walletplatform.support.identity.KeysNotLoadedException.Reason;
 import dev.walletplatform.support.tenants.TenantDirectory;
+import dev.walletplatform.testsupport.FakeIssuer;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -29,6 +30,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -38,22 +40,29 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthenticationToken;
-import org.springframework.security.oauth2.server.resource.authentication.JwtIssuerAuthenticationManagerResolver;
 
-/** Which tokens are good, and when Keycloak is called for keys. */
-class TenantTokensTest {
+/**
+ * Which tokens are good, and when Keycloak is called for keys. Every test runs for each of the two
+ * forms, so a rule that only one of them has would show.
+ */
+abstract class TenantTokensTest {
 
-  private static final Duration LIMIT = Duration.ofSeconds(1);
+  static final Duration LIMIT = Duration.ofSeconds(1);
   private static final Duration CACHE_TIME = Duration.ofMinutes(5);
   private static final Duration RETRY_PAUSE = Duration.ofSeconds(5);
   private static final Duration REFRESH_INTERVAL = Duration.ofSeconds(10);
   private static final Duration SKEW = Duration.ofSeconds(5);
 
-  private final FakeIssuer issuer = new FakeIssuer();
-  private final CountDownLatch end = new CountDownLatch(1);
+  static final CallerFactory CALLERS =
+      (tenant, token) ->
+          new TestingAuthenticationToken(new Caller(tenant.id(), token.getSubject()), null);
+
+  final FakeIssuer issuer = new FakeIssuer();
+  final CountDownLatch end = new CountDownLatch(1);
 
   /** The time that the cache of the keys goes by. */
   private final AtomicLong nanoTime = new AtomicLong();
@@ -62,10 +71,14 @@ class TenantTokensTest {
 
   private AuthenticationManager manager(Duration skew) {
     var properties = new IdentityProperties(LIMIT, RETRY_PAUSE, REFRESH_INTERVAL, CACHE_TIME, skew);
-    return new JwtIssuerAuthenticationManagerResolver(
-            new TenantTokens(TenantDirectory.load(issuer.tenantsFile), properties, nanoTime::get))
-        .resolve(null);
+    return manager(TenantDirectory.load(issuer.tenantsFile), properties, nanoTime::get);
   }
+
+  /** The form under test, for a caller that waits. */
+  abstract AuthenticationManager manager(
+      TenantDirectory tenants, IdentityProperties properties, LongSupplier nanoTime);
+
+  record Caller(String tenantId, String subject) {}
 
   @AfterEach
   void stop() {
@@ -76,8 +89,7 @@ class TenantTokensTest {
   @Test
   void callerIsTheSubjectInTheTenantOfTheIssuer() {
     for (var tenant : List.of(issuer.first, issuer.second)) {
-      assertThat(callerOf(issuer.token(tenant)))
-          .isEqualTo(new CallerContext(tenant.id(), "some-user"));
+      assertThat(callerOf(issuer.token(tenant))).isEqualTo(new Caller(tenant.id(), "some-user"));
     }
     assertThat(issuer.calls).containsExactly(issuer.first.keysPath(), issuer.second.keysPath());
   }
@@ -143,6 +155,7 @@ class TenantTokensTest {
       token.sign(new MACSigner(secret));
       assertRefused(token.serialize());
     }
+    assertThat(issuer.calls).isEmpty();
   }
 
   @Test
@@ -153,6 +166,7 @@ class TenantTokensTest {
             key,
             new JWSHeader.Builder(JWSAlgorithm.RS512).keyID(key.getKeyID()),
             FakeIssuer.claims(issuer.first)));
+    assertThat(issuer.calls).isEmpty();
   }
 
   @Test
@@ -223,7 +237,7 @@ class TenantTokensTest {
           exchange.getResponseHeaders().add("Location", issuer.origin() + "/elsewhere");
           FakeIssuer.send(exchange, 302, "");
         };
-    assertNotChecked(issuer.token(issuer.first), LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertNotChecked(issuer.token(issuer.first), Reason.UNAVAILABLE);
     assertThat(issuer.calls).containsExactly(issuer.first.keysPath());
   }
 
@@ -273,17 +287,17 @@ class TenantTokensTest {
     assertThat(callerOf(token)).isNotNull();
     // Nobody can tell whether this key is new or invented.
     var unknown = FakeIssuer.sign(FakeIssuer.newKey(), FakeIssuer.claims(issuer.first));
-    assertNotChecked(unknown, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
-    assertNotChecked(unknown, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertNotChecked(unknown, Reason.UNAVAILABLE);
+    assertNotChecked(unknown, Reason.UNAVAILABLE);
     assertThat(issuer.calls).hasSize(2);
     assertThat(callerOf(token)).isNotNull();
 
     pass(CACHE_TIME);
-    assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertNotChecked(token, Reason.UNAVAILABLE);
 
     // Keycloak is back, but the failure answers until the pause ends.
     issuer.handler = null;
-    assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertNotChecked(token, Reason.UNAVAILABLE);
     pass(RETRY_PAUSE);
     assertThat(callerOf(token)).isNotNull();
   }
@@ -314,7 +328,7 @@ class TenantTokensTest {
       for (var i = 0; i < 20; i++) {
         assertNotChecked(
             FakeIssuer.sign(FakeIssuer.newKey(), FakeIssuer.claims(issuer.first)),
-            LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+            Reason.UNAVAILABLE);
       }
       assertThat(issuer.calls).hasSize(pause).containsOnly(issuer.first.keysPath());
       pass(RETRY_PAUSE);
@@ -328,7 +342,7 @@ class TenantTokensTest {
   void inventedKeysWaitForTheIntervalAgainAfterAFailure() {
     issuer.handler = exchange -> FakeIssuer.send(exchange, 500, "");
     var token = issuer.token(issuer.first);
-    assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertNotChecked(token, Reason.UNAVAILABLE);
     issuer.handler = null;
     pass(RETRY_PAUSE);
     assertThat(callerOf(token)).isNotNull();
@@ -346,18 +360,16 @@ class TenantTokensTest {
     warmUp();
     issuer.handler = exchange -> end.await();
     var token = issuer.token(issuer.first);
-    assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT);
-    assertThat(timeOf(() -> assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT)))
+    assertNotChecked(token, Reason.TIMEOUT);
+    assertThat(timeOf(() -> assertNotChecked(token, Reason.TIMEOUT)))
         .isLessThan(LIMIT.dividedBy(2));
 
     pass(RETRY_PAUSE);
     issuer.calls.clear();
     try (var thread = Executors.newSingleThreadExecutor()) {
-      var retry =
-          thread.submit(
-              () -> timeOf(() -> assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT)));
+      var retry = thread.submit(() -> timeOf(() -> assertNotChecked(token, Reason.TIMEOUT)));
       await().until(() -> issuer.calls.size() == 1);
-      assertThat(timeOf(() -> assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT)))
+      assertThat(timeOf(() -> assertNotChecked(token, Reason.TIMEOUT)))
           .isLessThan(LIMIT.dividedBy(2));
       assertThat(retry.isDone()).isFalse();
       assertThat(retry.get()).isGreaterThanOrEqualTo(LIMIT.multipliedBy(9).dividedBy(10));
@@ -411,14 +423,14 @@ class TenantTokensTest {
     }
     assertThat(results)
         .contains(
-            "0 " + new CallerContext(issuer.first.id(), "some-user"),
-            "1 " + new CallerContext(issuer.second.id(), "some-user"),
+            "0 " + new Caller(issuer.first.id(), "some-user"),
+            "1 " + new Caller(issuer.second.id(), "some-user"),
             "2 refused",
             "3 refused")
-        .anyMatch(result -> result.endsWith(LedgerErrorCode.UPSTREAM_UNAVAILABLE.toString()))
-        .anyMatch(result -> result.endsWith(LedgerErrorCode.DEPENDENCY_TIMEOUT.toString()))
+        .anyMatch(result -> result.endsWith(Reason.UNAVAILABLE.toString()))
+        .anyMatch(result -> result.endsWith(Reason.TIMEOUT.toString()))
         .doesNotContain("0 refused", "1 refused")
-        .noneMatch(result -> result.matches("[23] .*CallerContext.*"));
+        .noneMatch(result -> result.matches("[23] .*Caller.*"));
   }
 
   private String resultOf(String token) {
@@ -427,7 +439,7 @@ class TenantTokensTest {
     } catch (InvalidBearerTokenException e) {
       return "refused";
     } catch (AuthenticationException e) {
-      return codeOf(e).toString();
+      return reasonOf(e).toString();
     }
   }
 
@@ -447,7 +459,7 @@ class TenantTokensTest {
             cancelled.countDown();
           }
         };
-    assertNotChecked(issuer.token(issuer.first), LedgerErrorCode.DEPENDENCY_TIMEOUT);
+    assertNotChecked(issuer.token(issuer.first), Reason.TIMEOUT);
     assertThat(cancelled.await(10, TimeUnit.SECONDS)).isTrue();
   }
 
@@ -460,14 +472,14 @@ class TenantTokensTest {
   @MethodSource("uselessAnswers")
   void answerWithoutKeysIsUnavailable(int status, String body) {
     issuer.handler = exchange -> FakeIssuer.send(exchange, status, body);
-    assertNotChecked(issuer.token(issuer.first), LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertNotChecked(issuer.token(issuer.first), Reason.UNAVAILABLE);
   }
 
   @Test
   void refusedConnectionIsUnavailable() {
     var token = issuer.token(issuer.first);
     issuer.close();
-    assertNotChecked(token, LedgerErrorCode.UPSTREAM_UNAVAILABLE);
+    assertNotChecked(token, Reason.UNAVAILABLE);
   }
 
   /** An answer that starts in time and then stops counts as slow too. */
@@ -484,9 +496,7 @@ class TenantTokensTest {
           }
           end.await();
         };
-    assertThat(
-            timeOf(() ->
-                assertNotChecked(issuer.token(issuer.first), LedgerErrorCode.DEPENDENCY_TIMEOUT)))
+    assertThat(timeOf(() -> assertNotChecked(issuer.token(issuer.first), Reason.TIMEOUT)))
         .isBetween(LIMIT, LIMIT.multipliedBy(2));
   }
 
@@ -501,9 +511,8 @@ class TenantTokensTest {
       var times =
           threads.invokeAll(
               IntStream.range(0, 20)
-                  .<java.util.concurrent.Callable<Duration>>mapToObj(i ->
-                      () ->
-                          timeOf(() -> assertNotChecked(token, LedgerErrorCode.DEPENDENCY_TIMEOUT)))
+                  .<java.util.concurrent.Callable<Duration>>mapToObj(
+                      i -> () -> timeOf(() -> assertNotChecked(token, Reason.TIMEOUT)))
                   .toList());
       for (var time : times) {
         assertThat(time.get()).isLessThan(LIMIT.multipliedBy(2));
@@ -513,7 +522,7 @@ class TenantTokensTest {
   }
 
   /** The first call of a process also loads classes. Leaves the first tenant without keys. */
-  private void warmUp() {
+  void warmUp() {
     callerOf(issuer.token(issuer.second));
   }
 
@@ -521,7 +530,7 @@ class TenantTokensTest {
     nanoTime.addAndGet(time.toNanos());
   }
 
-  private static Duration timeOf(Runnable action) {
+  static Duration timeOf(Runnable action) {
     var start = System.nanoTime();
     action.run();
     return Duration.ofNanos(System.nanoTime() - start);
@@ -540,19 +549,14 @@ class TenantTokensTest {
   }
 
   /** The token may be good; the service cannot tell. */
-  private void assertNotChecked(String token, LedgerErrorCode code) {
+  private void assertNotChecked(String token, Reason reason) {
     var failure = failure(tokens, token);
     assertThat(failure).isNotInstanceOf(InvalidBearerTokenException.class);
-    assertThat(codeOf(failure)).isEqualTo(code);
+    assertThat(reasonOf(failure)).isEqualTo(reason);
   }
 
-  private static LedgerErrorCode codeOf(AuthenticationException failure) {
-    Throwable cause = failure;
-    while (!(cause instanceof KeysNotLoadedException)) {
-      assertThat(cause).isNotNull();
-      cause = cause.getCause();
-    }
-    return ((KeysNotLoadedException) cause).code();
+  private static Reason reasonOf(AuthenticationException failure) {
+    return KeysNotLoadedException.reasonOf(failure).orElseThrow();
   }
 
   private static AuthenticationException failure(AuthenticationManager manager, String token) {

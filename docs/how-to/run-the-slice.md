@@ -2,7 +2,7 @@
 title: "Chạy lát trên máy"
 ---
 
-Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, schema registry, Keycloak, MongoDB) và các service; hiện có một service, `wallet-ledger`. Các service khác vào lát ở những task sau của chặng 1.
+Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, schema registry, Keycloak, MongoDB) và các service; hiện có hai service, `api-gateway` và `wallet-ledger`. Các service khác vào lát ở những task sau của chặng 1.
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật.
 
@@ -56,6 +56,7 @@ Mọi cổng chỉ mở ở `127.0.0.1`. Số cổng nằm trong `deploy/version
 | Schema registry | không mở cổng | `http://schema-registry:8081` | không có xác thực |
 | Keycloak | `http://alpha.localhost:<KEYCLOAK_PORT>` | `http://keycloak:8080` | `admin`, mật khẩu `KEYCLOAK_ADMIN_PASSWORD` |
 | MongoDB | `127.0.0.1:<MONGO_PORT>` | `mongodb:27017` | `root`, mật khẩu `MONGO_ROOT_PASSWORD` |
+| `api-gateway` | `http://alpha.localhost:<API_GATEWAY_PORT>` | `http://api-gateway:8080`, kèm header `Host` của tenant | không có |
 | `wallet-ledger` | không mở cổng | `wallet-ledger:8080` | không có |
 
 Kafka không tự tạo topic: gửi tới một topic chưa có thì nhận lỗi `UNKNOWN_TOPIC_OR_PARTITION`. Topic khai trong [create-topics.sh](../../deploy/kafka/create-topics.sh); thêm topic thì sửa ở đó rồi chạy lại `up`. Script không đổi topic đã có. Xem danh sách:
