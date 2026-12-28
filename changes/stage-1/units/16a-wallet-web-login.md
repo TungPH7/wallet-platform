@@ -13,7 +13,7 @@ title: "Đơn vị 16a: Ứng dụng ví, hai ngôn ngữ và đăng nhập"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/39>. Kết quả CI của commit cuối xem ở pull request #39.
 
 ## What changed and why
 
