@@ -11,7 +11,8 @@ title: "Đơn vị 13: service thông báo, nghe sự kiện và lưu"
   - `feat: add notification service consuming transfer events`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 13`: liên kết pull request và kết quả CI.
   - Vòng sửa 1: `fix: retry when the schema registry gives no usable answer`, `fix: count a skipped message after its commit`, `build: clear old compiler output of the notification service`, `docs: record the fix round of stage 1 unit 13`.
-  - Vòng sửa 2: `fix: retry when the schema in an answer is not text`, `docs: record fix round 2 of stage 1 unit 13`.
+  - Vòng sửa 2: `fix: retry when the schema in an answer is not text`, `docs: record fix round 2 of stage 1 unit 13`, `docs: record the ci run of fix round 2 of stage 1 unit 13`.
+  - Vòng sửa 3, chỉ sửa câu chữ: `docs: name the image behind each slice proof of stage 1 unit 13`.
 
 ## Pull request
 
@@ -57,6 +58,8 @@ Lựa chọn client Kafka: [0033](../../../docs/architecture/09-decisions/0033-n
 - **`strictBuiltinIteratorReturn: false`** trong `tsconfig.json` của service: kiểu của `lru-cache` 10, do client registry kéo vào, không biên dịch được với tuỳ chọn này.
 
 ## Evidence
+
+Các mục từ đây tới "Vòng sửa 1" ghi kết quả trước hai vòng sửa mã, với mã của commit `9901d21` hoặc bản nháp ngay trước nó. Kết quả sau đó nằm ở mục của từng vòng.
 
 ### Test của service
 
@@ -153,7 +156,7 @@ check-no-hardcoded-values: ok, 16 values and 9 images not found in the code
 
 ### Trên lát
 
-Lần chạy trên image cuối cùng, dựng lại từ đầu.
+Lát dựng lại từ đầu, với image `notification` có mã của commit `9901d21`, trước vòng sửa 1. Mục này, hai mục Proof và mục "Chính sách khởi động lại và bộ nhớ" đều từ lần chạy đó. Image nào cho bằng chứng nào: bảng ở mục "Vòng sửa 2".
 
 ```text
 $ bash scripts/slice.sh down --volumes
@@ -288,13 +291,13 @@ Phá mã để kiểm test, mỗi lần một chỗ, rồi hoàn nguyên:
 | Coi mọi mã lỗi của registry là message hỏng | 5 |
 | Đếm trước khi commit | 3 |
 
-Lát dựng lại từ đầu với image mới (`down --volumes`, `up --all` thoát 0, `notification` khoẻ và giữ cả ba partition). Một lệnh chuyển qua cổng API:
+Lát dựng lại từ đầu với image mới, có mã của commit `fd1ead4` (`down --volumes`, `up --all` thoát 0, `notification` khoẻ và giữ cả ba partition). Một lệnh chuyển qua cổng API:
 
 ```text
 POST /v1/transfers 201 {"transferId":"9301263b-...","amount":1000,...,"toWalletNumber":"0000000002","createdAt":"2026-12-28T10:39:06.544327Z"}
 ```
 
-thành đúng một thông báo cho `binh` (`_id` là `166f08a2-b4d0-4934-8972-794aff792f3c`, `amount: Long('1000')`), `LAG` là 0. Log của service không có cảnh báo hay lỗi nào. Liệt kê `dist` trong container: không còn `untested.js`, file có trong image trước. Sau đó lát được gỡ cùng dữ liệu.
+thành đúng một thông báo cho `binh` (`_id` là `166f08a2-b4d0-4934-8972-794aff792f3c`, `amount: Long('1000')`), `LAG` là 0. Log của service không có cảnh báo hay lỗi nào. Liệt kê `dist` trong container: không còn `untested.js`, file có trong image trước. Sau đó lát được gỡ cùng dữ liệu. Lần này không dừng MongoDB.
 
 ```text
 $ bash scripts/check.sh     # thoát 0
@@ -337,7 +340,23 @@ $ bash scripts/nx-maven.sh run-many -t lint typecheck test -p notification      
 All files          |      97 |    94.11 |   93.75 |      98 |
 ```
 
-Lát không chạy lại: bằng chứng trên lát là của image ở vòng 1. Trong mã chạy thật, vòng 2 chỉ thêm hai dòng đầu của `readSchema` (`transfer-event.decoder.ts`, dòng 128 và 129: một chú thích và phép kiểm).
+**Không có lần chạy lát nào trên mã cuối cùng.** Bằng chứng trên lát đến từ hai image cũ hơn:
+
+| Bằng chứng trên lát | Mã trong image |
+| --- | --- |
+| Một lệnh chuyển thành đúng một thông báo | `9901d21` (mục "Proof IT-05"), rồi `fd1ead4` (vòng sửa 1) |
+| Dừng MongoDB: container tự khởi động lại, sự kiện được lưu đúng một lần | chỉ `9901d21` (mục "Proof IT-22") |
+
+Sau `fd1ead4`, mã chạy thật chỉ thêm hai dòng đầu của `readSchema` (`transfer-event.decoder.ts`, dòng 128 và 129: một chú thích và phép kiểm).
+
+Trên mã cuối cùng, các test sau kiểm việc MongoDB ngừng hay chậm, với MongoDB thật:
+
+- `consumerStopsWithoutCommitWhenRetriesAreExhausted`: MongoDB dừng, tiến trình thoát với mã 1 và không commit; bật lại cả hai thì sự kiện được lưu đúng một lần.
+- `offsetIsCommittedOnlyAfterStore`: mất kết nối tới MongoDB thì chưa commit; nối lại thì lưu rồi mới commit.
+- `slowMongoWriteTimesOutAndCountsAsFailedAttempt`: MongoDB trả lời chậm thì tính là một lần thử hỏng.
+- `healthEndpointsReportReadiness`: MongoDB dừng thì `/health/ready` trả 503, chạy lại thì trả 200.
+
+Việc Docker tự bật lại container không có test nào kiểm; bằng chứng của nó là lần chạy trên image `9901d21`.
 
 ```text
 $ bash scripts/check.sh     # thoát 0
