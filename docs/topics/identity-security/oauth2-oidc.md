@@ -74,7 +74,7 @@ Access token của Keycloak là một JWT có chữ ký. Service có khoá công
 
 Cái giá: token đã cấp dùng được tới khi hết hạn, kể cả khi người dùng vừa bị khoá. Token sống ngắn để giảm khoảng đó.
 
-Cổng và sổ cái dùng chung một bộ luật, [TokenRules](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TokenRules.java). Service thông báo viết bằng TypeScript nên có bản riêng của cùng bộ luật, [access-tokens.ts](../../../services/notification/src/auth/access-tokens.ts); test của nó lặp lại các trường hợp của bản Java. Luật đầy đủ và lý do: [0031](../../architecture/09-decisions/0031-access-token-checks.md).
+Cổng và sổ cái dùng chung một bộ luật, [TokenRules](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TokenRules.java). Service thông báo viết bằng TypeScript nên có bản riêng, [access-tokens.ts](../../../services/notification/src/auth/access-tokens.ts), áp cùng bảng luật và lặp lại phần lớn test của bản Java. Luật đầy đủ, lý do, và những chỗ hai bản vẫn khác nhau: [0031](../../architecture/09-decisions/0031-access-token-checks.md).
 
 ## Khoá công khai của realm
 

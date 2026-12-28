@@ -64,7 +64,7 @@ test.each(['NO_SUCH_CODE', '', 'constructor', '__proto__'])('unknownCodeIsRefuse
   expect(() => messageFor(code, 'vi')).toThrow(`no code "${code}"`);
 });
 
-// The same cases as ErrorCatalogTest of the Java library: the services must choose the same language.
+// The same cases as ErrorCatalogTest of the Java library. preferredLocale names the headers that still differ.
 test.each([
   ['en', 'en'],
   ['EN', 'en'],

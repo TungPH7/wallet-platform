@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AccessTokens, InvalidTokenError, KeysNotLoadedError } from '../src/auth/access-tokens.js';
 import { FakeIssuer, newKey } from './fake-issuer.js';
 
-// The cases of TenantTokensTest in libs/java/platform-support: every service must take the same tokens.
+// Most cases of TenantTokensTest in libs/java/platform-support. Decision 0031 says where the two sides differ.
 
 const LIMIT_MS = 1000;
 const SECOND = 1000;

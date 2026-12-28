@@ -11,6 +11,7 @@ title: "Đơn vị 14: API đọc thông báo"
   - `feat: add notification read API`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 14`: liên kết pull request.
   - Vòng sửa 1: `fix: refuse tokens of another header type in the notification service`.
+  - Vòng sửa 2, chỉ sửa câu chữ: `docs: state where the token and language checks differ from java`.
 
 ## Pull request
 
@@ -30,7 +31,7 @@ Bảng luật của token áp cho cả phần Java lẫn service này; vài ch�
 
 1. **Dự án chọn `jose`, không dùng gói chính thức mới `@nestjs/authentication`.** Gói đó từ chối địa chỉ khoá không phải `https`, còn trong mạng nội bộ địa chỉ của Keycloak là `http`.
 2. **Service này không có khoảng nghỉ 5 giây sau khi tải khoá hỏng như bên Java.** Keycloak khoẻ lại là vào được ngay; đổi lại, khi Keycloak treo, mỗi yêu cầu cần khoá chờ tới hết giới hạn 2 giây.
-3. **Có ba mã lỗi ngoài bốn mã của kế hoạch**, xem mục dưới.
+3. **Có ba mã lỗi ngoài bốn mã của kế hoạch**, xem mục "Khác với kế hoạch".
 
 ### Khác với kế hoạch
 
@@ -84,12 +85,12 @@ notification                         Tests  180 passed (180)    dòng 97,79%, nh
 Phần mới của `notification`:
 
 - `test/notifications-api.spec.ts`, 37 test, với Keycloak và MongoDB thật: 12 test của kế hoạch (`everyEmittedCodeIsInCatalog` lúc này còn thiếu nửa sau, xem "Vòng sửa 1"), cộng token hết hạn, token sai dạng, hai header `Authorization`, Keycloak không có mặt, đường dẫn lạ, phương thức sai, lỗi không mong đợi.
-- `test/access-tokens.spec.ts`, 45 test, với một nơi cấp token giả: các trường hợp của `TenantTokensTest` bên Java.
+- `test/access-tokens.spec.ts`, 45 test, với một nơi cấp token giả: phần lớn các trường hợp của `TenantTokensTest` bên Java.
 - Mọi câu trả lời của `GET /v1/notifications` trong `notifications-api.spec.ts` được so với `contracts/openapi/notification-v1.yaml`.
 
 Hai test phụ thuộc chậm (trễ 3 giây, giới hạn 1 giây) đều nhận 503 `DEPENDENCY_TIMEOUT` trong 1,5 giây. Sau khi Keycloak hết chậm, yêu cầu kế tiếp nhận 200.
 
-Test của thư viện được viết và chạy hỏng trước khi có mã. Test của service thì viết **sau** mã, khác với bước 2 của kế hoạch, nên được kiểm bằng cách phá mã ở mục dưới.
+Test của thư viện được viết và chạy hỏng trước khi có mã. Test của service thì viết **sau** mã, khác với bước 2 của kế hoạch, nên được kiểm bằng cách phá mã, ở mục "Test có bắt được lỗi không".
 
 ### Test có bắt được lỗi không
 
@@ -182,9 +183,9 @@ Vòng soát độc lập nêu hai điểm quan trọng và ba điểm nhỏ. C�
 | --- | --- |
 | Token chưa ký chèn được dòng giả vào log | Log ghi mã lỗi của `jose`, không ghi câu chữ của nó |
 | Token hỏng với phương thức sai nhận 405, còn Java 401 | Thêm vào bảng khác biệt ở 0031 |
-| `en,` và `en;q=0.1234` ra tiếng Việt, còn Java ra tiếng Anh | `preferredLocale` nhận cả hai, và các cách viết khác mà Java nhận |
+| `en,` và `en;q=0.1234` ra tiếng Việt, còn Java ra tiếng Anh | `preferredLocale` nhận cả hai, và thêm vài cách viết khác mà Java nhận |
 
-`preferredLocale` còn khác Java ở ba kiểu header hiếm: số viết kiểu `5e-1` hoặc `0.5f`; tên header lặp lại trong giá trị; và header tự mâu thuẫn như `en;q=0,en`. Chỉ ngôn ngữ của câu lỗi bị ảnh hưởng.
+`preferredLocale` còn khác Java ở ba kiểu header hiếm: số viết kiểu `5e-1`, `0.5f` hoặc `+0.5`; tên header lặp lại trong giá trị; và header tự mâu thuẫn như `en;q=0,en`. Chỉ ngôn ngữ của câu lỗi bị ảnh hưởng.
 
 Test viết trước, chạy trên mã cũ rồi trên mã mới:
 
@@ -194,7 +195,7 @@ platform-support  test/errors.test.ts                         9 failed | 35 pass
 notification      access-tokens, notifications-api            9 failed | 88 passed     97 passed
 ```
 
-`TenantTokensTest` và `ErrorCatalogTest` bên Java có thêm cùng các trường hợp, và qua mà không phải sửa mã Java.
+`TenantTokensTest` và `ErrorCatalogTest` bên Java có thêm cùng các trường hợp, trừ header `typ` là `null` hoặc không phải chữ, và qua mà không phải sửa mã Java.
 
 ```text
 $ bash scripts/nx-maven.sh run-many -t lint typecheck test -p notification @wallet-platform/platform-support      # thoát 0
@@ -212,13 +213,25 @@ $ bash scripts/check.sh     # thoát 0
 | Lý do ghi vào log khi từ chối token | `refusalHoldsNothingOfTheToken`, `refusedTokenWritesNothingOfItselfIntoTheLog` |
 | `preferredLocale` | `acceptLanguageChoosesTheLanguage_IT06`, `missingOrMalformedAcceptLanguageGivesVietnamese_IT06`, `errorsAreLocalised_IT06` |
 
+### Vòng sửa 2
+
+Vòng soát lại kết luận vòng 1 đạt và nêu ba câu chưa đúng. Chỉ chú thích và trang tài liệu thay đổi.
+
+| Câu chưa đúng | Đã sửa |
+| --- | --- |
+| 0031 chỉ tới "dòng cuối" của bảng, và chỉ nhầm dòng | Đoạn đó nay có tên, "Token viết khác thường" |
+| 0031 nói dạng khác thường nào cũng cần khoá riêng của realm | Trừ chữ ký viết theo kiểu base64 khác; 0031 nêu vì sao nó vô hại |
+| Chú thích của `preferredLocale` nói nó nhận đúng những gì Java nhận | Chú thích và README mới của thư viện nêu ba kiểu header còn khác |
+
+Các câu khác của đơn vị này cũng được đọc lại để tìm hai lỗi đó. Câu "lặp lại các trường hợp của `TenantTokensTest`" nói quá: sáu test của lớp đó không có bản TypeScript. 0031 nay ghi thiếu gì.
+
 ## Docs touched
 
 - `docs/architecture/09-decisions/0031-access-token-checks.md`: mục "Service viết bằng NestJS"; tên trang bỏ chữ "Java".
 - `docs/architecture/workspace.dsl`, `c4-views.md`: service thông báo tải khoá từ Keycloak.
 - `docs/topics/backend-polyglot/nestjs.md`: đường đi của một yêu cầu HTTP, guard, exception filter.
 - `docs/topics/architecture/rest-api.md`, `docs/topics/architecture/multi-tenant.md`, `docs/topics/identity-security/oauth2-oidc.md`, `docs/topics/testing/integration-testing.md`: thêm service thông báo.
-- `docs/features/notifications/README.md`, `docs/how-to/run-checks.md`, `docs/how-to/run-the-slice.md`, `services/notification/README.md`, `CLAUDE.md`.
+- `docs/features/notifications/README.md`, `docs/how-to/run-checks.md`, `docs/how-to/run-the-slice.md`, `services/notification/README.md`, `libs/ts/platform-support/README.md`, `CLAUDE.md`.
 
 ## Self-check questions
 
@@ -228,7 +241,6 @@ $ bash scripts/check.sh     # thoát 0
 4. Bên Java nhớ lần tải khoá hỏng trong 5 giây, bên Node thì không. Khác biệt nào giữa hai cách xử lý yêu cầu làm cho điều đó chấp nhận được?
 5. Vì sao guard đọc `headersDistinct` thay cho `headers`?
 6. Thêm một trường vào model của thông báo. Vì sao trường đó không tự xuất hiện trong API?
-
 7. Thông báo lỗi của một thư viện kiểm token có an toàn để ghi vào log không? Phần nào của token được đọc trước khi chữ ký được kiểm?
 
 ## Owner result

@@ -36,13 +36,18 @@ export function messageFor(code: string, locale: Locale): string {
   return entry(code).messages[locale];
 }
 
-// One language range with an optional weight, without spaces (RFC 9110, sections 12.4.2 and 12.5.4). It takes what
-// Locale.LanguageRange.parse of Java takes, which is more than the RFC allows: any number of digits, for example.
+// One language range with an optional weight, without spaces (RFC 9110, sections 12.4.2 and 12.5.4). Like
+// Locale.LanguageRange.parse of Java it takes more than the RFC allows: any number of digits, for example.
 const LANGUAGE_RANGE = /^(\*|[a-z]{1,8}(?:-(?:[a-z0-9]{1,8}|\*))*)(?:;q=(\d+(?:\.\d*)?|\.\d+))?$/i;
 
 /**
- * Chooses the language of an answer from an Accept-Language header, as ErrorCatalog of the Java library does.
- * Vietnamese is the default: for no header, for one that asks for neither language, and for one that is malformed.
+ * Chooses the language of an answer from an Accept-Language header. Vietnamese is the default: for no header, for
+ * one that asks for neither language, and for one that is malformed.
+ *
+ * It is meant to choose as ErrorCatalog of the Java library does. Three rare kinds of header are known to differ:
+ * - a weight in another notation of Java, such as `5e-1`, `0.5f` or `+0.5`: malformed here, a number there;
+ * - the name of the header repeated in its value, `Accept-Language: en`: malformed here, skipped there;
+ * - a header that refuses a language and also asks for it, `en;q=0,en`: English here, Vietnamese there.
  */
 export function preferredLocale(acceptLanguage: string | undefined): Locale {
   const parts = (acceptLanguage ?? '').replaceAll(' ', '').split(',');

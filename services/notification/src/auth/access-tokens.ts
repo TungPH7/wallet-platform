@@ -36,7 +36,7 @@ const ALGORITHMS = ['RS256'];
 /** The `typ` claim that Keycloak gives an access token; an ID token has `ID`. */
 const ACCESS_TOKEN = 'Bearer';
 
-// The same values as in libs/java/platform-support (decision 0031): every service takes the same tokens.
+// The defaults of libs/java/platform-support (decision 0031), where they can be configured.
 const KEY_CACHE_MS = 5 * 60 * 1000;
 /** Anyone can send a token that names a key nobody has, so new keys are asked for only this often. */
 const KEY_REFRESH_INTERVAL_MS = 10 * 1000;
@@ -84,8 +84,8 @@ export class AccessTokens {
 }
 
 /**
- * The `typ` of the header is `JWT` or absent, as JwtTypeValidator of Spring Security wants it. The option `typ` of
- * jwtVerify would refuse a token without one.
+ * The `typ` of the header is `JWT` or absent, as JwtTypeValidator of Spring Security wants it; the two only differ in
+ * what counts as white space. The option `typ` of jwtVerify would refuse a token without one.
  */
 function isTypeOfJwt(typ: unknown): boolean {
   const type = typ ?? '';
