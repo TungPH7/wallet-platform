@@ -9,6 +9,7 @@ title: "Đơn vị 15: contract test cho sự kiện chuyển tiền"
 - Nhánh: `stage-1/15-event-contract-test`, tạo từ `main` ở commit `5756ffa` (merge của pull request #36).
 - Commit:
   - `test: add message contract test for transfer events`: toàn bộ thay đổi và bản ghi này.
+  - `build: declare that the ledger depends on the notification contract`: phụ thuộc giữa hai project trong Nx.
   - `docs: record the pull request of stage 1 unit 15`: liên kết pull request và kết quả CI.
 
 ## Pull request
@@ -40,6 +41,7 @@ Cách hoạt động ở trang [Contract test](../../../docs/topics/testing/cont
 | Chỉ chạy test hợp đồng | Profile `pact-provider` đặt `groups`, bỏ `excludedGroups`, và đặt `failIfNoTests` |
 | Target của Nx | Khai trong `project.json`, bằng `nx:run-commands`; không dùng cache |
 | Thứ tự | `pact-verify` phụ thuộc `process-test-classes` của chính nó và `pact-generate` của `notification` |
+| Danh sách project bị ảnh hưởng | `wallet-ledger` khai `implicitDependencies` tới `notification`. Không có nó, Nx vẫn chọn đúng `pact-verify`, nhưng `nx show projects --affected` chỉ kể `notification`. Số task của `test` (103), `package` (105) và `pact-verify` (106) không đổi khi thêm |
 | Độ phủ | Profile bỏ agent của JaCoCo, nên không đụng tới `jacoco.exec`. Các lần chạy khác giữ nguyên |
 | Mất target | `check-nx-projects.sh` hỏng khi `pact-generate` hoặc `pact-verify` biến mất |
 
