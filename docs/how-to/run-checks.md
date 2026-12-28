@@ -51,7 +51,7 @@ Script đặt `JDK_JAVA_OPTIONS=-XX:ActiveProcessorCount=1` cho lệnh đó. Kh�
 
 ## Test chạy container thật
 
-Test của `@wallet-platform/test-support` và `@wallet-platform/deploy` bật Keycloak thật, test của `dev.walletplatform:test-support` bật Keycloak thật, test của `dev.walletplatform:wallet-ledger` bật PostgreSQL, Keycloak, Kafka và schema registry thật, đều bằng Testcontainers. Vì vậy bước `nx` cần Docker đang chạy. Thiếu Docker thì test hỏng, không bị bỏ qua. Lần đầu nó tải image.
+Test của `@wallet-platform/test-support` và `@wallet-platform/deploy` bật Keycloak thật, test của `dev.walletplatform:test-support` bật Keycloak thật, test của `dev.walletplatform:wallet-ledger` bật PostgreSQL, Keycloak, Kafka và schema registry thật, test của `dev.walletplatform:api-gateway` bật Keycloak thật, đều bằng Testcontainers. Vì vậy bước `nx` cần Docker đang chạy. Thiếu Docker thì test hỏng, không bị bỏ qua. Lần đầu nó tải image.
 
 Testcontainers bật thêm một container phụ tên `testcontainers-ryuk-<mã>` (`RYUK_IMAGE` trong `deploy/versions.env`). Nó xoá các container của lần chạy test khi tiến trình test kết thúc mà chưa tự dọn. Nó chỉ xoá thứ mang nhãn phiên của chính lần chạy đó, rồi tự thoát.
 

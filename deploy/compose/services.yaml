@@ -3,8 +3,43 @@
 #
 # A service is named after its directory in services/. `up --all` builds that directory first, then the
 # image from its Dockerfile, and waits for the health check, which asks the readiness endpoint.
-# No port is published: a service is called from inside the slice.
+# Only the gateway publishes a port, on the loopback address. The others are called from inside the slice.
 services:
+  api-gateway:
+    build:
+      context: ../../services/api-gateway
+      args:
+        JAVA_BASE_IMAGE: ${JAVA_BASE_IMAGE:?run scripts/slice.sh}
+    # No depends_on: the gateway starts without the services behind it and without Keycloak. A request that needs
+    # one of them gets an error that names the reason, until it is there.
+    environment:
+      WALLET_LEDGER_URL: http://wallet-ledger:8080
+      # Not built yet. Until then its paths answer 503.
+      NOTIFICATION_URL: http://notification:8080
+      WALLETPLATFORM_TENANTS_FILE: /etc/wallet-platform/tenants.yaml
+      # The heap may take half of mem_limit; the default is a quarter.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+    ports:
+      - '127.0.0.1:${API_GATEWAY_PORT:?run scripts/slice.sh}:8080'
+    volumes:
+      - ../tenants/tenants.local.yaml:/etc/wallet-platform/tenants.yaml:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'curl',
+          '--fail',
+          '--silent',
+          '--output',
+          '/dev/null',
+          'http://127.0.0.1:8080/actuator/health/readiness',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+    mem_limit: 512m
+
   wallet-ledger:
     build:
       context: ../../services/wallet-ledger

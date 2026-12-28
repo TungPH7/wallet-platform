@@ -31,7 +31,7 @@ REST là giao thức từ bên ngoài vào cổng API. Hợp đồng viết trư
 | [wallet-ledger-v1.yaml](../../../contracts/openapi/wallet-ledger-v1.yaml) | `GET /v1/wallets/me`, `POST /v1/transfers` |
 | [notification-v1.yaml](../../../contracts/openapi/notification-v1.yaml) | `GET /v1/notifications` |
 
-[wallet-ledger](../../../services/wallet-ledger/README.md) trả lời hai thao tác của ví; test của nó so từng câu trả lời với file hợp đồng. Chưa có service nào trả lời `GET /v1/notifications`. Cả hai thao tác cần access token ([Multi-tenant](multi-tenant.md)).
+[wallet-ledger](../../../services/wallet-ledger/README.md) trả lời hai thao tác của ví; test của nó so từng câu trả lời với file hợp đồng. [Cổng API](api-gateway.md) chuyển yêu cầu tới nó. Chưa có service nào trả lời `GET /v1/notifications`. Cả hai thao tác cần access token ([Multi-tenant](multi-tenant.md)).
 
 ## Tài nguyên, phương thức, mã trạng thái
 
@@ -79,14 +79,16 @@ Chỉ lệnh đã ghi mới giữ khoá. Khi mất kết nối đúng lúc commi
 
 ## Lỗi có một dạng chung
 
-Mọi lỗi là `application/problem+json` (RFC 9457): `type`, `title`, `status`, `detail`, cộng trường riêng `code`. `title` và `detail` đổi theo `Accept-Language`; `code` thì ổn định, nên chương trình so `code`. Mã mới có thể xuất hiện, nên bên gọi cần một nhánh cho mã lạ.
+Lỗi do mã của cổng và của service trả là `application/problem+json` (RFC 9457): `type`, `title`, `status`, `detail`, cộng trường riêng `code`. `title` và `detail` đổi theo `Accept-Language`; `code` thì ổn định, nên chương trình so `code`. Mã mới có thể xuất hiện, nên bên gọi cần một nhánh cho mã lạ.
 
-Mã, mã trạng thái và câu chữ hai ngôn ngữ nằm trong một file: [error-codes.yaml](../../../contracts/errors/error-codes.yaml). Vài điểm của sổ cái:
+Ngoại lệ: yêu cầu sai tới mức máy chủ web của cổng từ chối thì nhận 400, 414 hoặc 431 với thân rỗng, không có `code` ([API gateway](api-gateway.md#yêu-cầu-mà-máy-chủ-web-từ-chối)). Vì vậy bên gọi phải chịu được một lỗi không có thân.
+
+Mã, mã trạng thái và câu chữ hai ngôn ngữ nằm trong một file: [error-codes.yaml](../../../contracts/errors/error-codes.yaml). Vài điểm của sổ cái, khi gọi thẳng tới nó:
 
 - **Lỗi không mong đợi** chỉ trả `INTERNAL_ERROR`. Tên bảng, tên lớp, câu SQL chỉ có trong log.
 - **Đường dẫn không có** trả 404 `NOT_FOUND`, khác với 404 `WALLET_NOT_FOUND` của lệnh chuyển. **Phương thức không có** trả 405 `METHOD_NOT_ALLOWED`, kèm header `Allow`.
 - **Lỗi khác của bên gọi** mà danh mục không có mã riêng, như header quá dài, trả 400 `MALFORMED_BODY`. RFC 9110 mục 15 cho bên gọi coi mọi mã 4xx lạ như 400.
-- **Yêu cầu sai tới mức Tomcat từ chối**, như `%zz` trong đường dẫn, cũng nhận cùng dạng lỗi. Riêng khi dòng đầu của yêu cầu đã hỏng, Tomcat không đọc tới header nên câu trả lời luôn bằng tiếng Việt.
+- **Yêu cầu sai tới mức Tomcat từ chối**, như `%zz` trong đường dẫn, cũng nhận cùng dạng lỗi. Qua cổng thì hai loại yêu cầu này, header quá dài và `%zz`, không tới sổ cái: cổng từ chối trước, theo ngoại lệ ở trên. Riêng khi dòng đầu của yêu cầu đã hỏng, Tomcat không đọc tới header nên câu trả lời luôn bằng tiếng Việt.
 - **Header `Accept` bị bỏ qua**, câu trả lời luôn là JSON. Nếu trả 406 sau khi đã ghi, bên gọi sẽ thấy lỗi cho một lệnh thành công.
 - **Trường lạ trong thân yêu cầu bị bỏ qua**; trường lặp hai lần thì bị từ chối, vì không biết bên gọi muốn giá trị nào.
 

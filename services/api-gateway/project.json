@@ -1,0 +1,37 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "dev.walletplatform:api-gateway",
+  "targets": {
+    "test": {
+      "inputs": [
+        "...",
+        "{workspaceRoot}/deploy/compose/infra.yaml",
+        "{workspaceRoot}/deploy/keycloak/**/*",
+        "{workspaceRoot}/deploy/versions.env",
+        "{workspaceRoot}/test-fixtures/two-tenants/**/*"
+      ]
+    },
+    "coverage": {
+      "executor": "@nx/maven:maven",
+      "dependsOn": [
+        "test"
+      ],
+      "cache": false,
+      "inputs": [
+        "...",
+        {
+          "dependentTasksOutputFiles": "**/jacoco.exec"
+        },
+        "{projectRoot}/pom.xml"
+      ],
+      "options": {
+        "project": "dev.walletplatform:api-gateway",
+        "goals": [
+          "enforcer:enforce@coverage-data",
+          "jacoco:report@coverage-report",
+          "jacoco:check@coverage"
+        ]
+      }
+    }
+  }
+}

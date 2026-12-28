@@ -25,6 +25,7 @@
     <module>libs/java/contracts-events</module>
     <module>libs/java/platform-support</module>
     <module>libs/java/test-support</module>
+    <module>services/api-gateway</module>
     <module>services/wallet-ledger</module>
   </modules>
 

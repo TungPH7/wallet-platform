@@ -1,4 +1,4 @@
-package dev.walletplatform.ledger.security;
+package dev.walletplatform.support.identity;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;

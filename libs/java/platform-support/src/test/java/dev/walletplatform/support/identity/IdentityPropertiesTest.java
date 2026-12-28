@@ -1,4 +1,4 @@
-package dev.walletplatform.ledger.security;
+package dev.walletplatform.support.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

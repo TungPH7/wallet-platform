@@ -137,9 +137,11 @@ require_secrets_for_existing_data() {
 
 # Checked before starting anything: Docker reports a taken port only after it has created containers,
 # and on Windows it can bind 127.0.0.1 next to a program that listens on all addresses.
-require_free_ports() {
+# Only the ports of what is started: without --all those of the infrastructure.
+require_free_ports() { # require_free_ports [--all]
   local ports ours port name taken=0
-  ports="$(load_secrets_or_placeholders && compose config | awk '$1 == "published:" { gsub(/"/, "", $2); print $2 }')"
+  ports="$(if [ "${1:-}" != '--all' ]; then COMPOSE_FILES=("$INFRA_FILE"); fi
+    load_secrets_or_placeholders && compose config | awk '$1 == "published:" { gsub(/"/, "", $2); print $2 }')"
   [ -n "$ports" ] || fail 'found no published port in the Compose files'
   ours="$(docker ps --filter "label=$PROJECT_LABEL" --format '{{.Ports}}')"
   while IFS= read -r port; do
@@ -240,7 +242,7 @@ up() { # up [--all]
     what=(--build)
   fi
   require_secrets_for_existing_data
-  require_free_ports
+  require_free_ports "$@"
   ensure_secrets "$SECRETS_FILE"
   load_env "$SECRETS_FILE"
   if [ "${1:-}" = '--all' ]; then

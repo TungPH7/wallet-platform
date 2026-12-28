@@ -183,7 +183,13 @@ run up >/dev/null
 grep -qE -- "$both up .* infra-of-test job-of-test\$" "$FAKE_DOCKER_LOG" ||
   fail 'slice.sh up: must name the containers of infra.yaml, and so start no service'
 
+# A port of a service that is not started may be taken, for example by that service in an editor.
+if grep -qE 'services\.yaml config$' "$FAKE_DOCKER_LOG"; then
+  fail 'slice.sh up: asks for the ports of services that it does not start'
+fi
+
 run 'up --all' >/dev/null
+grep -qE -- "$both config\$" "$FAKE_DOCKER_LOG" || fail 'slice.sh up --all: does not check the ports of the services'
 grep -qE -- "$both up .*--build" "$FAKE_DOCKER_LOG" || fail 'slice.sh up --all: does not build the images'
 if grep -qE ' up .*of-test' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: starts only some containers'; fi
 build="$(grep -m 1 -E '^(build|compose) ' "$FAKE_DOCKER_LOG")"

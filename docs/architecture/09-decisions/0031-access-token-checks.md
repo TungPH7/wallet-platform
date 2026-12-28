@@ -7,6 +7,8 @@ decision-makers: chủ dự án
 
 Trang theo mẫu MADR 4.0.0. Trạng thái `proposed`: lựa chọn của người viết khi làm Task 9 của chặng 1 (`changes/stage-1/plan.md`); chủ dự án chấp nhận hoặc bác. Kế hoạch đã định nguồn của danh sách issuer, giới hạn `fetch-timeout` 2 giây và mã `DEPENDENCY_TIMEOUT`. Luật của token, bộ đệm khoá và cách trả lời các đường dẫn do trang này chọn.
 
+Ngày 2026-12-28 (Task 12), trang thêm mục "Một thư viện cho hai service" vì cổng API dùng cùng luật. Luật, giá trị mặc định và câu trả lời của sổ cái không đổi.
+
 ## Context and Problem Statement
 
 Sổ cái phải tự biết ai gọi và thuộc tenant nào. Nguồn duy nhất là access token do realm của tenant ký ([0018](0018-keycloak-realm-per-tenant.md)). Để kiểm chữ ký, service cần khoá công khai của realm, tức là phải gọi Keycloak. Cần định: token nào được nhận, khi nào gọi Keycloak, và trả lời gì khi Keycloak chậm hoặc ngừng.
@@ -29,6 +31,25 @@ Sổ cái phải tự biết ai gọi và thuộc tenant nào. Nguồn duy nhấ
 Chosen option: "Bộ kiểm token của Spring Security nối bằng tay, với phần tải khoá tự viết", because cách này giữ một giới hạn thời gian cho mọi yêu cầu và không mở thêm trang nào. Phần đọc token, kiểm chữ ký và claim vẫn là lớp có sẵn của Spring Security.
 
 **Chủ dự án có thể đảo lại lựa chọn này.** Cách có sẵn làm được gần hết việc; hai cách được so ở mục "Cách có sẵn làm được tới đâu".
+
+### Một thư viện cho hai service
+
+Cổng API và sổ cái phải nhận đúng cùng một tập token. Hai bản chép của luật sẽ lệch nhau, nên phần này nằm ở `libs/java/platform-support`, gói `dev.walletplatform.support.identity`:
+
+| Lớp | Việc |
+| --- | --- |
+| `TokenRules` | Token nào được nhận |
+| `TenantKeys` | Tải, giữ khoá, khoảng nghỉ sau lỗi. Không chặn luồng nào |
+| `IdentityProperties` | Các khoảng thời gian và luật thứ tự của chúng |
+| `TenantTokens` | Dạng chờ, cho service dùng Spring MVC như sổ cái |
+| `ReactiveTenantTokens` | Dạng không chờ, cho service dùng WebFlux như cổng |
+
+Mỗi service tự nối phần này vào chuỗi bảo mật của mình và tự chọn mã lỗi. Hai chỗ khác nhau là cố ý:
+
+- **Cổng dùng `oauth2ResourceServer()`.** Bản WebFlux không thêm trang mô tả tài nguyên, và nhận thẳng bộ xử lý lỗi, nên hai lý do sổ cái phải nối bằng tay không còn.
+- **Cổng từ chối yêu cầu có hơn một header `Authorization`** với 401. Thư viện chỉ đọc header đầu, còn service phía sau có thể đọc header khác.
+
+Thư viện nằm ở `platform-support` chứ không thành module riêng, vì mọi service Java đều kiểm token. Cái giá: module đó kéo theo Spring Security.
 
 ### Token được nhận khi
 
@@ -103,7 +124,7 @@ Hai dòng đầu được thử trên chính sổ cái. Hai dòng về 20 yêu c
 
 Phần này được đo trước khi có `key-retry-pause`. Chưa thử bộ đệm có sẵn với một khoảng nghỉ như vậy.
 
-Cái giá của cách đã chọn: một lớp đồng thời tự viết phải bảo trì, và một khuôn mà service Java thứ hai sẽ chép nếu không đưa thành thư viện chung.
+Cái giá của cách đã chọn: một lớp đồng thời tự viết phải bảo trì.
 
 Muốn đảo lại: thay phần nối bằng tay trong `SecurityConfiguration` bằng `oauth2ResourceServer()` với bộ xử lý lỗi, thay `TenantKeys` bằng bộ đệm của thư viện, chấp nhận trang mô tả ở trên hoặc chặn nó ở cổng, và chấp nhận một yêu cầu chờ gấp đôi giới hạn. Luật của token, `Refusals` và luật đường dẫn giữ nguyên.
 
@@ -113,7 +134,8 @@ Loại token introspection, vì mỗi yêu cầu của ví thành một lời g�
 
 - Good, because thêm tenant chỉ là thêm vào file tenant.
 - Good, because Keycloak treo ở một tenant không làm chậm tenant khác, trừ đợt chờ đầu tiên ở dòng dưới.
-- Bad, because lần đầu Keycloak treo, chưa ai biết điều đó: mọi yêu cầu cần khoá cùng chờ. Đủ nhiều yêu cầu thì mọi luồng bận, và cả tenant khác lẫn điểm kiểm khoẻ chậm khoảng một `fetch-timeout` cộng thời gian trả lời số yêu cầu đã dồn lại, một lần cho mỗi sự cố. Mỗi lần treo mới là một sự cố: tải được khoá thì service quên lần hỏng trước, nên Keycloak lúc chạy lúc treo sẽ gây lại đợt chờ này mỗi lần.
+- Good, because cổng API không có đợt chờ ở dòng dưới: yêu cầu chờ khoá không giữ luồng nào của cổng.
+- Bad, because ở sổ cái, lần đầu Keycloak treo, chưa ai biết điều đó: mọi yêu cầu cần khoá cùng chờ. Đủ nhiều yêu cầu thì mọi luồng bận, và cả tenant khác lẫn điểm kiểm khoẻ chậm khoảng một `fetch-timeout` cộng thời gian trả lời số yêu cầu đã dồn lại, một lần cho mỗi sự cố. Mỗi lần treo mới là một sự cố: tải được khoá thì service quên lần hỏng trước, nên Keycloak lúc chạy lúc treo sẽ gây lại đợt chờ này mỗi lần.
 - Bad, because Keycloak chậm mà vẫn trả lời trong `fetch-timeout` thì không tính là hỏng, nên không có khoảng nghỉ. Khi có token bịa, mỗi lần tải lại (mỗi `key-refresh-interval`) có thể giữ các luồng xử lý tới khi có câu trả lời, lâu nhất một `fetch-timeout`; trước khi có `key-retry-pause` cũng vậy. Phép thử của người soát, không phải test trong repo, với câu trả lời sau 1,5 giây và 400 client: tenant kia mất 1293 và 1001 ms ở 2 trong 3 lần tải lại.
 - Bad, because sau khi Keycloak khoẻ lại, người dùng của tenant đó còn có thể nhận 503 thêm tối đa một `key-retry-pause` và thời gian của lời gọi lại.
 - Bad, because service có một lớp đồng thời tự viết (`TenantKeys`), phải tự kiểm khi nâng thư viện.
@@ -122,7 +144,11 @@ Loại token introspection, vì mỗi yêu cầu của ví thành một lời g�
 
 ### Confirmation
 
-Trong `services/wallet-ledger`: `TenantTokensTest` cho luật của token và khoá, với một nơi cấp token giả ký được mọi thứ; `LedgerSecurityTest` cho cả ứng dụng, với token của Keycloak thật; `AddedHandlerTest` cho mã thêm sau; `HangingKeycloakTest` cho Keycloak treo dưới tải. Kết quả ở [bản ghi đơn vị 09](../../../changes/stage-1/units/09-ledger-security.md).
+Trong `libs/java/platform-support`: `TenantTokensTest` cho luật của token và khoá, với một nơi cấp token giả ký được mọi thứ. Mọi test của nó chạy hai lần, cho `TenantTokens` và cho `ReactiveTenantTokens`.
+
+Trong `services/api-gateway`: `ApiGatewayTest` cho cả ứng dụng, với token của Keycloak thật; `BackendCallTest` cho Keycloak treo dưới tải. Kết quả ở [bản ghi đơn vị 12](../../../changes/stage-1/units/12-api-gateway.md).
+
+Trong `services/wallet-ledger`: `LedgerSecurityTest` cho cả ứng dụng, với token của Keycloak thật; `AddedHandlerTest` cho mã thêm sau; `HangingKeycloakTest` cho Keycloak treo dưới tải. Kết quả ở [bản ghi đơn vị 09](../../../changes/stage-1/units/09-ledger-security.md).
 
 ## Pros and Cons of the Options
 

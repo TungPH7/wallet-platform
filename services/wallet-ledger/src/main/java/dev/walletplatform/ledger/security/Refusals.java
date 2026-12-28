@@ -2,6 +2,7 @@ package dev.walletplatform.ledger.security;
 
 import dev.walletplatform.ledger.web.LedgerErrorCode;
 import dev.walletplatform.ledger.web.LedgerException;
+import dev.walletplatform.support.identity.KeysNotLoadedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -65,12 +66,13 @@ class Refusals {
   }
 
   private static LedgerErrorCode codeOf(AuthenticationException reason) {
-    for (Throwable cause = reason; cause != null; cause = cause.getCause()) {
-      if (cause instanceof KeysNotLoadedException keys) {
-        return keys.code();
-      }
-    }
-    return LedgerErrorCode.UNAUTHENTICATED;
+    return KeysNotLoadedException.reasonOf(reason)
+        .map(keys ->
+            switch (keys) {
+              case TIMEOUT -> LedgerErrorCode.DEPENDENCY_TIMEOUT;
+              case UNAVAILABLE -> LedgerErrorCode.UPSTREAM_UNAVAILABLE;
+            })
+        .orElse(LedgerErrorCode.UNAUTHENTICATED);
   }
 
   private void answer(

@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 110 |
-| `in-progress` | 12 |
+| `planned` | 108 |
+| `in-progress` | 14 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -44,7 +44,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | Slug | Tiêu đề | Mức | Trạng thái xây | Trạng thái học | Ngày ôn |
 | --- | --- | --- | --- | --- | --- |
 | `acid-transactions` | [ACID transactions](topics/data/acid-transactions.md) | `core` | `in-progress` | `not-started` | chưa ôn |
-| `api-gateway` | [API gateway](topics/architecture/api-gateway.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `api-gateway` | [API gateway](topics/architecture/api-gateway.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `aws-cost-management` | [Quản lý chi phí AWS](topics/aws-iac/aws-cost-management.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `aws-ec2-ebs-elastic-ip` | [Amazon EC2, EBS và Elastic IP](topics/aws-iac/aws-ec2-ebs-elastic-ip.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `aws-ecr` | [Amazon ECR](topics/aws-iac/aws-ecr.md) | `reference` | `planned` | `not-started` | chưa ôn |
@@ -74,7 +74,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `nestjs` | [NestJS](topics/backend-polyglot/nestjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `nextjs` | [Next.js](topics/frontend/nextjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `nginx` | [Nginx](topics/platform/nginx.md) | `reference` | `planned` | `not-started` | chưa ôn |
-| `oauth2-oidc` | [OAuth 2.0 và OpenID Connect](topics/identity-security/oauth2-oidc.md) | `core` | `planned` | `not-started` | chưa ôn |
+| `oauth2-oidc` | [OAuth 2.0 và OpenID Connect](topics/identity-security/oauth2-oidc.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `observability-three-pillars` | [Observability: log, metric và trace](topics/observability/observability-three-pillars.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `opentelemetry` | [OpenTelemetry](topics/observability/opentelemetry.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `opentelemetry-node-sdk` | [OpenTelemetry cho Node.js](topics/observability/opentelemetry-node-sdk.md) | `reference` | `planned` | `not-started` | chưa ôn |
