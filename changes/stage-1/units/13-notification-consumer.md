@@ -13,7 +13,7 @@ title: "Đơn vị 13: service thông báo, nghe sự kiện và lưu"
 
 ## Pull request
 
-Chưa có.
+[Pull request #35](https://github.com/TungPH7/wallet-platform/pull/35). `check` và `gitleaks` đạt trên commit `9901d21`. Kết quả CI của commit cuối xem ở pull request #35.
 
 ## What changed and why
 
@@ -220,7 +220,16 @@ user=10001:10001 health=healthy restart=on-failure retries=0 restarts=0
 
 ### MongoDB trên CI
 
-[Production notes của MongoDB](https://www.mongodb.com/docs/manual/administration/production-notes/) (đọc ngày 2026-12-28): `mongod` 9.0 tự thoát trên kernel 6.19 tới 7.0.13; trên kernel Ubuntu mang tên dạng `7.0.0-XX-generic`, 9.0.0 tới 9.0.3 tự thoát, từ 9.0.4 thì chạy được. Bản đang ghim là 9.0.9. Log CI ghi image `ubuntu-26.04`, phiên bản `20261214.36.1`; [README của image đó](https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md) ghi kernel `7.0.0-1024-azure`. Chưa chạy trên CI, nên chưa xác nhận MongoDB bật được ở đó.
+[Production notes của MongoDB](https://www.mongodb.com/docs/manual/administration/production-notes/) (đọc ngày 2026-12-28): `mongod` 9.0 tự thoát trên kernel 6.19 tới 7.0.13; trên kernel Ubuntu mang tên dạng `7.0.0-XX-generic`, 9.0.0 tới 9.0.3 tự thoát, từ 9.0.4 thì chạy được. Bản đang ghim là 9.0.9. Log CI ghi image `ubuntu-26.04`, phiên bản `20261214.36.1`; [README của image đó](https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md) ghi kernel `7.0.0-1024-azure`. Log không in kernel, nên số kernel là theo README đó.
+
+MongoDB bật được trên CI. Log của `check` trên commit `9901d21`, không có test nào bị bỏ qua:
+
+```text
+ ✓ test/notification-service.spec.ts (21 tests) 71837ms
+ Test Files  6 passed (6)
+      Tests  50 passed (50)
+All files          |   96.37 |    93.65 |   92.85 |   97.59 |
+```
 
 ### `check.sh`
 
