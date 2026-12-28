@@ -196,12 +196,12 @@ test(
   'clientSecretAndRedirectComeFromInputs',
   async () => {
     const port = /^WALLET_WEB_PORT=(\d+)$/m.exec(readFileSync(join(ROOT, 'deploy/versions.env'), 'utf8'))?.[1];
-    expect((await walletWebOf('alpha')).redirectUris).toEqual([`http://alpha.localhost:${port}/*`]);
+    expect((await walletWebOf('alpha')).redirectUris).toEqual([`http://alpha.localhost:${port}/auth/callback`]);
 
     const run = seed({ SEED_PUBLIC_SCHEME: 'https', SEED_PUBLIC_PORT: '' });
     expect(run.status, run.output).toBe(0);
     const client = await walletWebOf('alpha');
-    expect(client.redirectUris).toEqual(['https://alpha.localhost/*']);
+    expect(client.redirectUris).toEqual(['https://alpha.localhost/auth/callback']);
     expect(client.attributes['post.logout.redirect.uris']).toBe('https://alpha.localhost/');
     expect(client.secret === secrets.get('WALLET_WEB_CLIENT_SECRET'), 'the secret is the one in the file').toBe(true);
 
@@ -217,13 +217,18 @@ test(
       const address = `${keycloak.baseUrl}/realms/alpha/protocol/openid-connect/auth?${query}`;
       return (await fetch(address, { redirect: 'manual' })).status;
     };
-    expect(await statusFor('https://alpha.localhost/callback')).toBe(200);
+    expect(await statusFor('https://alpha.localhost/auth/callback')).toBe(200);
     for (const refused of [
-      `http://alpha.localhost:${port}/callback`,
-      'http://alpha.localhost/callback',
-      'https://alpha.localhost.example.test/callback',
-      'https://alpha.localhost@example.test/callback',
-      'https://beta.localhost/callback',
+      // Another path of the same origin.
+      'https://alpha.localhost/',
+      'https://alpha.localhost/callback',
+      'https://alpha.localhost/auth/callback/more',
+      'https://alpha.localhost/auth/callback?more=1',
+      `http://alpha.localhost:${port}/auth/callback`,
+      'http://alpha.localhost/auth/callback',
+      'https://alpha.localhost.example.test/auth/callback',
+      'https://alpha.localhost@example.test/auth/callback',
+      'https://beta.localhost/auth/callback',
     ]) {
       expect(await statusFor(refused), refused).toBe(400);
     }

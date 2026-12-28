@@ -1,0 +1,27 @@
+{
+  "frame": {
+    "testEnvironment": "Đây là môi trường thử nghiệm: không có tiền thật, không phải dịch vụ ví được cấp phép.",
+    "unknownTenant": "Ví điện tử",
+    "signIn": "Đăng nhập",
+    "signOut": "Đăng xuất",
+    "language": "Ngôn ngữ"
+  },
+  "home": {
+    "signedIn": "Xin chào, {name}",
+    "signedInHint": "Bạn đã đăng nhập.",
+    "signedOut": "Chào mừng bạn đến với ví",
+    "signedOutHint": "Đăng nhập bằng một tài khoản thử nghiệm có sẵn để tiếp tục.",
+    "signOutIncomplete": "Bạn đã đăng xuất khỏi ứng dụng này, nhưng hệ thống đăng nhập không trả lời. Lần đăng nhập tới có thể không hỏi mật khẩu. Để kết thúc hẳn, hãy đăng nhập rồi đăng xuất lại."
+  },
+  "signInFailed": {
+    "title": "Chưa đăng nhập được",
+    "retry": "Đăng nhập lại"
+  },
+  "notFound": {
+    "home": "Về trang chủ"
+  },
+  "failure": {
+    "title": "Trang này gặp lỗi",
+    "retry": "Thử lại"
+  }
+}

@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 104 |
-| `in-progress` | 18 |
+| `planned` | 103 |
+| `in-progress` | 19 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -72,7 +72,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `mongodb` | [MongoDB](topics/data/mongodb.md) | `reference` | `in-progress` | `not-started` | chưa ôn |
 | `multi-tenant` | [Multi-tenant (đa tenant)](topics/architecture/multi-tenant.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `nestjs` | [NestJS](topics/backend-polyglot/nestjs.md) | `reference` | `in-progress` | `not-started` | chưa ôn |
-| `nextjs` | [Next.js](topics/frontend/nextjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `nextjs` | [Next.js](topics/frontend/nextjs.md) | `reference` | `in-progress` | `not-started` | chưa ôn |
 | `nginx` | [Nginx](topics/platform/nginx.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `oauth2-oidc` | [OAuth 2.0 và OpenID Connect](topics/identity-security/oauth2-oidc.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `observability-three-pillars` | [Observability: log, metric và trace](topics/observability/observability-three-pillars.md) | `core` | `planned` | `not-started` | chưa ôn |

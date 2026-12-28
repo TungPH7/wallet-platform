@@ -35,6 +35,10 @@ bash scripts/check-contracts.sh buf-breaking
 step "contracts: oasdiff breaking"
 bash scripts/check-contracts.sh oasdiff
 
+# Next.js reports its use when it builds (https://nextjs.org/telemetry). Several steps can reach the build of
+# apps/wallet-web, so this turns it off for all of them.
+export NEXT_TELEMETRY_DISABLED=1
+
 # @nx/maven runs Maven inside its batch runner when it finds a Maven home. Without one it starts
 # `mvn` through Java's ProcessBuilder, which cannot start mvn.cmd on Windows, so every Maven task
 # fails there. Point it at the Maven that mise pins.

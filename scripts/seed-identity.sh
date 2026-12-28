@@ -140,10 +140,10 @@ seed_client() {
   id="$(json '.[0].id // ""' <<<"$found")"
   [ -n "$id" ] || fail "$tenant: the realm has no client $client_id"
   current="$(json '.[0]' <<<"$found")"
-  # After login any page of this origin; after logout its home page only.
+  # One address each. After login CALLBACK_PATH of apps/wallet-web/src/auth/paths.ts, after logout the home page.
   wanted="$(SECRET="$(secret WALLET_WEB_CLIENT_SECRET)" ORIGIN="$origin" json '.[0] |
     .secret = strenv(SECRET) |
-    .redirectUris = [strenv(ORIGIN) + "/*"] |
+    .redirectUris = [strenv(ORIGIN) + "/auth/callback"] |
     .attributes["post.logout.redirect.uris"] = strenv(ORIGIN) + "/"' <<<"$found")"
   if [ "$current" != "$wanted" ]; then
     url="$(realm_url "$tenant" clients "$id")"

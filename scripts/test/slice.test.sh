@@ -234,6 +234,16 @@ if grep -q '^build .*mvn' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: star
   fail 'slice.sh up --all: goes on after a failed build of a Node service'
 if grep -q '^compose ' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: calls Compose after a failed Node build'; fi
 
+# An application is a directory of apps/ and is built the same way.
+mkdir -p "$work/repo/apps/app-of-test/image"
+: >"$work/repo/apps/app-of-test/package.json"
+[ "$(FAKE_SERVICES=app-of-test run 'up --all')" -eq 0 ] || fail 'slice.sh up --all: fails with an application of apps/'
+grep -qE '^build .*pnpm --filter \./apps/app-of-test\.\.\. run build$' "$FAKE_DOCKER_LOG" ||
+  fail 'slice.sh up --all: does not build the application and the packages it uses'
+grep -qE '^build .* deploy .* apps/app-of-test/image$' "$FAKE_DOCKER_LOG" ||
+  fail 'slice.sh up --all: does not collect the dependencies of the application'
+[ ! -e "$work/repo/apps/app-of-test/image" ] || fail 'slice.sh up --all: leaves the old dependencies of the application in place'
+
 [ "$(FAKE_SERVICES=no-such-service run 'up --all')" -ne 0 ] || fail 'slice.sh up --all: accepts a service it cannot build'
 grep -q 'no-such-service' "$work/output" || fail 'slice.sh up --all: does not name the service it cannot build'
 

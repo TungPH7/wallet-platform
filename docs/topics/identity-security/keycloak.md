@@ -52,7 +52,7 @@ File realm không có người dùng, mật khẩu hay bí mật của client. C
 - **Người dùng** được tạo bằng nhập từng phần (`partialImport`), vì lời gọi tạo người dùng (`POST .../users`) bỏ qua `id` gửi lên và tự sinh `id` khác. Nhập từng phần giữ `id`, tức giữ `sub` của token.
 - **Khi người dùng đã có**, nhập từng phần có ba cách: `FAIL` báo lỗi, `SKIP` bỏ qua, `OVERWRITE` xoá rồi tạo lại. Script tự tìm người dùng trước, chỉ nhập người còn thiếu, và dùng `FAIL`. `SKIP` sẽ che việc một người cùng tên có `id` khác; `OVERWRITE` sẽ làm mất mật khẩu và phiên.
 - **Mật khẩu** được đặt bằng một lời gọi riêng, chỉ khi người dùng chưa có mật khẩu. Vì vậy chạy lại không đổi gì, và lần chạy bị ngắt giữa hai bước tự được làm nốt ở lần sau.
-- **Client `wallet-web`** nhận bí mật, `redirectUris` là `<gốc công khai>/*`, và `post.logout.redirect.uris` là đúng trang chủ. Để trống thuộc tính sau thì Keycloak dùng `redirectUris` cho cả đăng xuất.
+- **Client `wallet-web`** nhận bí mật, `redirectUris` là đúng một địa chỉ, `<gốc công khai>/auth/callback`, và `post.logout.redirect.uris` là đúng trang chủ. Để trống thuộc tính sau thì Keycloak dùng `redirectUris` cho cả đăng xuất. Ứng dụng ví không dùng trang đăng xuất của Keycloak: server của nó thu hồi refresh token, và Keycloak kết thúc phiên khi không còn client nào trong đó ([0034](../../architecture/09-decisions/0034-wallet-web-auth-and-i18n-libraries.md)).
 
 ## Client mà Keycloak tự thêm
 

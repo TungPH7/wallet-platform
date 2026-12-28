@@ -146,9 +146,10 @@ workspace "wallet-platform" "Nền tảng ví điện tử trắng nhãn đa ten
         thirdParty -> apiGateway "Truy cập dữ liệu qua API mở" "REST"
 
         // User interfaces: REST from outside into the gateway, GraphQL to the BFF through it (6.1, 6.2).
-        // Whether a user interface talks to Keycloak directly or the gateway mediates the login is not
-        // decided by the design (6.4 leaves the Keycloak tenant model to stage 1), so no such edge is drawn.
+        // The server of the wallet application signs its users in at Keycloak (decision 0019). The other user
+        // interfaces have no such edge until they are built.
         walletWeb -> apiGateway "Gọi API" "REST, GraphQL"
+        walletWeb -> keycloak "Đăng nhập, lấy và làm mới token" "OIDC"
         tenantAdminWeb -> apiGateway "Gọi API" "REST, GraphQL"
         merchantWeb -> apiGateway "Gọi API" "REST, GraphQL"
         operatorWeb -> apiGateway "Gọi API" "REST, GraphQL"

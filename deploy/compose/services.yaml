@@ -1,9 +1,10 @@
 # The services of the platform, next to the infrastructure of infra.yaml. scripts/slice.sh reads both
 # files; `up --all` builds and starts what is listed here, plain `up` starts the infrastructure only.
 #
-# A service is named after its directory in services/. `up --all` builds that directory first, then the
+# A service is named after its directory in services/ or apps/. `up --all` builds that directory first, then the
 # image from its Dockerfile, and waits for the health check, which asks the readiness endpoint.
-# Only the gateway publishes a port, on the loopback address. The others are called from inside the slice.
+# Only the gateway and the web application publish a port, on the loopback address. The others are called from
+# inside the slice.
 services:
   api-gateway:
     build:
@@ -112,6 +113,40 @@ services:
     depends_on:
       create-topics:
         condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl.
+      test:
+        [
+          'CMD',
+          'node',
+          '--eval',
+          "fetch('http://127.0.0.1:8080/health/ready').then((answer) => process.exit(answer.ok ? 0 : 1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    mem_limit: 256m
+
+  wallet-web:
+    build:
+      context: ../../apps/wallet-web
+      args:
+        NODE_BASE_IMAGE: ${NODE_BASE_IMAGE:?run scripts/slice.sh}
+    # No depends_on: the application starts without the gateway and without Keycloak. A login or a call that needs
+    # one of them ends with an error that names the reason, until it is there.
+    environment:
+      WALLET_WEB_GATEWAY_URL: http://api-gateway:8080
+      WALLETPLATFORM_TENANTS_FILE: /etc/wallet-platform/tenants.yaml
+      # The origin that browsers use, together with the host of the tenant. Keycloak returns to it after a login.
+      WALLET_WEB_PUBLIC_SCHEME: http
+      WALLET_WEB_PUBLIC_PORT: ${WALLET_WEB_PORT:?run scripts/slice.sh}
+      WALLET_WEB_CLIENT_SECRET: ${WALLET_WEB_CLIENT_SECRET:?run scripts/slice.sh}
+      WALLET_WEB_SESSION_SECRET: ${WALLET_WEB_SESSION_SECRET:?run scripts/slice.sh}
+    ports:
+      - '127.0.0.1:${WALLET_WEB_PORT:?run scripts/slice.sh}:8080'
+    volumes:
+      - ../tenants/tenants.local.yaml:/etc/wallet-platform/tenants.yaml:ro
     healthcheck:
       # The image has no curl.
       test:

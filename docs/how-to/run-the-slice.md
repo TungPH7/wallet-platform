@@ -2,7 +2,7 @@
 title: "Chạy lát trên máy"
 ---
 
-Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, schema registry, Keycloak, MongoDB) và các service; hiện có ba service, `api-gateway`, `wallet-ledger` và `notification`. Các service khác vào lát ở những task sau của chặng 1.
+Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, schema registry, Keycloak, MongoDB) và các service: `api-gateway`, `wallet-ledger`, `notification`, cùng ứng dụng ví `wallet-web`.
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật.
 
@@ -58,6 +58,7 @@ Mọi cổng chỉ mở ở `127.0.0.1`. Số cổng nằm trong `deploy/version
 | MongoDB | `127.0.0.1:<MONGO_PORT>` | `mongodb:27017` | `root`, mật khẩu `MONGO_ROOT_PASSWORD` |
 | `api-gateway` | `http://alpha.localhost:<API_GATEWAY_PORT>` | `http://api-gateway:8080`, kèm header `Host` của tenant | không có |
 | `wallet-ledger` | không mở cổng | `wallet-ledger:8080` | không có |
+| `wallet-web` | `http://alpha.localhost:<WALLET_WEB_PORT>` | không ai gọi | không có; đăng nhập bằng người dùng mẫu |
 
 Kafka không tự tạo topic: gửi tới một topic chưa có thì nhận lỗi `UNKNOWN_TOPIC_OR_PARTITION`. Topic khai trong [create-topics.sh](../../deploy/kafka/create-topics.sh); thêm topic thì sửa ở đó rồi chạy lại `up`. Script không đổi topic đã có. Xem danh sách:
 
@@ -95,13 +96,19 @@ Lát nạp một realm, `alpha`, từ `deploy/keycloak/realms/alpha-realm.json`.
 `up` gọi `bash scripts/seed-identity.sh local`. Script đọc `deploy/tenants/sample-data.yaml` và `deploy/tenants/tenants.local.yaml`, rồi với mỗi tenant có ở cả hai file:
 
 - tạo người dùng với đúng `id` trong file, và đặt mật khẩu `SAMPLE_PASSWORD_<TENANT>_<USERNAME>`, ví dụ `SAMPLE_PASSWORD_ALPHA_AN`;
-- đặt bí mật của client `wallet-web` từ `WALLET_WEB_CLIENT_SECRET`, và địa chỉ quay lại của nó: sau đăng nhập là mọi trang dưới `http://alpha.localhost:<WALLET_WEB_PORT>/`, sau đăng xuất chỉ là trang chủ.
+- đặt bí mật của client `wallet-web` từ `WALLET_WEB_CLIENT_SECRET`, và địa chỉ quay lại của nó: sau đăng nhập là đúng `http://alpha.localhost:<WALLET_WEB_PORT>/auth/callback`, sau đăng xuất là đúng trang chủ.
 
 Mọi giá trị nằm trong `deploy/compose/.env.local`; script chỉ in tên. Chạy lại thì người dùng và mật khẩu đã có được giữ nguyên, nên sửa tên hay email trong `sample-data.yaml` cần `down --volumes` rồi `up`. Bí mật và địa chỉ quay lại của `wallet-web` thì luôn được đặt lại cho khớp.
 
 Các biến `SEED_*` để đổi đầu vào ghi ở đầu `scripts/seed-identity.sh`, và chỉ có tác dụng khi gọi thẳng script đó. `slice.sh` bỏ mọi biến `SEED_*` của shell rồi tự đặt đủ, như với `COMPOSE_*`: một `SEED_KEYCLOAK_URL` còn sót lại sẽ nhận mật khẩu quản trị của lát.
 
 Trước lời gọi đầu tiên, script kiểm mọi đầu vào theo khuôn dạng ghi trong `deploy/tenants/tenants.schema.json` và `deploy/tenants/sample-data.schema.json`. Nó gọi Keycloak không qua proxy, kể cả khi shell có `http_proxy`.
+
+## Đăng nhập vào ứng dụng ví
+
+Sau `up --all`, mở `http://alpha.localhost:<WALLET_WEB_PORT>` và đăng nhập bằng một người dùng mẫu, ví dụ `an`, với mật khẩu ở dòng `SAMPLE_PASSWORD_ALPHA_AN` của `deploy/compose/.env.local`. Mở bằng `127.0.0.1` hay `localhost` thì nhận trang 404, vì ứng dụng chọn tenant theo tên máy.
+
+Phiên đăng nhập nằm trong bộ nhớ của container: container được tạo lại thì phải đăng nhập lại. Trình duyệt dùng cookie `Secure` trên `http`; Chromium chấp nhận điều đó ở tên `*.localhost`, còn Firefox và Safari chưa thử ([0034](../architecture/09-decisions/0034-wallet-web-auth-and-i18n-libraries.md)).
 
 ## Cơ sở dữ liệu của sổ cái
 
@@ -184,7 +191,7 @@ Thêm cho `up --all`:
 | Thông báo | Nghĩa | Cách xử lý |
 | --- | --- | --- |
 | `the build of the services failed; nothing was started` | Maven hoặc pnpm báo lỗi; lỗi in ngay phía trên | Sửa mã rồi chạy lại |
-| `do not know how to build "<tên>"` | `services.yaml` có mục mà `services/<tên>/` không có file build | Đặt tên mục trùng tên thư mục trong `services/` |
+| `do not know how to build "<tên>"` | `services.yaml` có mục mà cả `services/<tên>/` lẫn `apps/<tên>/` không có file build | Đặt tên mục trùng tên thư mục trong `services/` hoặc `apps/` |
 | `wallet-ledger failed`, log có `Sample data is on, but the database has no wallet` | Bảng của sổ cái được tạo khi chưa bật dữ liệu mẫu, hoặc `sample-data.yaml` đã đổi | `down --volumes` rồi `up --all`: dữ liệu của lát mất |
 | Log có `password authentication failed for user "ledger_migration"` | Lát được tạo trước khi có `02-ledger.sh`, nên chưa có hai role và database của sổ cái | Như trên |
 | `notification failed` hoặc không sẵn sàng, log của MongoDB có `UserNotFound` | Dữ liệu MongoDB được tạo trước khi có `01-notification.js`, nên chưa có `notification_app` | Như trên |
@@ -226,3 +233,4 @@ Xoá bằng `docker image rm <mã>` theo đúng danh sách đó. Không dùng `d
 | 2026-12-26 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới; `status` in năm dòng `healthy`; hai ví của `alpha` có số dư mẫu |
 | 2026-12-28 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới, rồi `up` thoát 0; `status` in năm dòng `healthy` và `create-topics` là "đã xong" |
 | 2026-12-28 | Windows 10 với Git Bash | `down --volumes` rồi `up --all` thoát 0 với schema registry, rồi `up` thoát 0; `status` in sáu dòng `healthy`, `create-topics` và `register-schemas` là "đã xong" |
+| 2026-12-29 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới, có `wallet-web`; đăng nhập và đăng xuất được bằng Chromium với người dùng mẫu |
