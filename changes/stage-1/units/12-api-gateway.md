@@ -9,10 +9,11 @@ title: "Đơn vị 12: cổng API"
 - Nhánh: `stage-1/12-api-gateway`, tạo từ `main` ở commit `81cfa53` (merge của pull request #31).
 - Commit:
   - `feat: add api gateway with token and tenant checks`: toàn bộ thay đổi và bản ghi này.
+  - `docs: record the pull request of stage 1 unit 12`: liên kết pull request và kết quả CI.
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/34>. Kết quả CI của commit cuối xem ở pull request #34.
 
 ## What changed and why
 
@@ -156,7 +157,7 @@ Lần chạy trước đó dừng ở bước ShellCheck vì một dòng mới t
 
 ### CI
 
-Chưa chạy.
+Trên commit `75b4b30`: `check` đạt sau 10 phút 13 giây, `gitleaks` đạt, `pact-protobuf-spike` đạt (<https://github.com/TungPH7/wallet-platform/actions/runs/52232434109>).
 
 ### Chưa có
 
