@@ -62,7 +62,7 @@ Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra �
 | Lệnh | Làm gì |
 | --- | --- |
 | `bash scripts/check.sh` | Mọi kiểm tra, theo thứ tự, dừng ở lỗi đầu tiên; CI chạy đúng lệnh này. Phải thoát 0 trước khi commit. Danh sách bước ở `docs/how-to/run-checks.md` |
-| `bash scripts/check-nx-projects.sh` | Kiểm mọi module Maven và mọi script `lint`, `typecheck`, `test`, `build` của gói workspace đều là target của Nx; một bước của `check.sh` |
+| `bash scripts/check-nx-projects.sh` | Kiểm mọi module Maven và mọi script `lint`, `typecheck`, `test`, `build` của gói workspace đều là target của Nx, và hai target `pact-generate`, `pact-verify` còn đó; một bước của `check.sh` |
 | `bash scripts/nx-maven.sh <lệnh nx>` | Chạy Nx khi target có thể là task Maven, ví dụ `run-many -t test`; giới hạn bộ chạy Maven ở một luồng và hỏng khi có kết quả bị mất; ba bước của `check.sh` |
 | `bash scripts/check-contracts.sh lint\|buf-breaking\|oasdiff` | Kiểm hợp đồng trong `contracts/` và so với nhánh gốc (`NX_BASE`, không có thì `origin/main`); ba bước của `check.sh`, đứng trước các bước Nx |
 | `bash scripts/nx-maven.sh run dev.walletplatform:wallet-ledger:pact-verify` | Contract test của sự kiện chuyển tiền: `notification` sinh hợp đồng, `wallet-ledger` được kiểm với nó; một bước của `check.sh`, đứng trước bước `nx` |

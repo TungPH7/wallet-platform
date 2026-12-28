@@ -14,7 +14,9 @@ title: "Đơn vị 15: contract test cho sự kiện chuyển tiền"
 
 ## Pull request
 
-Chưa mở.
+<https://github.com/TungPH7/wallet-platform/pull/37>. Kết quả CI của commit cuối xem ở pull request #37.
+
+Pull request thử của IT-21: <https://github.com/TungPH7/wallet-platform/pull/38>, đã đóng, không merge; nhánh thử đã xoá.
 
 ## What changed and why
 
@@ -67,7 +69,13 @@ Ngày 2026-12-28:
 
 ## Evidence
 
-Chạy trên Windows với Git Bash, trước khi commit, trên đúng mã được commit.
+Chạy trên Windows với Git Bash. Mỗi bằng chứng thuộc một commit:
+
+| Bằng chứng | Mã đã chạy |
+| --- | --- |
+| Khi không có file hợp đồng; theo đồ thị của Nx; các lần sửa mapper trên máy | Trước commit `5282eba`; sau đó mapper, hai test hợp đồng và cấu hình Maven không đổi |
+| Sửa hợp đồng làm chạy lại bên phát; `check.sh`; CI của pull request #37 | `b9f4518`, có thêm `implicitDependencies` |
+| CI của pull request thử #38 | `b9f4518` cộng một thay đổi: mapper không gán `recipient_subject` |
 
 ### Khi không có file hợp đồng
 
@@ -109,7 +117,72 @@ Trên máy, mỗi lần sửa `TransferCompletedMapper` một chỗ, chạy `pac
 | Không gán số giây của `occurred_at` | Hỏng: `$.occurred_at.seconds Expected 0 to match '^[1-9][0-9]*$'` |
 | Không sửa gì | Đạt |
 
-Trên CI: chưa chạy.
+Trên CI, pull request thử #38 chỉ bỏ dòng gán `recipient_subject`. Job `check` hỏng, `gitleaks` đạt: [lần chạy 52338640077](https://github.com/TungPH7/wallet-platform/actions/runs/52338640077).
+
+```text
+== contracts: buf lint
+== contracts: buf breaking
+== contracts: oasdiff breaking
+== nx: every package script and Maven module is an Nx target
+== contract: provider verifies the consumer pact
+✅ > nx run notification:pact-generate
+❌ > nx run dev.walletplatform:wallet-ledger:pact-verify
+      has a matching body (FAILED)
+    1.1) body: $.recipient_subject Expected '' to match '.+'
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+##[error]Process completed with exit code 1.
+```
+
+`check.sh` dừng ở lỗi đầu tiên, nên mọi bước đứng trước bước hợp đồng, kể cả `buf breaking`, đã đạt.
+
+Kết quả: đạt
+
+### Sửa hợp đồng làm chạy lại bên phát
+
+Một commit tạm chỉ sửa test của bên nghe, so với `b9f4518`, không giữ lại:
+
+```text
+$ mise exec -- pnpm nx show projects --affected --base=<b9f4518> --head=HEAD
+["notification","dev.walletplatform:wallet-ledger"]
+$ bash scripts/nx-maven.sh affected -t pact-verify --base=<b9f4518> --head=HEAD   # thoát 0
+  notification:pact-generate và dev.walletplatform:wallet-ledger:pact-verify đều chạy
+```
+
+### Bản checkout sạch và thứ tự bước
+
+CI là bản checkout sạch. Trên `b9f4518`, `check` và `gitleaks` đều đạt: [lần chạy 52338610278](https://github.com/TungPH7/wallet-platform/actions/runs/52338610278).
+
+```text
+== contracts: oasdiff breaking
+== nx: every package script and Maven module is an Nx target
+== contract: provider verifies the consumer pact
+✅ > nx run notification:pact-generate
+✅ > nx run dev.walletplatform:wallet-ledger:pact-verify
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+== nx: lint, typecheck, test (affected since 5756ffac3c3f6852e3da207c5aad0c2f12d43b08)
+✅ > nx run dev.walletplatform:wallet-ledger:test
+✅ > nx run notification:test
+== all checks passed
+```
+
+Target `test` của hai service không xuất hiện trong bước hợp đồng. Trong bước đó có test của ba thư viện Java (2, 6 và 189 test); bước `nx` lấy lại kết quả của chúng từ cache của Nx, không chạy lại. Bước hợp đồng mất 2 phút 39 giây trên CI.
+
+Hai điều lần chạy này không chứng minh:
+
+- Kế hoạch ghi `NX_SKIP_NX_CACHE=true`, còn CI không đặt biến này. Các task của bước hợp đồng vẫn chạy thật, vì đó là bước đầu tiên chạy task của Nx và log không ghi lần đọc cache nào trước bước `nx`.
+- CI khôi phục cache Maven của lần chạy trước, nên việc tải lại mọi gói Maven chưa được kiểm. Cache plugin của Pact thì chưa có khi lần chạy bắt đầu.
+
+### Kiểm tra trên máy
+
+`bash scripts/check.sh` thoát 0 trên `b9f4518`, dòng cuối `== all checks passed`. Số test đếm ở lần chạy đầu của nhánh: `wallet-ledger` 315, `notification` 195 (độ phủ dòng 97,81%, nhánh 94,54%), `platform-support` 189, `api-gateway` 71.
+
+Trước commit tài liệu cuối, một lần chạy `check.sh` hỏng ở `notification:test` và `@wallet-platform/deploy:test`, cả hai với cùng một lỗi:
+
+```text
+Keycloak did not start: URL /health/ready not accessible after 180000ms
+```
+
+Từ `b9f4518` tới lần đó chỉ có tài liệu đổi. Chạy riêng từng target, mỗi target hai lần, thì đều đạt (195 và 29 test); chạy lại cả `check.sh` thì thoát 0. Không đổi giới hạn thời gian hay test nào. Nguyên nhân có khả năng nhất là máy bận khi container khởi động; chưa đo để xác nhận.
 
 ## Docs touched
 
