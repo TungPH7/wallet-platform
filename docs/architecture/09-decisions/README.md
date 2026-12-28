@@ -41,6 +41,6 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0028. Cổng độ phủ test: JaCoCo cho Java, Vitest với V8 cho TypeScript, một ngưỡng chung](0028-test-coverage-gate.md) | `proposed` |
 | [0029. Ghi sổ đồng thời: READ COMMITTED kèm khoá hàng số dư theo thứ tự](0029-ledger-posting-concurrency.md) | `proposed` |
 | [0030. Giới hạn thời gian của lời gọi tới PostgreSQL và câu trả lời khi quá hạn](0030-database-time-limits.md) | `proposed` |
-| [0031. Service Java kiểm access token và tải khoá của Keycloak thế nào](0031-access-token-checks.md) | `proposed` |
+| [0031. Service kiểm access token và tải khoá của Keycloak thế nào](0031-access-token-checks.md) | `proposed` |
 | [0032. Tiến trình chuyển tiếp outbox: mỗi hàng một giao dịch, khoá tư vấn theo giao dịch](0032-outbox-relay-lock-and-order.md) | `proposed` |
 | [0033. Client Kafka cho Node: @confluentinc/kafka-javascript, bên nghe tự viết trong NestJS](0033-node-kafka-client.md) | `proposed` |

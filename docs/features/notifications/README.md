@@ -6,7 +6,7 @@ Thông báo: đẩy qua trình duyệt, email, hộp thư trong ứng dụng. Đ
 
 ## Đã xây
 
-Khi một lệnh chuyển tiền hoàn tất, service [notification](../../../services/notification/README.md) nghe sự kiện và lưu một thông báo cho người nhận. API đọc thông báo và màn hình chưa có.
+Khi một lệnh chuyển tiền hoàn tất, service [notification](../../../services/notification/README.md) nghe sự kiện và lưu một thông báo cho người nhận. Người nhận đọc thông báo của mình, mới nhất trước, qua `GET /v1/notifications`. Màn hình chưa có.
 
 ## Tiêu chí hoàn thành
 

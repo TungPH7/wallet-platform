@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     // Named, because image/, which the slice builds, holds a copy of these files.
     include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
+    // Two files start containers and measure time: one after the other they need half the memory and disturb no clock.
+    fileParallelism: false,
     coverage: {
       provider: 'v8',
       // Every production source, so that a file without any test counts too.

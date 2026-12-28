@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@wallet-platform/test-support": "workspace:*",
-    "ajv": "8.20.0",
+    "ajv": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",

@@ -66,6 +66,9 @@ afterEach(async () => {
 async function variables(changes: Record<string, string> = {}): Promise<Record<string, string>> {
   return {
     NOTIFICATION_HTTP_PORT: String(await freePort()),
+    WALLETPLATFORM_TENANTS_FILE: fileURLToPath(
+      new URL('../../../test-fixtures/two-tenants/tenants.yaml', import.meta.url),
+    ),
     NOTIFICATION_DB_URL: `mongodb://127.0.0.1:${environment.mongoProxy.port}/?directConnection=true`,
     NOTIFICATION_DB_NAME: DATABASE,
     NOTIFICATION_DB_APP_USERNAME: APP_USERNAME,

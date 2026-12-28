@@ -174,8 +174,9 @@ workspace "wallet-platform" "Nền tảng ví điện tử trắng nhãn đa ten
         paymentOrchestration -> ledger "Gọi" "gRPC"
         paymentOrchestration -> bankConnector "Gọi" "gRPC"
 
-        // The ledger checks every access token itself and loads the public keys for that (decision 0031).
+        // These services check every access token themselves and load the public keys for that (decision 0031).
         ledger -> keycloak "Tải khoá công khai"
+        notification -> keycloak "Tải khoá công khai"
 
         // Each service owns its data (6.1 table, 6.3).
         ledger -> ledgerDb "Đọc, ghi"

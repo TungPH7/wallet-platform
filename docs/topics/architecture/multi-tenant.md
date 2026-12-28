@@ -45,20 +45,20 @@ Có hai nguồn, và cả hai phải khớp nhau ([0016](../../architecture/09-d
 | Nguồn | Nơi đọc | Trạng thái |
 | --- | --- | --- |
 | Tên miền con, ví dụ `alpha.localhost` | Cổng API | Cổng đã làm |
-| `iss` trong access token | Mọi service | Cổng và sổ cái đã làm |
+| `iss` trong access token | Mọi service | Cổng, sổ cái và service thông báo đã làm |
 
-Cổng API so hai nguồn, khác nhau thì trả 403 `TENANT_MISMATCH` ([API gateway](api-gateway.md)). Sổ cái chỉ thấy token, không có tên miền để so, nên không bao giờ trả mã đó.
+Cổng API so hai nguồn, khác nhau thì trả 403 `TENANT_MISMATCH` ([API gateway](api-gateway.md)). Sổ cái và service thông báo chỉ thấy token, không có tên miền để so, nên không bao giờ trả mã đó.
 
 Service không nhận tenant từ header, tham số hay cookie, vì ai cũng tự viết được chúng.
 
 ## Từ token ra tenant
 
-Mỗi tenant là một realm của Keycloak, có khoá ký và issuer riêng ([0018](../../architecture/09-decisions/0018-keycloak-realm-per-tenant.md)). Cổng và sổ cái dùng chung mã cho ba bước đầu:
+Mỗi tenant là một realm của Keycloak, có khoá ký và issuer riêng ([0018](../../architecture/09-decisions/0018-keycloak-realm-per-tenant.md)). Cổng và sổ cái dùng chung mã cho ba bước đầu; service thông báo làm cùng các bước bằng TypeScript:
 
 1. Đọc `iss` khi chưa tin gì. Tìm tenant có đúng `issuer` đó trong file tenant. Không có thì trả 401 và không gọi đâu cả.
 2. Lấy khoá công khai của **tenant đó**, ở `issuerInternalUrl` ghi trong file tenant.
 3. Kiểm chữ ký, rồi kiểm `aud`, `exp`, loại token, `sub`.
-4. Ở sổ cái: tạo `CallerContext(tenantId, subject)`. Controller nhận nó làm tham số. Cổng chỉ giữ tenant, để so với tên miền.
+4. Ở sổ cái: tạo `CallerContext(tenantId, subject)`. Controller nhận nó làm tham số. Service thông báo làm tương tự với `Caller`. Cổng chỉ giữ tenant, để so với tên miền.
 
 `iss` ở bước 1 chỉ dùng để chọn khoá. Nó đáng tin từ bước 3: chỉ realm của `alpha` có khoá ký ra chữ ký mà khoá công khai của `alpha` nhận. Token do `beta` ký mà ghi `iss` là `alpha` thì hỏng ở chữ ký.
 
@@ -69,8 +69,9 @@ Hai địa chỉ của một realm khác nhau: `issuer` là địa chỉ mà tr�
 | Luật của token | [TokenRules](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TokenRules.java) |
 | Chọn tenant theo `iss` | [TenantTokens](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TenantTokens.java) cho sổ cái, [ReactiveTenantTokens](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/ReactiveTenantTokens.java) cho cổng |
 | Tải và giữ khoá | [TenantKeys](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TenantKeys.java) |
+| Ba việc trên, ở service thông báo | [access-tokens.ts](../../../services/notification/src/auth/access-tokens.ts) |
 | Đường dẫn nào cần token, ở sổ cái | [SecurityConfiguration](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/security/SecurityConfiguration.java) |
-| Danh sách tenant | [TenantDirectory](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/tenants/TenantDirectory.java), đọc [tenants.local.yaml](../../../deploy/tenants/tenants.local.yaml) |
+| Danh sách tenant | [TenantDirectory](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/tenants/TenantDirectory.java), và bản TypeScript [tenants.ts](../../../libs/ts/platform-support/src/tenants.ts), đọc [tenants.local.yaml](../../../deploy/tenants/tenants.local.yaml) |
 
 Mỗi tenant có bộ khoá, bộ đệm và khoảng nghỉ sau lỗi riêng. Vì vậy Keycloak treo ở realm của tenant này không làm hỏng yêu cầu của tenant kia.
 
@@ -88,6 +89,8 @@ Biết đúng tenant mà quên lọc thì vẫn lộ dữ liệu. Hai điều gi
 - **Một test gọi mọi phương thức đọc**, [TenantIsolationTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/TenantIsolationTest.java). Nó tự tìm mọi lớp của service được nối với cơ sở dữ liệu, dù chú thích là gì, và gọi mọi phương thức không `private` của chúng, nên phương thức thêm sau cũng bị kiểm. Ba lớp được miễn đích danh trong test, ví dụ lớp ghi bút toán, vì nó có test riêng. Mỗi phương thức được gọi hai lần: với tenant chủ của hàng thì phải thấy hàng, với tenant kia thì không được thấy.
 
 Dữ liệu của test cố ý trùng: cả hai tenant có người dùng `an`, cùng số ví, cùng khoá chống trùng. Dữ liệu không trùng thì câu truy vấn quên lọc vẫn cho kết quả đúng, và test qua nhầm.
+
+Service thông báo có một phương thức đọc, `listForRecipient`, nhận cả tenant lẫn người nhận. `doesNotReturnOtherTenantsNotifications` lưu thông báo cho cùng một `sub` ở hai tenant và kiểm mỗi bên chỉ thấy phần của mình.
 
 Hàng của tenant khác được trả lời giống hàng không tồn tại, 404. Trả 403 là xác nhận hàng đó có thật.
 

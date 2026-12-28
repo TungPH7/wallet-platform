@@ -17,7 +17,9 @@
         "{workspaceRoot}/deploy/mongodb/init/**/*",
         "{workspaceRoot}/deploy/kafka/create-topics.sh",
         "{workspaceRoot}/contracts/registry/**/*",
-        "{workspaceRoot}/contracts/events/**/*"
+        "{workspaceRoot}/contracts/events/**/*",
+        "{workspaceRoot}/contracts/openapi/notification-v1.yaml",
+        "{workspaceRoot}/test-fixtures/two-tenants/**/*"
       ],
       "default": [
         "{projectRoot}/**/*",
@@ -46,18 +48,22 @@
     "@nestjs/platform-express": "12.7.6",
     "@opentelemetry/api": "1.10.0",
     "@wallet-platform/contracts-events": "workspace:*",
+    "@wallet-platform/platform-support": "workspace:*",
+    "jose": "6.3.1",
     "mongodb": "8.0.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },
   "devDependencies": {
     "@opentelemetry/sdk-metrics": "3.2.0",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "@wallet-platform/test-support": "workspace:*",
+    "ajv": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "testcontainers": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "yaml": "catalog:"
   }
 }
