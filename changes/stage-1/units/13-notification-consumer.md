@@ -11,6 +11,7 @@ title: "Đơn vị 13: service thông báo, nghe sự kiện và lưu"
   - `feat: add notification service consuming transfer events`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 13`: liên kết pull request và kết quả CI.
   - Vòng sửa 1: `fix: retry when the schema registry gives no usable answer`, `fix: count a skipped message after its commit`, `build: clear old compiler output of the notification service`, `docs: record the fix round of stage 1 unit 13`.
+  - Vòng sửa 2: `fix: retry when the schema in an answer is not text`, `docs: record fix round 2 of stage 1 unit 13`.
 
 ## Pull request
 
@@ -308,10 +309,45 @@ $ bash scripts/check.sh     # thoát 0
        Tests  83 passed (83)
 ```
 
+### Vòng sửa 2
+
+Lần soát lại kết luận vòng 1 đạt và nêu thêm bốn điểm nhỏ.
+
+**Lược đồ không phải chữ vẫn bị coi là lược đồ hợp lệ.** `JSON.parse` nhận cả `null`, số và `true`, nên câu trả lời như `{"schema":null}` làm sự kiện bị bỏ qua và ở lại trong bộ nhớ đệm. Phía Protobuf cũng có lỗ này: `Buffer.from` nhận một danh sách byte. Bộ giải mã nay kiểm `schema` là chữ trước khi xét loại lược đồ; không phải chữ thì thử lại và xoá câu trả lời khỏi bộ nhớ đệm.
+
+| Điểm còn lại | Đã làm |
+| --- | --- |
+| Trang `kafka` ghi thứ tự log, đếm, commit | Sửa thành commit trước; 0025 điểm 12 cũng ghi thứ tự cũ và được sửa |
+| Cái giá của lược đồ có luật dành cho bên đọc chưa được nêu | Thêm vào Consequences của 0033 |
+| Mô tả pull request có số cũ | Cập nhật số, và nêu việc xảy ra khi registry trả lời thứ không dùng được |
+
+Bảy trường hợp mới viết trước, chạy riêng `transfer-event.decoder.spec.ts` trên mã cũ:
+
+```text
+      Tests  7 failed | 36 passed (43)
+   × 200 with another schema as a list of bytes is a failure of the registry, and is forgotten
+   × 200 with null as the schema, without a kind is a failure of the registry, and is forgotten
+```
+
+(hai trong bảy dòng). Sau khi sửa, 43 test của file này đạt. Mọi test của service, trong đó 25 test chạy với container thật:
+
+```text
+$ bash scripts/nx-maven.sh run-many -t lint typecheck test -p notification      # thoát 0
+      Tests  90 passed (90)
+All files          |      97 |    94.11 |   93.75 |      98 |
+```
+
+Lát không chạy lại: bằng chứng trên lát là của image ở vòng 1. Trong mã chạy thật, vòng 2 chỉ thêm hai dòng đầu của `readSchema` (`transfer-event.decoder.ts`, dòng 128 và 129: một chú thích và phép kiểm).
+
+```text
+$ bash scripts/check.sh     # thoát 0
+== all checks passed
+```
+
 ## Docs touched
 
 - `docs/architecture/09-decisions/0033-node-kafka-client.md`: trang mới.
-- `docs/architecture/09-decisions/0028-test-coverage-gate.md`: phần TypeScript. `0020-...`: bên nghe đã xây.
+- `docs/architecture/09-decisions/0028-test-coverage-gate.md`: phần TypeScript. `0020-...`: bên nghe đã xây. `0025-...`: điểm 12, thứ tự khi bỏ qua message.
 - `docs/topics/backend-polyglot/nestjs.md`, `docs/topics/backend-polyglot/kafkajs.md`, `docs/topics/data/mongodb.md`: nội dung đầu tiên.
 - `docs/topics/messaging/kafka.md`: mục "Bên nghe". `docs/topics/testing/integration-testing.md`: test bằng TypeScript, mã thoát của tiến trình. `docs/topics/distributed-systems/eventual-consistency.md`: chặng cuối đã có.
 - `docs/how-to/run-the-slice.md`, `docs/how-to/run-checks.md`, `CLAUDE.md`, `services/notification/README.md`.

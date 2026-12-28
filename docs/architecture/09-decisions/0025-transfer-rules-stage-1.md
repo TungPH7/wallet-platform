@@ -185,7 +185,7 @@ Thử lại chỉ có ở hai nơi:
 - *Tiến trình chuyển tiếp outbox* thử lại ở chu kỳ sau. Chu kỳ là cấu hình; không có số lần tối đa.
 - *Bên nghe Kafka* có số lần thử và khoảng chờ là cấu hình. Hết số lần thử thì dừng tiến trình mà không ghi nhận offset, để hệ điều phối bật lại nó.
 
-**Giới hạn thứ nhất: message hỏng thì bỏ qua, phụ thuộc hỏng thì không.** Một message không giải mã được hoặc không qua kiểm tra nội dung sẽ không bao giờ thành công khi thử lại. Bên nghe ghi log topic, partition và offset của nó, đếm nó trong một metric, rồi bỏ qua. Một message hỏng vì phụ thuộc không chạy (MongoDB, schema registry) thì không bao giờ bị bỏ qua. Topic chứa message hỏng (dead-letter) vào ở chặng 3.
+**Giới hạn thứ nhất: message hỏng thì bỏ qua, phụ thuộc hỏng thì không.** Một message không giải mã được hoặc không qua kiểm tra nội dung sẽ không bao giờ thành công khi thử lại. Bên nghe bỏ qua nó: commit offset, rồi ghi log topic, partition, offset của nó và đếm nó trong một metric. Một message hỏng vì phụ thuộc không chạy (MongoDB, schema registry) thì không bao giờ bị bỏ qua. Topic chứa message hỏng (dead-letter) vào ở chặng 3.
 
 **Giới hạn thứ hai: hai chỗ khác thiết kế, chủ dự án cần biết.** Thiết kế mục 6.6 viết "Mọi lời gọi ra ngoài service có giới hạn thời gian, thử lại có giới hạn, và ngắt mạch".
 
