@@ -66,20 +66,22 @@ graph LR
       style 25 fill:#ffffff,stroke:#444444,color:#444444
       26["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Kafka]</div><div style='font-size: 80%; margin-top:10px'>Sự kiện bất đồng bộ giữa các<br />service.</div>"]
       style 26 fill:#ffffff,stroke:#444444,color:#444444
-      27["<div style='font-weight: bold'>Axon Server</div><div style='font-size: 70%; margin-top: 0px'>[Container: Axon Server]</div><div style='font-size: 80%; margin-top:10px'>Kho sự kiện của điều phối<br />thanh toán.</div>"]
+      27["<div style='font-weight: bold'>Schema registry</div><div style='font-size: 70%; margin-top: 0px'>[Container: Confluent Schema Registry]</div><div style='font-size: 80%; margin-top:10px'>Giữ các phiên bản lược đồ sự<br />kiện, từ chối phiên bản phá<br />tương thích.</div>"]
       style 27 fill:#ffffff,stroke:#444444,color:#444444
-      28["<div style='font-weight: bold'>Redis</div><div style='font-size: 70%; margin-top: 0px'>[Container: Redis]</div><div style='font-size: 80%; margin-top:10px'>Dữ liệu của cổng API.</div>"]
+      28["<div style='font-weight: bold'>Axon Server</div><div style='font-size: 70%; margin-top: 0px'>[Container: Axon Server]</div><div style='font-size: 80%; margin-top:10px'>Kho sự kiện của điều phối<br />thanh toán.</div>"]
       style 28 fill:#ffffff,stroke:#444444,color:#444444
-      29[("<div style='font-weight: bold'>Cơ sở dữ liệu ví và sổ cái</div><div style='font-size: 70%; margin-top: 0px'>[Container: PostgreSQL]</div>")]
+      29["<div style='font-weight: bold'>Redis</div><div style='font-size: 70%; margin-top: 0px'>[Container: Redis]</div><div style='font-size: 80%; margin-top:10px'>Dữ liệu của cổng API.</div>"]
       style 29 fill:#ffffff,stroke:#444444,color:#444444
-      30[("<div style='font-weight: bold'>Cơ sở dữ liệu cho vay</div><div style='font-size: 70%; margin-top: 0px'>[Container: Oracle]</div>")]
+      30[("<div style='font-weight: bold'>Cơ sở dữ liệu ví và sổ cái</div><div style='font-size: 70%; margin-top: 0px'>[Container: PostgreSQL]</div>")]
       style 30 fill:#ffffff,stroke:#444444,color:#444444
-      31[("<div style='font-weight: bold'>Cơ sở dữ liệu thông báo</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB]</div>")]
+      31[("<div style='font-weight: bold'>Cơ sở dữ liệu cho vay</div><div style='font-size: 70%; margin-top: 0px'>[Container: Oracle]</div>")]
       style 31 fill:#ffffff,stroke:#444444,color:#444444
-      32["<div style='font-weight: bold'>Hàng đợi việc gửi</div><div style='font-size: 70%; margin-top: 0px'>[Container: RabbitMQ]</div><div style='font-size: 80%; margin-top:10px'>Chỉ bên trong service thông<br />báo: hàng đợi việc gửi có thử<br />lại.</div>"]
+      32[("<div style='font-weight: bold'>Cơ sở dữ liệu thông báo</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB]</div>")]
       style 32 fill:#ffffff,stroke:#444444,color:#444444
-      33[("<div style='font-weight: bold'>Cơ sở dữ liệu quản trị</div><div style='font-size: 70%; margin-top: 0px'>[Container: MySQL]</div>")]
+      33["<div style='font-weight: bold'>Hàng đợi việc gửi</div><div style='font-size: 70%; margin-top: 0px'>[Container: RabbitMQ]</div><div style='font-size: 80%; margin-top:10px'>Chỉ bên trong service thông<br />báo: hàng đợi việc gửi có thử<br />lại.</div>"]
       style 33 fill:#ffffff,stroke:#444444,color:#444444
+      34[("<div style='font-weight: bold'>Cơ sở dữ liệu quản trị</div><div style='font-size: 70%; margin-top: 0px'>[Container: MySQL]</div>")]
+      style 34 fill:#ffffff,stroke:#444444,color:#444444
     end
 
     3-. "<div>Dùng</div><div style='font-size: 70%'></div>" .->12
@@ -92,7 +94,7 @@ graph LR
     14-. "<div>Gọi API</div><div style='font-size: 70%'>[REST, GraphQL]</div>" .->16
     15-. "<div>Gọi API</div><div style='font-size: 70%'>[REST, GraphQL]</div>" .->16
     16-. "<div>Xác thực token</div><div style='font-size: 70%'></div>" .->25
-    16-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->28
+    16-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->29
     16-. "<div>Chuyển tiếp</div><div style='font-size: 70%'>[GraphQL]</div>" .->17
     16-. "<div>Chuyển tiếp</div><div style='font-size: 70%'>[REST]</div>" .->18
     16-. "<div>Chuyển tiếp</div><div style='font-size: 70%'>[REST]</div>" .->19
@@ -105,12 +107,12 @@ graph LR
     19-. "<div>Gọi</div><div style='font-size: 70%'>[gRPC]</div>" .->18
     19-. "<div>Gọi</div><div style='font-size: 70%'>[gRPC]</div>" .->22
     18-. "<div>Tải khoá công khai</div><div style='font-size: 70%'></div>" .->25
-    18-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->29
-    19-. "<div>Lưu sự kiện</div><div style='font-size: 70%'></div>" .->27
-    20-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->30
-    21-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->31
-    21-. "<div>Xếp hàng việc gửi, thử lại<br />khi lỗi</div><div style='font-size: 70%'></div>" .->32
-    23-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->33
+    18-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->30
+    19-. "<div>Lưu sự kiện</div><div style='font-size: 70%'></div>" .->28
+    20-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->31
+    21-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->32
+    21-. "<div>Xếp hàng việc gửi, thử lại<br />khi lỗi</div><div style='font-size: 70%'></div>" .->33
+    23-. "<div>Đọc, ghi</div><div style='font-size: 70%'></div>" .->34
     16-. "<div>Phát và nghe sự kiện</div><div style='font-size: 70%'>[Kafka]</div>" .->26
     17-. "<div>Phát và nghe sự kiện</div><div style='font-size: 70%'>[Kafka]</div>" .->26
     18-. "<div>Phát và nghe sự kiện</div><div style='font-size: 70%'>[Kafka]</div>" .->26
@@ -120,6 +122,9 @@ graph LR
     23-. "<div>Phát và nghe sự kiện</div><div style='font-size: 70%'>[Kafka]</div>" .->26
     24-. "<div>Phát và nghe sự kiện</div><div style='font-size: 70%'>[Kafka]</div>" .->26
     21-. "<div>Nghe sự kiện</div><div style='font-size: 70%'>[Kafka]</div>" .->26
+    27-. "<div>Lưu lược đồ</div><div style='font-size: 70%'>[Kafka]</div>" .->26
+    18-. "<div>Hỏi mã lược đồ</div><div style='font-size: 70%'>[HTTP]</div>" .->27
+    21-. "<div>Đọc lược đồ</div><div style='font-size: 70%'>[HTTP]</div>" .->27
     22-. "<div>Chuyển tiền liên ngân hàng</div><div style='font-size: 70%'>[TCP]</div>" .->6
     24-. "<div>Xác minh danh tính</div><div style='font-size: 70%'></div>" .->7
     24-. "<div>Trợ lý AI</div><div style='font-size: 70%'></div>" .->9

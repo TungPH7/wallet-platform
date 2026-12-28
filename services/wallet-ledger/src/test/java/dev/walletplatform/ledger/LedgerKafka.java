@@ -21,6 +21,9 @@ public final class LedgerKafka {
   private static final String CREATE_TOPICS = "/opt/wallet-platform/create-topics.sh";
   private static final String LISTENER = "kafka:19092";
 
+  /** For other containers of the network. A client is sent to the address of its listener. */
+  private static final String LISTENER_FOR_CONTAINERS = "kafka:19093";
+
   /** The listener of the container that is advertised under the name of the container itself. */
   private static final String FROM_INSIDE = "localhost:9093";
 
@@ -32,6 +35,7 @@ public final class LedgerKafka {
                   .asCompatibleSubstituteFor("apache/kafka"))
           .withNetwork(network)
           .withListener(LISTENER, this::bootstrapServers)
+          .withListener(LISTENER_FOR_CONTAINERS)
           .withEnv("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "false")
           .withCopyFileToContainer(
               MountableFile.forHostPath(RepositoryFiles.path("deploy/kafka/create-topics.sh")),
@@ -50,6 +54,16 @@ public final class LedgerKafka {
   /** The address for clients on the host. */
   public String bootstrapServers() {
     return proxy.host() + ":" + proxy.port();
+  }
+
+  /** The network of the container, for containers that use this Kafka. */
+  Network network() {
+    return network;
+  }
+
+  /** The address for containers in {@link #network()}. */
+  String bootstrapServersForContainers() {
+    return LISTENER_FOR_CONTAINERS;
   }
 
   /** The setting that connects the application to this Kafka. */

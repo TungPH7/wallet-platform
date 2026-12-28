@@ -78,6 +78,7 @@ walletplatform:
   outbox:
     topic: wallet.transfer-completed.v1
     # What goes into a Kafka message. "plain": the encoded Protobuf message and nothing else.
+    # "registry": the same behind the frame of Confluent, which names its schema in the schema registry.
     serializer: plain
     # The pause between two cycles of the relay. A cycle that fails is repeated by the next one.
     poll-interval: 1s
@@ -85,6 +86,12 @@ walletplatform:
     batch-size: 100
     # Limit of one send, until Kafka has confirmed the event.
     send-timeout: 5s
+  # Used with the serializer "registry" only.
+  schema-registry:
+    url: ${SCHEMA_REGISTRY_URL:}
+    # Limit of one call to the registry, from the connection to the last byte. The relay calls it when it
+    # sends its first event, before the send-timeout above begins, and keeps the answer.
+    request-timeout: 2s
   transfer:
     # The longest request the contract allows is far below this.
     max-body-size: 16KB

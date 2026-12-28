@@ -21,6 +21,10 @@ source_item: "Apache Kafka: Event streaming platform"
 5. Kafka ngừng trả lời. Một lần gửi có thể chờ ở những chỗ nào, và giới hạn nào chặn từng chỗ?
 6. Bên phát "idempotent" vẫn để lọt loại message trùng nào?
 7. Vì sao ở đây Kafka không được tự tạo topic?
+8. Khung của Confluent thêm gì vào message, và bên nghe dùng nó thế nào?
+9. Vì sao service không được tự đăng ký lược đồ?
+10. `BACKWARD_TRANSITIVE` cho nâng bên nào trước, và khác `BACKWARD` ở đâu?
+11. Schema registry ngừng. Sự kiện nào vẫn gửi được, sự kiện nào không?
 
 ## Kafka ở dự án này
 
@@ -31,6 +35,9 @@ Kafka chuyển sự kiện giữa các service. Hiện có một topic và một
 | Broker của lát | mục `kafka` của [infra.yaml](../../../deploy/compose/infra.yaml): một node, vừa là broker vừa là controller |
 | Tạo topic | [create-topics.sh](../../../deploy/kafka/create-topics.sh) |
 | Lược đồ message | [transfer_completed.proto](../../../contracts/events/walletplatform/wallet/v1/transfer_completed.proto) |
+| Schema registry của lát | mục `schema-registry` của cùng file |
+| Đăng ký lược đồ | [register-schemas.sh](../../../contracts/registry/register-schemas.sh) |
+| Đóng khung message | [RegistryTransferEventSerializer](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/RegistryTransferEventSerializer.java) |
 | Bên phát | [OutboxRelay](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/OutboxRelay.java), cấu hình ở [OutboxConfiguration](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/OutboxConfiguration.java) |
 
 ## Topic, partition, khoá
@@ -58,6 +65,34 @@ Client nối tới địa chỉ khởi đầu, rồi broker trả về **địa 
 
 Chỉ có một listener thì một trong hai nhóm nhận về địa chỉ mà nó không nối được, dù lần nối đầu thành công.
 
+## Schema registry
+
+Schema registry giữ mọi phiên bản lược đồ của một topic và từ chối phiên bản phá tương thích. Lược đồ được xếp theo **subject**; subject của giá trị message là tên topic thêm `-value`. Registry lưu lược đồ trong chính Kafka, topic `_schemas`.
+
+Với `walletplatform.outbox.serializer=registry`, giá trị của message có thêm một khung ở đầu:
+
+| Phần | Cỡ | Nội dung |
+| --- | --- | --- |
+| Byte 0 | 1 byte | Luôn là 0 |
+| Mã lược đồ | 4 byte | Số mà registry cấp |
+| Vị trí message | 1 byte ở đây | Message nào trong file `.proto`; 0 là message đầu tiên |
+| Nội dung | còn lại | Đúng các byte trong hàng outbox |
+
+Bên nghe đọc mã lược đồ, hỏi registry một lần để lấy lược đồ đó, rồi giải mã. Bộ giải mã Protobuf thường, không biết khung, thì không đọc được message.
+
+**Chế độ `BACKWARD_TRANSITIVE`**: bên nghe dùng lược đồ mới phải đọc được message của **mọi** phiên bản cũ; `BACKWARD` chỉ so với phiên bản ngay trước. Vì vậy nâng bên nghe trước, bên phát sau. Với Protobuf:
+
+| Thay đổi | Kết quả |
+| --- | --- |
+| Thêm trường với số chưa dùng | Nhận, thành phiên bản mới |
+| Đổi `amount` từ `int64` sang `string` | Từ chối, `FIELD_SCALAR_KIND_CHANGED` |
+| Đổi `int64` sang `int32` | Registry nhận, vì hai kiểu cùng cách mã hoá; `buf breaking` trong CI từ chối |
+| Sửa chú thích | Không có phiên bản mới, vì lược đồ được chuẩn hoá trước khi so |
+
+**Service không tự đăng ký lược đồ.** Chỉ `register-schemas.sh` làm việc đó, và nó đặt chế độ tương thích trước. Nếu service tự đăng ký, một bản triển khai nhầm sẽ đưa lược đồ của nó vào topic mà không ai duyệt. Service hỏi mã của đúng lược đồ mà nó được dựng cùng; lược đồ chưa đăng ký thì sự kiện chờ trong outbox, và được gửi ở chu kỳ sau khi script đã chạy.
+
+**Registry chỉ được hỏi một lần cho mỗi lần chạy service.** Sau đó mã nằm trong bộ nhớ: registry ngừng thì service đang chạy vẫn gửi được, service vừa khởi động thì không.
+
 ## Gửi và chờ xác nhận
 
 `send()` chỉ đặt message vào bộ đệm. Message coi là đã gửi khi broker xác nhận; với `acks=all`, mặc định của thư viện, đó là khi mọi bản sao đang đồng bộ đã có nó. Lát có một broker nên chỉ có một bản.
@@ -70,7 +105,21 @@ Một lần gửi có thể chờ ở ba chỗ. Mặc định của thư viện 
 | `request.timeout.ms` | Câu trả lời của một yêu cầu | 30 giây | `send-timeout` |
 | `delivery.timeout.ms` | Kết quả cuối, gồm cả các lần thư viện tự gửi lại | 2 phút | `send-timeout` |
 
+### Giới hạn thời gian của một lần gửi
+
 Giới hạn đầu tính trong lúc gọi `send()`, giới hạn cuối tính từ lúc `send()` trả về, nên hai khoảng cộng dồn. Vì vậy tiến trình chuyển tiếp còn tự chờ không quá `send-timeout` (mặc định 5 giây) cho cả lần gửi. Sau khi nó bỏ cuộc, bên phát có thể còn làm tiếp thêm khoảng một `send-timeout` nữa và vẫn giao được message; khi đó lần gửi lại là bản trùng. `linger.ms` đặt bằng 0: tiến trình chờ từng message, nên chờ gom thêm chỉ làm chậm.
+
+Lời gọi tới schema registry đứng trước tất cả, có giới hạn riêng là `walletplatform.schema-registry.request-timeout` (mặc định 2 giây) và không nằm trong `send-timeout`:
+
+| Trường hợp hỏng | Tiến trình chuyển tiếp chờ lâu nhất | Mặc định |
+| --- | --- | --- |
+| Registry không trả lời | `request-timeout` | 2 giây |
+| Đã có mã lược đồ, Kafka không xác nhận | `send-timeout` | 5 giây |
+| Registry trả lời sát giới hạn, rồi Kafka không xác nhận | `request-timeout` + `send-timeout` | **7 giây** |
+
+Hàng chưa gửi được ở lại và chu kỳ sau thử lại, cách `poll-interval` (1 giây). Service không tự gọi lại registry trong một lần gửi.
+
+Thư viện của Confluent chỉ giới hạn lúc nối và **từng lần đọc**, mặc định mỗi thứ 60 giây, và tự thử lại ba lần. Máy chủ nhỏ giọt từng byte thì không giới hạn nào chạm tới. Vì vậy service tắt việc thử lại, và tự ngắt cả lời gọi khi hết `request-timeout`.
 
 ## Bên phát idempotent
 
@@ -86,7 +135,11 @@ The relay of the outbox stopped its batch at event <event_id> and starts again i
 
 Dòng này có `event_id` với mọi lỗi từ lúc tuần tự hoá sự kiện tới lúc ghi xong `published_at`, kể cả lỗi do Kafka báo. Lỗi xảy ra khi chưa đọc được hàng nào, như mất cơ sở dữ liệu, thì chỗ đó là `before its next event`. Từ `event_id` tìm được hàng trong `outbox_event`.
 
+Lỗi của schema registry cũng không mang nội dung sự kiện: thông báo của nó chỉ có lược đồ, địa chỉ và mã lỗi. Test `failuresDoNotTellThePayload` kiểm ba loại lỗi: registry trả 500, registry không chạy, hàng outbox hỏng.
+
 ## Test
+
+[LedgerSchemaRegistry](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerSchemaRegistry.java) bật schema registry thật cạnh Kafka của test và chạy đúng `register-schemas.sh`. [SchemaCompatibilityTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/registry/SchemaCompatibilityTest.java) kiểm chế độ tương thích; [RegistryRelayTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/registry/RegistryRelayTest.java) kiểm khung, việc không tự đăng ký, và registry chậm.
 
 [LedgerKafka](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerKafka.java) bật Kafka thật từ `KAFKA_IMAGE`. Hai cách làm hỏng nó cho hai kết quả khác nhau:
 
@@ -104,3 +157,6 @@ Client của test đi qua một proxy, vì container bật lại nhận cổng m
 - Cảnh báo về tăng số partition: `kafka-topics.sh --help` trong `KAFKA_IMAGE`.
 - Spring Kafka: <https://docs.spring.io/spring-kafka/reference/kafka/sending-messages.html>; việc ghi khoá vào log thấy khi chạy test.
 - Testcontainers: <https://java.testcontainers.org/modules/kafka/>.
+- Khung message, subject, thay đổi nào tương thích với Protobuf ("A new field can't reuse a field number if it has a different type"): <https://docs.confluent.io/platform/current/schema-registry/fundamentals/serdes-develop/index.html>.
+- Chế độ tương thích: <https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html>.
+- Giới hạn thời gian và số lần thử lại của client: mã `SchemaRegistryClientConfig`, `RestService` ở thẻ `v8.4.1` của <https://github.com/confluentinc/schema-registry>.

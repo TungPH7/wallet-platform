@@ -57,7 +57,8 @@ sequenceDiagram
 | --- | --- |
 | [OutboxWriter](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/OutboxWriter.java) | Ghi hàng. Gọi ngoài giao dịch thì báo lỗi |
 | [OutboxRelay](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/OutboxRelay.java) | Gửi hàng, chạy mỗi giây trong chính service |
-| [PlainProtobufTransferEventSerializer](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/PlainProtobufTransferEventSerializer.java) | Giá trị của message là đúng các byte trong hàng |
+| [PlainProtobufTransferEventSerializer](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/PlainProtobufTransferEventSerializer.java) | Với `serializer=plain`: giá trị của message là đúng các byte trong hàng |
+| [RegistryTransferEventSerializer](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/RegistryTransferEventSerializer.java) | Với `serializer=registry`, như trong lát: thêm khung có mã lược đồ, xem trang [Apache Kafka](kafka.md#schema-registry) |
 
 Lệnh gửi lại cùng khoá chống trùng không ghi bút toán mới, nên cũng không có sự kiện mới.
 
@@ -67,7 +68,7 @@ Lệnh gửi lại cùng khoá chống trùng không ghi bút toán mới, nên 
 | --- | --- |
 | Topic | `wallet.transfer-completed.v1` |
 | Khoá | `<tenant_id>:<số ví nhận>` |
-| Nội dung | `TransferCompleted` mã hoá Protobuf |
+| Nội dung | `TransferCompleted` mã hoá Protobuf; trong lát có thêm khung của schema registry ở đầu |
 | Header `event-id` | Cột `event_id`, bằng `event_id` trong nội dung |
 | Header `event-type` | `walletplatform.wallet.v1.TransferCompleted` |
 
@@ -97,8 +98,19 @@ Có một ngoại lệ: phiên cơ sở dữ liệu đứt mà tiến trình cò
 ## Khi Kafka ngừng
 
 - **Chuyển tiền vẫn thành công**: lệnh chuyển không gọi Kafka. Vì vậy `readiness` của service cũng không kiểm Kafka.
+- **Schema registry ngừng thì cũng vậy**, nhưng chỉ service chưa kịp hỏi mã lược đồ mới bị chặn.
 - **Sự kiện chờ trong bảng.** Mỗi chu kỳ thử lại hàng đầu tiên; không có số lần tối đa, vì bỏ cuộc là mất sự kiện.
-- **Một hàng hỏng chặn các hàng sau.** Gửi vượt lên trước sẽ phá thứ tự. Ở chặng 1 dấu hiệu duy nhất là dòng `The relay of the outbox stopped its batch at event <event_id>` trong log, lặp lại ở mỗi chu kỳ với cùng một `event_id`.
+- **Một hàng hỏng chặn các hàng sau.** Gửi vượt lên trước sẽ phá thứ tự. Ở chặng 1 dấu hiệu chỉ có trong log: dòng `The relay of the outbox stopped its batch at event <event_id>`, lặp lại ở mỗi chu kỳ với cùng một `event_id`.
+
+Khi phần hỏng là schema registry, thư viện của Confluent ghi thêm dòng của nó, logger `io.confluent.kafka.schemaregistry.client.rest.RestService`, một lần cho mỗi lời gọi, tức nhiều nhất một lần mỗi chu kỳ:
+
+| Registry | Thư viện ghi thêm |
+| --- | --- |
+| Không nối được (bị từ chối, không tìm thấy tên máy) | Một dòng `ERROR` kèm cả stack trace, rồi một dòng `WARN` |
+| Nhận kết nối mà không trả lời | Một dòng `WARN` |
+| Chưa có lược đồ | Không ghi gì |
+
+Các dòng đó có địa chỉ của registry, tên subject và lỗi; không có khoá hay nội dung của sự kiện. Chúng chỉ xuất hiện khi service chưa có mã lược đồ. Đã thử trong lát ngày 2026-12-28.
 
 ## Bảng outbox được sửa
 
@@ -115,11 +127,12 @@ Hàng đã gửi ở lại trong bảng. Chưa có việc dọn chúng.
 | Nội dung và header | `relayPublishesProtobufWithHeaders_IT20` |
 | Log nêu sự kiện bị kẹt | `warningNamesTheEventThatKafkaRefuses`, `warningNamesTheEventThatCannotBeSerialized` |
 | Kafka ngừng | `transferSucceedsWhileKafkaIsDown`, `slowKafkaSendTimesOutAndRowStaysUnpublished`, `relayWaitsNoLongerThanItsOwnLimit` |
+| Schema registry chậm, hoặc chưa có lược đồ | `slowSchemaRegistryTimesOutAndRowStaysUnpublished`, `relayDoesNotRegisterSchemasAtRuntime` |
 | Chết sau khi gửi | `relayCrashAfterSendRepublishesSameEventId` |
 | Một tiến trình hoạt động | `onlyOneRelayIsActiveAtATime` |
 | Thứ tự | `relaySendsInSeqOrder`, `failedSendStopsTheBatch`, `eventIsNumberedWhenTheTransferBeforeItHasCommitted`, `eventsOfOneRecipientAreSentInSeqOrderWhileTransfersCompete`, `rowThatCommitsLateIsSentLate` |
 
-Chúng nằm trong [TransferOutboxTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/TransferOutboxTest.java), [OutboxRelayTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/OutboxRelayTest.java) và [EventDeliveryTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/EventDeliveryTest.java).
+Chúng nằm trong [TransferOutboxTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/TransferOutboxTest.java), [OutboxRelayTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/OutboxRelayTest.java), [EventDeliveryTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/EventDeliveryTest.java) và [RegistryRelayTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/registry/RegistryRelayTest.java).
 
 ## Nguồn
 

@@ -13,7 +13,7 @@ Hiện có: lược đồ của sổ cái, dữ liệu mẫu, phần ghi bút to
 | `src/main/resources/db/migration/` | Migration SQL của Flyway: `V1` tạo bảng, `V2` chặn sửa và xoá bút toán, `V4` thêm chỉ mục cho sự kiện chưa gửi (`V3` là dữ liệu mẫu, viết bằng Java) |
 | `src/main/java/dev/walletplatform/ledger/posting/` | Ghi giao dịch và giao dịch đảo: `LedgerPostingService`. Nơi duy nhất ghi sổ khi service chạy |
 | `src/main/java/dev/walletplatform/ledger/transfer/` | Lệnh chuyển tiền và hai thao tác của API: `TransferService`, `TransferController`, `WalletController` |
-| `src/main/java/dev/walletplatform/ledger/outbox/` | Sự kiện chuyển tiền: `OutboxWriter` ghi hàng cùng giao dịch với bút toán, `OutboxRelay` gửi hàng lên Kafka mỗi giây |
+| `src/main/java/dev/walletplatform/ledger/outbox/` | Sự kiện chuyển tiền: `OutboxWriter` ghi hàng cùng giao dịch với bút toán, `OutboxRelay` gửi hàng lên Kafka mỗi giây, `RegistryTransferEventSerializer` đóng khung message theo schema registry |
 | `src/main/java/dev/walletplatform/ledger/web/` | Câu trả lời lỗi: `ProblemAdvice`, `LedgerErrorCode`; `ProblemReportValve` cho yêu cầu mà Tomcat tự từ chối |
 | `src/main/java/dev/walletplatform/ledger/security/` | Kiểm access token: `SecurityConfiguration` (đường dẫn nào cần token), `TenantTokens` (token nào được nhận), `TenantKeys` (tải khoá của Keycloak). Kết quả là `CallerContext`: tenant và người gọi |
 | `src/main/java/dev/walletplatform/ledger/database/` | Nguồn dữ liệu, giới hạn thời gian, phân loại lỗi của PostgreSQL |
@@ -61,7 +61,9 @@ Mã lỗi và câu chữ lấy từ [error-codes.yaml](../../contracts/errors/er
 | `WALLETPLATFORM_OUTBOX_BATCHSIZE` | không, mặc định `100` | Số sự kiện nhiều nhất của một chu kỳ (`walletplatform.outbox.batch-size`) |
 | `WALLETPLATFORM_OUTBOX_SENDTIMEOUT` | không, mặc định `5s` | Giới hạn của một lần gửi, tới khi Kafka xác nhận (`walletplatform.outbox.send-timeout`) |
 | `WALLETPLATFORM_OUTBOX_TOPIC` | không, mặc định `wallet.transfer-completed.v1` | Topic nhận sự kiện; tạo bởi `deploy/kafka/create-topics.sh` (`walletplatform.outbox.topic`) |
-| `WALLETPLATFORM_OUTBOX_SERIALIZER` | không, mặc định `plain` | Dạng giá trị của message; `plain` là message Protobuf không có khung (`walletplatform.outbox.serializer`) |
+| `WALLETPLATFORM_OUTBOX_SERIALIZER` | không, mặc định `plain` | Dạng giá trị của message (`walletplatform.outbox.serializer`). `plain`: message Protobuf không có khung. `registry`: thêm khung của Confluent, cần schema registry. Lát dùng `registry` |
+| `SCHEMA_REGISTRY_URL` | với `registry` | Địa chỉ schema registry, ví dụ `http://schema-registry:8081` (`walletplatform.schema-registry.url`). Registry không cần chạy lúc service khởi động |
+| `WALLETPLATFORM_SCHEMAREGISTRY_REQUESTTIMEOUT` | không, mặc định `2s` | Giới hạn của cả một lời gọi tới schema registry (`walletplatform.schema-registry.request-timeout`) |
 | `WALLETPLATFORM_TRANSFER_MAXBODYSIZE` | không, mặc định `16KB` | Cỡ tối đa của thân yêu cầu chuyển tiền (`walletplatform.transfer.max-body-size`) |
 | `WALLETPLATFORM_SAMPLEDATA_ENABLED` | không, mặc định `false` | Bật dữ liệu mẫu (`walletplatform.sample-data.enabled`) |
 | `WALLETPLATFORM_SAMPLEDATA_TENANTS` | khi bật | `id` các tenant cần nạp, cách nhau bằng dấu phẩy (`walletplatform.sample-data.tenants`) |
@@ -72,6 +74,8 @@ Các tên như `SAMPLEDATA`, `STATEMENTTIMEOUT` viết liền vì Spring Boot b�
 Bốn khoảng thời gian về khoá phải theo thứ tự `FETCHTIMEOUT` < `KEYRETRYPAUSE` ≤ `KEYREFRESHINTERVAL` < `KEYCACHETIME`; sai thứ tự thì service không khởi động.
 
 Hai giới hạn thời gian của PostgreSQL không áp cho migration. Quá hạn thì trả 503 `DEPENDENCY_TIMEOUT`; lý do ở [0030](../../docs/architecture/09-decisions/0030-database-time-limits.md).
+
+Với `registry`, một lần gửi sự kiện hỏng lâu nhất bằng `REQUESTTIMEOUT` cộng `SENDTIMEOUT`, mặc định 7 giây. Chi tiết: trang [Apache Kafka](../../docs/topics/messaging/kafka.md#giới-hạn-thời-gian-của-một-lần-gửi).
 
 Dữ liệu mẫu chỉ nạp được khi cơ sở dữ liệu được tạo. Bật nó trên cơ sở dữ liệu đã có thì ứng dụng dừng và nói cách tạo lại; tắt nó sau khi đã nạp thì dữ liệu ở lại.
 
@@ -106,12 +110,14 @@ mise exec -- mvn -q -pl services/wallet-ledger -am package -DskipTests
 
 Ứng dụng nghe ở cổng 8080; đổi bằng `SERVER_PORT`.
 
+Chạy kiểu này thì message không có khung (`plain`), vì lát không mở cổng của schema registry ra máy. Bên nghe dùng schema registry không đọc được các message đó, nên đừng trộn hai cách chạy trên cùng dữ liệu của lát.
+
 | Điểm kiểm khoẻ | Trả 200 khi |
 | --- | --- |
 | `GET /actuator/health/liveness` | Tiến trình còn chạy |
 | `GET /actuator/health/readiness` | Ứng dụng nhận được yêu cầu và gọi được PostgreSQL; không thì 503 |
 
-Hai điểm này không cần token. Mọi đường dẫn khác dưới `/actuator` trả 404. `readiness` không kiểm Keycloak: khoá đã tải thì service vẫn phục vụ được khi Keycloak ngừng. Nó cũng không kiểm Kafka: chuyển tiền không cần Kafka, sự kiện chờ trong cơ sở dữ liệu.
+Hai điểm này không cần token. Mọi đường dẫn khác dưới `/actuator` trả 404. `readiness` không kiểm Keycloak: khoá đã tải thì service vẫn phục vụ được khi Keycloak ngừng. Nó cũng không kiểm Kafka và schema registry: chuyển tiền không cần hai thứ đó, sự kiện chờ trong cơ sở dữ liệu.
 
 ## Chạy test
 
@@ -121,4 +127,4 @@ Cần Docker đang chạy:
 mise exec -- mvn -q -pl services/wallet-ledger -am verify
 ```
 
-Test bật PostgreSQL thật, tạo role bằng chính `deploy/postgres/init/02-ledger.sh`, Keycloak thật với hai realm của `deploy/keycloak/realms/`, và Kafka thật với topic do `deploy/kafka/create-topics.sh` tạo. Cách tổ chức: trang [Integration test](../../docs/topics/testing/integration-testing.md).
+Test bật PostgreSQL thật, tạo role bằng chính `deploy/postgres/init/02-ledger.sh`, Keycloak thật với hai realm của `deploy/keycloak/realms/`, Kafka thật với topic do `deploy/kafka/create-topics.sh` tạo, và schema registry thật với lược đồ do `contracts/registry/register-schemas.sh` đăng ký. Cách tổ chức: trang [Integration test](../../docs/topics/testing/integration-testing.md).

@@ -12,10 +12,12 @@
 #
 # A container is ready when its health check passes. One with the label wallet-platform.one-shot=true does one
 # job and ends: it is ready when it has ended with exit code 0. Another code makes `up` fail and print its log.
+# This also holds when a container that waits for the job is what Compose reports.
 #
 # SLICE_WAIT_SECONDS (default 300) limits the wait for all of them once every container has been started. It
 # does not cover the time before that: building, pulling images, and holding containers back until PostgreSQL
-# or Kafka is healthy. Their health checks end that last wait after about 5 minutes at most.
+# or Kafka is healthy, then the schema registry. Their health checks end that last wait, see
+# docs/how-to/run-the-slice.md.
 # Images and ports come from deploy/versions.env, passwords from deploy/compose/.env.local, which `up`
 # generates.
 #
@@ -184,6 +186,24 @@ readiness_of() {
   esac
 }
 
+# fail_for <service> <true for a one-shot container>: names a container that has failed; with its log when it is a one-shot container.
+fail_for() {
+  local name="$1" one_shot="$2"
+  if [ "$one_shot" = true ]; then
+    printf 'slice.sh: log of %s:\n' "$name" >&2
+    compose logs --no-log-prefix "$name" >&2 || true
+  fi
+  fail "$name failed; see \"bash scripts/slice.sh logs $name\""
+}
+
+# fail_for_one_shot: does it for the first one-shot container that has failed, if there is one.
+fail_for_one_shot() {
+  local line
+  while IFS= read -r line; do
+    if [[ "$line" == *'|true' ]] && [ "$(readiness_of "$line")" = failed ]; then fail_for "${line%%|*}" true; fi
+  done <<<"$(containers)"
+}
+
 # wait_until_ready <seconds> <service>...: waits for all of them within one time limit. A container that has
 # failed ends the wait at once. Not `compose up --wait`: it takes the end of a one-shot container for a failure.
 wait_until_ready() {
@@ -199,11 +219,7 @@ wait_until_ready() {
         waiting) waiting+=("$name") ;;
         failed)
           status >&2
-          if [[ "$line" == *'|true' ]]; then
-            printf 'slice.sh: log of %s:\n' "$name" >&2
-            compose logs --no-log-prefix "$name" >&2 || true
-          fi
-          fail "$name failed; see \"bash scripts/slice.sh logs $name\""
+          fail_for "$name" "${line##*|}"
           ;;
       esac
     done
@@ -236,6 +252,8 @@ up() { # up [--all]
   if [ "${1:-}" != '--all' ]; then what=("${services[@]}"); fi
   if ! compose up --detach "${what[@]}"; then
     status >&2
+    # Compose stops here when a container waits for the end of a job that has failed.
+    fail_for_one_shot
     fail 'not every container could be started; see "bash scripts/slice.sh logs <service>"'
   fi
   wait_until_ready "$wait_seconds" "${services[@]}"

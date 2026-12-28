@@ -121,6 +121,7 @@ case " $* " in
     printf '%s\n' $states
     ;;
   *' logs '*) printf 'the log of %s\n' "${@: -1}" ;;
+  *' up '*) exit "${FAKE_UP_CODE:-0}" ;;
 esac
 FAKE
 chmod +x "$work/bin/docker"
@@ -231,6 +232,15 @@ for state in 'running|unhealthy|0' 'exited||0' 'exited||1' 'dead||0'; do
   [ "$(up_with up "infra-of-test|$state| $job_done")" -ne 0 ] || fail "slice.sh up: accepts a container in the state $state"
   grep -q '^slice.sh: infra-of-test failed' "$work/output" || fail "slice.sh up: does not name the container in the state $state"
 done
+# Another container can wait for the end of a one-shot container. Then `compose up` itself fails.
+[ "$(FAKE_UP_CODE=1 up_with up "$healthy job-of-test|exited||3|true")" -ne 0 ] || fail 'slice.sh up: goes on when Compose fails'
+grep -q '^slice.sh: job-of-test failed' "$work/output" || fail 'slice.sh up: does not name the one-shot container that made Compose fail'
+grep -qx 'the log of job-of-test' "$work/output" || fail 'slice.sh up: does not print the log of the one-shot container that made Compose fail'
+[ "$(FAKE_UP_CODE=1 up_with up "infra-of-test|running|unhealthy|0| job-of-test|created||0|true")" -ne 0 ] ||
+  fail 'slice.sh up: goes on when Compose fails'
+grep -q '^slice.sh: not every container could be started' "$work/output" || fail 'slice.sh up: blames a one-shot container that has not run'
+if seeded; then fail 'slice.sh up: seeds Keycloak after Compose failed'; fi
+
 # One time limit for both kinds, and a container that is not there at all.
 for states in "infra-of-test|running|starting|0| $job_done" "$healthy job-of-test|running||0|true" "$healthy"; do
   [ "$(wait_seconds=2 up_with up "$states")" -ne 0 ] || fail "slice.sh up: does not end at the time limit with $states"
