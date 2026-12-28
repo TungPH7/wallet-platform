@@ -32,6 +32,7 @@
     <!-- 2026.0 is the release train made for Spring Boot 4.2: move both together. -->
     <spring-cloud.version>2026.0.1</spring-cloud.version>
     <kafka-protobuf-serializer.version>8.4.1</kafka-protobuf-serializer.version>
+    <pact-jvm.version>4.7.7</pact-jvm.version>
     <!-- Lowest accepted coverage of a module (decision 0028). Do not lower these to pass: add tests. -->
     <coverage.minimum.line>0.85</coverage.minimum.line>
     <coverage.minimum.branch>0.80</coverage.minimum.branch>
@@ -78,6 +79,12 @@
         <groupId>com.atlassian.oai</groupId>
         <artifactId>openapi-request-validator-core</artifactId>
         <version>${openapi-request-validator.version}</version>
+      </dependency>
+      <dependency>
+        <!-- Tests only: verifies the message contracts of the consumers (decision 0020). -->
+        <groupId>au.com.dius.pact.provider</groupId>
+        <artifactId>junit5</artifactId>
+        <version>${pact-jvm.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

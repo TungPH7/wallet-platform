@@ -87,12 +87,10 @@ image_pattern="(^|[^A-Za-z0-9_.-]|:-|$escape)($(any_of "${images[@]}"))(:[A-Za-z
 git -C "$root" ls-files -z --cached --others --exclude-standard >"$work/files" ||
   die 'git could not list the files'
 
-# Directories that hold a package.json: the Node projects. The root has no code of its own, and a trial
-# under spikes/ is not part of the product.
+# Directories that hold a package.json: the Node projects. The root has no code of its own.
 declare -A node_projects=()
 while IFS= read -r -d '' file; do
   case "$file" in
-    spikes/*) ;;
     */package.json) node_projects["${file%/package.json}"]=1 ;;
   esac
 done <"$work/files"

@@ -88,6 +88,8 @@ Ngày 2026-12-26 ([đơn vị 03 của chặng 1](../../../changes/stage-1/units
 
 Cùng ngày ([đơn vị 03b của chặng 1](../../../changes/stage-1/units/03b-oasdiff-fail-on-warn.md)): bước này chuyển sang `--fail-on WARN`. Bản ghi có lần chạy cho thấy thay đổi mức `warning` bị chặn, một dòng khớp cho nó qua, và một dòng tương tự không cho qua được mức `error`.
 
+Ngày 2026-12-28 ([đơn vị 15 của chặng 1](../../../changes/stage-1/units/15-event-contract-test.md)): `check.sh` chạy contract test bằng Pact cho sự kiện chuyển tiền. Bên phát bỏ trống một trường mà bên nghe cần thì bước này hỏng và nêu tên trường, còn `buf breaking` vẫn đạt.
+
 ## Pros and Cons of the Options
 
 ### Pact, kèm Pact Broker tự chạy

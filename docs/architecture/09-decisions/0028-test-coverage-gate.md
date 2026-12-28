@@ -76,7 +76,7 @@ Tính mọi module Java có mã viết tay trong `src/main`. Không tính `contr
 - Good, because bước độ phủ không chạy test nào, kể cả trên bản sao mới.
 - Bad, because `argLine` chỉ có một chỗ: module cần thêm tuỳ chọn JVM cho test phải chép lại phần của agent. Quên thì bước độ phủ hỏng và nêu nguyên nhân này.
 - Bad, because `mvn test` gọi thẳng, không qua Nx, không thay file cũ. Cổng chỉ đúng khi test chạy qua Nx, như `check.sh` làm.
-- Neutral, because mã thử trong `spikes/` dùng POM cha nên cũng ghi số đo, nhưng không bị kiểm.
+- Neutral, because contract test của sự kiện không tính vào độ phủ. Nó chạy ở bước riêng, trước bước `nx`; ghi số đo ở đó thì nó có thể thay số đo của các test khác. Vì vậy profile `pact-provider` của `wallet-ledger` không gắn agent của JaCoCo.
 
 ### Confirmation
 

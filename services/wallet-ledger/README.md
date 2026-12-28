@@ -128,3 +128,11 @@ mise exec -- mvn -q -pl services/wallet-ledger -am verify
 ```
 
 Test bật PostgreSQL thật, tạo role bằng chính `deploy/postgres/init/02-ledger.sh`, Keycloak thật với hai realm của `deploy/keycloak/realms/`, Kafka thật với topic do `deploy/kafka/create-topics.sh` tạo, và schema registry thật với lược đồ do `contracts/registry/register-schemas.sh` đăng ký. Cách tổ chức: trang [Integration test](../../docs/topics/testing/integration-testing.md).
+
+Lệnh trên không chạy test mang nhãn `pact-provider`. Test đó so sự kiện của service với hợp đồng của các bên nghe, nên cần file hợp đồng mà Nx sinh trước (trên Windows đặt `MAVEN_HOME` như ở [Chạy Nx với task Maven](../../docs/how-to/run-checks.md#chạy-nx-với-task-maven)):
+
+```bash
+bash scripts/nx-maven.sh run dev.walletplatform:wallet-ledger:pact-verify
+```
+
+Cách hoạt động: trang [Contract test](../../docs/topics/testing/contract-testing.md).

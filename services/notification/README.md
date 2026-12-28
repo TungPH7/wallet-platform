@@ -95,3 +95,11 @@ mise exec -- pnpm nx coverage-check notification --excludeTaskDependencies
 ```
 
 Lệnh thứ hai so độ phủ của lần chạy test gần nhất với ngưỡng ([0028](../../docs/architecture/09-decisions/0028-test-coverage-gate.md)).
+
+`test/contract/` không nằm trong lệnh thứ nhất. Test ở đó ghi ra những gì service cần ở sự kiện, thành file hợp đồng trong `pacts/`, và không cần Docker:
+
+```bash
+mise exec -- pnpm nx run notification:pact-generate
+```
+
+`wallet-ledger` được kiểm với file này. Service bắt đầu đọc thêm một trường của sự kiện thì thêm trường đó vào hợp đồng. Cách hoạt động: trang [Contract test](../../docs/topics/testing/contract-testing.md).

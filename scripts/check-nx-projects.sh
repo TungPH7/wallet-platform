@@ -13,7 +13,9 @@
 #   - every Maven module with hand-written production code (src/main) must also have the target
 #     "coverage", unless it is listed in WITHOUT_COVERAGE;
 #   - every workspace package with a directory src/ must also have the script and target "coverage-check",
-#     unless it is listed in WITHOUT_COVERAGE.
+#     unless it is listed in WITHOUT_COVERAGE;
+#   - every Maven module with the profile pact-provider must also have the target "pact-verify": the ordinary
+#     tests leave out what that profile runs.
 # Prints one line per missing project and target and exits 1; prints a summary and exits 0 otherwise.
 #
 # Usage: bash scripts/check-nx-projects.sh   (from check.sh, after MAVEN_HOME is set)
@@ -21,9 +23,9 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# The targets check.sh runs through Nx: `-t lint typecheck test`, `-t coverage`, `-t coverage-check` and the docs
-# site `build`.
-PACKAGE_TARGETS=(lint typecheck test build coverage-check)
+# The targets check.sh runs through Nx: `-t pact-verify` (which needs pact-generate), `-t lint typecheck test`,
+# `-t coverage`, `-t coverage-check` and the docs site `build`.
+PACKAGE_TARGETS=(lint typecheck test build coverage-check pact-generate)
 MAVEN_TARGETS=(test)
 # Modules with src/main and packages with src/ outside the coverage gate (decision 0028), each with its reason.
 WITHOUT_COVERAGE=(
@@ -88,6 +90,7 @@ END {
 
 maven_ids=()
 coverage_ids=()
+pact_ids=()
 
 # Adds the coordinates of the POM in directory $1 and, recursively, of its modules to maven_ids.
 read_reactor() {
@@ -102,6 +105,7 @@ read_reactor() {
           ?*:?*)
             maven_ids+=("$id")
             if [ -d "$dir/src/main" ] && [[ " ${WITHOUT_COVERAGE[*]} " != *" $id "* ]]; then coverage_ids+=("$id"); fi
+            if grep -q '<id>pact-provider</id>' "$dir/pom.xml"; then pact_ids+=("$id"); fi
             ;;
           *) die "could not read groupId and artifactId from $dir/pom.xml (got \"$id\")" ;;
         esac
@@ -149,9 +153,10 @@ nx_projects_with() {
 read_reactor .
 [ "${#maven_ids[@]}" -gt 0 ] || die "found no Maven module in pom.xml"
 [ "${#coverage_ids[@]}" -gt 0 ] || die "found no Maven module with src/main, so no coverage would be checked"
+[ "${#pact_ids[@]}" -gt 0 ] || die "found no Maven module with the profile pact-provider, so no message contract would be verified"
 
 declare -A seen=()
-for target in "${PACKAGE_TARGETS[@]}" "${MAVEN_TARGETS[@]}" coverage; do
+for target in "${PACKAGE_TARGETS[@]}" "${MAVEN_TARGETS[@]}" coverage pact-verify; do
   [ -n "${seen[$target]:-}" ] && continue
   seen[$target]="$(nx_projects_with "$target")" || die "nx show projects --with-target $target failed"
   [[ "${seen[$target]}" == "["* ]] || die "nx show projects --with-target $target did not print a JSON array"
@@ -197,6 +202,10 @@ done
 
 for id in "${coverage_ids[@]}"; do
   expect "$id" coverage "it has src/main; copy the target from another project.json, see decision 0028"
+done
+
+for id in "${pact_ids[@]}"; do
+  expect "$id" pact-verify "its pom.xml has the profile pact-provider; see services/wallet-ledger/project.json"
 done
 
 if [ "$missing" -ne 0 ]; then

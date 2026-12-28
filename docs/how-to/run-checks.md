@@ -26,7 +26,8 @@ Liên kết ra ngoài repo không nằm trong `check.sh`: workflow `.github/work
 | `contracts: buf lint` | `bash scripts/check-contracts.sh lint` | File `.proto` trong `contracts/events/` theo nhóm luật `STANDARD` của buf. Cấu hình ở `contracts/buf.yaml`. Bước này cũng cần nhánh gốc: trước khi chạy, cả ba bước `contracts` từ chối liên kết tượng trưng và submodule trong `contracts/`, ở thay đổi đang làm và ở nhánh gốc. |
 | `contracts: buf breaking` | `bash scripts/check-contracts.sh buf-breaking` | Hợp đồng sự kiện không phá tương thích so với nhánh gốc, nhóm luật `FILE`. Xem mục [Hợp đồng và nhánh gốc](#hợp-đồng-và-nhánh-gốc). |
 | `contracts: oasdiff breaking` | `bash scripts/check-contracts.sh oasdiff` | Mỗi file trong `contracts/openapi/` không có thay đổi mức `error` hay `warning` so với nhánh gốc, và không file nào bị xoá. Cảnh báo có chủ ý được cho qua bằng một dòng trong `oasdiff-warn-ignore.txt`, xem mục [Cho qua một cảnh báo của oasdiff](#cho-qua-một-cảnh-báo-của-oasdiff). Thư mục được liệt kê cả thư mục con. Tên file và thư mục con chỉ gồm chữ cái không dấu, chữ số, dấu chấm, gạch dưới, gạch nối, và file có đuôi `.yaml`; tên khác làm hỏng bước. Endpoint ở mọi mức `x-stability-level` đều được so. File cấu hình của oasdiff (`.oasdiff.*`, `oasdiff.*`) ở gốc repo cũng làm hỏng bước, vì nó che được lỗi. Mỗi hợp đồng là một file tự đủ: `$ref` tới URL hay tới file khác làm hỏng bước, kể cả ở file mới. |
-| `nx: every package script and Maven module is an Nx target` | `bash scripts/check-nx-projects.sh` | Nx bỏ qua không báo lỗi một dự án đã mất target (in `No tasks were run` hoặc `0 tasks` rồi thoát 0), nên trước các bước Nx, script này đòi: mỗi module Maven trong `pom.xml` gốc và các thẻ `<module>` (đọc đệ quy) là dự án Nx `groupId:artifactId` có target `test`, và có thêm target `coverage` khi có `src/main` (trừ `test-support`); gói của workspace có thư mục `src/` có target `coverage-check` (trừ các gói kể trong `WITHOUT_COVERAGE` của script); mỗi gói của workspace (theo `pnpm -r ls`, trừ gói gốc) khai script `lint`, `typecheck`, `test` hoặc `build` thì là dự án Nx có target cùng tên. Thiếu thì in một dòng cho mỗi cặp dự án và target rồi thoát 1. Ngay trước bước này `check.sh` đặt `MAVEN_HOME`; không đọc được thư mục Maven từ `mise exec -- mvn --version` thì `check.sh` dừng và nói cách kiểm. |
+| `nx: every package script and Maven module is an Nx target` | `bash scripts/check-nx-projects.sh` | Nx bỏ qua không báo lỗi một dự án đã mất target (in `No tasks were run` hoặc `0 tasks` rồi thoát 0), nên trước các bước Nx, script này đòi: mỗi module Maven trong `pom.xml` gốc và các thẻ `<module>` (đọc đệ quy) là dự án Nx `groupId:artifactId` có target `test`, và có thêm target `coverage` khi có `src/main` (trừ `test-support`), target `pact-verify` khi `pom.xml` của nó có profile `pact-provider`; gói của workspace có thư mục `src/` có target `coverage-check` (trừ các gói kể trong `WITHOUT_COVERAGE` của script); mỗi gói của workspace (theo `pnpm -r ls`, trừ gói gốc) khai script `lint`, `typecheck`, `test`, `build` hoặc `pact-generate` thì là dự án Nx có target cùng tên. Thiếu thì in một dòng cho mỗi cặp dự án và target rồi thoát 1. Ngay trước bước này `check.sh` đặt `MAVEN_HOME`; không đọc được thư mục Maven từ `mise exec -- mvn --version` thì `check.sh` dừng và nói cách kiểm. |
+| `contract: provider verifies the consumer pact` | Không có `NX_BASE`: `bash scripts/nx-maven.sh run-many -t pact-verify`. Có `NX_BASE`: `bash scripts/nx-maven.sh affected -t pact-verify --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"` | Sự kiện mà `wallet-ledger` tạo ra có đủ những gì `notification` đọc. Nx chạy test hợp đồng của bên nghe trước để sinh file hợp đồng, rồi mới xác minh ở bên phát. Bước này không chạy target `test` của hai service đó, nhưng chạy test của các thư viện Java mà `wallet-ledger` cần, vì Nx cài chúng trước; vì vậy nó cũng cần Docker. Xem mục [Contract test của sự kiện](#contract-test-của-sự-kiện). |
 | `nx` | Không có biến `NX_BASE`: `bash scripts/nx-maven.sh run-many -t lint typecheck test`. Có `NX_BASE` (CI đặt bằng `nrwl/nx-set-shas`): `bash scripts/nx-maven.sh affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"`. Script in đầu ra của mọi task, để log cho thấy test nào đã chạy; xem [Chạy Nx với task Maven](#chạy-nx-với-task-maven) | Lint, kiểm kiểu và test của các project Nx: `docs-tools`, `@wallet-platform/contracts-events`, `@wallet-platform/platform-support`, `@wallet-platform/test-support`, `@wallet-platform/deploy`, `notification` và các module Maven (`dev.walletplatform:contracts-events`, `dev.walletplatform:platform-parent`, `dev.walletplatform:platform-support`, `dev.walletplatform:test-support`, `dev.walletplatform:wallet-ledger`, `dev.walletplatform:wallet-platform`). Có `NX_BASE` thì chỉ chạy task mà thay đổi kể từ commit đó chạm tới. Cache task của Nx nằm ở `.nx/cache` trong repo (git bỏ qua). Trước bước này script đặt `MAVEN_HOME` theo Maven của mise, vì thiếu biến này thì mọi task Maven qua Nx hỏng trên Windows (xem [0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)); chạy bằng tay xem [Chạy Nx với task Maven](#chạy-nx-với-task-maven). |
 | `java: format check (spotless)` | `mise exec -- mvn -q spotless:check` | Mã Java đúng định dạng google-java-format. Lỗi thì in diff của từng file; sửa bằng `mise exec -- mvn -q spotless:apply`. |
 | `docs` | `mise exec -- pnpm docs:check` | Tài liệu trong `docs/`, xem mục dưới. |
@@ -49,6 +50,24 @@ bash scripts/nx-maven.sh run-many -t test
 ```
 
 Script đặt `JDK_JAVA_OPTIONS=-XX:ActiveProcessorCount=1` cho lệnh đó. Không có nó, bộ chạy Maven của Nx làm mất kết quả của một số task, Nx chạy lại chúng không đúng thứ tự, và `install` có thể hỏng ngẫu nhiên ([0009](../architecture/09-decisions/0009-monorepo-tooling-nx.md)). Gọi thẳng `pnpm nx` thì tự đặt cả hai biến. Test không bị giới hạn: Surefire giấu biến này khỏi tiến trình test.
+
+## Contract test của sự kiện
+
+```bash
+bash scripts/nx-maven.sh run dev.walletplatform:wallet-ledger:pact-verify   # sinh hợp đồng rồi xác minh
+mise exec -- pnpm nx run notification:pact-generate                         # chỉ sinh hợp đồng
+```
+
+Hợp đồng nằm ở `services/notification/pacts/` (git bỏ qua). Cách hoạt động: trang [Contract test](../topics/testing/contract-testing.md).
+
+Lần đầu, Pact tải plugin Protobuf từ GitHub về `.pact/plugins` trong thư mục người dùng. Muốn để nó ở nơi khác thì đặt biến `PACT_PLUGIN_DIR` trước khi chạy. CI giữ thư mục này giữa các lần chạy.
+
+| Thông báo | Nghĩa | Cách sửa |
+| --- | --- | --- |
+| `body: $.recipient_subject Expected '' to match '.+'` | Sự kiện của bên phát thiếu một trường mà bên nghe cần, hoặc trường có giá trị sai dạng | Sửa bên phát. Chỉ sửa hợp đồng khi bên nghe thật sự không cần điều đó nữa |
+| `NoPactsFoundException` | Không có file hợp đồng | Chạy bằng Nx như trên, không gọi thẳng profile Maven |
+| `No tests were executed!` | Không test nào mang nhãn `pact-provider` | Trả lại nhãn cho lớp test của bên phát |
+| Test `transferCompletedConsumerContract_IT21` hỏng | Bên nghe không xử lý được message có đúng các trường trong hợp đồng: nó vừa cần thêm một trường | Thêm trường vào hợp đồng, rồi xem bên phát có đạt không |
 
 ## Test chạy container thật
 
@@ -109,7 +128,7 @@ mise exec -- pnpm nx test notification
 
 ## Hợp đồng và nhánh gốc
 
-Ba bước `contracts` đứng trước mọi bước Nx. `check.sh` dừng ở lỗi đầu tiên, nên một thay đổi phá hợp đồng phải được chính bước hợp đồng báo, không phải lỗi biên dịch mà nó gây ra. Bước mới của `check.sh` thì nối vào cuối.
+Ba bước `contracts` đứng trước mọi bước Nx. `check.sh` dừng ở lỗi đầu tiên, nên một thay đổi phá hợp đồng phải được chính bước hợp đồng báo, không phải lỗi biên dịch mà nó gây ra. Vì cùng lý do, bước contract test của sự kiện đứng trước bước `nx`. Bước mới khác của `check.sh` thì nối vào cuối.
 
 - **Nhánh gốc** là `NX_BASE` khi biến này có (CI), không thì `origin/main`. Trên máy, `origin/main` là bản của lần `git fetch` gần nhất. Nhánh đang làm cũ hơn `origin/main` thì hợp đồng mới trên `main` trông như bị xoá: đưa `main` vào nhánh rồi chạy lại.
 - **Hợp đồng chưa có ở nhánh gốc** thì bước in `SKIPPED` kèm lý do, không in `ok`.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # One command that runs every check, in order, and stops at the first failure.
-# Order: tools and quick checks, then the contract checks, then the Nx steps; every other step is
-# appended at the end. The first failure ends the run, so a breaking contract change has to be
-# reported by a contract check and not by the compile error or failing test it causes.
+# Order: tools and quick checks, then the contract checks with the message contract tests last, then the
+# other Nx steps; every other step is appended at the end. The first failure ends the run, so a breaking
+# contract change has to be reported by a contract check and not by the compile error or failing test it causes.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -54,6 +54,16 @@ bash scripts/check-nx-projects.sh
 # CI sets NX_BASE and NX_HEAD (nrwl/nx-set-shas); then only the tasks a change reaches run.
 # scripts/nx-maven.sh runs Nx where Maven tasks can be among the targets; it says why. It prints the output
 # of every task, so that the log shows which tests ran and which were skipped.
+
+# Before the tests of the services: an event that no longer holds what a consumer reads is to be reported
+# here, by the name of the field, and not by a test that fails because of it.
+step "contract: provider verifies the consumer pact"
+if [ -n "${NX_BASE:-}" ]; then
+  bash scripts/nx-maven.sh affected -t pact-verify --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+else
+  bash scripts/nx-maven.sh run-many -t pact-verify
+fi
+
 if [ -n "${NX_BASE:-}" ]; then
   step "nx: lint, typecheck, test (affected since ${NX_BASE})"
   bash scripts/nx-maven.sh affected -t lint typecheck test --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
