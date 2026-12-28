@@ -16,9 +16,8 @@ class BackendConfiguration {
     return client ->
         client
             // By default the client tries once more when a connection breaks before the request was
-            // sent. The gateway never repeats a call (decision 0025, point 12): the caller does,
-            // with
-            // the same Idempotency-Key.
+            // sent. The gateway never repeats a call (decision 0025, point 12). The caller does,
+            // with the same Idempotency-Key.
             .disableRetry(true)
             // Otherwise an attempt to connect would go on after the request has ended.
             .option(

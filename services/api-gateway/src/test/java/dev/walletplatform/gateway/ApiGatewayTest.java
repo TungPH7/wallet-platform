@@ -247,8 +247,19 @@ class ApiGatewayTest {
             null,
             "--spring.main.cloud-platform=kubernetes")) {
       onKubernetes.get(ALPHA.host(), WALLET, headers).isProblem("TENANT_MISMATCH");
+      assertNothingWasForwarded();
+      // A web server that reads these headers refuses this one with an empty 400.
+      var unreadable =
+          onKubernetes.get(
+              ALPHA.host(),
+              WALLET,
+              "Authorization",
+              "Bearer " + tokenOf(ALPHA),
+              "X-Forwarded-Port",
+              "bad");
+      assertThat(unreadable.status()).as(unreadable.toString()).isEqualTo(200);
+      ledger.reset();
     }
-    assertNothingWasForwarded();
 
     // Nor does a service behind the gateway get them.
     headers[1] = "Bearer " + tokenOf(ALPHA);

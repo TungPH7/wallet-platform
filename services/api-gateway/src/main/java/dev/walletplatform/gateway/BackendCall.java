@@ -1,6 +1,7 @@
 package dev.walletplatform.gateway;
 
 import io.netty.channel.ConnectTimeoutException;
+import io.netty.handler.codec.DecoderException;
 import java.io.IOException;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
@@ -49,7 +50,9 @@ class BackendCall implements GlobalFilter, Ordered {
     GatewayErrorCode code;
     if (problem instanceof TimeoutException || problem instanceof ConnectTimeoutException) {
       code = GatewayErrorCode.UPSTREAM_TIMEOUT;
-    } else if (problem instanceof IOException) {
+    } else if (problem instanceof IOException || problem instanceof DecoderException) {
+      // Netty has a type of its own only for some answers that it cannot read, for example one with
+      // too long headers. The others look like a mistake in this program, and are answered as such.
       code = GatewayErrorCode.UPSTREAM_UNAVAILABLE;
     } else {
       return problem;

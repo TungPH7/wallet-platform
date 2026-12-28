@@ -64,9 +64,9 @@ Lớp biên giữ nguyên `Host` ([0022](../../architecture/09-decisions/0022-ga
 | --- | --- |
 | `TenantResolver` đọc thẳng header `Host` | Tenant không phụ thuộc cấu hình nào. Mã đọc tên máy từ địa chỉ của yêu cầu (`getURI()`) thì không chắc được vậy |
 | Không đặt `spring.cloud.gateway.server.webflux.trusted-proxies` | Spring Cloud Gateway gỡ `X-Forwarded-*` và `Forwarded` của client khỏi yêu cầu chuyển tiếp, nên service phía sau không thấy chúng |
-| `server.request.header.forwarded.strategy: none` | Lớp phòng thêm: máy chủ web không sửa địa chỉ của yêu cầu theo các header đó. Phải ghi rõ, vì trên Kubernetes Spring Boot mặc định tin chúng |
+| `server.request.header.forwarded.strategy: none` | Máy chủ web không đọc các header đó. Phải ghi rõ, vì trên Kubernetes Spring Boot mặc định cho nó đọc; khi đó tenant vẫn đúng, nhờ dòng đầu, nhưng một `X-Forwarded-Port: bad` làm yêu cầu tốt nhận 400 với thân rỗng |
 
-Test `clientSuppliedForwardedHostIsIgnored` canh hai dòng đầu, và chạy cả với nền tảng đặt là Kubernetes. Dòng thứ ba không có test: đổi nó thì tenant vẫn đúng, nhờ dòng đầu.
+Test `clientSuppliedForwardedHostIsIgnored` canh cả ba dòng, và chạy cả với nền tảng đặt là Kubernetes.
 
 Mặc định Spring Cloud Gateway đổi `Host` thành địa chỉ của service phía sau. Filter `PreserveHostHeader` giữ `Host` của client.
 
@@ -80,16 +80,37 @@ HTTP cho gửi lặp một header. Khi cổng đọc bản thứ nhất còn ser
 | --- | --- |
 | Service không trả lời xong trong `backend-timeout`, mặc định 5 giây | 504 `UPSTREAM_TIMEOUT` |
 | Không nối được, không tìm ra tên máy, kết nối đứt trước khi có câu trả lời | 503 `UPSTREAM_UNAVAILABLE` |
+| Câu trả lời có header quá dài, trên 8 kB | 503 `UPSTREAM_UNAVAILABLE` |
+| Câu trả lời không phải HTTP, hoặc có cỡ chunk hỏng | 500 `INTERNAL_ERROR` |
 | Service trả lỗi của nó | Nguyên vẹn |
 | Câu trả lời đã gửi một phần thì đứt | Cổng cắt kết nối; bên gọi thấy câu trả lời dở |
 
+Dòng 500 cũng là lỗi của service, nhưng thư viện báo nó bằng `IllegalArgumentException`, kiểu mà một lỗi lập trình trong cổng cũng dùng. Cổng không đoán: nó trả 500 và ghi cả lỗi vào log.
+
 **504 không có nghĩa là lệnh chưa chạy.** Sổ cái có thể đã ghi lệnh và chỉ trả lời chậm. Bên gọi gửi lại với cùng `Idempotency-Key` thì an toàn ([REST API](rest-api.md)).
 
-**Giới hạn tính tới byte cuối.** Cấu hình có sẵn `response-timeout` chỉ tính tới header của câu trả lời; service treo sau đó thì yêu cầu bị giữ mãi. `BackendCall` đặt giới hạn cho cả lời gọi. Hệ quả: đường dẫn nào trả lời lâu hơn 5 giây, như tải file lớn, sẽ bị cắt.
+**Giới hạn tính tới byte cuối.** Cấu hình có sẵn `response-timeout` chỉ tính tới header của câu trả lời; service treo sau đó thì yêu cầu bị giữ mãi. `BackendCall` đặt giới hạn cho cả lời gọi. Hệ quả: đường dẫn nào trả lời lâu hơn 5 giây, như tải file lớn, sẽ bị cắt. Giới hạn cũng tính cả sự chậm của bên gọi: gửi thân yêu cầu quá lâu thì nhận 504 `UPSTREAM_TIMEOUT`, dù service chưa nhận đủ yêu cầu; đọc một câu trả lời lớn quá chậm thì bị cắt giữa chừng.
 
-**Cổng không gọi lại.** RFC 9110 mục 9.2.2 cấm proxy tự gọi lại yêu cầu không idempotent, và [0025](../../architecture/09-decisions/0025-transfer-rules-stage-1.md) điểm 12 không cho cổng gọi lại. Thư viện HTTP bên dưới (Reactor Netty) mặc định gọi lại một lần khi kết nối đứt trước lúc gửi header; `BackendConfiguration` tắt cả việc đó. `callThatBreaksOffIs503AndNotRepeated` cho kết nối đứt sau khi service đã nhận yêu cầu, và đếm đúng một lời gọi.
+**Cổng không gọi lại.** RFC 9110 mục 9.2.2 cấm proxy tự gọi lại yêu cầu không idempotent, và [0025](../../architecture/09-decisions/0025-transfer-rules-stage-1.md) điểm 12 không cho cổng gọi lại. Thư viện HTTP bên dưới (Reactor Netty) mặc định gọi lại một lần khi kết nối đứt trước lúc gửi header; `BackendConfiguration` tắt cả việc đó. `callThatBreaksOffIs503AndNotRepeated` cho kết nối đứt sau khi service đã nhận yêu cầu, và đếm đúng một lời gọi; `clientOfTheServicesNeverRepeatsACall` kiểm chính cấu hình đó.
 
 Cái giá là kết nối giữ sẵn thành điểm yếu: service vừa đóng một kết nối rảnh, cổng lại gửi yêu cầu vào đó. Vì vậy cổng bỏ kết nối rảnh sau 3 giây, sớm hơn mốc 5 giây của Node.js. Cách này giảm chứ không loại hết trường hợp đó.
+
+## Không có WebSocket
+
+Spring Cloud Gateway mặc định nhận mọi yêu cầu có `Upgrade: websocket`: nó tự trả 101, hoặc 403 với thân rỗng khi `Origin` lạ. Chưa service nào dùng WebSocket, nên `spring.cloud.gateway.server.webflux.global-filter.websocket-routing.enabled: false` tắt phần này. Yêu cầu như vậy được chuyển tiếp như một yêu cầu thường. Service sau này cần WebSocket thì phải bật lại, và tính lại giới hạn thời gian ở trên.
+
+## Yêu cầu mà máy chủ web từ chối
+
+Yêu cầu sai tới mức máy chủ web (Reactor Netty) từ chối trước khi mã của cổng chạy thì nhận câu trả lời có thân rỗng, không theo định dạng lỗi chung:
+
+| Yêu cầu | Trả lời |
+| --- | --- |
+| Header quá dài, ví dụ 20 kB | 431 |
+| `%zz` trong đường dẫn | 400 |
+| Cổng trong `Host` không phải số | 400 |
+| Có cả `Content-Length` và `Transfer-Encoding` | 400 |
+
+`requestThatTheWebServerRefusesHasNoBody` canh bốn dòng này.
 
 ## Ít luồng, nhiều yêu cầu
 
@@ -101,8 +122,7 @@ Phần kiểm token vì vậy có hai dạng, dùng chung một bộ luật và 
 
 ## Chưa có
 
-- Giới hạn tần suất, ngắt mạch: các chặng sau.
-- Yêu cầu sai cú pháp HTTP tới mức máy chủ web từ chối trước khi mã của cổng chạy: nhận mã 400, thân không theo định dạng lỗi chung.
+Giới hạn tần suất và ngắt mạch: các chặng sau.
 
 ## Nguồn
 
@@ -110,6 +130,7 @@ Phần kiểm token vì vậy có hai dạng, dùng chung một bộ luật và 
 
 - `X-Forwarded-*` và `trusted-proxies`: <https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/httpheadersfilters.html>.
 - `response-timeout`: <https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/http-timeouts-configuration.html>. Giới hạn dừng ở header: mã `NettyRoutingFilter`.
+- `websocket-routing`: <https://docs.spring.io/spring-cloud-gateway/reference/configprops.html>, và mã `OnEnabledComponent`.
 - `PreserveHostHeader`: <https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/gatewayfilter-factories/preservehostheader-factory.html>.
 - Mặc định tin header chuyển tiếp trên nền tảng đám mây: <https://docs.spring.io/spring-boot/how-to/webserver.html>.
 - Tự gọi lại một lần: <https://projectreactor.io/docs/netty/release/reference/http-client.html>. Chỉ khi chưa gửi header: mã `HttpClientConnect` của Reactor Netty 1.4.0.

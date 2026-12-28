@@ -50,6 +50,12 @@ final class RunningGateway implements AutoCloseable {
       TestBackend notification,
       Class<?> extra,
       String... others) {
+    this(tenants, ledger.address(), notification.address(), extra, others);
+  }
+
+  /** The same with the addresses of the services. */
+  RunningGateway(
+      Path tenants, String ledger, String notification, Class<?> extra, String... others) {
     application =
         new SpringApplicationBuilder(GatewayApplication.class)
             .initializers(context -> prepare((GenericApplicationContext) context, extra))
@@ -58,17 +64,16 @@ final class RunningGateway implements AutoCloseable {
                         Stream.of(
                             "--server.port=0",
                             "--walletplatform.tenants-file=" + tenants,
-                            "--walletplatform.gateway.wallet-ledger-url=" + ledger.address(),
-                            "--walletplatform.gateway.notification-url=" + notification.address()),
+                            "--walletplatform.gateway.wallet-ledger-url=" + ledger,
+                            "--walletplatform.gateway.notification-url=" + notification),
                         Stream.of(others))
                     .toArray(String[]::new));
     port = application.getEnvironment().getRequiredProperty("local.server.port", Integer.class);
   }
 
   private static void prepare(GenericApplicationContext context, Class<?> extra) {
-    // By default the applications of one process share their network threads, and the first one
-    // that
-    // is closed ends them. Each gateway of a test has its own.
+    // By default the applications of one process share their network threads, and closing one
+    // application ends them for all. Each gateway of a test has its own.
     context.registerBean(
         ReactorResourceFactory.class,
         () -> {

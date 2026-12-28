@@ -7,9 +7,16 @@ import static org.awaitility.Awaitility.await;
 
 import dev.walletplatform.support.tenants.TenantDirectory;
 import dev.walletplatform.testsupport.FakeIssuer;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -18,11 +25,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.netty.http.client.HttpClient;
 
 /** What goes wrong around a call, with an issuer of the test instead of Keycloak. */
 class BackendCallTest {
@@ -195,8 +204,100 @@ class BackendCallTest {
             "Host: " + hostOfOther,
             token,
             "Connection: close");
-    assertThat(answer).startsWith("HTTP/1.1 400");
+    assertThat(answer).startsWith("HTTP/1.1 400").contains("\"code\":\"MALFORMED_BODY\"");
     assertThat(ledger.calls).isEmpty();
+  }
+
+  /** The web server refuses these before any code of the gateway runs, so there is no code. */
+  @ParameterizedTest
+  @CsvSource({
+    "431, /v1/wallets/me, X: LONG",
+    "400, /v1/wallets/%zz, X: y",
+    "400, /v1/wallets/me, Host: HOST:x",
+    "400, /v1/wallets/me, Transfer-Encoding: chunked",
+  })
+  void requestThatTheWebServerRefusesHasNoBody(int status, String path, String line) {
+    ledger.reset();
+    var special = line.replace("LONG", "y".repeat(20_000)).replace("HOST", host);
+    var answer =
+        gateway.raw(
+            "POST " + path + " HTTP/1.1",
+            special.startsWith("Host") ? "X: y" : "Host: " + host,
+            special,
+            "Authorization: Bearer " + issuer.token(issuer.first),
+            "Content-Length: 0",
+            "Connection: close");
+    assertThat(answer).startsWith("HTTP/1.1 " + status).endsWith("\r\n\r\n");
+    assertThat(ledger.calls).isEmpty();
+  }
+
+  /** No service speaks WebSocket. Such a request is one like any other. */
+  @ParameterizedTest
+  @ValueSource(strings = {"X: y", "Origin: http://other.test"})
+  void webSocketIsNotSpoken(String line) {
+    ledger.reset();
+    var answer =
+        gateway.raw(
+            "GET " + WALLET + " HTTP/1.1",
+            "Host: " + host,
+            "Authorization: Bearer " + issuer.token(issuer.first),
+            "Connection: close, Upgrade",
+            "Upgrade: websocket",
+            "Sec-WebSocket-Version: 13",
+            "Sec-WebSocket-Key: " + Base64.getEncoder().encodeToString(new byte[16]),
+            line);
+    assertThat(answer).startsWith("HTTP/1.1 200").endsWith("ledger");
+    assertThat(ledger.calls).hasSize(1);
+  }
+
+  /** The case where the client would try again needs a connection that breaks before it is used. */
+  @Test
+  void clientOfTheServicesNeverRepeatsACall() {
+    assertThat(HttpClient.create().configuration().isRetryDisabled()).isFalse();
+    var customizer =
+        new BackendConfiguration().backendClient(new BackendProperties(Duration.ofSeconds(1)));
+    assertThat(customizer.customize(HttpClient.create()).configuration().isRetryDisabled())
+        .isTrue();
+  }
+
+  @Test
+  void answerWithTooLongHeadersIs503() throws IOException {
+    var answer = walletAnsweredWith("HTTP/1.1 200 OK\r\nX: " + "y".repeat(20_000) + "\r\n\r\n");
+    answer.isProblem("UPSTREAM_UNAVAILABLE");
+  }
+
+  /** Netty reports these with an IllegalArgumentException, as any mistake in a program may. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"garbage\r\n\r\n", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n"})
+  void answerThatIsNotHttpIs500(String bytes) throws IOException {
+    walletAnsweredWith(bytes).isProblem("INTERNAL_ERROR");
+  }
+
+  /** Asks a gateway whose ledger answers every connection with these bytes. */
+  private static RunningGateway.Answer walletAnsweredWith(String bytes) throws IOException {
+    try (var server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+        var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+      threads.submit(() -> {
+        try (var socket = server.accept()) {
+          // The whole request first: closing with unread bytes would reset the connection.
+          var in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+          while (!in.readLine().isEmpty()) {}
+          socket.getOutputStream().write(bytes.getBytes(StandardCharsets.US_ASCII));
+          socket.shutdownOutput();
+          in.read();
+        }
+        return null;
+      });
+      try (var other =
+          new RunningGateway(
+              issuer.tenantsFile,
+              "http://localhost:" + server.getLocalPort(),
+              notification.address(),
+              null)) {
+        return other.get(host, WALLET, bearer(issuer.token(issuer.first)));
+      }
+    }
   }
 
   /** Spring Security refuses these before it looks for a rule. */

@@ -5,8 +5,8 @@ server:
     header:
       forwarded:
         # X-Forwarded-* and Forwarded are what a client says about itself. Not left to the default: on
-        # Kubernetes the web server would rewrite the address of a request with them. The tenant does not
-        # depend on this setting, because TenantResolver reads the Host header itself.
+        # Kubernetes the web server would read them, and refuse a request whose X-Forwarded-Port it cannot
+        # read. The tenant does not depend on this setting: TenantResolver reads the Host header itself.
         strategy: none
 
 spring:
@@ -22,6 +22,11 @@ spring:
         webflux:
           # trusted-proxies stays unset: then the gateway reads no X-Forwarded-* or Forwarded header, and
           # removes them from the request that it forwards.
+          global-filter:
+            # On by default. It would answer a WebSocket handshake with 101 or 403 by itself, though no service
+            # speaks WebSocket. Without it such a request is forwarded like any other.
+            websocket-routing:
+              enabled: false
           default-filters:
             # The service gets the Host header of the client, not its own address.
             - PreserveHostHeader

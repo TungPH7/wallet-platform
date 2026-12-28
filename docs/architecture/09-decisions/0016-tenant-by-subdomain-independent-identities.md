@@ -54,7 +54,7 @@ Theo chặng: chặng 1 có Keycloak với một tenant và hai người dùng n
 
 ### Confirmation
 
-Chưa có kiểm tra nào trong repo; chưa có service nào. Kiểm lần đầu ở chặng 1: cổng API từ chối yêu cầu khi tenant của tên miền khác tenant trong token, và luồng E2E chạy với tenant nạp sẵn qua migration (thiết kế mục 12.2). Khoá duy nhất có mã tenant kiểm được ở migration của sổ cái từ chặng 1.
+Cổng API từ chối yêu cầu khi tenant của tên miền khác tenant trong token: `tokenOfOtherTenantIsRejected_IT10` trong `ApiGatewayTest`, với token của Keycloak thật. Khoá duy nhất có mã tenant nằm ở migration `V1` của sổ cái. Còn chờ: luồng E2E của chặng 1 chạy với tenant nạp sẵn (thiết kế mục 12.2).
 
 ## Pros and Cons of the Options
 

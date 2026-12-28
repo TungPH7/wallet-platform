@@ -10,6 +10,8 @@ title: "Đơn vị 12: cổng API"
 - Commit:
   - `feat: add api gateway with token and tenant checks`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 12`: liên kết pull request và kết quả CI.
+  - `fix: switch off websocket proxying in the api gateway`: vòng sửa 1.
+  - `docs: record the fix round of stage 1 unit 12`: kết quả CI của vòng sửa.
 
 ## Pull request
 
@@ -93,13 +95,8 @@ Phá từng chỗ, chạy test canh chỗ đó, rồi trả về như cũ:
 | Dạng không chờ gọi Keycloak kiểu chặn | `threadThatAsksDoesNotWaitForKeys` hỏng |
 | Huỷ một yêu cầu làm huỷ lời gọi chung | `requestThatGoesAwayDoesNotEndTheCallOfTheOthers` hỏng |
 | Dạng không chờ gọi Keycloak khi sai thuật toán | Lúc đầu không test nào hỏng; hai test nay kiểm số lời gọi, và hỏng |
-| Bỏ `strategy: none`, hoặc đặt `framework` | **Không test nào hỏng** |
-| Cho thư viện HTTP tự gọi lại | **Không test nào hỏng** |
-
-Hai dòng cuối là hai cấu hình không có test canh:
-
-- `strategy: none` chỉ là lớp phòng thêm, vì cổng đọc thẳng header `Host`.
-- Thư viện chỉ gọi lại khi kết nối đứt trước lúc gửi header. Test không tạo được tình huống đó; nó cho kết nối đứt sau khi service đã nhận yêu cầu, và đếm đúng một lời gọi.
+| Bỏ `strategy: none`, hoặc đặt `framework` | Lúc đầu không test nào hỏng; có test từ [vòng sửa 1](#vòng-sửa-1) |
+| Cho thư viện HTTP tự gọi lại | Lúc đầu không test nào hỏng; có test từ [vòng sửa 1](#vòng-sửa-1) |
 
 Lần thử đầu của ba dòng về header chuyển tiếp không được tính: Maven còn dùng lớp đã dịch của lần phá trước. Kết quả trong bảng là của lần chạy lại từ bản dịch sạch.
 
@@ -159,16 +156,57 @@ Lần chạy trước đó dừng ở bước ShellCheck vì một dòng mới t
 
 Trên commit `75b4b30`: `check` đạt sau 10 phút 13 giây, `gitleaks` đạt, `pact-protobuf-spike` đạt (<https://github.com/TungPH7/wallet-platform/actions/runs/52232434109>).
 
+### Vòng sửa 1
+
+Vòng soát độc lập trên commit `5905f1e` nêu ba lỗi phải sửa và vài lỗi nhỏ. Đã đổi:
+
+- **WebSocket bị tắt ở cổng.** Mặc định của thư viện tự trả 101 cho một yêu cầu WebSocket, hoặc 403 với thân rỗng khi `Origin` lạ, dù không service nào dùng nó.
+- **Trang 0016, REST API và API gateway nói đúng hiện trạng**: test nào kiểm việc so tenant, và yêu cầu nào nhận 400 hay 431 với thân rỗng.
+- **`strategy: none` và việc tắt gọi lại nay có test.** Bản ghi này từng viết là không test được.
+- **Câu trả lời của service có header quá dài nay là 503 `UPSTREAM_UNAVAILABLE`**, trước là 500. Câu trả lời không phải HTTP hoặc có cỡ chunk hỏng vẫn là 500: thư viện báo nó bằng `IllegalArgumentException`, không phân biệt được với lỗi lập trình trong cổng.
+- **Trang API gateway nói thêm** rằng giới hạn 5 giây tính cả sự chậm của bên gọi.
+
+Test viết trước. Hai cấu hình đã có thì đổi ngược khi chạy (`strategy: web-server`, `disableRetry(false)`):
+
+```text
+$ mise exec -- mvn -B -pl services/api-gateway test '-Dtest=<các test của vòng này>'
+Tests run: 12, Failures: 5, Errors: 0, Skipped: 0
+```
+
+| Test | Hỏng vì |
+| --- | --- |
+| `webSocketIsNotSpoken`, hai trường hợp | Nhận 101 và 403, chờ 200 |
+| `clientSuppliedForwardedHostIsIgnored` | Nhận 400 với thân rỗng, chờ 200 |
+| `clientOfTheServicesNeverRepeatsACall` | Việc gọi lại đang bật |
+| `answerWithTooLongHeadersIs503` | Nhận 500 `INTERNAL_ERROR` |
+
+Bảy lần chạy còn lại đạt ngay, vì chúng ghi lại hành vi đã có: `requestThatTheWebServerRefusesHasNoBody` (một lần 431, ba lần 400), `answerThatIsNotHttpIs500` và `moreThanOneHostIs400`.
+
+Sau khi sửa, cùng lệnh: `Tests run: 12, Failures: 0, Errors: 0, Skipped: 0`. Bỏ hẳn dòng `strategy: none` thì `clientSuppliedForwardedHostIsIgnored` hỏng.
+
+```text
+$ mise exec -- mvn -B -pl services/api-gateway -am clean verify
+api-gateway: Tests run: 70, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+$ bash scripts/check.sh
+== all checks passed
+thoát 0
+```
+
+Độ phủ của cổng: dòng 0,965, nhánh 0,865.
+
+CI của vòng sửa: chưa chạy.
+
 ### Chưa có
 
-- Yêu cầu sai cú pháp HTTP tới mức máy chủ web từ chối trước khi mã của cổng chạy thì nhận 400 với thân không theo định dạng lỗi chung.
+- Yêu cầu sai tới mức máy chủ web từ chối trước khi mã của cổng chạy thì nhận 400, hoặc 431 khi header quá dài, với thân rỗng.
 - Giới hạn tần suất và ngắt mạch: không thuộc chặng 1.
 
 ## Docs touched
 
 - `docs/topics/architecture/api-gateway.md`, `docs/topics/identity-security/oauth2-oidc.md`: viết mới.
 - `docs/architecture/09-decisions/0031-access-token-checks.md`: thêm mục "Một thư viện cho hai service", sửa hệ quả và nơi có test.
-- `docs/architecture/09-decisions/0006-two-layer-api-gateway.md`, `0018-keycloak-realm-per-tenant.md`: phần Confirmation nêu test của cổng.
+- `docs/architecture/09-decisions/0006-two-layer-api-gateway.md`, `0016-tenant-by-subdomain-independent-identities.md`, `0018-keycloak-realm-per-tenant.md`: phần Confirmation nêu test của cổng.
 - `docs/topics/architecture/multi-tenant.md`, `rest-api.md`, `docs/topics/testing/integration-testing.md`: cổng đã có, đường dẫn mới của các lớp.
 - `docs/how-to/run-the-slice.md`, `run-checks.md`: service mới và địa chỉ của nó; test nào cần Docker.
 - `services/api-gateway/README.md`: mới. `services/wallet-ledger/README.md`: nơi mới của phần kiểm token.
