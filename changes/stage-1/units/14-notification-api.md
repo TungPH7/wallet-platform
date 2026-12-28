@@ -10,6 +10,7 @@ title: "Đơn vị 14: API đọc thông báo"
 - Commit:
   - `feat: add notification read API`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 14`: liên kết pull request.
+  - Vòng sửa 1: `fix: refuse tokens of another header type in the notification service`.
 
 ## Pull request
 
@@ -23,7 +24,7 @@ Người nhận tiền nay đọc được thông báo của mình: `GET /v1/not
 - **`libs/ts/platform-support`** là thư viện mới, để Task 16a và 17 dùng lại: đọc file tenant, tra danh mục mã lỗi, chọn ngôn ngữ từ `Accept-Language`. Script `build` chép `contracts/errors/error-codes.yaml` vào `dist/`, nên câu chữ chỉ có một nguồn.
 - **Lát**: container `notification` nhận file tenant qua `WALLETPLATFORM_TENANTS_FILE`.
 
-Luật của token giống hệt phần Java. Lựa chọn thư viện và các điểm khác Java được thêm vào [0031](../../../docs/architecture/09-decisions/0031-access-token-checks.md#service-viết-bằng-nestjs), vẫn là `proposed`.
+Bảng luật của token áp cho cả phần Java lẫn service này; vài chỗ hai bên vẫn khác nhau. Lựa chọn thư viện và các chỗ khác đó nằm ở [0031](../../../docs/architecture/09-decisions/0031-access-token-checks.md#service-viết-bằng-nestjs), vẫn là `proposed`.
 
 ### Chủ dự án nên xem trước
 
@@ -37,7 +38,7 @@ Luật của token giống hệt phần Java. Lựa chọn thư viện và các 
 | --- | --- |
 | `NOT_FOUND`, `METHOD_NOT_ALLOWED` | Phiên điều phối quyết: đường dẫn lạ và phương thức sai cũng trả dạng lỗi chung, như sổ cái |
 | `UPSTREAM_UNAVAILABLE` | Không nối được Keycloak thì không phải hết giờ. Hợp đồng và 0031 đã có mã này |
-| `preferredLocale` trong thư viện | Mọi bên dùng danh mục lỗi đều phải chọn ngôn ngữ, và phải chọn giống Java |
+| `preferredLocale` trong thư viện | Mọi bên dùng danh mục lỗi đều phải chọn ngôn ngữ, và nên chọn giống Java |
 | `ajv` và `@vitest/coverage-v8` vào `catalog` | Hai gói nay cùng dùng |
 
 ### Thư viện kiểm token
@@ -70,6 +71,8 @@ Hai trường hợp nữa không phải lỗi nhưng nên biết. `If-None-Match
 
 ## Evidence
 
+Các mục từ đây tới "Vòng sửa 1" ghi kết quả của commit `1cab914`, trước vòng sửa. Kết quả sau đó nằm ở mục "Vòng sửa 1".
+
 ### Test
 
 ```text
@@ -80,7 +83,7 @@ notification                         Tests  180 passed (180)    dòng 97,79%, nh
 
 Phần mới của `notification`:
 
-- `test/notifications-api.spec.ts`, 37 test, với Keycloak và MongoDB thật: đủ 12 test của kế hoạch, cộng token hết hạn, token sai dạng, hai header `Authorization`, Keycloak không có mặt, đường dẫn lạ, phương thức sai, lỗi không mong đợi.
+- `test/notifications-api.spec.ts`, 37 test, với Keycloak và MongoDB thật: 12 test của kế hoạch (`everyEmittedCodeIsInCatalog` lúc này còn thiếu nửa sau, xem "Vòng sửa 1"), cộng token hết hạn, token sai dạng, hai header `Authorization`, Keycloak không có mặt, đường dẫn lạ, phương thức sai, lỗi không mong đợi.
 - `test/access-tokens.spec.ts`, 45 test, với một nơi cấp token giả: các trường hợp của `TenantTokensTest` bên Java.
 - Mọi câu trả lời của `GET /v1/notifications` trong `notifications-api.spec.ts` được so với `contracts/openapi/notification-v1.yaml`.
 
@@ -108,7 +111,7 @@ Test của thư viện được viết và chạy hỏng trước khi có mã. T
 
 ### Trên lát
 
-Lát dựng lại từ đầu với mã của commit `feat: add notification read API`:
+Lát dựng lại từ đầu với mã của commit `1cab914`:
 
 ```text
 $ bash scripts/slice.sh down --volumes
@@ -167,6 +170,48 @@ check-no-hardcoded-values: ok, 16 values and 9 images not found in the code
 == all checks passed
 ```
 
+### Vòng sửa 1
+
+Vòng soát độc lập nêu hai điểm quan trọng và ba điểm nhỏ. Cả năm đã sửa.
+
+**Service nhận loại token mà bên Java từ chối.** Spring Security còn kiểm header `typ`, service thì không, nên một token `logout+jwt` do realm ký vẫn qua nếu các claim đúng. Hai trang lại viết rằng luật hai bên giống hệt. Service nay kiểm header đó như Java, và bảng luật ở 0031 có thêm dòng này. Để không lặp lại lỗi "nói giống mà chưa so", cùng 118 token được gửi cho cả hai bên; các chỗ còn khác được ghi ở [0031](../../../docs/architecture/09-decisions/0031-access-token-checks.md#service-viết-bằng-nestjs).
+
+**`everyEmittedCodeIsInCatalog` chưa so mã trạng thái.** Test nay cho service trả từng mã trong bảy mã, rồi so trạng thái HTTP và cả thân với danh mục. Mã chạy thật vốn đã đúng. Thử ghi sai `status` trong thân cho năm mã mà các test khác không so: chỉ test này hỏng.
+
+| Điểm nhỏ | Đã làm |
+| --- | --- |
+| Token chưa ký chèn được dòng giả vào log | Log ghi mã lỗi của `jose`, không ghi câu chữ của nó |
+| Token hỏng với phương thức sai nhận 405, còn Java 401 | Thêm vào bảng khác biệt ở 0031 |
+| `en,` và `en;q=0.1234` ra tiếng Việt, còn Java ra tiếng Anh | `preferredLocale` nhận cả hai, và các cách viết khác mà Java nhận |
+
+`preferredLocale` còn khác Java ở ba kiểu header hiếm: số viết kiểu `5e-1` hoặc `0.5f`; tên header lặp lại trong giá trị; và header tự mâu thuẫn như `en;q=0,en`. Chỉ ngôn ngữ của câu lỗi bị ảnh hưởng.
+
+Test viết trước, chạy trên mã cũ rồi trên mã mới:
+
+```text
+                                                              mã cũ                    mã mới
+platform-support  test/errors.test.ts                         9 failed | 35 passed     44 passed
+notification      access-tokens, notifications-api            9 failed | 88 passed     97 passed
+```
+
+`TenantTokensTest` và `ErrorCatalogTest` bên Java có thêm cùng các trường hợp, và qua mà không phải sửa mã Java.
+
+```text
+$ bash scripts/nx-maven.sh run-many -t lint typecheck test -p notification @wallet-platform/platform-support      # thoát 0
+@wallet-platform/platform-support    Tests   62 passed (62)     dòng 100%, nhánh 96,96%
+notification                         Tests  195 passed (195)    dòng 97,81%, nhánh 94,54%
+$ bash scripts/check.sh     # thoát 0
+== all checks passed
+```
+
+**Lát không chạy lại.** Bằng chứng ở mục "Trên lát" và hai mục Proof là của commit `1cab914`. Sau đó mã chạy thật chỉ đổi ở ba chỗ, và các test sau kiểm chúng:
+
+| Chỗ đổi | Test |
+| --- | --- |
+| Phép kiểm header `typ` trong `access-tokens.ts` | `headerTypeOfAJwtIsAccepted`, `otherHeaderTypeIsRefused`; token của Keycloak thật trong `notifications-api.spec.ts` |
+| Lý do ghi vào log khi từ chối token | `refusalHoldsNothingOfTheToken`, `refusedTokenWritesNothingOfItselfIntoTheLog` |
+| `preferredLocale` | `acceptLanguageChoosesTheLanguage_IT06`, `missingOrMalformedAcceptLanguageGivesVietnamese_IT06`, `errorsAreLocalised_IT06` |
+
 ## Docs touched
 
 - `docs/architecture/09-decisions/0031-access-token-checks.md`: mục "Service viết bằng NestJS"; tên trang bỏ chữ "Java".
@@ -183,6 +228,8 @@ check-no-hardcoded-values: ok, 16 values and 9 images not found in the code
 4. Bên Java nhớ lần tải khoá hỏng trong 5 giây, bên Node thì không. Khác biệt nào giữa hai cách xử lý yêu cầu làm cho điều đó chấp nhận được?
 5. Vì sao guard đọc `headersDistinct` thay cho `headers`?
 6. Thêm một trường vào model của thông báo. Vì sao trường đó không tự xuất hiện trong API?
+
+7. Thông báo lỗi của một thư viện kiểm token có an toàn để ghi vào log không? Phần nào của token được đọc trước khi chữ ký được kiểm?
 
 ## Owner result
 

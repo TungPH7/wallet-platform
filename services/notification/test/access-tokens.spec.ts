@@ -74,6 +74,29 @@ test.each<[string, () => Record<string, unknown>]>([
   await expectRefused(await issuer.token(issuer.first, changes()));
 });
 
+/** The header is made of text here, because the type of the library allows no `typ` that is not text. */
+const tokenOfType = (typ: unknown): Promise<string> =>
+  FakeIssuer.sign(issuer.keyOf(issuer.first), FakeIssuer.claims(issuer.first), { typ: typ as string });
+
+test.each([undefined, null, '', ' ', 'JWT', 'jwt'])('headerTypeOfAJwtIsAccepted: %j', async (typ) => {
+  expect(await tokens.callerOf(await tokenOfType(typ))).toBeDefined();
+});
+
+test.each(['at+jwt', 'logout+jwt', 'application/jwt', ' JWT ', 'anything', 7, {}])(
+  'otherHeaderTypeIsRefused: %j',
+  async (typ) => {
+    await expectRefused(await tokenOfType(typ));
+  },
+);
+
+test('refusalHoldsNothingOfTheToken', async () => {
+  // Read before the signature is checked, so anyone can choose it.
+  const crit = ['x\nforged line'];
+  const [, claims, signature] = (await issuer.token(issuer.first)).split('.');
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', crit })).toString('base64url');
+  await expect(tokens.callerOf(`${header}.${claims}.${signature}`)).rejects.toThrow(/^ERR_JOSE_NOT_SUPPORTED$/);
+});
+
 test('clockSkewIsAllowedAfterTheEnd', async () => {
   const token = await issuer.token(issuer.first, { exp: inSeconds(-SKEW_SECONDS + 2) });
   expect(await tokens.callerOf(token)).toBeDefined();

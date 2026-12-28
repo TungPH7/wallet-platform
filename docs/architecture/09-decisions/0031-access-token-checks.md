@@ -55,7 +55,7 @@ Thư viện nằm ở `platform-support` chứ không thành module riêng, vì 
 
 ### Service viết bằng NestJS
 
-`services/notification/src/auth/` áp đúng bảng luật ở mục dưới, bằng thư viện `jose`. Token nào sổ cái nhận thì service này nhận, và ngược lại, trừ dòng đầu của bảng khác biệt.
+`services/notification/src/auth/` áp từng dòng của bảng luật ở mục dưới, bằng thư viện `jose`. Các chỗ khác phần Java nằm ở bảng khác biệt.
 
 | Lựa chọn | Vì sao |
 | --- | --- |
@@ -70,7 +70,19 @@ Khác với phần Java:
 | Token không ghi `kid`, realm có nhiều khoá ký | Thử từng khoá | Từ chối. Keycloak luôn ghi `kid` |
 | Sau một lần tải khoá hỏng | Trả lời ngay trong `key-retry-pause` | Yêu cầu sau gọi lại và chờ; vẫn nhiều nhất một lời gọi tại một lúc cho mỗi tenant |
 | Token hỏng gửi tới đường dẫn không có | 401 | 404: guard của NestJS chỉ chạy khi có handler |
+| Token hỏng gửi với phương thức sai | 401 | 405: handler trả câu này mở cho mọi người (`@Public()`), vì nó không có gì để giữ |
+| `iat` bằng hoặc sau `exp` | Từ chối: lớp `Jwt` của Spring Security không cho tạo | Nhận, nếu còn hạn |
+| Token do chính realm ký nhưng viết khác thường | Mỗi thư viện đọc một kiểu | Xem đoạn dưới bảng |
 | Đổi được các khoảng thời gian | Cả năm | Chỉ giới hạn tải khoá (`NOTIFICATION_IDENTITY_FETCH_TIMEOUT_MS`); 5 phút, 10 giây và 5 giây là hằng số bằng mặc định của Java |
+
+Dòng cuối đến từ một phép thử ngày 2026-12-28: 118 token do cùng một khoá ký, gửi cho cả hai bên. Ngoài các dòng trên, hai bên chỉ khác nhau ở những dạng mà Keycloak không tạo ra:
+
+- Chỉ Java từ chối: một tên trường ghi hai lần; header `b64`, `enc`, `cty`, `jwk`, `jku`, `x5c` sai dạng; header rất dài; `jti` không phải chữ; `aud` có phần tử không phải chữ; `exp` quá lớn.
+- Chỉ service này từ chối: `iat`, `nbf`, `kid` là `null`; `crit` rỗng; phần chữ ký không viết đúng base64url.
+- `cnf` không phải object: service này từ chối, còn lớp kiểm của Spring Security ném `ClassCastException`.
+- `sub` và header `typ` chỉ gồm khoảng trắng đặc biệt, như dấu cách không ngắt: Java và JavaScript định nghĩa khoảng trắng khác nhau.
+
+Muốn dùng một dạng như vậy thì phải có khoá riêng của realm, nên chúng không mở đường cho người ngoài.
 
 Không có `key-retry-pause` thì đổi lấy gì: Keycloak khoẻ lại là người dùng vào được ngay. Node không giữ luồng nào cho yêu cầu đang chờ, nên Keycloak treo không làm chậm tenant khác, và đó là lý do Java cần khoảng nghỉ. Cái giá: khi Keycloak treo, mỗi yêu cầu cần khoá chờ tới hết giới hạn, và Keycloak đang hỏng nhận lời gọi nối tiếp nhau.
 
@@ -80,6 +92,7 @@ Không có `key-retry-pause` thì đổi lấy gì: Keycloak khoẻ lại là ng
 | --- | --- |
 | `iss` bằng đúng `issuer` của một tenant trong file tenant | Không khớp thì từ chối ngay, không gọi đâu cả |
 | Ký bằng RS256, với một khoá của đúng tenant đó | Danh sách thuật toán cố định thì token không chọn được `none` hay HS256 |
+| `typ` trong phần header là `JWT`, không phân biệt hoa thường, hoặc không có. Trống và `null` tính là không có | Loại khác như `at+jwt`, `logout+jwt` có luật riêng mà service không kiểm. Spring Security kiểm điều này mặc định |
 | `aud` có `audience` của tenant | Token cấp cho ứng dụng khác không gọi được ví |
 | `typ` trong phần claim là `Bearer` | Keycloak ký ID token bằng cùng khoá, chỉ khác `typ` là `ID` |
 | Có `exp`, chưa quá `exp`; đã tới `nbf` nếu có | Mặc định thư viện nhận token không có `exp` |
@@ -202,6 +215,7 @@ Trong `services/wallet-ledger`: `LedgerSecurityTest` cho cả ứng dụng, vớ
 - Lệch đồng hồ mặc định 60 giây, kiểm audience, giới hạn thời gian mặc định 30 giây khi tải khoá, bộ đệm 5 phút: <https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html>.
 - Khi nào tắt chống CSRF: <https://docs.spring.io/spring-security/reference/features/exploits/csrf.html>.
 - Token không có `exp` được nhận theo mặc định: mã `JwtTimestampValidator`. `withJwkSetUri` tắt giới hạn tần suất: mã `NimbusJwtDecoder`. Các yêu cầu xếp hàng rồi tự gọi: mã `CachingJWKSetSource` của Nimbus. Trang mô tả luôn được thêm: mã `OAuth2ResourceServerConfigurer`.
+- Header `typ`, đọc ngày 2026-12-28 trong mã Spring Security 7.2.0: `JwtValidators.createDefaultWithValidators` thêm `JwtTypeValidator.jwt()`, lớp này so bằng `equalsIgnoreCase` và cho qua khi header trống. Tuỳ chọn `typ` của `jwtVerify` trong `jose` thì từ chối cả token không có header đó. `iat` và `exp`: thấy qua phép thử; `Jwt` đưa hai giá trị này cho hàm dựng của lớp cha `AbstractOAuth2Token`.
 - `WWW-Authenticate` và `invalid_token`: [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750), mục 3.
 - Thư viện cho Node, đọc ngày 2026-12-28. `jose` 6.3.1: <https://github.com/panva/jose/blob/main/docs/jwks/remote/interfaces/RemoteJWKSetOptions.md>, và mã `dist/webapi/jwks/remote.js` cho chuyển hướng, lời gọi chung và lần tải hỏng. `@nestjs/authentication` 1.1.0: <https://docs.nestjs.com/security/authentication>, và mã lớp `JwksClient`. `jwks-rsa` 4.1.0: <https://github.com/auth0/node-jwks-rsa>.
 - [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725): không để token chọn thuật toán (mục 3.1), không gọi địa chỉ ghi trong token (3.10), phân biệt loại token (3.12).

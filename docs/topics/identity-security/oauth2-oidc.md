@@ -69,7 +69,8 @@ Access token của Keycloak là một JWT có chữ ký. Service có khoá công
 | `iss` là một tenant đã biết | Token của nơi cấp lạ |
 | `aud` có tên API này | Token cấp cho ứng dụng khác |
 | `exp`, `nbf` | Token hết hạn, chưa tới hạn |
-| `typ` là `Bearer` | ID token, refresh token |
+| `typ` trong claim là `Bearer` | ID token, refresh token |
+| `typ` trong header là `JWT` hoặc không có | Loại JWT khác, như `logout+jwt` |
 
 Cái giá: token đã cấp dùng được tới khi hết hạn, kể cả khi người dùng vừa bị khoá. Token sống ngắn để giảm khoảng đó.
 

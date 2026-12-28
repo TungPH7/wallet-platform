@@ -340,7 +340,11 @@ export const transferCompleted = (fields: MessageInitShape<typeof TransferComple
 export class RecordingLogger implements LoggerService {
   readonly errors: string[] = [];
   readonly warnings: string[] = [];
+  readonly debugs: string[] = [];
   log(): void {}
+  debug(message: unknown): void {
+    this.debugs.push(String(message));
+  }
   error(message: unknown): void {
     this.errors.push(String(message));
   }

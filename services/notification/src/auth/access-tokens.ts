@@ -66,19 +66,30 @@ export class AccessTokens {
       const keys = tenant && this.keysByTenant.get(tenant);
       if (!keys) throw new InvalidTokenError('the issuer is no tenant');
 
-      const { payload } = await jwtVerify(token, keys, {
+      const { payload, protectedHeader } = await jwtVerify(token, keys, {
         algorithms: ALGORITHMS,
         issuer: tenant.issuer,
         audience: tenant.audience,
         requiredClaims: ['exp'],
         clockTolerance: CLOCK_SKEW_SECONDS,
       });
+      if (!isTypeOfJwt(protectedHeader.typ)) throw new InvalidTokenError('the header names another type');
       return { tenantId: tenant.id, subject: subjectOf(payload) };
     } catch (error) {
-      if (error instanceof errors.JOSEError) throw new InvalidTokenError(error.message);
+      // Not the message: it can repeat names from the header of a token that nobody signed.
+      if (error instanceof errors.JOSEError) throw new InvalidTokenError(error.code);
       throw error;
     }
   }
+}
+
+/**
+ * The `typ` of the header is `JWT` or absent, as JwtTypeValidator of Spring Security wants it. The option `typ` of
+ * jwtVerify would refuse a token without one.
+ */
+function isTypeOfJwt(typ: unknown): boolean {
+  const type = typ ?? '';
+  return typeof type === 'string' && (type.trim() === '' || type.toUpperCase() === 'JWT');
 }
 
 function subjectOf(payload: JWTPayload): string {

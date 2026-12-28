@@ -79,13 +79,21 @@ test.each([
   ['*', 'vi'],
   ['en;q=0', 'vi'],
   ['en;q=0,vi', 'vi'],
+  ['en,', 'en'],
+  [' en , ,', 'en'],
+  ['en;q=0.1234', 'en'],
+  ['vi;q=0.1234,en;q=0.1235', 'en'],
+  ['en;q=1.0000', 'en'],
+  ['en;q=.5', 'en'],
+  ['en;q =0.5', 'en'],
+  ['en-*', 'en'],
 ])('acceptLanguageChoosesTheLanguage_IT06: %s', (header, locale) => {
   expect(preferredLocale(header)).toBe(locale);
 });
 
-test.each([undefined, '', ' ', ',', 'en;q=high', 'en;q=7', 'e_n', '@#!', ';;;', 'en;q=0.5;q'])(
-  'missingOrMalformedAcceptLanguageGivesVietnamese_IT06: %j',
-  (header) => {
-    expect(preferredLocale(header)).toBe('vi');
-  },
-);
+test.each([
+  ...[undefined, '', ' ', ',', 'en;q=high', 'en;q=7', 'e_n', '@#!', ';;;', 'en;q=0.5;q'],
+  ...[',en', 'en,,vi;q=0.1', 'en;q=1.0001', 'en;q=', 'en;q=.', 'en\t;q=0.5', 'en-'],
+])('missingOrMalformedAcceptLanguageGivesVietnamese_IT06: %j', (header) => {
+  expect(preferredLocale(header)).toBe('vi');
+});

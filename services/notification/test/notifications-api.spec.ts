@@ -19,7 +19,7 @@ import { startApplication } from '../src/application.js';
 import { readConfig } from '../src/config/notification-config.js';
 import type { Notification } from '../src/notifications/notification.model.js';
 import { NotificationRepository } from '../src/notifications/notification.repository.js';
-import { NOTIFICATION_ERROR_CODES } from '../src/problem/service-error.js';
+import { NOTIFICATION_ERROR_CODES, ServiceError } from '../src/problem/service-error.js';
 import {
   APP_PASSWORD,
   APP_USERNAME,
@@ -314,6 +314,21 @@ test('wrongAudienceIs401', { timeout: TEST_MS }, async () => {
   expectUnauthenticated(await list(token), 'Bearer error="invalid_token"');
 });
 
+test('refusedTokenWritesNothingOfItselfIntoTheLog', { timeout: TEST_MS }, async () => {
+  const own = await startServiceForThisTest({});
+  const [, claims, signature] = (await tokenOf(user)).split('.');
+  // Unsigned: the library reads `crit` before it checks the signature, and names what it does not know.
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', crit: ['x\nforged line'] })).toString('base64url');
+
+  expectUnauthenticated(
+    await list(`${header}.${claims}.${signature}`, '', { to: own }),
+    'Bearer error="invalid_token"',
+  );
+
+  expect(own.logger.debugs).toEqual(['refused a token: ERR_JOSE_NOT_SUPPORTED']);
+  expect([...own.logger.warnings, ...own.logger.errors].join()).not.toContain('forged');
+});
+
 test('expiredTokenIs401', { timeout: TEST_MS }, async () => {
   const token = await keycloak.tokenFor(user.tenantId, user.username, 'expired');
   await sleep(6 * SECOND); // the clocks may differ by five seconds
@@ -466,12 +481,23 @@ test('errorsAreLocalised_IT06', { timeout: TEST_MS }, async () => {
   }
 });
 
-test('everyEmittedCodeIsInCatalog', () => {
+test('everyEmittedCodeIsInCatalog', { timeout: TEST_MS }, async () => {
+  const headers = { Authorization: `Bearer ${await tokenOf(user)}` };
+  const find = vi.spyOn(NotificationRepository.prototype, 'listForRecipient');
+  cleanups.push(() => Promise.resolve(find.mockRestore()));
   // The type of ServiceError allows no code that is not in this list.
   for (const code of NOTIFICATION_ERROR_CODES) {
-    expect(statusOf(code), code).toBeGreaterThanOrEqual(400);
-    expect(messageFor(code, 'vi'), code).not.toBe('');
-    expect(messageFor(code, 'en'), code).not.toBe('');
+    find.mockRejectedValueOnce(new ServiceError(code));
+    const answer = await send(PATH, { headers });
+    const message = messageFor(code, 'vi');
+    expect(answer.status, code).toBe(statusOf(code));
+    expect(answer.body).toEqual({
+      type: 'about:blank',
+      title: message,
+      status: statusOf(code),
+      detail: message,
+      code,
+    });
   }
 });
 

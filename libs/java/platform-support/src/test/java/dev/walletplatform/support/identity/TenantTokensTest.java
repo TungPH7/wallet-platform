@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.awaitility.Awaitility.await;
 
 import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.MACSigner;
@@ -124,6 +125,29 @@ abstract class TenantTokensTest {
   @MethodSource("wrongClaims")
   void tokenWithAWrongClaimIsRefused(String what, Consumer<JWTClaimsSet.Builder> change) {
     assertRefused(issuer.token(issuer.first, change));
+  }
+
+  @Test
+  void headerTypeOfAJwtIsAccepted() {
+    assertThat(callerOf(issuer.token(issuer.first))).isNotNull();
+    for (var type : List.of("", " ", "JWT", "jwt")) {
+      assertThat(callerOf(tokenOfType(type))).as(type).isNotNull();
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"at+jwt", "logout+jwt", "application/jwt", " JWT ", "anything"})
+  void otherHeaderTypeIsRefused(String type) {
+    assertRefused(tokenOfType(type));
+  }
+
+  private String tokenOfType(String type) {
+    var key = issuer.keyOf(issuer.first);
+    var header =
+        new JWSHeader.Builder(JWSAlgorithm.RS256)
+            .keyID(key.getKeyID())
+            .type(new JOSEObjectType(type));
+    return FakeIssuer.sign(key, header, FakeIssuer.claims(issuer.first));
   }
 
   @Test
