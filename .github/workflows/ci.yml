@@ -29,11 +29,16 @@ jobs:
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
             ${{ runner.os }}-maven-
-      # Pact downloads its Protobuf plugin from GitHub when it is missing here. The test names the version.
+      # Pact downloads its Protobuf plugin from GitHub when this directory holds no version that is at least
+      # the one the contract test names. restore-keys: an edit of that test must not cause a download, because
+      # the check then fails when GitHub does not answer. When the test names a lower version than before,
+      # change the prefix in both places: Pact would go on using the newer plugin of the old cache.
       - uses: actions/cache@v6
         with:
           path: ~/.pact/plugins
           key: ${{ runner.os }}-pact-plugins-${{ hashFiles('services/notification/test/contract/**') }}
+          restore-keys: |
+            ${{ runner.os }}-pact-plugins-
       # Exports NX_BASE and NX_HEAD for the next steps: the merge base with the target branch on a
       # pull request, the last commit on main with a green run of this workflow on a push to main.
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0

@@ -60,7 +60,18 @@ mise exec -- pnpm nx run notification:pact-generate                         # ch
 
 Hợp đồng nằm ở `services/notification/pacts/` (git bỏ qua). Cách hoạt động: trang [Contract test](../topics/testing/contract-testing.md).
 
-Lần đầu, Pact tải plugin Protobuf từ GitHub về `.pact/plugins` trong thư mục người dùng. Muốn để nó ở nơi khác thì đặt biến `PACT_PLUGIN_DIR` trước khi chạy. CI giữ thư mục này giữa các lần chạy. Repo chỉ ghim plugin bằng số phiên bản, không ghim checksum ([0020](../architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md), mục Consequences).
+Lần đầu, Pact tải plugin Protobuf từ GitHub về `.pact/plugins` trong thư mục người dùng. Muốn để nó ở nơi khác thì đặt biến `PACT_PLUGIN_DIR` trước khi chạy. CI giữ thư mục này giữa các lần chạy. Repo chỉ nêu phiên bản thấp nhất của plugin, không ghim checksum ([0020](../architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md), mục Consequences).
+
+Tải plugin không được thì bước này hỏng dù hợp đồng không sai. Log có các dòng này, theo thứ tự:
+
+```text
+WARN  ... Could not load plugin manifest from disk, will try auto install it: Plugin directory "..." does not exist
+WARN  ... Was not able to load index from GitHub - Error: ...
+ERROR ... Could not load plugin - ...
+SyntaxError: Unexpected end of JSON input
+```
+
+Dòng đầu đứng một mình là bình thường: đó là lần tải đầu tiên. Khi có đủ các dòng, chạy lại job (`gh run rerun <mã lần chạy> --failed`); trên máy thì chạy lại lệnh. Không sửa hợp đồng, không thêm chạy lại tự động vào test. Vẫn hỏng thì xem GitHub có đang lỗi không, và trên máy thì xem thư mục plugin nêu ở trên có ghi được không.
 
 | Thông báo | Nghĩa | Cách sửa |
 | --- | --- | --- |
@@ -68,7 +79,7 @@ Lần đầu, Pact tải plugin Protobuf từ GitHub về `.pact/plugins` trong 
 | `the target "pact-verify" of ... depends on no target "pact-generate"`, hoặc `Nx has no project ... with the target "pact-generate"` | Bước `nx: every package script...`: `pact-verify` sẽ chạy mà không sinh lại hợp đồng, nên có thể kiểm với file cũ trên đĩa | Trả lại script `pact-generate` của bên nghe, hoặc phụ thuộc trong `project.json` của bên phát |
 | `NoPactsFoundException` | Không có file hợp đồng | Chạy bằng Nx như trên, không gọi thẳng profile Maven |
 | `No tests were executed!` | Không test nào mang nhãn `pact-provider` | Trả lại nhãn cho lớp test của bên phát |
-| Test `transferCompletedConsumerContract_IT21` hỏng | Bên nghe không xử lý được message có đúng các trường trong hợp đồng: nó vừa cần thêm một trường | Thêm trường vào hợp đồng, rồi xem bên phát có đạt không |
+| Test `transferCompletedConsumerContract_IT21` hỏng, log không có `Could not load plugin` | Bên nghe không xử lý được message có đúng các trường trong hợp đồng: nó vừa cần thêm một trường | Thêm trường vào hợp đồng, rồi xem bên phát có đạt không |
 
 ## Test chạy container thật
 

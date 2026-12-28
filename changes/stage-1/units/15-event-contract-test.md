@@ -12,6 +12,7 @@ title: "Đơn vị 15: contract test cho sự kiện chuyển tiền"
   - `build: declare that the ledger depends on the notification contract`: phụ thuộc giữa hai project trong Nx.
   - `docs: record the pull request of stage 1 unit 15`: liên kết pull request và kết quả CI.
   - `fix: fail when the consumer contract would not be regenerated`: vòng sửa 1, xem mục [Vòng sửa 1](#vòng-sửa-1).
+  - `ci: restore an older pact plugin cache when the exact key misses`: xem mục [Cache plugin của Pact trên CI](#cache-plugin-của-pact-trên-ci).
 
 ## Pull request
 
@@ -215,7 +216,7 @@ $ bash scripts/check-nx-projects.sh                                  # trả l�
 
 **Ba lỗi nhỏ:**
 
-- Plugin của Pact chỉ được ghim bằng số phiên bản: ghi ở [0020](../../../docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md) và `run-checks.md`.
+- Plugin của Pact không được ghim bằng checksum: ghi ở [0020](../../../docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md) và `run-checks.md`.
 - Giới hạn 120 giây của test bên nghe nay đọc từ `TEST_PACT_PLUGIN_DOWNLOAD_TIMEOUT_MS`, mặc định không đổi. Đặt `1` thì test hết giờ, đặt `2s` thì báo sai dạng.
 - `@types/express`: xem bảng "Cơ chế đã dùng".
 
@@ -229,7 +230,37 @@ $ bash scripts/nx-maven.sh run-many -t pact-verify                   # thoát 0
 [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 ```
 
-`bash scripts/check.sh` chạy trên đúng cây file của commit này trước khi commit, và phải thoát 0 thì mới commit.
+### Cache plugin của Pact trên CI
+
+Trên commit `943ac98`, `check` hỏng ở lần chạy thứ nhất và đạt ở lần thứ hai, cùng một commit: [lần chạy 52357302500](https://github.com/TungPH7/wallet-platform/actions/runs/52357302500). Nguyên nhân:
+
+1. Khoá cache tính từ nội dung test hợp đồng. Vòng sửa 1 sửa test đó, nên cache cũ không được dùng dù plugin không đổi.
+2. Pact phải tải plugin lúc test chạy, và GitHub trả 503. Test hỏng sau nửa giây với `Unexpected end of JSON input`.
+
+Sửa: bước cache có thêm `restore-keys` với phần đầu `${{ runner.os }}-pact-plugins-`. Không thêm chạy lại tự động vào test, vì nó che một test không ổn định. Một bước cài riêng có giới hạn số lần thử để lại cho Task 25. Dấu hiệu nhận ra lỗi tải nằm ở `docs/how-to/run-checks.md`.
+
+Đã tra ngày 2026-12-29:
+
+| Điều | Nguồn |
+| --- | --- |
+| Không có khoá đúng thì lấy cache mới nhất có phần đầu khớp | <https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching> |
+| Khớp một phần không tính là trúng; job đạt thì cache được lưu lại dưới khoá mới | Cùng trang; README và `src/saveImpl.ts` của <https://github.com/actions/cache>, thẻ `v6` |
+| Pull request chỉ thấy cache của chính nó và của nhánh gốc; cache không dùng 7 ngày thì bị xoá; cả repo tối đa 10 GB theo mặc định | Cùng trang của GitHub |
+| Plugin trên đĩa dùng được khi phiên bản không thấp hơn bản test nêu; có nhiều bản thì lấy bản cao nhất | `plugin_manager.rs` và `utils.rs` của <https://github.com/pact-foundation/pact-plugins>, nhánh `main` |
+
+Khi phiên bản plugin nêu trong test đổi, chạy thử trên máy với thư mục plugin riêng:
+
+| Trên đĩa | Test nêu | Kết quả |
+| --- | --- | --- |
+| Không có gì | 0.8.0 | Tải 0.8.0 |
+| 0.8.0 | 0.8.1 | Tải 0.8.1 đặt cạnh 0.8.0; hợp đồng ghi 0.8.1 |
+| 0.8.1 | 0.8.0 | Không tải, **dùng 0.8.1 mà không báo**; hợp đồng ghi 0.8.1 |
+
+- **Nâng phiên bản** thì đúng, nhưng thư mục giữ cả bản cũ. Mỗi lần nâng thêm khoảng 10 MB trên đĩa; một cache một phiên bản hiện khoảng 4 MB nén. Mỗi lần sửa test hợp đồng cũng tạo một cache mới. Không có gì tự dọn thư mục; tổng các cache bị chặn bởi giới hạn của GitHub ở trên.
+- **Hạ phiên bản** thì phải đổi phần đầu của khoá trong `ci.yml`, nếu không CI vẫn dùng bản mới hơn. Chú thích ở bước đó nói điều này.
+- **Còn lại:** lần chạy đầu của `main` sau khi merge vẫn phải tải, vì `main` không thấy cache của pull request. Lần tải đó hỏng thì chạy lại job.
+
+`bash scripts/check.sh` chạy trên đúng cây file của mỗi commit trước khi commit, và phải thoát 0 thì mới commit.
 
 ## Docs touched
 
