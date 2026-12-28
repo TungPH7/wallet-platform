@@ -17,7 +17,6 @@ final class TransferCompletedMapper {
         .setFromWalletNumber(transfer.fromWalletNumber())
         .setToWalletNumber(transfer.toWalletNumber())
         .setSenderSubject(transfer.senderSubject())
-        .setRecipientSubject(transfer.recipientSubject())
         .setAmount(transfer.amount())
         .setCurrency(transfer.currency())
         .setOccurredAt(
