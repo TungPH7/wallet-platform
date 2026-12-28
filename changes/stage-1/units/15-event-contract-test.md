@@ -11,6 +11,7 @@ title: "Đơn vị 15: contract test cho sự kiện chuyển tiền"
   - `test: add message contract test for transfer events`: toàn bộ thay đổi và bản ghi này.
   - `build: declare that the ledger depends on the notification contract`: phụ thuộc giữa hai project trong Nx.
   - `docs: record the pull request of stage 1 unit 15`: liên kết pull request và kết quả CI.
+  - `fix: fail when the consumer contract would not be regenerated`: vòng sửa 1, xem mục [Vòng sửa 1](#vòng-sửa-1).
 
 ## Pull request
 
@@ -45,7 +46,8 @@ Cách hoạt động ở trang [Contract test](../../../docs/topics/testing/cont
 | Thứ tự | `pact-verify` phụ thuộc `process-test-classes` của chính nó và `pact-generate` của `notification` |
 | Danh sách project bị ảnh hưởng | `wallet-ledger` khai `implicitDependencies` tới `notification`. Không có nó, Nx vẫn chọn đúng `pact-verify`, nhưng `nx show projects --affected` chỉ kể `notification`. Số task của `test` (103), `package` (105) và `pact-verify` (106) không đổi khi thêm |
 | Độ phủ | Profile bỏ agent của JaCoCo, nên không đụng tới `jacoco.exec`. Các lần chạy khác giữ nguyên |
-| Mất target | `check-nx-projects.sh` hỏng khi `pact-generate` hoặc `pact-verify` biến mất |
+| Mất target | `check-nx-projects.sh` hỏng khi `pact-generate` hoặc `pact-verify` biến mất, và khi `pact-verify` không còn phụ thuộc `pact-generate` (từ vòng sửa 1) |
+| `@types/express` | Phụ thuộc lúc phát triển của `notification`: file kiểu của `@pact-foundation/pact` nạp kiểu của `express`, ví dụ `src/dsl/verifier/proxy/messages.d.ts` |
 
 **Hàm thật nhận message ở bên nghe** là `TransferEventsConsumer.handleEvent`. Đây là hàm hẹp nhất nhận sự kiện đã giải mã. Hàm phía trước nó cần phần đầu do schema registry thêm vào, mà Pact không tạo ra; phần đó do `notification-service.spec.ts` kiểm.
 
@@ -183,6 +185,51 @@ Keycloak did not start: URL /health/ready not accessible after 180000ms
 ```
 
 Từ `b9f4518` tới lần đó chỉ có tài liệu đổi. Chạy riêng từng target, mỗi target hai lần, thì đều đạt (195 và 29 test); chạy lại cả `check.sh` thì thoát 0. Không đổi giới hạn thời gian hay test nào. Nguyên nhân có khả năng nhất là máy bận khi container khởi động; chưa đo để xác nhận.
+
+### Vòng sửa 1
+
+Vòng soát độc lập kết luận contract test đạt yêu cầu, và nêu một lỗi quan trọng cùng ba lỗi nhỏ.
+
+**Lỗi quan trọng: mất script `pact-generate` mà không ai báo.** Bản ghi này và `CLAUDE.md` nói `check-nx-projects.sh` bắt được, nhưng script vẫn thoát 0. Nay nó đọc phụ thuộc của `pact-verify` từ Nx và đòi bên nghe được nêu ở đó có `pact-generate`. Chạy với Nx thật, mỗi lần bỏ một chỗ rồi hoàn nguyên:
+
+```text
+$ bash scripts/check-nx-projects.sh                                  # không bỏ gì, thoát 0
+check-nx-projects: ok, 40 checks of project targets passed (7 Maven modules)
+$ bash scripts/check-nx-projects.sh                                  # bỏ script pact-generate, thoát 1
+check-nx-projects: Nx has no project "notification" with the target "pact-generate" (the target pact-verify of dev.walletplatform:wallet-ledger depends on it)
+$ bash scripts/check-nx-projects.sh                                  # bỏ phụ thuộc của pact-verify, thoát 1
+check-nx-projects: the target "pact-verify" of "dev.walletplatform:wallet-ledger" depends on no target "pact-generate"; name the consumer in its dependsOn
+check-nx-projects: no target "pact-verify" depends on "pact-generate" of "notification"; its contract would not be verified
+$ bash scripts/check-nx-projects.sh                                  # trả lại cả hai, thoát 0
+```
+
+`scripts/test/check-nx-projects.test.sh` giữ luật này bằng 9 trường hợp. Chạy với bản script trước khi sửa thì 5 trường hợp hỏng.
+
+**Hợp đồng cũ còn trên đĩa có được đem kiểm không?**
+
+| Tình huống | Kết quả |
+| --- | --- |
+| Hợp đồng cũ trên đĩa, test của bên nghe không đổi | Sinh lại trước, rồi mới kiểm. File trở về đúng nội dung |
+| Hợp đồng cũ trên đĩa, test của bên nghe đổi | Sinh lại theo test mới, rồi mới kiểm |
+| Hợp đồng cũ trên đĩa, script `pact-generate` bị bỏ | Kiểm với hợp đồng cũ và **đạt**. Đây là chỗ luật mới chặn |
+
+**Ba lỗi nhỏ:**
+
+- Plugin của Pact chỉ được ghim bằng số phiên bản: ghi ở [0020](../../../docs/architecture/09-decisions/0020-event-schema-protobuf-confluent-registry.md) và `run-checks.md`.
+- Giới hạn 120 giây của test bên nghe nay đọc từ `TEST_PACT_PLUGIN_DOWNLOAD_TIMEOUT_MS`, mặc định không đổi. Đặt `1` thì test hết giờ, đặt `2s` thì báo sai dạng.
+- `@types/express`: xem bảng "Cơ chế đã dùng".
+
+Bước hợp đồng vẫn chạy cả hai bên:
+
+```text
+$ bash scripts/nx-maven.sh run-many -t pact-verify                   # thoát 0
+> nx run notification:pact-generate
+> nx run dev.walletplatform:wallet-ledger:pact-verify
+      has a matching body (OK)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+```
+
+`bash scripts/check.sh` chạy trên đúng cây file của commit này trước khi commit, và phải thoát 0 thì mới commit.
 
 ## Docs touched
 

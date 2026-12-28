@@ -62,7 +62,7 @@ Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra �
 | Lệnh | Làm gì |
 | --- | --- |
 | `bash scripts/check.sh` | Mọi kiểm tra, theo thứ tự, dừng ở lỗi đầu tiên; CI chạy đúng lệnh này. Phải thoát 0 trước khi commit. Danh sách bước ở `docs/how-to/run-checks.md` |
-| `bash scripts/check-nx-projects.sh` | Kiểm mọi module Maven và mọi script `lint`, `typecheck`, `test`, `build` của gói workspace đều là target của Nx, và hai target `pact-generate`, `pact-verify` còn đó; một bước của `check.sh` |
+| `bash scripts/check-nx-projects.sh` | Kiểm mọi module Maven và mọi script `lint`, `typecheck`, `test`, `build` của gói workspace đều là target của Nx, và hai target `pact-generate`, `pact-verify` còn đó và còn nối với nhau; một bước của `check.sh` |
 | `bash scripts/nx-maven.sh <lệnh nx>` | Chạy Nx khi target có thể là task Maven, ví dụ `run-many -t test`; giới hạn bộ chạy Maven ở một luồng và hỏng khi có kết quả bị mất; ba bước của `check.sh` |
 | `bash scripts/check-contracts.sh lint\|buf-breaking\|oasdiff` | Kiểm hợp đồng trong `contracts/` và so với nhánh gốc (`NX_BASE`, không có thì `origin/main`); ba bước của `check.sh`, đứng trước các bước Nx |
 | `bash scripts/nx-maven.sh run dev.walletplatform:wallet-ledger:pact-verify` | Contract test của sự kiện chuyển tiền: `notification` sinh hợp đồng, `wallet-ledger` được kiểm với nó; một bước của `check.sh`, đứng trước bước `nx` |
@@ -105,7 +105,8 @@ scripts/                            check.sh, check-public-safety.sh, check-nx-p
                                     slice.sh (bật, tắt lát trên máy), seed-identity.sh (nạp người dùng mẫu
                                     vào Keycloak), lib/secrets.sh (danh sách và hàm sinh bí mật),
                                     test/ (<tên>.test.sh: test của phần bảo vệ dữ liệu và
-                                    project Compose khác, của bước kiểm giá trị viết cứng và của nx-maven.sh; bước "shell: tests" chạy mọi file)
+                                    project Compose khác, của bước kiểm giá trị viết cứng, của nx-maven.sh
+                                    và của luật hợp đồng trong check-nx-projects.sh; bước "shell: tests" chạy mọi file)
 contracts/                          hợp đồng: events/ (Protobuf, cấu hình buf.yaml, buf.gen.yaml), openapi/ (REST;
                                     oasdiff-warn-ignore.txt ghi cảnh báo của oasdiff được cho qua, kèm lý do),
                                     registry/register-schemas.sh (đặt BACKWARD_TRANSITIVE và đăng ký lược đồ sự kiện,

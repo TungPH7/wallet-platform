@@ -10,6 +10,8 @@ function milliseconds(name: string, fallback: number): number {
 export const DOCKER_ANSWER_TIMEOUT_MS = milliseconds('TEST_DOCKER_ANSWER_TIMEOUT_MS', 20_000);
 /** Allowance for downloading the images, which happens on the first run and on every CI run. */
 export const IMAGE_PULL_TIMEOUT_MS = milliseconds('TEST_IMAGE_PULL_TIMEOUT_MS', 300_000);
+/** Allowance for a contract test: when the plugin is not on the disk, Pact downloads it inside the test. */
+export const PACT_PLUGIN_DOWNLOAD_TIMEOUT_MS = milliseconds('TEST_PACT_PLUGIN_DOWNLOAD_TIMEOUT_MS', 120_000);
 /** How long Keycloak may take from container start until it reports ready. */
 export const KEYCLOAK_START_TIMEOUT_MS = milliseconds('TEST_KEYCLOAK_START_TIMEOUT_MS', 180_000);
 /** For the hook that calls startTwoTenantKeycloak: the sum of the limits above. */

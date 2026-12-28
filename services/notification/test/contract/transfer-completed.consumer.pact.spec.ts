@@ -3,13 +3,12 @@ import { fileURLToPath } from 'node:url';
 import { fromBinary } from '@bufbuild/protobuf';
 import { Pact, SpecificationVersion } from '@pact-foundation/pact';
 import { TransferCompletedSchema } from '@wallet-platform/contracts-events';
+import { PACT_PLUGIN_DOWNLOAD_TIMEOUT_MS } from '@wallet-platform/test-support';
 import { expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { TransferEventsConsumer } from '../../src/transfer-events/transfer-events.consumer.js';
 
 const PLUGIN_VERSION = '0.8.1';
-/** When the plugin is not on the disk, Pact downloads it inside the test. */
-const PLUGIN_DOWNLOAD_MS = 120_000;
 
 const pathOf = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
@@ -95,5 +94,5 @@ test(
       createdAt: occurredAt,
     });
   },
-  PLUGIN_DOWNLOAD_MS,
+  PACT_PLUGIN_DOWNLOAD_TIMEOUT_MS,
 );
