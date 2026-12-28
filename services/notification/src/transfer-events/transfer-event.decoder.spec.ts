@@ -14,6 +14,7 @@ interface Answer {
 }
 
 const eventSchema = Buffer.from(toBinary(FileDescriptorProtoSchema, TransferCompletedSchema.file.proto));
+const otherSchema = toBinary(FileDescriptorProtoSchema, TimestampSchema.file.proto);
 const schemaAnswer = (fields: object = {}): Answer => ({
   body: JSON.stringify({ schemaType: 'PROTOBUF', schema: eventSchema.toString('base64'), ...fields }),
 });
@@ -82,6 +83,13 @@ test.each<[string, Answer]>([
   ['200 with a schema that is not one', schemaAnswer({ schema: 'aGVsbG8=' })],
   ['200 with a cut schema', schemaAnswer({ schema: eventSchema.subarray(0, 60).toString('base64') })],
   ['200 with a schema that is no text', schemaAnswer({ schema: 5 })],
+  ['200 with another schema as a list of bytes', schemaAnswer({ schema: [...otherSchema] })],
+  ['200 with null as the schema, without a kind', { body: '{"schema":null}' }],
+  ['200 with a number as the schema, without a kind', { body: '{"schema":5}' }],
+  ['200 with true as the schema, without a kind', { body: '{"schema":true}' }],
+  ['200 with null as a JSON schema', { body: '{"schemaType":"JSON","schema":null}' }],
+  ['200 with a number as a JSON schema', { body: '{"schemaType":"JSON","schema":5}' }],
+  ['200 with true as a JSON schema', { body: '{"schemaType":"JSON","schema":true}' }],
   ['200 with a schema of a kind that does not exist', schemaAnswer({ schemaType: 'OTHER' })],
   ['200 with text that is no schema of any kind', { body: '{"schema":"hello"}' }],
   ['200 with a rule for readers', schemaAnswer({ ruleSet: { domainRules: [{ name: 'decrypt', mode: 'WRITEREAD' }] } })],

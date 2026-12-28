@@ -125,6 +125,8 @@ export class TransferEventDecoder {
 
   /** The answer can be anything, whatever its type says: a wrong address or a proxy answers too. */
   private async readSchema(info: SchemaInfo): Promise<DescFile> {
+    // JSON.parse takes null, numbers and booleans, and Buffer.from takes a list of bytes. A registry sends text.
+    if (typeof info.schema !== 'string') throw new Error('the schema is not text');
     if (isAvroOrJson(info)) throw undecodable('the schema is not a Protobuf one');
     if (info.schemaType !== PROTOBUF_TYPE) throw new Error(`the kind of schema is ${String(info.schemaType)}`);
     for (const phase of [RulePhase.DOMAIN, RulePhase.ENCODING]) {
