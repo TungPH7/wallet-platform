@@ -3,6 +3,7 @@ import { readConfig } from './notification-config.js';
 
 const required = {
   NOTIFICATION_HTTP_PORT: '8080',
+  WALLETPLATFORM_TENANTS_FILE: 'tenants.yaml',
   NOTIFICATION_DB_URL: 'mongodb://db:27017',
   NOTIFICATION_DB_NAME: 'notification',
   NOTIFICATION_DB_APP_USERNAME: 'app',
@@ -16,6 +17,7 @@ const required = {
 test('the limits have the agreed defaults', () => {
   const config = readConfig(required);
 
+  expect(config.identity).toEqual({ tenantsFile: 'tenants.yaml', fetchTimeoutMs: 2000 });
   expect(config.mongo.timeoutMs).toBe(2000);
   expect(config.schemaRegistry.timeoutMs).toBe(2000);
   expect(config.consumer).toEqual({

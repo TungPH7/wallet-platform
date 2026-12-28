@@ -133,7 +133,7 @@ docker exec -u postgres wallet-platform-postgres-1 psql -c '\du' -c '\l'
 
 ## Cơ sở dữ liệu của thông báo
 
-Ở lần bật đầu tiên, `deploy/mongodb/init/01-notification.js` tạo tài khoản `notification_app` (mật khẩu `NOTIFICATION_DB_APP_PASSWORD`), chỉ đọc và ghi được database `notification`. Service `notification` chỉ dùng tài khoản này.
+Ở lần bật đầu tiên, `deploy/mongodb/init/01-notification.js` tạo tài khoản `notification_app` (mật khẩu `NOTIFICATION_DB_APP_PASSWORD`), chỉ đọc và ghi được database `notification`. Service `notification` chỉ dùng tài khoản này. Người dùng đọc thông báo của mình qua cổng API, `GET /v1/notifications`, với access token.
 
 Xem các thông báo đã lưu, với tài khoản quản trị (mật khẩu lấy từ biến có sẵn trong container):
 

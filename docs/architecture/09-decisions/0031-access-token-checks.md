@@ -1,5 +1,5 @@
 ---
-title: "0031. Service Java kiểm access token và tải khoá của Keycloak thế nào"
+title: "0031. Service kiểm access token và tải khoá của Keycloak thế nào"
 status: proposed
 date: 2026-12-27
 decision-makers: chủ dự án
@@ -8,6 +8,8 @@ decision-makers: chủ dự án
 Trang theo mẫu MADR 4.0.0. Trạng thái `proposed`: lựa chọn của người viết khi làm Task 9 của chặng 1 (`changes/stage-1/plan.md`); chủ dự án chấp nhận hoặc bác. Kế hoạch đã định nguồn của danh sách issuer, giới hạn `fetch-timeout` 2 giây và mã `DEPENDENCY_TIMEOUT`. Luật của token, bộ đệm khoá và cách trả lời các đường dẫn do trang này chọn.
 
 Ngày 2026-12-28 (Task 12), trang thêm mục "Một thư viện cho hai service" vì cổng API dùng cùng luật. Luật, giá trị mặc định và câu trả lời của sổ cái không đổi.
+
+Cùng ngày (Task 14), trang thêm mục "Service viết bằng NestJS": service thông báo dùng cùng luật, bằng thư viện `jose`. Phần Java không đổi.
 
 ## Context and Problem Statement
 
@@ -50,6 +52,27 @@ Mỗi service tự nối phần này vào chuỗi bảo mật của mình và t�
 - **Cổng từ chối yêu cầu có hơn một header `Authorization`** với 401. Thư viện chỉ đọc header đầu, còn service phía sau có thể đọc header khác.
 
 Thư viện nằm ở `platform-support` chứ không thành module riêng, vì mọi service Java đều kiểm token. Cái giá: module đó kéo theo Spring Security.
+
+### Service viết bằng NestJS
+
+`services/notification/src/auth/` áp đúng bảng luật ở mục dưới, bằng thư viện `jose`. Token nào sổ cái nhận thì service này nhận, và ngược lại, trừ dòng đầu của bảng khác biệt.
+
+| Lựa chọn | Vì sao |
+| --- | --- |
+| **`jose`** (chọn) | Kiểm chữ ký, `iss`, `aud`, `exp`, `nbf`; tải khoá ở một địa chỉ khác `iss`; có giới hạn thời gian, bộ đệm, khoảng nghỉ cho khoá lạ. Không có phụ thuộc nào |
+| `@nestjs/authentication` | Từ chối địa chỉ khoá không phải `https` (trừ loopback), mà `issuerInternalUrl` trong mạng nội bộ là `http`. Nó cũng dùng tiếp khoá cũ sau khi tải lại hỏng, và nhớ lần tải đầu bị hỏng |
+| `passport-jwt` với `jwks-rsa` | `jwks-rsa` chỉ tải khoá và tự nó dùng `jose`; thêm hai thư viện mà không bớt mã |
+
+Khác với phần Java:
+
+| Điểm | Java | `jose` |
+| --- | --- | --- |
+| Token không ghi `kid`, realm có nhiều khoá ký | Thử từng khoá | Từ chối. Keycloak luôn ghi `kid` |
+| Sau một lần tải khoá hỏng | Trả lời ngay trong `key-retry-pause` | Yêu cầu sau gọi lại và chờ; vẫn nhiều nhất một lời gọi tại một lúc cho mỗi tenant |
+| Token hỏng gửi tới đường dẫn không có | 401 | 404: guard của NestJS chỉ chạy khi có handler |
+| Đổi được các khoảng thời gian | Cả năm | Chỉ giới hạn tải khoá (`NOTIFICATION_IDENTITY_FETCH_TIMEOUT_MS`); 5 phút, 10 giây và 5 giây là hằng số bằng mặc định của Java |
+
+Không có `key-retry-pause` thì đổi lấy gì: Keycloak khoẻ lại là người dùng vào được ngay. Node không giữ luồng nào cho yêu cầu đang chờ, nên Keycloak treo không làm chậm tenant khác, và đó là lý do Java cần khoảng nghỉ. Cái giá: khi Keycloak treo, mỗi yêu cầu cần khoá chờ tới hết giới hạn, và Keycloak đang hỏng nhận lời gọi nối tiếp nhau.
 
 ### Token được nhận khi
 
@@ -148,6 +171,8 @@ Trong `libs/java/platform-support`: `TenantTokensTest` cho luật của token v�
 
 Trong `services/api-gateway`: `ApiGatewayTest` cho cả ứng dụng, với token của Keycloak thật; `BackendCallTest` cho Keycloak treo dưới tải. Kết quả ở [bản ghi đơn vị 12](../../../changes/stage-1/units/12-api-gateway.md).
 
+Trong `services/notification`: `access-tokens.spec.ts` lặp lại các trường hợp của `TenantTokensTest` với một nơi cấp token giả; `notifications-api.spec.ts` cho cả ứng dụng, với token của Keycloak thật. Kết quả ở [bản ghi đơn vị 14](../../../changes/stage-1/units/14-notification-api.md).
+
 Trong `services/wallet-ledger`: `LedgerSecurityTest` cho cả ứng dụng, với token của Keycloak thật; `AddedHandlerTest` cho mã thêm sau; `HangingKeycloakTest` cho Keycloak treo dưới tải. Kết quả ở [bản ghi đơn vị 09](../../../changes/stage-1/units/09-ledger-security.md).
 
 ## Pros and Cons of the Options
@@ -178,4 +203,5 @@ Trong `services/wallet-ledger`: `LedgerSecurityTest` cho cả ứng dụng, vớ
 - Khi nào tắt chống CSRF: <https://docs.spring.io/spring-security/reference/features/exploits/csrf.html>.
 - Token không có `exp` được nhận theo mặc định: mã `JwtTimestampValidator`. `withJwkSetUri` tắt giới hạn tần suất: mã `NimbusJwtDecoder`. Các yêu cầu xếp hàng rồi tự gọi: mã `CachingJWKSetSource` của Nimbus. Trang mô tả luôn được thêm: mã `OAuth2ResourceServerConfigurer`.
 - `WWW-Authenticate` và `invalid_token`: [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750), mục 3.
+- Thư viện cho Node, đọc ngày 2026-12-28. `jose` 6.3.1: <https://github.com/panva/jose/blob/main/docs/jwks/remote/interfaces/RemoteJWKSetOptions.md>, và mã `dist/webapi/jwks/remote.js` cho chuyển hướng, lời gọi chung và lần tải hỏng. `@nestjs/authentication` 1.1.0: <https://docs.nestjs.com/security/authentication>, và mã lớp `JwksClient`. `jwks-rsa` 4.1.0: <https://github.com/auth0/node-jwks-rsa>.
 - [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725): không để token chọn thuật toán (mục 3.1), không gọi địa chỉ ghi trong token (3.10), phân biệt loại token (3.12).

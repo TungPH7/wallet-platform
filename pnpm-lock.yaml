@@ -9,6 +9,12 @@ catalogs:
     '@bufbuild/protobuf':
       specifier: 2.17.0
       version: 2.17.0
+    '@vitest/coverage-v8':
+      specifier: 5.1.2
+      version: 5.1.2
+    ajv:
+      specifier: 8.20.0
+      version: 8.20.0
     eslint:
       specifier: 10.16.0
       version: 10.16.0
@@ -111,7 +117,7 @@ importers:
         specifier: workspace:*
         version: link:../libs/ts/test-support
       ajv:
-        specifier: 8.20.0
+        specifier: 'catalog:'
         version: 8.20.0
       eslint:
         specifier: 'catalog:'
@@ -138,6 +144,28 @@ importers:
       '@bufbuild/protoc-gen-es':
         specifier: 2.17.0
         version: 2.17.0(@bufbuild/protobuf@2.17.0)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.2
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+
+  libs/ts/platform-support:
+    dependencies:
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(vitest@5.1.2)
       eslint:
         specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)
@@ -199,6 +227,12 @@ importers:
       '@wallet-platform/contracts-events':
         specifier: workspace:*
         version: link:../../libs/ts/contracts-events
+      '@wallet-platform/platform-support':
+        specifier: workspace:*
+        version: link:../../libs/ts/platform-support
+      jose:
+        specifier: 6.3.1
+        version: 6.3.1
       mongodb:
         specifier: 8.0.0
         version: 8.0.0(@aws-sdk/credential-providers@3.1197.0)
@@ -213,11 +247,14 @@ importers:
         specifier: 3.2.0
         version: 3.2.0(@opentelemetry/api@1.10.0)
       '@vitest/coverage-v8':
-        specifier: 5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
       '@wallet-platform/test-support':
         specifier: workspace:*
         version: link:../../libs/ts/test-support
+      ajv:
+        specifier: 'catalog:'
+        version: 8.20.0
       eslint:
         specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)
@@ -233,6 +270,9 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
 
   tools/docs-tools: {}
 
@@ -5467,6 +5507,9 @@ packages:
 
   joi@17.13.9:
     resolution: {integrity: sha512-llFCT2rVtfwgBCaIqxtjim+iHqrgss4ONiGSYiiGH9jnjWq90ppSRffqmqKvwpa8W+YfILyQV6XyGcegXX2T4g==}
+
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-tokens@10.0.3:
     resolution: {integrity: sha512-hnxC4JqFGFv1VxK/R5b7j+0IrrwQlaGkMk/QDe6Ft3J58/5EPrsIMuvjwoxGwtemG98IKH0XtgE1nBOxfImggA==}
@@ -15390,6 +15433,8 @@ snapshots:
       '@sideway/address': 4.1.5
       '@sideway/formula': 3.0.1
       '@sideway/pinpoint': 2.0.0
+
+  jose@6.3.1: {}
 
   js-tokens@10.0.3: {}
 

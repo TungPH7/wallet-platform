@@ -36,7 +36,7 @@ Integration test chạy mã cùng phụ thuộc thật của nó. Dự án dùng
 | Schema registry, dùng Kafka ở trên | [LedgerSchemaRegistry](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerSchemaRegistry.java); dùng ở [SchemaCompatibilityTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/registry/SchemaCompatibilityTest.java), [RegistryRelayTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/registry/RegistryRelayTest.java) |
 | Keycloak với hai tenant, cho test Java | [TwoTenantKeycloak](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/TwoTenantKeycloak.java); dùng ở [LedgerSecurityTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/LedgerSecurityTest.java) |
 | Test của service thông báo, bằng TypeScript | [notification-service.spec.ts](../../../services/notification/test/notification-service.spec.ts), môi trường ở [environment.ts](../../../services/notification/test/environment.ts) |
-| Test Keycloak bằng TypeScript | [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
+| Test Keycloak bằng TypeScript | [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts); dùng ở [notifications-api.spec.ts](../../../services/notification/test/notifications-api.spec.ts) |
 
 ## Giống môi trường thật tới đâu
 
@@ -95,7 +95,7 @@ Khi hết số lần thử, bên nghe phải kết thúc tiến trình với mã
 
 Test về đăng nhập dùng token của Keycloak thật, từ chính hai file realm của lát. Realm khai thiếu audience hay sai issuer thì test hỏng.
 
-Keycloak không cấp được mọi loại token hỏng: không có token thiếu `sub`, ký bằng thuật toán khác, hay mang khoá bịa. [FakeIssuer](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/FakeIssuer.java) là một nơi cấp token giả trong tiến trình test: nó ký bất cứ thứ gì, và đếm mọi lời gọi tới nó. Nhờ bộ đếm, test chứng minh được cả điều **không** xảy ra, ví dụ issuer lạ không gây lời gọi nào.
+Keycloak không cấp được mọi loại token hỏng: không có token thiếu `sub`, ký bằng thuật toán khác, hay mang khoá bịa. [FakeIssuer](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/FakeIssuer.java) là một nơi cấp token giả trong tiến trình test: nó ký bất cứ thứ gì, và đếm mọi lời gọi tới nó. Nhờ bộ đếm, test chứng minh được cả điều **không** xảy ra, ví dụ issuer lạ không gây lời gọi nào. Bản TypeScript là [fake-issuer.ts](../../../services/notification/test/fake-issuer.ts), và chạy cùng các trường hợp.
 
 Các test khác của API không cần Keycloak. Chúng đặt người gọi bằng một filter chỉ có trong mã test.
 

@@ -34,7 +34,7 @@ source_item: "OAuth2/OIDC"
 | Resource owner: chủ của dữ liệu | Người dùng ví |
 | Client: ứng dụng gọi API thay người dùng | Phía server của ứng dụng ví Next.js ([0019](../../architecture/09-decisions/0019-ui-login-through-nextjs-server.md)), xây ở phần sau của chặng 1 |
 | Authorization server: đăng nhập, cấp token | Keycloak, mỗi tenant một realm ([0018](../../architecture/09-decisions/0018-keycloak-realm-per-tenant.md)) |
-| Resource server: giữ API, nhận token | [api-gateway](../../../services/api-gateway/README.md) và [wallet-ledger](../../../services/wallet-ledger/README.md) |
+| Resource server: giữ API, nhận token | [api-gateway](../../../services/api-gateway/README.md), [wallet-ledger](../../../services/wallet-ledger/README.md) và [notification](../../../services/notification/README.md) |
 
 ## Ba loại token
 
@@ -73,7 +73,7 @@ Access token của Keycloak là một JWT có chữ ký. Service có khoá công
 
 Cái giá: token đã cấp dùng được tới khi hết hạn, kể cả khi người dùng vừa bị khoá. Token sống ngắn để giảm khoảng đó.
 
-Cổng và sổ cái dùng chung một bộ luật, [TokenRules](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TokenRules.java). Luật đầy đủ và lý do: [0031](../../architecture/09-decisions/0031-access-token-checks.md).
+Cổng và sổ cái dùng chung một bộ luật, [TokenRules](../../../libs/java/platform-support/src/main/java/dev/walletplatform/support/identity/TokenRules.java). Service thông báo viết bằng TypeScript nên có bản riêng của cùng bộ luật, [access-tokens.ts](../../../services/notification/src/auth/access-tokens.ts); test của nó lặp lại các trường hợp của bản Java. Luật đầy đủ và lý do: [0031](../../architecture/09-decisions/0031-access-token-checks.md).
 
 ## Khoá công khai của realm
 
@@ -93,7 +93,7 @@ Trả 401 khi Keycloak ngừng thì ứng dụng sẽ đi lấy token mới, đ�
 
 Header `WWW-Authenticate` đi kèm 401. Không gửi token thì nó chỉ ghi `Bearer`; token bị từ chối thì thêm `error="invalid_token"`. Nó không nói token sai ở đâu.
 
-Sau khi Keycloak khoẻ lại, tenant đó còn có thể nhận 503 trong tối đa 5 giây, vì service để yên Keycloak một lúc sau mỗi lần tải khoá hỏng.
+Sau khi Keycloak khoẻ lại, tenant đó còn có thể nhận 503 trong tối đa 5 giây, vì cổng và sổ cái để yên Keycloak một lúc sau mỗi lần tải khoá hỏng. Service thông báo thì gọi lại ngay ở yêu cầu sau ([0031](../../architecture/09-decisions/0031-access-token-checks.md#service-viết-bằng-nestjs)).
 
 ## Nguồn
 

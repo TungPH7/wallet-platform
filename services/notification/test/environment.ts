@@ -9,7 +9,14 @@ import type { LoggerService } from '@nestjs/common';
 import { TransferCompletedSchema } from '@wallet-platform/contracts-events';
 import { containerImage } from '@wallet-platform/test-support';
 import { MongoClient } from 'mongodb';
-import { GenericContainer, getContainerRuntimeClient, Network, type StartedTestContainer, Wait } from 'testcontainers';
+import {
+  GenericContainer,
+  getContainerRuntimeClient,
+  Network,
+  type StartedNetwork,
+  type StartedTestContainer,
+  Wait,
+} from 'testcontainers';
 
 const SECOND = 1000;
 /** Each container is healthy within seconds; the rest is for a machine that is busy with other work. */
@@ -71,6 +78,53 @@ export class DependencyProxy {
     const response = await fetch(this.api + path, { method: 'POST', body: JSON.stringify(body) });
     if (!response.ok) throw new Error(`Toxiproxy: ${response.status} ${await response.text()}`);
   }
+}
+
+/** MongoDB with the account and the indexes that the script of the slice makes, as `mongodb` in the network. */
+export function startMongo(network: StartedNetwork): Promise<StartedTestContainer> {
+  return (
+    new GenericContainer(containerImage('MONGO_IMAGE'))
+      .withNetwork(network)
+      .withNetworkAliases('mongodb')
+      .withCommand(['--wiredTigerCacheSizeGB', '0.25'])
+      .withEnvironment({
+        MONGO_INITDB_ROOT_USERNAME: 'root',
+        MONGO_INITDB_ROOT_PASSWORD: ROOT_PASSWORD,
+        NOTIFICATION_DB_APP_PASSWORD: APP_PASSWORD,
+      })
+      .withCopyDirectoriesToContainer([
+        { source: repositoryPath('deploy/mongodb/init'), target: '/docker-entrypoint-initdb.d' },
+      ])
+      // The first time is the temporary server that runs the init scripts.
+      .withWaitStrategy(Wait.forLogMessage(/Waiting for connections/, 2))
+      .withStartupTimeout(CONTAINER_START_MS)
+      .start()
+  );
+}
+
+/** Connected as root. */
+export const rootClient = (port: number): MongoClient =>
+  new MongoClient(`mongodb://127.0.0.1:${port}`, {
+    auth: { username: 'root', password: ROOT_PASSWORD },
+    directConnection: true,
+  });
+
+/** Toxiproxy in the network. `proxy` listens on one of the ports 8666 to 8668 for a dependency. */
+export async function startToxiproxy(network: StartedNetwork) {
+  const toxiproxy = await new GenericContainer(containerImage('LATENCY_PROXY_IMAGE'))
+    .withNetwork(network)
+    .withExposedPorts(8474, 8666, 8667, 8668)
+    .withWaitStrategy(Wait.forHttp('/version', 8474))
+    .withStartupTimeout(CONTAINER_START_MS)
+    .start();
+  const api = `http://${toxiproxy.getHost()}:${toxiproxy.getMappedPort(8474)}/proxies`;
+  const proxy = async (name: string, port: number, upstream: string): Promise<DependencyProxy> => {
+    const body = JSON.stringify({ name, listen: `0.0.0.0:${port}`, upstream, enabled: true });
+    const response = await fetch(api, { method: 'POST', body });
+    if (!response.ok) throw new Error(`Toxiproxy: ${await response.text()}`);
+    return new DependencyProxy(`${api}/${name}`, toxiproxy.getMappedPort(port));
+  };
+  return { toxiproxy, proxy };
 }
 
 /** Kafka, the schema registry and MongoDB, set up by the scripts of the slice, the last two behind a proxy. */
@@ -144,36 +198,8 @@ export class Environment {
       SCHEMA_REGISTRY_URL: 'http://localhost:8081',
     });
 
-    const mongo = await new GenericContainer(containerImage('MONGO_IMAGE'))
-      .withNetwork(network)
-      .withNetworkAliases('mongodb')
-      .withCommand(['--wiredTigerCacheSizeGB', '0.25'])
-      .withEnvironment({
-        MONGO_INITDB_ROOT_USERNAME: 'root',
-        MONGO_INITDB_ROOT_PASSWORD: ROOT_PASSWORD,
-        NOTIFICATION_DB_APP_PASSWORD: APP_PASSWORD,
-      })
-      .withCopyDirectoriesToContainer([
-        { source: repositoryPath('deploy/mongodb/init'), target: '/docker-entrypoint-initdb.d' },
-      ])
-      // The first time is the temporary server that runs the init scripts.
-      .withWaitStrategy(Wait.forLogMessage(/Waiting for connections/, 2))
-      .withStartupTimeout(CONTAINER_START_MS)
-      .start();
-
-    const toxiproxy = await new GenericContainer(containerImage('LATENCY_PROXY_IMAGE'))
-      .withNetwork(network)
-      .withExposedPorts(8474, 8666, 8667, 8668)
-      .withWaitStrategy(Wait.forHttp('/version', 8474))
-      .withStartupTimeout(CONTAINER_START_MS)
-      .start();
-    const api = `http://${toxiproxy.getHost()}:${toxiproxy.getMappedPort(8474)}/proxies`;
-    const proxy = async (name: string, port: number, upstream: string): Promise<DependencyProxy> => {
-      const body = JSON.stringify({ name, listen: `0.0.0.0:${port}`, upstream, enabled: true });
-      const response = await fetch(api, { method: 'POST', body });
-      if (!response.ok) throw new Error(`Toxiproxy: ${await response.text()}`);
-      return new DependencyProxy(`${api}/${name}`, toxiproxy.getMappedPort(port));
-    };
+    const mongo = await startMongo(network);
+    const { toxiproxy, proxy } = await startToxiproxy(network);
     const mongoProxy = await proxy('mongodb', 8666, 'mongodb:27017');
     const registryProxy = await proxy('registry', 8667, 'registry:8081');
     // Always open. The port that Docker gives MongoDB itself changes when the container starts again.
@@ -196,11 +222,7 @@ export class Environment {
       registryProxy,
       admin,
       producer,
-      () =>
-        new MongoClient(`mongodb://127.0.0.1:${rootProxy.port}`, {
-          auth: { username: 'root', password: ROOT_PASSWORD },
-          directConnection: true,
-        }),
+      () => rootClient(rootProxy.port),
     );
   }
 

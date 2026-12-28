@@ -127,6 +127,8 @@ libs/java/platform-parent/          POM cha cho mọi service Java; ghi phiên b
 libs/java/contracts-events/         lớp Java sinh từ contracts/events lúc build; mã sinh không commit
 libs/ts/contracts-events/           TypeScript sinh từ contracts/events bằng script build; mã sinh không commit
 libs/ts/test-support/               hàm cho test: đọc image từ versions.env, bật Keycloak hai tenant trong container
+libs/ts/platform-support/           thư viện chung của service và ứng dụng TypeScript: đọc file tenant, danh mục mã lỗi;
+                                    build chép contracts/errors/error-codes.yaml vào dist/
 libs/java/platform-support/         thư viện chung của service Java: đọc file tenant (TenantDirectory),
                                     danh mục mã lỗi (ErrorCatalog), đọc YAML, kiểm access token (gói identity:
                                     TenantTokens cho Spring MVC, ReactiveTenantTokens cho WebFlux)
@@ -135,7 +137,8 @@ libs/java/test-support/             hàm cho test Java: image từ versions.env,
                                     nơi cấp token giả (FakeIssuer)
 services/api-gateway/               cổng API (Java, Spring Cloud Gateway bản WebFlux): tenant từ Host, kiểm token,
                                     so tenant, chuyển tiếp; README.md ghi biến cấu hình và cách chạy
-services/notification/              service thông báo (NestJS): nghe sự kiện chuyển tiền từ Kafka, khử trùng, lưu vào MongoDB, kiểm khoẻ;
+services/notification/              service thông báo (NestJS): nghe sự kiện chuyển tiền từ Kafka, khử trùng, lưu vào MongoDB;
+                                    API đọc thông báo, kiểm access token, kiểm khoẻ;
                                     image/ là phụ thuộc cho image, do slice.sh dựng, git bỏ qua; README.md ghi biến cấu hình và cách chạy
 services/wallet-ledger/             ví và sổ cái (Java, Spring Boot): lược đồ Flyway, dữ liệu mẫu, ghi bút toán kép,
                                     API ví và chuyển tiền, kiểm access token, phát sự kiện ra Kafka qua outbox, kiểm khoẻ, Dockerfile; README.md ghi biến cấu hình và cách chạy

@@ -1,6 +1,6 @@
 # notification
 
-Nghe sự kiện chuyển tiền hoàn tất từ Kafka và lưu một thông báo cho người nhận vào MongoDB. Viết bằng NestJS. API đọc thông báo chưa có.
+Nghe sự kiện chuyển tiền hoàn tất từ Kafka và lưu một thông báo cho người nhận vào MongoDB. Người nhận đọc thông báo của mình qua `GET /v1/notifications`. Viết bằng NestJS.
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật.
 
@@ -25,18 +25,41 @@ Lựa chọn client Kafka: [0033](../../docs/architecture/09-decisions/0033-node
 
 ## Đường dẫn
 
-| Đường dẫn           | Trả                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| `GET /health/live`  | 200 khi tiến trình chạy                                                                   |
-| `GET /health/ready` | 200 khi MongoDB trả lời và bên nghe đã vào nhóm; không thì 503, kèm thứ nào chưa sẵn sàng |
+| Đường dẫn               | Token     | Trả                                                                                               |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| `GET /v1/notifications` | có        | Thông báo của người gọi trong tenant của token, mới nhất trước. `limit` từ 1 tới 100, mặc định 20 |
+| `GET /health/live`      | không cần | 200 khi tiến trình chạy                                                                           |
+| `GET /health/ready`     | không cần | 200 khi MongoDB trả lời và bên nghe đã vào nhóm; không thì 503, kèm thứ nào chưa sẵn sàng         |
 
-Cả hai không cần token.
+Hợp đồng của API: [notification-v1.yaml](../../contracts/openapi/notification-v1.yaml). Handler mới tự động cần token; handler nào mở thì phải ghi `@Public()`.
+
+| Thư mục              | Việc                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `src/auth/`          | Kiểm access token theo [0031](../../docs/architecture/09-decisions/0031-access-token-checks.md), chọn tenant theo `iss` |
+| `src/problem/`       | Dạng lỗi chung và danh sách mã `NOTIFICATION_ERROR_CODES`                                                               |
+| `src/notifications/` | Controller và kho dữ liệu                                                                                               |
+
+Câu chữ và mã trạng thái của lỗi đến từ `@wallet-platform/platform-support`; service không có file câu chữ riêng.
+
+| Mã lỗi                     | Khi nào                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| 400 `INVALID_LIMIT`        | `limit` không phải số nguyên từ 1 tới 100, hoặc được gửi hai lần              |
+| 401 `UNAUTHENTICATED`      | Không có token, token không được nhận, hoặc có hơn một header `Authorization` |
+| 404 `NOT_FOUND`            | Không có đường dẫn này                                                        |
+| 405 `METHOD_NOT_ALLOWED`   | Đường dẫn có, phương thức thì không                                           |
+| 503 `DEPENDENCY_TIMEOUT`   | MongoDB hoặc Keycloak không trả lời trong giới hạn                            |
+| 503 `UPSTREAM_UNAVAILABLE` | Không nối được, hoặc Keycloak trả thứ không phải khoá                         |
+| 500 `INTERNAL_ERROR`       | Lỗi khác; chi tiết chỉ có trong log                                           |
+
+Yêu cầu mà máy chủ web của Node từ chối thì nhận câu trả lời **không có thân**: 400 khi dòng đầu hay thân của yêu cầu sai dạng hoặc thiếu `Host`, 408 khi gửi quá chậm, 417 với `Expect` lạ, 431 khi dòng đầu và header quá dài.
 
 ## Biến cấu hình
 
 | Biến môi trường                                                | Bắt buộc                | Nội dung                                                                                                                                    |
 | -------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NOTIFICATION_HTTP_PORT`                                       | có                      | Cổng HTTP. Trong lát là 8080, cổng mà `NOTIFICATION_URL` của `api-gateway` gọi tới                                                          |
+| `WALLETPLATFORM_TENANTS_FILE`                                  | có                      | File tenant, theo `deploy/tenants/tenants.schema.json`. Thiếu hoặc sai thì service không khởi động                                          |
+| `NOTIFICATION_IDENTITY_FETCH_TIMEOUT_MS`                       | không, mặc định `2000`  | Giới hạn của một lần tải khoá công khai từ Keycloak                                                                                         |
 | `NOTIFICATION_DB_URL`                                          | có                      | Địa chỉ MongoDB, không kèm tài khoản, ví dụ `mongodb://mongodb:27017`                                                                       |
 | `NOTIFICATION_DB_NAME`                                         | có                      | Tên database; tài khoản cũng thuộc database này                                                                                             |
 | `NOTIFICATION_DB_APP_USERNAME`, `NOTIFICATION_DB_APP_PASSWORD` | có                      | Tài khoản do `deploy/mongodb/init/01-notification.js` tạo                                                                                   |
@@ -64,7 +87,7 @@ Container khởi động lại khi tiến trình thoát với mã khác 0 (`rest
 
 ## Chạy test
 
-Cần Docker đang chạy. Test bật Kafka, schema registry và MongoDB thật, bằng các script của lát:
+Cần Docker đang chạy. Test bật Kafka, schema registry và MongoDB thật bằng các script của lát, và Keycloak thật với hai tenant:
 
 ```bash
 mise exec -- pnpm nx test notification

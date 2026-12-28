@@ -1,0 +1,3 @@
+# What a test run writes here. The build output dist/ is ignored by the root file only: pnpm reads this file
+# when it copies the package into an image, and the image needs dist/.
+.vitest/

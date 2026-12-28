@@ -14,7 +14,6 @@ services:
     # one of them gets an error that names the reason, until it is there.
     environment:
       WALLET_LEDGER_URL: http://wallet-ledger:8080
-      # Its API is not built yet: until then the paths answer 404, from the service.
       NOTIFICATION_URL: http://notification:8080
       WALLETPLATFORM_TENANTS_FILE: /etc/wallet-platform/tenants.yaml
       # The heap may take half of mem_limit; the default is a quarter.
@@ -102,6 +101,9 @@ services:
       SCHEMA_REGISTRY_URL: http://schema-registry:8081
       NOTIFICATION_CONSUMER_GROUP: notification
       NOTIFICATION_CONSUMER_TOPIC: wallet.transfer-completed.v1
+      WALLETPLATFORM_TENANTS_FILE: /etc/wallet-platform/tenants.yaml
+    volumes:
+      - ../tenants/tenants.local.yaml:/etc/wallet-platform/tenants.yaml:ro
     # The process ends with code 1 when a dependency stays away through every attempt, and has to be started again
     # then (decision 0025, point 12). A container that is stopped by hand stays stopped.
     restart: on-failure

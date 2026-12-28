@@ -1,0 +1,66 @@
+{
+  "name": "@wallet-platform/platform-support",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc --project tsconfig.build.json && node -e \"require('node:fs').copyFileSync('../../../contracts/errors/error-codes.yaml', 'dist/error-codes.yaml')\"",
+    "lint": "eslint src test && prettier --check . \"!dist\"",
+    "typecheck": "tsc",
+    "test": "vitest run --coverage --reporter=default --reporter=blob",
+    "coverage-check": "vitest run --merge-reports --coverage --coverage.thresholds.lines=85 --coverage.thresholds.branches=80"
+  },
+  "nx": {
+    "namedInputs": {
+      "contracts": [
+        "{workspaceRoot}/contracts/errors/**/*"
+      ],
+      "default": [
+        "{projectRoot}/**/*",
+        "sharedGlobals",
+        "contracts"
+      ],
+      "tenants": [
+        "{workspaceRoot}/deploy/tenants/tenants.local.yaml",
+        "{workspaceRoot}/test-fixtures/two-tenants/tenants.yaml"
+      ]
+    },
+    "targets": {
+      "build": {
+        "cache": true,
+        "outputs": [
+          "{projectRoot}/dist"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "...",
+          "build"
+        ],
+        "inputs": [
+          "...",
+          "tenants"
+        ],
+        "outputs": [
+          "{projectRoot}/.vitest"
+        ]
+      }
+    }
+  },
+  "dependencies": {
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

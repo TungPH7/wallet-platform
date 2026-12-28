@@ -5,6 +5,8 @@ export interface NotificationConfig {
     /** How long an idle connection stays open. Has to be longer than the gateway keeps one for reuse. */
     keepAliveMs: number;
   };
+  /** Whose access tokens are good, and how long loading the keys of a tenant may take. */
+  identity: { tenantsFile: string; fetchTimeoutMs: number };
   mongo: { url: string; database: string; username: string; password: string; timeoutMs: number };
   schemaRegistry: { url: string; timeoutMs: number };
   consumer: {
@@ -38,6 +40,10 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): N
     http: {
       port: positiveInteger('NOTIFICATION_HTTP_PORT'),
       keepAliveMs: positiveInteger('NOTIFICATION_HTTP_KEEP_ALIVE_MS', 30_000),
+    },
+    identity: {
+      tenantsFile: text('WALLETPLATFORM_TENANTS_FILE'),
+      fetchTimeoutMs: positiveInteger('NOTIFICATION_IDENTITY_FETCH_TIMEOUT_MS', 2000),
     },
     mongo: {
       url: text('NOTIFICATION_DB_URL'),
