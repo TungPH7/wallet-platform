@@ -27,7 +27,7 @@
     }
   },
   "dependencies": {
-    "testcontainers": "12.2.3",
+    "testcontainers": "catalog:",
     "yaml": "catalog:"
   },
   "devDependencies": {

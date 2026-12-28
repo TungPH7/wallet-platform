@@ -7,6 +7,10 @@
 # The values are read from the files that own them, on every run. A value counts only as a whole word:
 # the characters around it are not letters, digits or underscores, or an escape such as \n comes before it.
 #
+# One exemption, for the image named "node" only: 'node:<module>' in single or double quotes, where <module> is
+# exactly the name of a module built into Node ('node:fs', "node:fs/promises"), is an import and no image. So an
+# image written as node:<name of a built-in module> is not seen. Anything else after "node:" is a finding.
+#
 # Reads the files that git tracks or would add. Prints file:line:text for each finding.
 # Exit code: 0 nothing found, 1 findings, 2 the check could not do its work (an input is missing or empty,
 # or there is nothing to scan); it never passes without having compared something.
@@ -128,6 +132,29 @@ scan() {
 
 scan "$value_pattern" "$work/production" >"$work/value-hits"
 scan "$image_pattern" "$work/all" >"$work/image-hits"
+
+# Drops the findings that are only modules built into Node. The names come from the Node that mise.toml pins:
+# it is there on every machine that runs the checks, and a list kept here would go stale with the next version.
+# Each finding is searched again without the quoted specifiers, so an image on the same line still counts.
+node_image=''
+for name in "${images[@]}"; do
+  if [ "$name" = node ]; then node_image=1; fi
+done
+if [ -n "$node_image" ] && [ -s "$work/image-hits" ]; then
+  # Some names in the list carry the prefix already, such as node:test.
+  text="$(mise exec -- node -p "require('node:module').builtinModules.map((name) => name.replace(/^node:/, '')).join('\n')")" ||
+    die 'could not read the list of built-in modules from Node'
+  text="${text//$'\r'/}"
+  [ -n "$text" ] || die 'Node gave an empty list of built-in modules'
+  mapfile -t modules <<<"$text"
+  specifier="(['\"])node:($(any_of "${modules[@]}"))\\1"
+  LC_ALL=C sed -E -e 's/^[^:]*:[0-9]+://' -e "s#$specifier#\\1\\1#g" "$work/image-hits" >"$work/image-texts" ||
+    die 'could not set the built-in modules aside'
+  { LC_ALL=C grep -nE --binary-files=text -e "$image_pattern" "$work/image-texts" || [ "$?" -eq 1 ]; } |
+    LC_ALL=C sed 's/:.*/p/' >"$work/kept" || die 'could not search the findings again'
+  LC_ALL=C sed -n -f "$work/kept" "$work/image-hits" >"$work/image-kept" || die 'could not list the findings'
+  mv "$work/image-kept" "$work/image-hits"
+fi
 
 if [ -s "$work/value-hits" ]; then
   printf 'A tenant or sample user in production code; read it from the tenants file or the sample data file:\n'

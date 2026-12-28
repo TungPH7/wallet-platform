@@ -204,6 +204,36 @@ done
 [ "$(FAKE_BUILD_CODE=1 run 'up --all')" -ne 0 ] || fail 'slice.sh up --all: goes on after a failed build'
 if grep -q '^compose ' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: calls Compose after a failed build'; fi
 
+# A service with a package.json is built by pnpm, next to those that Maven builds. FAKE_SERVICES is one name on each line.
+mkdir -p "$work/repo/services/package-of-test/image"
+: >"$work/repo/services/package-of-test/package.json"
+: >"$work/repo/services/package-of-test/image/left-over"
+mixed=$'ledger-of-test\npackage-of-test'
+[ "$(FAKE_SERVICES="$mixed" run 'up --all')" -eq 0 ] || fail 'slice.sh up --all: fails with a Java and a Node service'
+mapfile -t builds < <(sed '/^compose .* up /q' "$FAKE_DOCKER_LOG" | grep '^build ')
+all_builds="$(printf '%s\n' "${builds[@]}")"
+grep -qE '^build .*mvn .*--projects services/ledger-of-test ' <<<"$all_builds" ||
+  fail 'slice.sh up --all: Maven must build the Java service, and only that one'
+# Three dots after the name: the workspace packages that the service uses are built too, before it.
+grep -qE '^build .*pnpm --filter \./services/package-of-test\.\.\. run build$' <<<"$all_builds" ||
+  fail 'slice.sh up --all: does not build the Node service and the packages it uses'
+deploy="$(grep -E ' deploy ' <<<"$all_builds" || true)"
+for word in --prod --ignore-scripts --config.inject-workspace-packages=true services/package-of-test/image; do
+  [[ " $deploy " == *" $word "* ]] || fail "slice.sh up --all: the step that collects the dependencies lacks $word: $deploy"
+done
+# The deploy step leaves the workspace marked as "production only"; an install after it undoes that.
+after_deploy="$(sed '1,/ deploy /d' <<<"$all_builds")"
+[[ "$after_deploy" == *'pnpm install --frozen-lockfile' ]] ||
+  fail 'slice.sh up --all: does not install again after it has collected the dependencies'
+# pnpm refuses a directory that has something in it.
+[ ! -e "$work/repo/services/package-of-test/image" ] || fail 'slice.sh up --all: leaves the old dependencies in place'
+
+[ "$(FAKE_SERVICES=package-of-test run 'up --all')" -eq 0 ] || fail 'slice.sh up --all: fails without a Java service'
+if grep -q '^build .*mvn' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: starts Maven without a Java service'; fi
+[ "$(FAKE_BUILD_CODE=1 FAKE_SERVICES=package-of-test run 'up --all')" -ne 0 ] ||
+  fail 'slice.sh up --all: goes on after a failed build of a Node service'
+if grep -q '^compose ' "$FAKE_DOCKER_LOG"; then fail 'slice.sh up --all: calls Compose after a failed Node build'; fi
+
 [ "$(FAKE_SERVICES=no-such-service run 'up --all')" -ne 0 ] || fail 'slice.sh up --all: accepts a service it cannot build'
 grep -q 'no-such-service' "$work/output" || fail 'slice.sh up --all: does not name the service it cannot build'
 

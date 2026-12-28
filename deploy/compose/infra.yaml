@@ -198,10 +198,13 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?run scripts/slice.sh}
+      # Read by the script in deploy/mongodb/init, which runs once, on an empty data directory.
+      NOTIFICATION_DB_APP_PASSWORD: ${NOTIFICATION_DB_APP_PASSWORD:?run scripts/slice.sh}
     ports:
       - '127.0.0.1:${MONGO_PORT:?run scripts/slice.sh}:27017'
     volumes:
       - mongodb-data:/data/db
+      - ../mongodb/init:/docker-entrypoint-initdb.d:ro
     tmpfs:
       - /data/configdb
     healthcheck:

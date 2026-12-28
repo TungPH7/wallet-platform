@@ -35,6 +35,7 @@ Integration test chạy mã cùng phụ thuộc thật của nó. Dự án dùng
 | Kafka với topic của lát | [LedgerKafka](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerKafka.java); dùng ở [OutboxRelayTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/OutboxRelayTest.java), [EventDeliveryTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/EventDeliveryTest.java) |
 | Schema registry, dùng Kafka ở trên | [LedgerSchemaRegistry](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/LedgerSchemaRegistry.java); dùng ở [SchemaCompatibilityTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/registry/SchemaCompatibilityTest.java), [RegistryRelayTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/outbox/registry/RegistryRelayTest.java) |
 | Keycloak với hai tenant, cho test Java | [TwoTenantKeycloak](../../../libs/java/test-support/src/main/java/dev/walletplatform/testsupport/TwoTenantKeycloak.java); dùng ở [LedgerSecurityTest](../../../services/wallet-ledger/src/test/java/dev/walletplatform/ledger/security/LedgerSecurityTest.java) |
+| Test của service thông báo, bằng TypeScript | [notification-service.spec.ts](../../../services/notification/test/notification-service.spec.ts), môi trường ở [environment.ts](../../../services/notification/test/environment.ts) |
 | Test Keycloak bằng TypeScript | [two-tenant-keycloak.ts](../../../libs/ts/test-support/src/two-tenant-keycloak.ts) |
 
 ## Giống môi trường thật tới đâu
@@ -83,6 +84,12 @@ Container chạy trên cùng máy nên luôn trả lời nhanh. Để thử lúc
 Test đo thời gian gọi trước vài yêu cầu để nạp lớp, rồi mới đo.
 
 Kafka còn được thử bằng cách dừng và tạm dừng chính container của nó; hai cách cho hai lỗi khác nhau, xem trang [Apache Kafka](../messaging/kafka.md).
+
+Test của `services/notification` làm như vậy bằng TypeScript, điều khiển Toxiproxy qua HTTP. Proxy còn giải quyết một việc khác: container bật lại nhận cổng mới trên máy, còn cổng của proxy giữ nguyên.
+
+## Mã thoát của tiến trình
+
+Khi hết số lần thử, bên nghe phải kết thúc tiến trình với mã khác 0. Mã thoát thuộc về tiến trình, nên `consumerStopsWithoutCommitWhenRetriesAreExhausted` chạy bản đã build (`dist/main.js`) như container chạy nó. Độ phủ không thấy tiến trình con, nên `main.ts` bị tính là chưa có test; vì vậy nó chỉ có vài dòng.
 
 ## Token trong test
 

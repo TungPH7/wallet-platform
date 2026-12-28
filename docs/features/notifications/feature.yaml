@@ -1,6 +1,6 @@
 id: notifications
 title: "Thông báo"
-status: planned
+status: in-progress
 stage: 1
 services:
   - notification

@@ -32,7 +32,7 @@ Ranh giới ở dự án này là một giao dịch cơ sở dữ liệu của s
 | Bút toán, số dư hai ví, hàng outbox | Nhất quán ngay | Cùng một giao dịch PostgreSQL |
 | Sự kiện trên Kafka, rồi thông báo của người nhận | Nhất quán cuối | Được gửi sau khi giao dịch đã commit |
 
-Tiền không bao giờ ở trạng thái "chờ khớp": hai ví nằm trong cùng một cơ sở dữ liệu. Chỉ việc báo tin là đến sau. Service thông báo chưa xây; hiện chặng cuối là Kafka.
+Tiền không bao giờ ở trạng thái "chờ khớp": hai ví nằm trong cùng một cơ sở dữ liệu. Chỉ việc báo tin là đến sau. Chặng cuối là service thông báo, lưu vào MongoDB.
 
 ## Vì sao không chờ
 
@@ -52,7 +52,7 @@ Khi Kafka ngừng thì **không có giới hạn trên**: sự kiện chờ tớ
 2. **Thử lại tới khi được**: tiến trình chuyển tiếp không có số lần tối đa.
 3. **Nhận hai lần cho cùng kết quả như một lần**: bên nghe nhận ra bản trùng qua `event-id`.
 
-Hai điều đầu đã có ở sổ cái, trang [Event-driven design](../messaging/event-driven-design.md). Điều thứ ba thuộc service thông báo, chưa xây.
+Hai điều đầu đã có ở sổ cái, trang [Event-driven design](../messaging/event-driven-design.md). Điều thứ ba ở service thông báo: `_id` của tài liệu là `event_id`, trang [MongoDB](../data/mongodb.md).
 
 ## Test
 

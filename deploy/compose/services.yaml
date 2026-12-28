@@ -14,7 +14,7 @@ services:
     # one of them gets an error that names the reason, until it is there.
     environment:
       WALLET_LEDGER_URL: http://wallet-ledger:8080
-      # Not built yet. Until then its paths answer 503.
+      # Its API is not built yet: until then the paths answer 404, from the service.
       NOTIFICATION_URL: http://notification:8080
       WALLETPLATFORM_TENANTS_FILE: /etc/wallet-platform/tenants.yaml
       # The heap may take half of mem_limit; the default is a quarter.
@@ -84,3 +84,43 @@ services:
       retries: 12
       start_period: 120s
     mem_limit: 512m
+
+  notification:
+    build:
+      context: ../../services/notification
+      args:
+        NODE_BASE_IMAGE: ${NODE_BASE_IMAGE:?run scripts/slice.sh}
+    environment:
+      # The port that NOTIFICATION_URL of the gateway names.
+      NOTIFICATION_HTTP_PORT: 8080
+      NOTIFICATION_DB_URL: mongodb://mongodb:27017
+      # The database and the account that deploy/mongodb/init/01-notification.js creates.
+      NOTIFICATION_DB_NAME: notification
+      NOTIFICATION_DB_APP_USERNAME: notification_app
+      NOTIFICATION_DB_APP_PASSWORD: ${NOTIFICATION_DB_APP_PASSWORD:?run scripts/slice.sh}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      NOTIFICATION_CONSUMER_GROUP: notification
+      NOTIFICATION_CONSUMER_TOPIC: wallet.transfer-completed.v1
+    # The process ends with code 1 when a dependency stays away through every attempt, and has to be started again
+    # then (decision 0025, point 12). A container that is stopped by hand stays stopped.
+    restart: on-failure
+    # The service starts without Kafka, MongoDB and the schema registry. The topic has to be there: the client looks
+    # for a missing one again only after minutes.
+    depends_on:
+      create-topics:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl.
+      test:
+        [
+          'CMD',
+          'node',
+          '--eval',
+          "fetch('http://127.0.0.1:8080/health/ready').then((answer) => process.exit(answer.ok ? 0 : 1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    mem_limit: 256m

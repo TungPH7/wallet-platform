@@ -11,7 +11,9 @@
 #   - every Maven module of the reactor (the root pom.xml and its <module> entries, recursively) must
 #     be an Nx project named groupId:artifactId with every target in MAVEN_TARGETS;
 #   - every Maven module with hand-written production code (src/main) must also have the target
-#     "coverage", unless it is listed in WITHOUT_COVERAGE.
+#     "coverage", unless it is listed in WITHOUT_COVERAGE;
+#   - every workspace package with a directory src/ must also have the script and target "coverage-check",
+#     unless it is listed in WITHOUT_COVERAGE.
 # Prints one line per missing project and target and exits 1; prints a summary and exits 0 otherwise.
 #
 # Usage: bash scripts/check-nx-projects.sh   (from check.sh, after MAVEN_HOME is set)
@@ -19,12 +21,15 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# The targets check.sh runs through Nx: `-t lint typecheck test`, `-t coverage` and the docs site `build`.
-PACKAGE_TARGETS=(lint typecheck test build)
+# The targets check.sh runs through Nx: `-t lint typecheck test`, `-t coverage`, `-t coverage-check` and the docs
+# site `build`.
+PACKAGE_TARGETS=(lint typecheck test build coverage-check)
 MAVEN_TARGETS=(test)
-# Modules with src/main outside the coverage gate (decision 0028), each with its reason.
+# Modules with src/main and packages with src/ outside the coverage gate (decision 0028), each with its reason.
 WITHOUT_COVERAGE=(
   dev.walletplatform:test-support # helpers for tests, never part of a running service
+  @wallet-platform/test-support  # the same for TypeScript
+  docs-tools                     # a tool of this repository, not part of the product
 )
 
 die() {
@@ -106,10 +111,11 @@ read_reactor() {
   done <<<"$out"
 }
 
-# Prints "<target> <package>" for every workspace package, except the workspace root, whose
-# package.json declares a script named like one of the targets given as arguments. Returns non-zero
-# when the listing fails or its JSON is not the expected array of {name, path}: the caller runs it in
-# a command substitution, where errexit does not apply, so every step checks its own status.
+# Prints "src <package>" for every workspace package that has a directory src/, and "<target> <package>" for
+# every script in its package.json that is named like one of the targets given as arguments. The workspace
+# root is left out. Returns non-zero when the listing fails or its JSON is not the expected array of
+# {name, path}: the caller runs it in a command substitution, where errexit does not apply, so every step
+# checks its own status.
 packages_with_scripts() {
   local packages
   packages="$(mise exec -- pnpm -r ls --depth -1 --json)" || {
@@ -118,7 +124,7 @@ packages_with_scripts() {
   }
   # shellcheck disable=SC2016 # the single-quoted text is JavaScript; ${...} in it is for node, not for bash.
   mise exec -- node -e '
-    const { readFileSync } = require("node:fs");
+    const { existsSync, readFileSync } = require("node:fs");
     const { join, resolve } = require("node:path");
     const [packages, ...targets] = process.argv.slice(1);
     const list = JSON.parse(packages);
@@ -126,6 +132,7 @@ packages_with_scripts() {
     for (const { name, path } of list) {
       if (typeof name !== "string" || typeof path !== "string") throw new Error("a package without name or path");
       if (resolve(path) === resolve(".")) continue;
+      if (existsSync(join(path, "src"))) console.log(`src ${name}`);
       const scripts = JSON.parse(readFileSync(join(path, "package.json"), "utf8")).scripts ?? {};
       for (const target of targets) if (Object.hasOwn(scripts, target)) console.log(`${target} ${name}`);
     }' "$packages" "$@" || {
@@ -171,7 +178,15 @@ case $'\n'"$package_lines" in
   *) die "found no workspace package with a test script; the package list is empty or unreadable" ;;
 esac
 while IFS=' ' read -r target name; do
-  [ -n "$target" ] && expect "$name" "$target" "its package.json has the script $target"
+  case "$target" in
+    '') ;;
+    src)
+      if [[ " ${WITHOUT_COVERAGE[*]} " != *" $name "* ]]; then
+        expect "$name" coverage-check "it has src/; copy the script from another package.json, see decision 0028"
+      fi
+      ;;
+    *) expect "$name" "$target" "its package.json has the script $target" ;;
+  esac
 done <<<"$package_lines"
 
 for id in "${maven_ids[@]}"; do

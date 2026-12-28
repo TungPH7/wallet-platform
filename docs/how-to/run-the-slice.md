@@ -2,7 +2,7 @@
 title: "Chạy lát trên máy"
 ---
 
-Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, schema registry, Keycloak, MongoDB) và các service; hiện có hai service, `api-gateway` và `wallet-ledger`. Các service khác vào lát ở những task sau của chặng 1.
+Lát là phần của nền tảng chạy trên máy bằng container. Lát có hạ tầng (PostgreSQL, Kafka, schema registry, Keycloak, MongoDB) và các service; hiện có ba service, `api-gateway`, `wallet-ledger` và `notification`. Các service khác vào lát ở những task sau của chặng 1.
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật.
 
@@ -22,7 +22,7 @@ Lệnh trên chỉ bật hạ tầng. Muốn chạy cả các service:
 bash scripts/slice.sh up --all
 ```
 
-Lệnh này dựng jar của mỗi service bằng Maven (không chạy test), dựng image từ Dockerfile của nó, rồi bật và chờ điểm kiểm khoẻ `readiness`. Sửa mã thì chạy lại lệnh này; container nào có image mới thì được tạo lại. Bước dựng hỏng thì chưa container nào được bật hay thay.
+Lệnh này dựng mã của mỗi service (Maven cho service có `pom.xml`, pnpm cho service có `package.json`; không chạy test), dựng image từ Dockerfile của nó, rồi bật và chờ điểm kiểm khoẻ `readiness`. Sửa mã thì chạy lại lệnh này; container nào có image mới thì được tạo lại. Bước dựng hỏng thì chưa container nào được bật hay thay.
 
 ## Các lệnh
 
@@ -131,13 +131,29 @@ Xem role và database (`docker` gọi thẳng, chỉ đọc):
 docker exec -u postgres wallet-platform-postgres-1 psql -c '\du' -c '\l'
 ```
 
+## Cơ sở dữ liệu của thông báo
+
+Ở lần bật đầu tiên, `deploy/mongodb/init/01-notification.js` tạo tài khoản `notification_app` (mật khẩu `NOTIFICATION_DB_APP_PASSWORD`), chỉ đọc và ghi được database `notification`. Service `notification` chỉ dùng tài khoản này.
+
+Xem các thông báo đã lưu, với tài khoản quản trị (mật khẩu lấy từ biến có sẵn trong container):
+
+```bash
+docker exec wallet-platform-mongodb-1 bash -c 'mongosh --quiet -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --eval "db.getSiblingDB(\"notification\").notifications.find()"'
+```
+
+Xem nhóm bên nghe đã nhận partition nào và còn bao nhiêu message chưa đọc:
+
+```bash
+docker exec wallet-platform-kafka-1 bash -c "/opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group notification"
+```
+
 ## Mật khẩu
 
 `up` sinh ngẫu nhiên mật khẩu còn thiếu vào `deploy/compose/.env.local` và giữ nguyên mật khẩu đã có. Git bỏ qua file này; không commit và không dán nội dung của nó vào đâu.
 
 Mật khẩu được ghi vào dữ liệu ở lần bật đầu tiên. Vì vậy file này và dữ liệu đi cùng nhau: đổi hay xoá một mật khẩu trong file thì mật khẩu trong dữ liệu không đổi theo.
 
-Script trong `deploy/postgres/init/` cũng chỉ chạy khi dữ liệu còn trống. Khi thư mục đó có script mới, chạy `down --volumes` rồi `up`. Lát được tạo trước khi có `02-ledger.sh` thì chưa có database `ledger`.
+Script trong `deploy/postgres/init/` và `deploy/mongodb/init/` cũng chỉ chạy khi dữ liệu còn trống. Khi một thư mục đó có script mới, chạy `down --volumes` rồi `up`. Lát được tạo trước khi có `02-ledger.sh` thì chưa có database `ledger`.
 
 ## Khi `up` báo lỗi
 
@@ -167,10 +183,12 @@ Thêm cho `up --all`:
 
 | Thông báo | Nghĩa | Cách xử lý |
 | --- | --- | --- |
-| `the build of the services failed; nothing was started` | Maven báo lỗi; lỗi in ngay phía trên | Sửa mã rồi chạy lại |
+| `the build of the services failed; nothing was started` | Maven hoặc pnpm báo lỗi; lỗi in ngay phía trên | Sửa mã rồi chạy lại |
 | `do not know how to build "<tên>"` | `services.yaml` có mục mà `services/<tên>/` không có file build | Đặt tên mục trùng tên thư mục trong `services/` |
 | `wallet-ledger failed`, log có `Sample data is on, but the database has no wallet` | Bảng của sổ cái được tạo khi chưa bật dữ liệu mẫu, hoặc `sample-data.yaml` đã đổi | `down --volumes` rồi `up --all`: dữ liệu của lát mất |
 | Log có `password authentication failed for user "ledger_migration"` | Lát được tạo trước khi có `02-ledger.sh`, nên chưa có hai role và database của sổ cái | Như trên |
+| `notification failed` hoặc không sẵn sàng, log của MongoDB có `UserNotFound` | Dữ liệu MongoDB được tạo trước khi có `01-notification.js`, nên chưa có `notification_app` | Như trên |
+| Dựng image `notification` hỏng ở `node-pre-gyp install` | Không tải được file nhị phân của client Kafka từ GitHub | Kiểm mạng rồi chạy lại. Vừa đổi phiên bản Node thì xem [0033](../architecture/09-decisions/0033-node-kafka-client.md) |
 
 Container của lần `up` hỏng vẫn còn đó để đọc log; `down` gỡ chúng.
 

@@ -25,10 +25,12 @@ source_item: "Apache Kafka: Event streaming platform"
 9. Vì sao service không được tự đăng ký lược đồ?
 10. `BACKWARD_TRANSITIVE` cho nâng bên nào trước, và khác `BACKWARD` ở đâu?
 11. Schema registry ngừng. Sự kiện nào vẫn gửi được, sự kiện nào không?
+12. Bên nghe lưu xong rồi chết trước khi commit. Chuyện gì xảy ra sau khi nó chạy lại?
+13. Vì sao message hỏng thì bỏ qua, còn MongoDB hỏng thì không?
 
 ## Kafka ở dự án này
 
-Kafka chuyển sự kiện giữa các service. Hiện có một topic và một bên phát; bên nghe đầu tiên là service thông báo, chưa xây.
+Kafka chuyển sự kiện giữa các service. Hiện có một topic, một bên phát là sổ cái, và một bên nghe là service thông báo.
 
 | Thứ | Ở đâu |
 | --- | --- |
@@ -39,6 +41,7 @@ Kafka chuyển sự kiện giữa các service. Hiện có một topic và một
 | Đăng ký lược đồ | [register-schemas.sh](../../../contracts/registry/register-schemas.sh) |
 | Đóng khung message | [RegistryTransferEventSerializer](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/RegistryTransferEventSerializer.java) |
 | Bên phát | [OutboxRelay](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/OutboxRelay.java), cấu hình ở [OutboxConfiguration](../../../services/wallet-ledger/src/main/java/dev/walletplatform/ledger/outbox/OutboxConfiguration.java) |
+| Bên nghe | [transfer-events.consumer.ts](../../../services/notification/src/transfer-events/transfer-events.consumer.ts) |
 
 ## Topic, partition, khoá
 
@@ -124,6 +127,22 @@ Thư viện của Confluent chỉ giới hạn lúc nối và **từng lần đ�
 ## Bên phát idempotent
 
 Mặc định bên phát đánh số message để broker bỏ bản trùng do **chính thư viện** gửi lại. Nó không giúp khi **ứng dụng** gọi `send()` lần nữa: với Kafka đó là một message mới. Tiến trình chuyển tiếp gửi lại sau khi hết giờ hay sau khi chết là trường hợp này, nên bên nghe phải nhận ra bản trùng qua header `event-id`.
+
+## Bên nghe
+
+Bên nghe nhớ chỗ đã đọc bằng **offset** mà nhóm của nó commit. Service thông báo tắt việc tự commit, và chỉ commit sau khi thông báo đã nằm trong MongoDB. Chết ở giữa hai việc đó thì message tới lần nữa, và `_id` bằng `event_id` khiến nó không được ghi thêm.
+
+| Chuyện xảy ra | Bên nghe làm |
+| --- | --- |
+| Lưu được, hoặc đã có từ trước | Commit |
+| Message không giải mã được, hoặc nội dung sai | Commit; rồi ghi log lỗi kèm topic, partition, offset và tăng `notification.events.skipped` |
+| MongoDB hay schema registry không trả lời, hoặc registry trả lời thứ không phải lược đồ | Thử lại; hết số lần thì thoát với mã 1, **không commit** |
+
+Hai trường hợp sau khác nhau ở chỗ thử lại có ích không. Message hỏng thì lần nào cũng hỏng, nên giữ nó lại là chặn cả partition. Phụ thuộc hỏng thì sẽ có lúc chạy lại, nên bỏ qua là mất thông báo.
+
+**Chưa có hàng đợi thư chết (dead-letter topic) ở chặng 1.** Message bị bỏ qua chỉ còn trong topic, ở đúng offset mà log nêu, cho tới khi hết hạn lưu. Topic riêng cho message hỏng vào ở chặng 3 ([0025](../../architecture/09-decisions/0025-transfer-rules-stage-1.md), điểm 12).
+
+**Nhóm mới đọc từ đầu topic** (`auto.offset.reset=earliest`). Mặc định của Kafka là đọc từ cuối: sự kiện phát trước khi nhóm chạy lần đầu sẽ mất mà không ai báo.
 
 ## Log không chứa khoá và nội dung
 
