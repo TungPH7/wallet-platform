@@ -81,7 +81,7 @@ Chỉ lệnh đã ghi mới giữ khoá. Khi mất kết nối đúng lúc commi
 
 Lỗi do mã của cổng và của service trả là `application/problem+json` (RFC 9457): `type`, `title`, `status`, `detail`, cộng trường riêng `code`. `title` và `detail` đổi theo `Accept-Language`; `code` thì ổn định, nên chương trình so `code`. Mã mới có thể xuất hiện, nên bên gọi cần một nhánh cho mã lạ.
 
-Ngoại lệ: yêu cầu sai tới mức máy chủ web của cổng từ chối thì nhận 400 hoặc 431 với thân rỗng, không có `code` ([API gateway](api-gateway.md#yêu-cầu-mà-máy-chủ-web-từ-chối)). Vì vậy bên gọi phải chịu được một lỗi không có thân.
+Ngoại lệ: yêu cầu sai tới mức máy chủ web của cổng từ chối thì nhận 400, 414 hoặc 431 với thân rỗng, không có `code` ([API gateway](api-gateway.md#yêu-cầu-mà-máy-chủ-web-từ-chối)). Vì vậy bên gọi phải chịu được một lỗi không có thân.
 
 Mã, mã trạng thái và câu chữ hai ngôn ngữ nằm trong một file: [error-codes.yaml](../../../contracts/errors/error-codes.yaml). Vài điểm của sổ cái, khi gọi thẳng tới nó:
 

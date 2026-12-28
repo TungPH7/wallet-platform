@@ -105,12 +105,13 @@ Yêu cầu sai tới mức máy chủ web (Reactor Netty) từ chối trước k
 
 | Yêu cầu | Trả lời |
 | --- | --- |
+| Đường dẫn quá dài, ví dụ 20 kB | 414 |
 | Header quá dài, ví dụ 20 kB | 431 |
 | `%zz` trong đường dẫn | 400 |
 | Cổng trong `Host` không phải số | 400 |
 | Có cả `Content-Length` và `Transfer-Encoding` | 400 |
 
-`requestThatTheWebServerRefusesHasNoBody` canh bốn dòng này.
+`requestThatTheWebServerRefusesHasNoBody` canh năm dòng này.
 
 ## Ít luồng, nhiều yêu cầu
 

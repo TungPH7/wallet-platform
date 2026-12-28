@@ -20,6 +20,7 @@ import java.util.Base64;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -211,6 +212,7 @@ class BackendCallTest {
   /** The web server refuses these before any code of the gateway runs, so there is no code. */
   @ParameterizedTest
   @CsvSource({
+    "414, /v1/wallets/LONG, X: y",
     "431, /v1/wallets/me, X: LONG",
     "400, /v1/wallets/%zz, X: y",
     "400, /v1/wallets/me, Host: HOST:x",
@@ -218,10 +220,11 @@ class BackendCallTest {
   })
   void requestThatTheWebServerRefusesHasNoBody(int status, String path, String line) {
     ledger.reset();
-    var special = line.replace("LONG", "y".repeat(20_000)).replace("HOST", host);
+    var tooLong = "y".repeat(20_000);
+    var special = line.replace("LONG", tooLong).replace("HOST", host);
     var answer =
         gateway.raw(
-            "POST " + path + " HTTP/1.1",
+            "POST " + path.replace("LONG", tooLong) + " HTTP/1.1",
             special.startsWith("Host") ? "X: y" : "Host: " + host,
             special,
             "Authorization: Bearer " + issuer.token(issuer.first),
@@ -276,13 +279,16 @@ class BackendCallTest {
 
   /** Asks a gateway whose ledger answers every connection with these bytes. */
   private static RunningGateway.Answer walletAnsweredWith(String bytes) throws IOException {
-    try (var server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
-        var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+    var reached = new AtomicBoolean();
+    // Closed in reverse order: the socket first, which ends an accept that nobody answers.
+    try (var threads = Executors.newVirtualThreadPerTaskExecutor();
+        var server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
       threads.submit(() -> {
         try (var socket = server.accept()) {
           // The whole request first: closing with unread bytes would reset the connection.
           var in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
           while (!in.readLine().isEmpty()) {}
+          reached.set(true);
           socket.getOutputStream().write(bytes.getBytes(StandardCharsets.US_ASCII));
           socket.shutdownOutput();
           in.read();
@@ -295,7 +301,10 @@ class BackendCallTest {
               "http://localhost:" + server.getLocalPort(),
               notification.address(),
               null)) {
-        return other.get(host, WALLET, bearer(issuer.token(issuer.first)));
+        var answer = other.get(host, WALLET, bearer(issuer.token(issuer.first)));
+        // Without a connection the gateway answers 503 too, but for another reason.
+        assertThat(reached).as("the backend got the request").isTrue();
+        return answer;
       }
     }
   }

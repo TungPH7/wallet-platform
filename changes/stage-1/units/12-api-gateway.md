@@ -12,6 +12,8 @@ title: "Đơn vị 12: cổng API"
   - `docs: record the pull request of stage 1 unit 12`: liên kết pull request và kết quả CI.
   - `fix: switch off websocket proxying in the api gateway`: vòng sửa 1.
   - `docs: record the fix round of stage 1 unit 12`: kết quả CI của vòng sửa.
+  - `test: end the gateway tests when the backend is not reached`: vòng sửa 2.
+  - `docs: record the second fix round of stage 1 unit 12`: kết quả CI của vòng sửa 2.
 
 ## Pull request
 
@@ -161,7 +163,7 @@ Trên commit `75b4b30`: `check` đạt sau 10 phút 13 giây, `gitleaks` đạt,
 Vòng soát độc lập trên commit `5905f1e` nêu ba lỗi phải sửa và vài lỗi nhỏ. Đã đổi:
 
 - **WebSocket bị tắt ở cổng.** Mặc định của thư viện tự trả 101 cho một yêu cầu WebSocket, hoặc 403 với thân rỗng khi `Origin` lạ, dù không service nào dùng nó.
-- **Trang 0016, REST API và API gateway nói đúng hiện trạng**: test nào kiểm việc so tenant, và yêu cầu nào nhận 400 hay 431 với thân rỗng.
+- **Trang 0016, REST API và API gateway nói đúng hiện trạng**: test nào kiểm việc so tenant, và yêu cầu nào nhận 400, 414 hay 431 với thân rỗng.
 - **`strategy: none` và việc tắt gọi lại nay có test.** Bản ghi này từng viết là không test được.
 - **Câu trả lời của service có header quá dài nay là 503 `UPSTREAM_UNAVAILABLE`**, trước là 500. Câu trả lời không phải HTTP hoặc có cỡ chunk hỏng vẫn là 500: thư viện báo nó bằng `IllegalArgumentException`, không phân biệt được với lỗi lập trình trong cổng.
 - **Trang API gateway nói thêm** rằng giới hạn 5 giây tính cả sự chậm của bên gọi.
@@ -197,9 +199,38 @@ thoát 0
 
 CI trên commit `aee0bd5`: `check` đạt (10 phút 8 giây), `gitleaks` và `pact-protobuf-spike` đạt, <https://github.com/TungPH7/wallet-platform/actions/runs/52241066758>.
 
+### Vòng sửa 2
+
+Vòng soát lại chấp nhận vòng sửa 1 và nêu hai lỗi nhỏ. Đã đổi:
+
+- **Thêm mã 414.** Đường dẫn dài 20 kB nhận 414 với thân rỗng; các trang trước đó chỉ nói 400 và 431. `requestThatTheWebServerRefusesHasNoBody` nay có cả yêu cầu này.
+- **Hai test có thể treo nay hỏng rồi dừng.** `answerWithTooLongHeadersIs503` và `answerThatIsNotHttpIs500` chờ mãi khi cổng không nối tới service giả. Nay socket đóng trước bộ chạy luồng, nên việc chờ kết thúc.
+- **Hai test đó kiểm thêm rằng service giả đã nhận yêu cầu.** Không nối được thì cổng cũng trả 503 `UPSTREAM_UNAVAILABLE`, nên `answerWithTooLongHeadersIs503` đạt dù chưa thử gì.
+
+Để thấy điều đó, route được trỏ tạm sang một cổng không ai nghe, rồi chạy `mvn -B -pl services/api-gateway test '-Dtest=BackendCallTest#answer*' -Dsurefire.timeout=120`. Giới hạn 120 giây chỉ nằm ở dòng lệnh, để cắt lần chạy bị treo.
+
+| Mã của test | Kết quả khi cổng không nối được |
+| --- | --- |
+| Trước khi sửa | Treo, bị cắt sau 120 giây: `There was a timeout in the fork` |
+| Chỉ đổi thứ tự đóng | Dừng sau 35 giây: 3 lần chạy, 2 hỏng, 1 đạt sai |
+| Đổi thứ tự và kiểm yêu cầu đã tới | Dừng sau 35 giây: 3 lần chạy, 3 hỏng |
+
+Trỏ route về đúng chỗ:
+
+```text
+$ mise exec -- mvn -B -pl services/api-gateway -am clean verify
+api-gateway: Tests run: 71, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+$ bash scripts/check.sh
+== all checks passed
+thoát 0
+```
+
+CI của vòng sửa 2: chưa chạy.
+
 ### Chưa có
 
-- Yêu cầu sai tới mức máy chủ web từ chối trước khi mã của cổng chạy thì nhận 400, hoặc 431 khi header quá dài, với thân rỗng.
+- Yêu cầu sai tới mức máy chủ web từ chối trước khi mã của cổng chạy thì nhận câu trả lời có thân rỗng: 414 khi đường dẫn quá dài, 431 khi header quá dài, còn lại là 400.
 - Giới hạn tần suất và ngắt mạch: không thuộc chặng 1.
 
 ## Docs touched

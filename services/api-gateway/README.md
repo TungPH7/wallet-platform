@@ -13,7 +13,7 @@ Cổng API: lối vào duy nhất của các service. Tìm tenant từ tên mi�
 | So tenant của token với tenant của tên miền | `TenantIssuerFilter` | 403 `TENANT_MISMATCH` |
 | Gọi service, giữ nguyên `Authorization` và `Host` | `BackendCall` và route trong `application.yaml` | 504 `UPSTREAM_TIMEOUT`, 503 `UPSTREAM_UNAVAILABLE` |
 
-`SecurityConfiguration` xếp ba bước đầu theo thứ tự. `Problems` viết câu trả lời lỗi của cổng, `GatewayErrorCode` liệt kê các mã. Riêng yêu cầu mà máy chủ web từ chối trước khi mã của cổng chạy thì [nhận 400 hoặc 431 với thân rỗng](../../docs/topics/architecture/api-gateway.md#yêu-cầu-mà-máy-chủ-web-từ-chối). Lỗi do service phía sau trả thì đi qua nguyên vẹn.
+`SecurityConfiguration` xếp ba bước đầu theo thứ tự. `Problems` viết câu trả lời lỗi của cổng, `GatewayErrorCode` liệt kê các mã. Riêng yêu cầu mà máy chủ web từ chối trước khi mã của cổng chạy thì [nhận 400, 414 hoặc 431 với thân rỗng](../../docs/topics/architecture/api-gateway.md#yêu-cầu-mà-máy-chủ-web-từ-chối). Lỗi do service phía sau trả thì đi qua nguyên vẹn.
 
 Cổng không giới hạn tần suất, không ngắt mạch và không gọi lại service. Giải thích từng lựa chọn: trang [API gateway](../../docs/topics/architecture/api-gateway.md). Luật của token: [0031](../../docs/architecture/09-decisions/0031-access-token-checks.md).
 
