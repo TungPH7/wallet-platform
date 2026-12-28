@@ -95,7 +95,7 @@ Việc chạy lại đã có trong nhiều lần CI xanh trước đó, chỉ l�
 | C. Thêm goal `compile` và `jar` vào trước `install` | Không thử: che lỗi, còn task và test vẫn chạy hai lần | |
 | D. Chờ Nx sửa | Kiểm tra bắt buộc tiếp tục hỏng ngẫu nhiên | |
 
-B là đường lui nếu A không giữ được.
+Trên CI, ba lần chạy `check` với phương án A đều có một lượt và không mất kết quả; job mất 456 đến 576 giây, so với 604 đến 800 giây ở năm lần xanh ngay trước đó. B là đường lui nếu A không giữ được.
 
 **Test không được thấy giới hạn này.** `JDK_JAVA_OPTIONS` được mọi tiến trình `java` con thừa kế, và test đồng thời của ledger trên một bộ xử lý sẽ yếu đi mà không ai biết. Surefire là plugin duy nhất mở tiến trình `java` riêng trong các bước này; POM cha giấu biến bằng `excludedEnvironmentVariables`. Plugin mới có mở `java` riêng (ví dụ Failsafe) thì phải giấu biến như vậy.
 
