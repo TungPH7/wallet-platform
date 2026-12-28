@@ -226,7 +226,7 @@ $ bash scripts/check.sh
 thoát 0
 ```
 
-CI của vòng sửa 2: chưa chạy.
+CI trên commit `25229fa`: `check` đạt (12 phút 8 giây), `gitleaks` và `pact-protobuf-spike` đạt, <https://github.com/TungPH7/wallet-platform/actions/runs/52246903296>.
 
 ### Chưa có
 
