@@ -13,6 +13,7 @@ title: "Đơn vị 11: schema registry và chế độ tương thích"
   - `test: show that the registry compares with every earlier version`: vòng sửa sau soát.
   - Merge `main` ở `ee37ee5` (đơn vị 11a) vào nhánh.
   - `docs: record the merge of unit 11a into stage 1 unit 11`: bản ghi này.
+  - `docs: record the ci run of stage 1 unit 11`: kết quả CI sau khi merge `main`.
 
 ## Pull request
 
@@ -244,6 +245,15 @@ Kiểm phần của đơn vị này với cách xử lý đó:
 - Test và hàm hỗ trợ mới không mở tiến trình `java` nào trên máy. Registry và `register-schemas.sh` chạy trong container, không nhận biến môi trường của máy.
 - `services/wallet-ledger/project.json` giữ `"..."`, nên `JDK_JAVA_OPTIONS` vẫn là đầu vào của các target của sổ cái.
 - Lần chạy `check.sh` ở trên chạy cả 369 test của sổ cái, không lấy từ cache, và có 0 dòng `Picked up JDK_JAVA_OPTIONS`.
+
+Sau khi merge `main`, trên `9ef318b` (lần chạy 52217399520): `check` và `gitleaks` xanh. Đọc từ log đầy đủ của job `check`:
+
+| Bước | Lượt | Kết quả mất | `Picked up JDK_JAVA_OPTIONS` | Test của sổ cái |
+| --- | --- | --- | --- | --- |
+| `nx` | 1 (118 task Maven) | 0 | 0 | 369 qua, 0 hỏng, 0 lỗi, 0 bỏ qua |
+| `coverage` | 1 (2 task) | 0 | 0 | không chạy test |
+
+Commit sau đó chỉ sửa bản ghi này.
 
 ## Docs touched
 
