@@ -1,0 +1,5 @@
+# Only the built program and its dependencies go to the image build.
+*
+!package.json
+!dist
+!image/node_modules

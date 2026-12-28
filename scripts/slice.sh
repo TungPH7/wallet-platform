@@ -105,19 +105,43 @@ infra_services() (
 # Builds what the Dockerfiles copy: a service of services.yaml is the directory services/<name>, and its
 # build file says which tool builds it.
 build_services() {
-  local names name modules=()
+  local names name modules=() packages=()
   names="$(mise exec -- yq '.services | keys | .[]' "$SERVICES_FILE")" || fail "could not read $SERVICES_FILE"
   while IFS= read -r name; do
     name="${name%$'\r'}"
     if [ -f "services/$name/pom.xml" ]; then
       modules+=("services/$name")
+    elif [ -f "services/$name/package.json" ]; then
+      packages+=("$name")
     else
-      fail "do not know how to build \"$name\" of $SERVICES_FILE: there is no services/$name/pom.xml"
+      fail "do not know how to build \"$name\" of $SERVICES_FILE: there is no pom.xml and no package.json in services/$name"
     fi
   done <<<"$names"
-  printf 'slice.sh: building %s\n' "${modules[*]}"
-  (IFS=, && mise exec -- mvn --batch-mode --quiet --projects "${modules[*]}" --also-make -DskipTests package) ||
-    fail 'the build of the services failed; nothing was started'
+  if [ "${#modules[@]}" -gt 0 ]; then
+    printf 'slice.sh: building %s\n' "${modules[*]}"
+    (IFS=, && mise exec -- mvn --batch-mode --quiet --projects "${modules[*]}" --also-make -DskipTests package) ||
+      fail 'the build of the services failed; nothing was started'
+  fi
+  for name in "${packages[@]}"; do
+    printf 'slice.sh: building services/%s\n' "$name"
+    build_package "$name" || fail 'the build of the services failed; nothing was started'
+  done
+}
+
+# build_package <name>: compiles the workspace package services/<name> and the packages it uses (that is what the
+# three dots mean), then puts its production dependencies into services/<name>/image, in the versions of
+# pnpm-lock.yaml. pnpm wants that directory empty. Two settings are for this command only: hoisted makes plain
+# files, which a Dockerfile can copy, instead of links; injecting the workspace packages is what makes pnpm follow the
+# lock file here (decision 0033). Install scripts do not run: the Dockerfile fetches native binaries for its own system.
+# `pnpm deploy` also notes for the whole workspace that only production dependencies are wanted, and the next pnpm
+# command would act on that; the install after it sets this right, and the one before it does after an interrupted run.
+build_package() {
+  mise exec -- pnpm install --frozen-lockfile &&
+    mise exec -- pnpm --filter "./services/$1..." run build &&
+    rm -rf "services/$1/image" &&
+    mise exec -- pnpm --config.node-linker=hoisted --config.inject-workspace-packages=true \
+      --filter "./services/$1" deploy --prod --ignore-scripts "services/$1/image" &&
+    mise exec -- pnpm install --frozen-lockfile
 }
 
 # Passwords are set in the data when it is first created. New ones would not open old data.

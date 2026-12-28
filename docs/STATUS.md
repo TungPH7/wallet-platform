@@ -10,8 +10,8 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 
 | Trạng thái xây | Số trang |
 | --- | --- |
-| `planned` | 108 |
-| `in-progress` | 14 |
+| `planned` | 105 |
+| `in-progress` | 17 |
 | `done` | 0 |
 
 | Trạng thái học | Số trang |
@@ -63,15 +63,15 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `integration-testing` | [Integration test](topics/testing/integration-testing.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `java-spring-boot` | [Java và Spring Boot](topics/backend-java/java-spring-boot.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `kafka` | [Apache Kafka](topics/messaging/kafka.md) | `core` | `in-progress` | `not-started` | chưa ôn |
-| `kafkajs` | [KafkaJS](topics/backend-polyglot/kafkajs.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `kafkajs` | [KafkaJS](topics/backend-polyglot/kafkajs.md) | `reference` | `in-progress` | `not-started` | chưa ôn |
 | `keycloak` | [Keycloak](topics/identity-security/keycloak.md) | `core` | `in-progress` | `not-started` | chưa ôn |
 | `kubernetes` | [Kubernetes (K8s)](topics/platform/kubernetes.md) | `core` | `planned` | `not-started` | chưa ôn |
 | `linux-server` | [Linux server](topics/platform/linux-server.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `log-shipping-alloy` | [Đẩy log bằng Grafana Alloy (thay Promtail)](topics/observability/log-shipping-alloy.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `loki` | [Loki](topics/observability/loki.md) | `core` | `planned` | `not-started` | chưa ôn |
-| `mongodb` | [MongoDB](topics/data/mongodb.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `mongodb` | [MongoDB](topics/data/mongodb.md) | `reference` | `in-progress` | `not-started` | chưa ôn |
 | `multi-tenant` | [Multi-tenant (đa tenant)](topics/architecture/multi-tenant.md) | `core` | `in-progress` | `not-started` | chưa ôn |
-| `nestjs` | [NestJS](topics/backend-polyglot/nestjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
+| `nestjs` | [NestJS](topics/backend-polyglot/nestjs.md) | `reference` | `in-progress` | `not-started` | chưa ôn |
 | `nextjs` | [Next.js](topics/frontend/nextjs.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `nginx` | [Nginx](topics/platform/nginx.md) | `reference` | `planned` | `not-started` | chưa ôn |
 | `oauth2-oidc` | [OAuth 2.0 và OpenID Connect](topics/identity-security/oauth2-oidc.md) | `core` | `in-progress` | `not-started` | chưa ôn |
@@ -191,7 +191,7 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | `interbank-transfer` | [Chuyển tiền liên ngân hàng](features/interbank-transfer/) | 3 | `planned` | `payment-orchestration`, `bank-connector`, `wallet-ledger` | `interbank-transfer-napas`, `saga`, `event-sourcing-cqrs`, `axon-framework`, `grpc`, `tcp`, `circuit-breaker-retry-timeout` |
 | `internal-transfer` | [Chuyển tiền nội bộ](features/internal-transfer/) | 1 | `planned` | `api-gateway`, `wallet-ledger`, `notification` | `rest-api`, `api-gateway`, `keycloak`, `acid-transactions`, `kafka`, `event-driven-design` |
 | `lending` | [Cho vay](features/lending/) | 7 | `planned` | `lending` | `digital-lending`, `java-spring-boot`, `oracle`, `acid-transactions` |
-| `notifications` | [Thông báo](features/notifications/) | 1 | `planned` | `notification` | `push-notification`, `nestjs`, `kafkajs`, `rabbitmq`, `mongodb`, `aws-ses` |
+| `notifications` | [Thông báo](features/notifications/) | 1 | `in-progress` | `notification` | `push-notification`, `nestjs`, `kafkajs`, `rabbitmq`, `mongodb`, `aws-ses` |
 | `open-api` | [API mở cho bên thứ ba](features/open-api/) | 7 | `planned` | `api-gateway` | `open-banking`, `rest-api`, `api-gateway`, `oauth2-oidc`, `apisix` |
 | `qr-payment` | [Thanh toán QR cho merchant](features/qr-payment/) | 6 | `planned` | `payment-orchestration`, `tenant-admin` | `qr-payment`, `payment-platform`, `saga`, `axon-framework`, `dotnet` |
 | `reconciliation` | [Đối soát cuối ngày và báo cáo](features/reconciliation/) | 3 | `planned` | `tenant-admin`, `payment-orchestration` | `payment-platform`, `interbank-transfer-napas`, `event-sourcing-cqrs`, `eventual-consistency`, `kafka` |

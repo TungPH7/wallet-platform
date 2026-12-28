@@ -71,6 +71,7 @@ put test-fixtures/two-tenants/sample-data.yaml "tenants:
 put deploy/versions.env '# comment
 PLAIN_IMAGE=storedb:1.2@sha256:00ff
 NESTED_IMAGE=registry.test:5000/team/broker:3@sha256:00ff
+RUNTIME_IMAGE=node:1.2-slim@sha256:00ff
 SOME_PORT=1234'
 put services/ledger/src/main/java/App.java 'class App {}'
 put services/web/package.json '{}'
@@ -135,6 +136,67 @@ image name with other characters for its dots: "registryXtest:5000/team/broker:3
 CASES
 cp "$repo/$APP" "$repo/$WEB"
 expect_pass 'texts that only look like a value'
+
+# The image named node shares its name with the prefix of the modules that are built into Node. A quoted
+# specifier of such a module is no image; every other text after "node:" is one.
+new_repo
+cat >"$repo/$WEB" <<'CASES'
+import { readFileSync } from 'node:fs';
+import { readFile } from "node:fs/promises";
+import test from 'node:test';
+const path = require('node:path');
+const os = await import("node:os");
+import { a } from 'node:fs'; import { b } from "node:url";
+CASES
+expect_pass 'modules that are built into Node'
+
+new_repo
+: >"$repo/$WEB"
+names=()
+while IFS='|' read -r name text; do
+  names+=("$name")
+  printf '%s\n' "$text" >>"$repo/$WEB"
+done <<'CASES'
+node with a version|'node:24'
+node with a version and a variant|'node:24.1.0-slim'
+node with a named tag|'node:lts'
+node with a tag from a variable|`node:${tag}`
+node with a tag from a format|'node:%s'
+node with a digest|'node@sha256:12'
+node with a word that is no built-in module|'node:nosuchmodule'
+a built-in module that only starts the word|'node:fsx'
+a built-in module that only starts a tag with a hyphen|'node:test-image'
+a built-in module with a digest|'node:test@sha256:12'
+a built-in module with a subpath that does not exist|'node:fs/nosuchpath'
+a built-in module without quotes|FROM node:test
+a built-in module between two kinds of quotes|'node:fs"
+a built-in module in a longer string|'docker run node:test'
+node behind a registry|'docker.io/library/node:fs'
+an import and an image on one line|import 'node:fs'; const image = 'node:24';
+an image and an import on one line|const image = 'node:24'; import 'node:fs';
+an import and another image on one line|import 'node:fs'; const image = 'storedb:9';
+another image with the name of a built-in module|'storedb:fs'
+CASES
+check || true
+for i in "${!names[@]}"; do
+  grep -qF -- "$WEB:$((i + 1)):" "$work/output" || fail "not found: ${names[$i]}"
+done
+
+# The list of built-in modules comes from Node. Without it the check cannot tell the two apart.
+new_repo
+put "$WEB" "import { readFileSync } from 'node:fs';"
+real_mise="$(command -v mise)"
+mkdir -p "$work/bin"
+cat >"$work/bin/mise" <<'FAKE'
+#!/usr/bin/env bash
+if [ "$3" = node ]; then exit "$FAKE_NODE_EXIT"; fi
+exec "$REAL_MISE" "$@"
+FAKE
+chmod +x "$work/bin/mise"
+for code in 0 1; do
+  REAL_MISE="$real_mise" FAKE_NODE_EXIT="$code" PATH="$work/bin:$PATH" \
+    expect_refusal "no list of built-in modules, node exits $code" 'built-in modules'
+done
 
 # Where the check looks. Values of tenants: production code only. Images: tests as well.
 new_repo

@@ -107,6 +107,16 @@ else
   bash scripts/nx-maven.sh run-many -t coverage --excludeTaskDependencies
 fi
 
+# The same for TypeScript: the Nx step has run the tests and left their coverage in .vitest/ of each package; the
+# target compares it with the thresholds and fails when there is none (decision 0028). No Maven task is involved.
+if [ -n "${NX_BASE:-}" ]; then
+  step "coverage: typescript (affected since ${NX_BASE})"
+  mise exec -- pnpm nx affected -t coverage-check --excludeTaskDependencies --output-style=static --base="$NX_BASE" --head="${NX_HEAD:-HEAD}"
+else
+  step "coverage: typescript"
+  mise exec -- pnpm nx run-many -t coverage-check --excludeTaskDependencies --output-style=static
+fi
+
 step "source: no hard-coded tenant or image"
 bash scripts/check-no-hardcoded-values.sh
 

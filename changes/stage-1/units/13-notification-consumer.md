@@ -1,0 +1,259 @@
+---
+title: "Đơn vị 13: service thông báo, nghe sự kiện và lưu"
+---
+
+## Unit
+
+- Số và tên: 13, service thông báo: nghe sự kiện và lưu.
+- Task trong kế hoạch: `changes/stage-1/plan.md`, Task 13.
+- Nhánh: `stage-1/13-notification-consumer`, tạo từ `main` ở commit `744120a` (merge của pull request #34).
+- Commit:
+  - `feat: add notification service consuming transfer events`: toàn bộ thay đổi và bản ghi này.
+  - `docs: record the pull request of stage 1 unit 13`: liên kết pull request và kết quả CI.
+
+## Pull request
+
+Chưa có.
+
+## What changed and why
+
+Chuyển tiền xong thì người nhận có một thông báo trong MongoDB. Đây là service TypeScript đầu tiên của dự án, `services/notification`, và là bên nghe Kafka đầu tiên.
+
+- **Bên nghe** đọc `wallet.transfer-completed.v1`, giải mã bằng lược đồ lấy từ registry, lưu thông báo, rồi mới commit offset. `_id` là `event_id`, nên sự kiện tới hai lần vẫn chỉ thành một thông báo.
+- **Message hỏng thì bỏ qua và đếm; phụ thuộc hỏng thì thử lại**, hết số lần thì tiến trình thoát với mã 1 mà không commit.
+- **MongoDB** có tài khoản riêng cho service, `notification_app`, chỉ có quyền trên database `notification`.
+- **Lát** có thêm container `notification`; `slice.sh up --all` nay dựng được cả service viết bằng Node.
+- **`check.sh`** có thêm bước `coverage: typescript`; `check-nx-projects.sh` đòi mọi gói có `src/` phải vào cổng này.
+
+Lựa chọn client Kafka: [0033](../../../docs/architecture/09-decisions/0033-node-kafka-client.md). Phần TypeScript của [0028](../../../docs/architecture/09-decisions/0028-test-coverage-gate.md) được viết lại theo cách đã chạy. Cả hai trang vẫn là `proposed`.
+
+### Chủ dự án nên xem trước
+
+1. **Dự án không dùng `kafkajs`, dù yêu cầu gốc nêu nó.** Không có bản phát hành nào từ tháng 2 năm 2023. Client của Confluent là module native: lúc cài và lúc dựng image, nó tải một file nhị phân từ GitHub, và script của gói không kiểm mã băm.
+2. **MongoDB ngừng lâu thì `notification` khởi động lại liên tục.** Đó là hành vi đã định (0025 điểm 12): không thông báo nào mất, nhưng log và trạng thái container sẽ ồn.
+3. **Message bị bỏ qua chỉ còn dấu vết trong log và metric.** Chưa có topic cho message hỏng ở chặng 1.
+4. **Một kiểm tra đang có nhận thêm một ngoại lệ**, theo quyết định của phiên điều phối ở mục dưới.
+
+### Quyết định của phiên điều phối
+
+**`scripts/check-no-hardcoded-values.sh` không báo `'node:<module có sẵn>'`.**
+
+- **Quyết gì:** `node:` theo sau bởi đúng tên một module có sẵn của Node, trong nháy đơn hoặc nháy kép, là lệnh nạp module. Ngoại lệ chỉ cho image tên `node`. Mọi chữ khác sau `node:` vẫn bị báo.
+- **Vì sao:** kế hoạch định sẵn biến `NODE_BASE_IMAGE`, và image chính thức tên là `node`. Mọi dòng bị báo đều là lệnh nạp module, phần lớn ở file đã có từ trước; không có image nào viết cứng. Cách còn lại là ghi image thành `docker.io/library/node`, nhưng khi đó một `node:24` thật trong mã sẽ không bị thấy.
+- **Cái giá nếu sai:** image viết là `node:<tên module có sẵn>` lọt qua. Image chính thức hiện không có nhãn nào như vậy.
+- **Danh sách module** lấy từ Node mà `mise.toml` ghim. Node đó có trên mọi máy chạy kiểm tra, cả Git Bash lẫn CI, còn danh sách chép vào script sẽ cũ đi khi đổi phiên bản. Không đọc được danh sách thì script thoát 2.
+
+### Lựa chọn khi làm
+
+- **Hai điều kiện nội dung ngoài kế hoạch:** `amount` nhỏ hơn 1 và thiếu `occurred_at` cũng bị coi là message hỏng. Không có `occurred_at` thì không có `createdAt`.
+- **Driver MongoDB 8 bỏ tác dụng của `timeoutMS`.** Mỗi thao tác có giới hạn cho từng chặng, và một giới hạn cho tổng, đều bằng `NOTIFICATION_MONGO_TIMEOUT_MS`.
+- **Kho dữ liệu gọi `connect()` trước mỗi thao tác.** Test tìm ra: nếu MongoDB không có mặt ở lệnh đầu tiên, driver báo `Topology is closed` mãi, kể cả khi MongoDB đã chạy lại.
+- **`GET /health/live` không phụ thuộc thứ gì.** Service khởi động được khi thiếu cả Kafka lẫn MongoDB, và tự nối sau.
+- **Rời nhóm khi dừng có giới hạn**, `NOTIFICATION_SHUTDOWN_TIMEOUT_MS`. Khi không có Kafka, client mất hơn một phút để dừng ở lần thử đầu.
+- **Kết nối HTTP nhàn rỗi được giữ 30 giây**, dài hơn 3 giây của cổng API. Đặt ở `NOTIFICATION_HTTP_KEEP_ALIVE_MS`.
+- **Chỉ mục cho danh sách thông báo** được tạo cùng script tạo tài khoản, để Task 14 dùng.
+- **`strictBuiltinIteratorReturn: false`** trong `tsconfig.json` của service: kiểu của `lru-cache` 10, do client registry kéo vào, không biên dịch được với tuỳ chọn này.
+
+## Evidence
+
+### Test của service
+
+```text
+$ bash scripts/nx-maven.sh run-many -t lint typecheck test -p notification      # thoát 0
+ Test Files  6 passed (6)
+      Tests  50 passed (50)
+```
+
+29 test không cần container. 21 test còn lại chạy với Kafka, schema registry và MongoDB thật:
+
+- `storesNotificationForRecipient_IT05`
+- `duplicateEventIsStoredOnce`
+- `offsetIsCommittedOnlyAfterStore`
+- `consumerStopsWithoutCommitWhenRetriesAreExhausted`
+- `eventsPublishedWhileStoppedArriveAfterRestart_IT22`
+- `newConsumerGroupStartsFromEarliest_IT22`
+- `slowMongoWriteTimesOutAndCountsAsFailedAttempt`
+- `slowSchemaRegistryIsRetriedNotSkipped`
+- `malformedMessageDoesNotBlockThePartition: no frame`
+- `malformedMessageDoesNotBlockThePartition: an empty value`
+- `malformedMessageDoesNotBlockThePartition: a schema id that the registry does not have`
+- `requiredIdsMustBeNonEmpty`
+- `amountIsStoredAsInt64`
+- `amountAboveSafeIntegerIsTreatedAsMalformed`
+- `senderGetsNoNotification`
+- `notificationKeepsTenantOfEvent`
+- `createdAtIsOccurredAtOfTheEvent`
+- `skippedMetricStartsAtZero`
+- `appUserCannotReachOtherDatabases`
+- `healthEndpointsReportReadiness`
+- `answersWhileKafkaIsMissing`
+
+Độ phủ: 97,59% dòng, 93,65% nhánh. `main.ts` tính là 0% dòng vì nó chỉ chạy trong tiến trình con.
+
+### Test có bắt được lỗi không
+
+Mỗi dòng là một lần sửa sai mã, chạy lại test canh chỗ đó, rồi hoàn nguyên. Cả chín lần test đều hỏng.
+
+| Sửa sai | Test hỏng |
+| --- | --- |
+| Nhóm mới đọc từ cuối topic | `newConsumerGroupStartsFromEarliest_IT22` |
+| Commit trước khi lưu | `offsetIsCommittedOnlyAfterStore`, `slowMongoWriteTimesOutAndCountsAsFailedAttempt` |
+| Lưu `amount` bằng kiểu số mặc định của driver | `amountIsStoredAsInt64` |
+| Coi registry không trả lời là message hỏng | `slowSchemaRegistryIsRetriedNotSkipped` |
+| Danh sách không lọc theo tenant | `notificationKeepsTenantOfEvent` |
+| Để driver tự nối | `offsetIsCommittedOnlyAfterStore` |
+| `ready` không kiểm MongoDB | `healthEndpointsReportReadiness` |
+| `ready` không kiểm nhóm bên nghe | `answersWhileKafkaIsMissing` |
+| Không cộng 0 lúc khởi động | `skippedMetricStartsAtZero` |
+
+### Bước độ phủ chặn được
+
+Thêm tạm `src/untested.ts`, một hàm có 40 nhánh và không có test, rồi chạy `bash scripts/check.sh`: thoát 1 ở bước `coverage: typescript`, sau khi mọi bước trước đó đạt. Lý do trong log của target:
+
+```text
+All files          |   67.63 |    41.25 |   91.22 |   65.32 |
+  untested.ts      |       0 |        0 |       0 |       0 | 2-123
+ERROR: Coverage for lines (65.32%) does not meet global threshold (85%)
+ERROR: Coverage for branches (41.25%) does not meet global threshold (80%)
+```
+
+Lần chạy đó không in hai dòng `ERROR` ra màn hình, nên bước này sau đó có thêm `--output-style=static`. Bỏ file đi thì `coverage-check` thoát 0.
+
+Hai lần thử nữa: xoá số đo thì `coverage-check` thoát 1 với `ENOENT ... .vitest/blob`; bỏ script `coverage-check` khỏi `package.json` thì `check-nx-projects.sh` thoát 1:
+
+```text
+check-nx-projects: Nx has no project "notification" with the target "coverage-check" (it has src/; copy the script from another package.json, see decision 0028)
+```
+
+### Ngoại lệ của kiểm tra giá trị viết cứng
+
+Các trường hợp mới trong `scripts/test/check-no-hardcoded-values.test.sh` viết trước. Với script chưa sửa, hai loại hỏng: lệnh nạp module bị báo nhầm, và script không từ chối khi thiếu danh sách module. Các trường hợp phải bị báo (`node:24`, `node:lts`, `node:${tag}`, `node:%s`, `node@sha256:...`, `node:fsx`, `node:test-image`, một image nằm cùng dòng với lệnh nạp module, ...) đạt cả trước lẫn sau. Sau khi sửa:
+
+```text
+$ bash scripts/test/check-no-hardcoded-values.test.sh
+check-no-hardcoded-values.test.sh: ok
+```
+
+Trên mã thật, thêm tạm một dòng vào `services/notification/src/application.ts`, file cũng có `import ... from 'node:http'`:
+
+```text
+$ bash scripts/check-no-hardcoded-values.sh     # thoát 1
+A container image named in the code; read it from deploy/versions.env:
+services/notification/src/application.ts:27:const image = 'node:24-slim';
+```
+
+Bỏ dòng đó đi:
+
+```text
+$ bash scripts/check-no-hardcoded-values.sh     # thoát 0
+check-no-hardcoded-values: ok, 16 values and 9 images not found in the code
+```
+
+### Trên lát
+
+Lần chạy trên image cuối cùng, dựng lại từ đầu.
+
+```text
+$ bash scripts/slice.sh down --volumes
+$ bash scripts/slice.sh up --all        # thoát 0
+notification     running    healthy
+wallet-ledger    running    healthy
+api-gateway      running    healthy
+```
+
+Các container khác của lát cũng khoẻ hoặc đã xong. Nhóm bên nghe giữ cả ba partition (bỏ cột `CONSUMER-ID`, `HOST`):
+
+```text
+$ docker exec wallet-platform-kafka-1 bash -c "/opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group notification"
+GROUP         TOPIC                         PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
+notification  wallet.transfer-completed.v1  0          1               1               0
+notification  wallet.transfer-completed.v1  1          -               0               -
+notification  wallet.transfer-completed.v1  2          -               0               -
+```
+
+### Proof IT-05
+
+Người dùng mẫu `an` đăng nhập qua Keycloak (authorization code với PKCE) rồi chuyển 1000 đồng qua cổng API cho ví của `binh`:
+
+```text
+POST /v1/transfers 201 {"transferId":"2aa4cb7c-...","amount":1000,"currency":"VND","fromWalletNumber":"0000000001","toWalletNumber":"0000000002","createdAt":"2026-12-28T09:24:52.320016Z"}
+```
+
+MongoDB có đúng một tài liệu, cho `binh`, với `createdAt` là lúc lệnh chuyển được ghi:
+
+```text
+{
+  _id: '747b1aab-1c50-4c1c-b872-9a1ef06cfebd',
+  tenantId: 'alpha',
+  recipientSubject: '9c2d5e7f-8a10-4b6e-b3f4-6e1a2c8d9b02',
+  type: 'TRANSFER_RECEIVED',
+  currency: 'VND',
+  fromWalletNumber: '0000000001',
+  createdAt: ISODate('2026-12-28T09:24:52.320Z'),
+  amount: Long('1000')
+}
+```
+
+Kết quả: đạt
+
+### Proof IT-22
+
+Dừng container MongoDB, chuyển tiền thêm một lần, chờ, rồi bật lại MongoDB:
+
+```text
+attempt 5 of 5 failed (topic wallet.transfer-completed.v1, partition 0, offset 1): Socket 'connect' timed out after 1999ms (connectTimeoutMS: 2000)
+giving up without committing the offset (topic wallet.transfer-completed.v1, partition 0, offset 1)
+```
+
+Docker bật lại container hai lần trong lúc MongoDB ngừng (`RestartCount` từ 0 lên 2). Sau khi MongoDB chạy lại, sự kiện được lưu đúng một lần: collection có hai tài liệu cho hai lệnh chuyển, `CURRENT-OFFSET` là 2, `LAG` là 0. Phần bên nghe bị dừng rồi bật lại, và phần nhóm mới, do hai test `_IT22` kiểm.
+
+Kết quả: đạt
+
+### Chính sách khởi động lại và bộ nhớ
+
+```text
+$ docker inspect -f 'user={{.Config.User}} health={{.State.Health.Status}} restart={{.HostConfig.RestartPolicy.Name}} retries={{.HostConfig.RestartPolicy.MaximumRetryCount}} restarts={{.RestartCount}}' wallet-platform-notification-1
+user=10001:10001 health=healthy restart=on-failure retries=0 restarts=0
+```
+
+`docker stop` kết thúc trong dưới 1 giây với mã 0, và container ở lại trạng thái dừng. Mức dùng bộ nhớ khi nghỉ: khoảng 78 MiB, so với giới hạn 256 MiB của container. Trong image có module native cho Linux, và nó chạy với glibc của image; `image/node_modules` lấy từ máy dựng không có file nhị phân nào.
+
+### MongoDB trên CI
+
+[Production notes của MongoDB](https://www.mongodb.com/docs/manual/administration/production-notes/) (đọc ngày 2026-12-28): `mongod` 9.0 tự thoát trên kernel 6.19 tới 7.0.13; trên kernel Ubuntu mang tên dạng `7.0.0-XX-generic`, 9.0.0 tới 9.0.3 tự thoát, từ 9.0.4 thì chạy được. Bản đang ghim là 9.0.9. Log CI ghi image `ubuntu-26.04`, phiên bản `20261214.36.1`; [README của image đó](https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md) ghi kernel `7.0.0-1024-azure`. Chưa chạy trên CI, nên chưa xác nhận MongoDB bật được ở đó.
+
+### `check.sh`
+
+```text
+$ bash scripts/check.sh     # thoát 0
+== all checks passed
+```
+
+Lần chạy trước đó thoát 1 ở bước cuối, `source: no hard-coded tenant or image`, vì các lệnh nạp module ở trên; đó là lý do có quyết định của phiên điều phối.
+
+## Docs touched
+
+- `docs/architecture/09-decisions/0033-node-kafka-client.md`: trang mới.
+- `docs/architecture/09-decisions/0028-test-coverage-gate.md`: phần TypeScript. `0020-...`: bên nghe đã xây.
+- `docs/topics/backend-polyglot/nestjs.md`, `docs/topics/backend-polyglot/kafkajs.md`, `docs/topics/data/mongodb.md`: nội dung đầu tiên.
+- `docs/topics/messaging/kafka.md`: mục "Bên nghe". `docs/topics/testing/integration-testing.md`: test bằng TypeScript, mã thoát của tiến trình. `docs/topics/distributed-systems/eventual-consistency.md`: chặng cuối đã có.
+- `docs/how-to/run-the-slice.md`, `docs/how-to/run-checks.md`, `CLAUDE.md`, `services/notification/README.md`.
+- `docs/features/notifications/`: trạng thái `in-progress`.
+- `docs/STATUS.md` và mục lục trang quyết định: sinh lại.
+
+## Self-check questions
+
+1. Bên nghe lưu xong rồi chết trước khi commit. Kể tiếp chuyện xảy ra, và chỗ nào giữ cho chỉ có một thông báo?
+2. Schema registry trả 404 và schema registry không trả lời: vì sao một bên bị bỏ qua, một bên được thử lại?
+3. Vì sao tiến trình phải thoát khi hết số lần thử, thay vì bỏ qua message hay chờ mãi?
+4. Metric được cộng 0 lúc khởi động. Cảnh báo nào sẽ sai nếu không làm vậy?
+5. MongoDB trả lỗi hết giờ cho một lần ghi. Thông báo đã được lưu hay chưa?
+6. Vì sao số tiền phải so ở kiểu `bigint` trước khi đổi sang `number`?
+
+## Owner result
+
+Chưa có.
+
+## Review hours
+
+Chưa có.

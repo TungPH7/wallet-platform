@@ -58,9 +58,17 @@ Tính mọi module Java có mã viết tay trong `src/main`. Không tính `contr
 - **Không gắn `check` vào pha `verify`:** test của `wallet-ledger` cần `install` của `platform-support`, tức cả `verify`. Độ phủ thiếu ở thư viện sẽ hỏng ở bước test, không phải bước độ phủ.
 - **Module mới** chép target `coverage` từ `project.json` của `wallet-ledger`. Quên target thì `check-nx-projects.sh` hỏng.
 
-### TypeScript (Task 13 áp)
+### TypeScript
 
-`@vitest/coverage-v8`, nhà cung cấp mặc định của Vitest, cùng phiên bản với `vitest`. Đặt `coverage.thresholds.lines` và `coverage.thresholds.branches` bằng hai số ở trên. Phải đặt cả `coverage.include`: không có nó, Vitest chỉ tính file được nạp khi chạy test, nên một file không có test nào không kéo số xuống.
+`@vitest/coverage-v8`, nhà cung cấp mặc định của Vitest, cùng phiên bản với `vitest`. Hai ngưỡng như của Java: 85% dòng, 80% nhánh.
+
+- **Phạm vi:** mọi gói của workspace có thư mục `src/`, tức cả service của các task sau. Không tính `@wallet-platform/test-support` (chỉ dùng trong test) và `docs-tools` (công cụ của repo, không phải phần của sản phẩm); cả hai ghi ở `WITHOUT_COVERAGE`. `@wallet-platform/contracts-events` là mã sinh, không có `src/`.
+- **`coverage.include` nêu `src/**/*.ts`.** Không có nó, Vitest chỉ tính file được nạp khi chạy test, nên một file không có test nào không kéo số xuống.
+- **Đo và so ngưỡng là hai bước.** Script `test` ghi số đo vào `.vitest/blob/` (reporter `blob`) và không đặt ngưỡng. Script `coverage-check` đọc lại bằng `vitest run --merge-reports` và so với ngưỡng, không chạy test nào. Nhờ vậy `check.sh` báo test hỏng ở bước `nx`, độ phủ thấp ở bước `coverage: typescript`.
+- **Tên target là `coverage-check`, không phải `coverage`**, để bước của Java không gọi nhầm nó.
+- **Thiếu số đo thì hỏng:** không có thư mục `.vitest/blob`, `vitest --merge-reports` thoát 1 (đã thử).
+- **Gói mới** chép hai script và phần `coverage` của `vitest.config.ts` từ `services/notification`. Quên thì `check-nx-projects.sh` hỏng (đã thử).
+- **Mã chạy trong tiến trình con không được tính.** `main.ts` của service vì vậy chỉ có vài dòng.
 
 ### Consequences
 
@@ -72,7 +80,7 @@ Tính mọi module Java có mã viết tay trong `src/main`. Không tính `contr
 
 ### Confirmation
 
-Bước "coverage: java" của `scripts/check.sh`. Ngày 2026-12-26: `wallet-ledger` 96,6% dòng, 100% nhánh; `platform-support` 100% cả hai. Trước khi thêm `YamlNodeTest`, `platform-support` có 71% nhánh và cổng đã chặn. Các lần thử nằm ở bản ghi `changes/stage-1/units/06b-quality-gates-and-ledger-container.md`.
+Bước "coverage: java" và "coverage: typescript" của `scripts/check.sh`. Ngày 2026-12-26: `wallet-ledger` 96,6% dòng, 100% nhánh; `platform-support` 100% cả hai. Trước khi thêm `YamlNodeTest`, `platform-support` có 71% nhánh và cổng đã chặn. Các lần thử nằm ở bản ghi `changes/stage-1/units/06b-quality-gates-and-ledger-container.md`.
 
 ## Pros and Cons of the Options
 
@@ -102,6 +110,6 @@ Bước "coverage: java" của `scripts/check.sh`. Ngày 2026-12-26: `wallet-led
 - `jacoco:check`, các đơn vị đo và ngưỡng: <https://www.jacoco.org/jacoco/trunk/doc/check-mojo.html>. Việc bỏ qua khi thiếu file: hàm `canCheckCoverage` trong <https://github.com/jacoco/jacoco/blob/v0.8.16/jacoco-maven-plugin/src/org/jacoco/maven/CheckMojo.java>.
 - `argLine`: <https://maven.apache.org/surefire/maven-surefire-plugin/test-mojo.html>. Tuỳ chọn của agent: <https://www.jacoco.org/jacoco/trunk/doc/agent.html>.
 - `requireFilesExist`, `requireFilesSize`: <https://maven.apache.org/enforcer/enforcer-rules/requireFilesExist.html>, <https://maven.apache.org/enforcer/enforcer-rules/requireFilesSize.html>. Mức 10000 byte khi không khai `maxsize`: hằng `MAXSIZE` trong <https://github.com/apache/maven-enforcer/blob/enforcer-3.6.3/enforcer-rules/src/main/java/org/apache/maven/enforcer/rules/files/RequireFilesSize.java>, thẻ `enforcer-3.6.3`, đọc ngày 2026-12-28.
-- Vitest: <https://vitest.dev/guide/coverage.html>, <https://vitest.dev/config/coverage.html>. Chưa chạy thử trong repo.
+- Vitest: <https://vitest.dev/guide/coverage.html>, <https://vitest.dev/config/coverage.html>; reporter `blob` và `--merge-reports`: <https://vitest.dev/guide/reporters.html>, đọc ngày 2026-12-28.
 - `antrun:run`: <https://maven.apache.org/plugins/maven-antrun-plugin/run-mojo.html>. `--excludeTaskDependencies`: `pnpm nx run-many --help`.
 - Nx với Maven: [0009](0009-monorepo-tooling-nx.md).

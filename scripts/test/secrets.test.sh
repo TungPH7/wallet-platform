@@ -48,7 +48,7 @@ run() {
 }
 
 is_declared() { [[ "$declared_names" == *" $1 "* ]]; }
-for name in LEDGER_DB_MIGRATION_PASSWORD LEDGER_DB_APP_PASSWORD; do
+for name in LEDGER_DB_MIGRATION_PASSWORD LEDGER_DB_APP_PASSWORD NOTIFICATION_DB_APP_PASSWORD; do
   check "SECRET_NAMES: declares $name" is_declared "$name"
 done
 
