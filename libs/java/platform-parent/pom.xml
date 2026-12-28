@@ -64,11 +64,17 @@
           work under Nx: Nx runs each Maven phase as a task of its own, and the setting which that goal
           makes for Surefire does not outlive its task. append=false: a deleted test would otherwise
           still count, from the result of an earlier run.
+
+          JDK_JAVA_OPTIONS limits the batch runner of Nx to one processor (scripts/nx-maven.sh). Hidden here,
+          so that tests see every processor; nx-maven.sh fails when a test JVM reads it.
         -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <argLine>"-javaagent:${settings.localRepository}/org/jacoco/org.jacoco.agent/${jacoco.version}/org.jacoco.agent-${jacoco.version}-runtime.jar=destfile=${project.build.directory}/jacoco.exec,append=false,includes=${project.groupId}.*"</argLine>
+          <excludedEnvironmentVariables>
+            <excludedEnvironmentVariable>JDK_JAVA_OPTIONS</excludedEnvironmentVariable>
+          </excludedEnvironmentVariables>
         </configuration>
       </plugin>
       <plugin>

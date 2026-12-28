@@ -48,7 +48,7 @@ Tài liệu của Nx ghi: "The `@nx/maven` plugin is currently experimental. Fea
 - **Đầu vào của task.** `nx affected` của Nx 24 chọn task theo đầu vào (inputs) của nó. Đầu vào của task Maven do plugin suy ra (file `pom.xml`, `src/main`, `src/test`, thư mục `target` của dự án phụ thuộc). Plugin suy ra thiếu thì `affected` bỏ sót test; suy ra thừa thì chạy thừa. Plugin không tính `mise.toml`, nơi ghim bản Java và Maven, nên `nx.json` thêm nó vào đầu vào của mọi task Maven: named input `toolchain`, gắn qua `targetDefaults` với token `"..."` để giữ nguyên đầu vào plugin đã suy ra. Từ đơn vị 06b của chặng 1, khoá là `"*"`, `"package"` và `"test"`, lọc theo executor `@nx/maven:maven`, vì một khoá theo tên executor sẽ thắng khoá theo tên target; `package` và `test` cần thêm goal (xem dưới và [0028](0028-test-coverage-gate.md)). Dự án TypeScript chạy script của `package.json` (executor `nx:run-script`) không có đầu vào khai sẵn, nên Nx chỉ tính file trong thư mục dự án; `nx.json` cho chúng `default` và `^default`, trong đó `default` gồm file của dự án và `sharedGlobals` (`mise.toml`, `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc.json`, `.editorconfig` ở gốc repo). File cấu hình gốc mới mà công cụ đọc thì phải thêm vào `sharedGlobals`, nếu không `affected` và cache bỏ qua nó.
 - **Đầu ra của `generate-sources`.** Plugin chỉ khai `target/nx-build-state.json` là đầu ra của target này, không khai mã mà một plugin Maven khác sinh ra. Đơn vị 03 của chặng 1 đo được: sửa file `.proto` rồi trả lại như cũ thì Nx lấy `generate-sources` từ cache, còn trên đĩa vẫn là mã sinh của lần sửa. Vì vậy `libs/java/contracts-events/project.json` khai thêm đầu vào `contracts/events/` và đầu ra `target/generated-sources/protobuf`. Module Maven nào sinh mã thì phải khai như vậy.
 - **Bản `nx-maven-plugin` trong `pom.xml` gốc.** `nx add @nx/maven` thêm `dev.nx.maven:nx-maven-plugin` 0.0.21 vào `pom.xml` gốc; số này phải khớp `@nx/maven` đang cài (`nx migrate` sửa cả hai).
-- **Bộ chạy theo lô (batch runner).** Mặc định plugin gom các task Maven vào một tiến trình Java. Trên Windows, khi bộ chạy không tìm thấy thư mục Maven, nó gọi `mvn` bằng `ProcessBuilder` của Java và hỏng (xem mục Confirmation). `check.sh` tránh lỗi này bằng `MAVEN_HOME`.
+- **Bộ chạy theo lô (batch runner).** Mặc định plugin gom các task Maven vào một tiến trình Java. Trên Windows, khi bộ chạy không tìm thấy thư mục Maven, nó gọi `mvn` bằng `ProcessBuilder` của Java và hỏng (xem mục Confirmation). `check.sh` tránh lỗi này bằng `MAVEN_HOME`. Với hơn một luồng, bộ chạy còn làm mất kết quả của task; xem [Một luồng cho bộ chạy theo lô](#một-luồng-cho-bộ-chạy-theo-lô).
 - **`package` chạy khi các pha trước lấy từ cache.** Plugin nạp lại jar của lần build trước làm kết quả của module, rồi `jar:jar` từ chối ghi đè: `You have to use a classifier to attach supplemental artifacts ...`. Đơn vị 06b của chặng 1 gặp lỗi này, và lần đó mọi lần chạy sau đều hỏng. Dựng lại được ngay trên `main` trước đơn vị đó (`546eda4`): chạy `nx run dev.walletplatform:test-support:package`, rồi chạy lại với `--excludeTaskDependencies --skip-nx-cache`. Đây là lỗi còn mở của Nx (nrwl/nx#38232, đọc ngày 2026-12-26). `nx.json` tránh nó bằng cách thêm `compiler:compile` vào đầu target `package`: Maven đặt lại kết quả của module, và không biên dịch lại khi class đã mới. Cách tránh nêu trong nrwl/nx#38232 đặt việc này trong POM cha; ở đây cách đó làm hỏng `mvn package` gọi thẳng, vì khi ấy `jar` chạy trước `compile`. Gỡ nó khi Nx sửa lỗi.
 - **Lần chạy thứ hai trên bản sao mới không lấy được test từ cache.** Mọi pha của một module vừa đọc vừa ghi `target/nx-build-state.json`, mỗi pha một nội dung, nên khoá cache tính ở lần đầu không khớp ở lần sau. Khoá ổn định sau vài lần chạy: người soát đo được tỉ lệ lấy từ cache 42%, 53%, 58%, 97%, 97% ở lần thứ hai tới thứ sáu. Bằng chứng ở bản ghi `changes/stage-1/units/06b-quality-gates-and-ledger-container.md`.
 - **Phụ thuộc vào `install`.** Target `test` của một module phụ thuộc target `install` của các module nó cần, nên chạy test qua Nx ghi bản SNAPSHOT của module đó vào kho Maven cục bộ. Task `install` không được cache (`cache: false`).
@@ -71,6 +71,44 @@ Thêm ở đơn vị 03 của chặng 1, khi repo có mã sinh đầu tiên. `li
 - **Module Maven**: `@nx/maven` đã khai mọi pha phụ thuộc `install` của các module nó cần, nên `nx.json` không thêm gì.
 - **Project tự sinh mã cho chính mình** khai thêm trong `package.json` của nó, giữ mặc định bằng `"..."`: `"dependsOn": ["...", "build"]`. Bỏ `"..."` là mất `^build`.
 - **File ngoài thư mục project**, như `contracts/`, đưa vào named input `default` của project sinh mã. Project phụ thuộc nó thấy thay đổi qua `^default`.
+
+### Một luồng cho bộ chạy theo lô
+
+Thêm ở đơn vị 11a của chặng 1. Các bước Nx có thể chạy task Maven gọi `scripts/nx-maven.sh`. Script đặt `JDK_JAVA_OPTIONS=-XX:ActiveProcessorCount=1` cho riêng lệnh Nx đó, và kiểm log sau khi chạy.
+
+**Vấn đề.** Kiểm tra `check` hỏng lúc có lúc không ở target `install` của một module không ai sửa: `The packaging plugin for project test-support did not assign a file to the build artifact`. Nguyên nhân gồm hai lỗi của Nx:
+
+1. *Mất kết quả.* Bộ chạy có số luồng bằng số bộ xử lý. Mỗi luồng ghi kết quả của task ra `System.err`, nhưng trong lúc một luồng khác đang chạy Maven thì `System.err` của cả tiến trình bị thay bằng một luồng ghi ra stdout. Kết quả ghi đúng lúc đó không tới Nx. Nx coi task là chưa xong và chạy lại nó trong một lượt mới, dù task đã thành công.
+2. *Mất thứ tự.* Khi bỏ task đã xong khỏi đồ thị, Nx bỏ luôn các cạnh đi qua nó. Nếu chỉ kết quả của `test` tới nơi thì ở lượt sau `compile` và `install` của cùng module không còn thứ tự với nhau. `compile` đặt artifact của module về thư mục `target/classes`; `install` chạy sau nó thì hỏng, vì plugin đòi một file. Trạng thái sai còn được ghi vào `target/nx-build-state.json` nên có thể làm hỏng lượt kế tiếp.
+
+Việc chạy lại đã có trong nhiều lần CI xanh trước đó, chỉ là thứ tự tình cờ không gây hại. Từ khi `wallet-ledger` phụ thuộc `contracts-events`, mỗi thay đổi của ledger kéo theo hai chuỗi task chạy song song, và số kết quả bị mất tăng.
+
+**Vì sao một luồng là đủ cho lỗi 1.** Luồng duy nhất chỉ ghi kết quả sau khi lời gọi Maven của nó đã trả lại `System.err`, và không có luồng nào khác đang ở trong Maven. Không kết quả nào mất thì không có lượt chạy lại. Song song cũng không mất gì, vì bộ chạy đã khoá để mỗi lúc chỉ có một lời gọi Maven.
+
+**Các phương án**, đo trên cùng một nhóm 88 task (`install` của `contracts-events` và `platform-support`, không dùng cache):
+
+| Phương án | Kết quả | Thời gian một lần chạy |
+| --- | --- | --- |
+| Để nguyên | 4 trên 6 lần hỏng ở `install`; lần nào cũng mất kết quả | 275 và 331 giây ở hai lần xanh |
+| A. Một luồng (chọn) | 14 lần đều xanh, một lượt, không mất kết quả | 44 đến 56 giây |
+| B. Tắt chế độ theo lô, `NX_BATCH_MODE=false` | 2 lần đều xanh | 253 và 264 giây |
+| C. Thêm goal `compile` và `jar` vào trước `install` | Không thử: che lỗi, còn task và test vẫn chạy hai lần | |
+| D. Chờ Nx sửa | Kiểm tra bắt buộc tiếp tục hỏng ngẫu nhiên | |
+
+B là đường lui nếu A không giữ được.
+
+**Test không được thấy giới hạn này.** `JDK_JAVA_OPTIONS` được mọi tiến trình `java` con thừa kế, và test đồng thời của ledger trên một bộ xử lý sẽ yếu đi mà không ai biết. Surefire là plugin duy nhất mở tiến trình `java` riêng trong các bước này; POM cha giấu biến bằng `excludedEnvironmentVariables`. Plugin mới có mở `java` riêng (ví dụ Failsafe) thì phải giấu biến như vậy.
+
+**`nx-maven.sh` làm bước hỏng khi:**
+
+- log có dòng kết quả `NX_RESULT:` của một task. Bình thường `@nx/maven` đọc các dòng này từ stderr của bộ chạy và không in chúng, nên dòng nào hiện ra là một kết quả đã mất. Số lượt không dùng làm dấu hiệu, vì khi cache trúng một phần, Nx chạy nhiều lượt mà không mất gì.
+- một tiến trình test in `NOTE: Picked up JDK_JAVA_OPTIONS` với giới hạn trên. Trình khởi động `java` luôn in dòng này khi đọc biến.
+
+`JDK_JAVA_OPTIONS` là đầu vào của mọi task Maven trong `nx.json` (named input `batchRunner`), để kết quả ghi khi chạy tay không có giới hạn không được phát lại trong `check.sh`.
+
+**Chưa sửa được:** lỗi 2. Ép `compile` và `install` của một module vào một lô không có thứ tự thì vẫn hỏng 5 trên 5 lần dù một luồng. Cache trúng một phần cũng tạo ra đồ thị khuyết; 4 lần chạy với cache ấm chưa gặp lỗi.
+
+**Khi nào gỡ:** khi nrwl/nx#38232 được sửa và bản có sửa đã cài. Bỏ giới hạn trong `nx-maven.sh`, giữ phần kiểm log, chạy vài lần không cache: log không có `NX_RESULT:` thì gỡ được. Mỗi lần nâng `@nx/maven` cũng phải thử bỏ giới hạn: nếu lỗi còn mà phần kiểm không đỏ thì dạng dòng kết quả đã đổi và phần kiểm phải sửa theo.
 
 ### Consequences
 
@@ -107,7 +145,7 @@ Lỗi gặp ở dòng 2 trên Windows, khi chưa đặt `MAVEN_HOME`: bộ chạ
 
 Mã nguồn `@nx/maven` 24.1.1 cho thấy nguyên nhân: `MavenCommandResolver.kt` trả về tên trần `mvn`, và `MavenHomeDiscovery.kt` tìm Maven theo thứ tự `./mvnw`, `maven.home`, `MAVEN_HOME`, Maven 4 trong `~/.m2/wrapper`, `which mvn`. Theo mã nguồn, trên Linux `which mvn` tìm được Maven nên không gặp lỗi này; các lần chạy trên CI đều có `MAVEN_HOME` nên trường hợp không đặt biến chưa được chạy trên Linux. Hai cách tránh đã thử trên Windows: đặt `MAVEN_HOME` (bộ chạy nạp Maven vào tiến trình, 4,6 giây) và tắt chế độ theo lô bằng `NX_BATCH_MODE=false` (mỗi task một lệnh `mvn`, cũng đạt nhưng mất 2 phút 13 giây). Chọn `MAVEN_HOME`.
 
-Nâng Nx hoặc `@nx/maven` thì chạy lại năm tiêu chí trên cả hai máy.
+Nâng Nx hoặc `@nx/maven` thì chạy lại năm tiêu chí trên cả hai máy, và thử lại phần [một luồng](#một-luồng-cho-bộ-chạy-theo-lô).
 
 ## Pros and Cons of the Options
 
@@ -148,6 +186,8 @@ Nguồn, đọc ngày 2026-12-12:
 - `@nx/maven` 24.1.1 trên npm, siêu dữ liệu của phiên bản trong registry: <https://registry.npmjs.org/@nx/maven/24.1.1> (tra ngày 2026-12-26; trang web của npm từ chối công cụ kiểm liên kết); bản `nx-maven-plugin` nó ghi vào `pom.xml` là `mavenPluginVersion = '0.0.21'` trong `dist/utils/versions.js` của gói.
 - Mã nguồn bộ chạy theo lô ở thẻ 24.1.1: <https://github.com/nrwl/nx/blob/24.1.1/packages/maven/batch-runner/src/main/kotlin/dev/nx/maven/runner/MavenHomeDiscovery.kt>, <https://github.com/nrwl/nx/blob/24.1.1/packages/maven/batch-runner/src/main/kotlin/dev/nx/maven/runner/ProcessBasedMavenExecutor.kt>, <https://github.com/nrwl/nx/blob/24.1.1/packages/maven/shared/src/main/kotlin/dev/nx/maven/shared/MavenCommandResolver.kt>.
 - Vấn đề còn mở của `@nx/maven` liên quan: nrwl/nx#38231 (bộ chạy theo lô bỏ qua `.mvn/maven.config` với Maven 3; `JAVA_TOOL_OPTIONS` có tác dụng), nrwl/nx#37863 (`mvnw.cmd` không chạy trên Windows khi đặt `NoDefaultCurrentDirectoryInExePath`), nrwl/nx#38232 và nrwl/nx#36949 (task `package` phát lại từ cache làm hỏng `install`). Lỗi `ProcessBuilder` gọi `mvn` trên Windows chưa thấy vấn đề nào trên GitHub ghi lại.
+- Bộ chạy theo lô mất kết quả, đọc ngày 2026-12-28: nrwl/nx#38232 (còn mở, mục "Lost task results in the Maven 3 batch runner") và nrwl/nx#36949 (còn mở, cùng câu báo lỗi, từ cache). Mã nguồn ở thẻ 24.1.1: `MavenInvokerRunner.kt` và `CachingMaven3Invoker.kt` (giống nhánh `master` cùng ngày), `maven-batch.impl.ts`; gói `nx` 24.1.1: `applyFromCacheOrRunBatch` trong `task-orchestrator.js`, `removeTasksFromTaskGraph` trong `utils.js`. Câu báo lỗi: `InstallMojo.java` của `maven-install-plugin` 3.2.0.
+- `JDK_JAVA_OPTIONS` ("the launcher prints a message to stderr as a reminder") và `-XX:ActiveProcessorCount`: <https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html>. `excludedEnvironmentVariables` của Surefire, từ 3.0.0-M4: <https://maven.apache.org/surefire/maven-surefire-plugin/test-mojo.html>. Đầu vào kiểu `env` của Nx: <https://nx.dev/docs/reference/inputs>. Đọc ngày 2026-12-28.
 - Tham chiếu `nx.json`: <https://nx.dev/docs/reference/nx-json>. "To make every attempt to connect the workspace to Nx Cloud fail, set `neverConnectToCloud` to `true`."; "The `analytics` property controls whether Nx collects usage telemetry." và "When not set, Nx prompts you on first run in an interactive terminal."; `cacheDirectory` "defines where the local cache is stored (defaults to `~/.nx/<id>/cache`, shared by every checkout of the workspace)". Schema đi kèm gói, `node_modules/nx/schemas/nx-schema.json` của Nx 24.1.1: `analytics` kiểu `boolean`, "Set this to true to allow Nx to collect usage analytics."; `neverConnectToCloud` "This value does not prevent using Nx Cloud if already connected."
 - Biến `NX_NO_CLOUD` ("If set to `true`, prevents Nx Cloud from being used for the current run") và `NX_CACHE_DIRECTORY` (mặc định `~/.nx/<id>/cache`): <https://nx.dev/docs/reference/environment-variables>.
 - Mã của gói `nx` 24.1.1: `dist/src/utils/nx-cloud-utils.js` (`isNxCloudDisabled`: `process.env.NX_NO_CLOUD === 'true' || nxJson.neverConnectToCloud`), `dist/src/utils/cache-directory.js` (`cacheDirectory` của `nx.json` được tính từ gốc workspace; `NX_CACHE_DIRECTORY` ghi đè nó).
