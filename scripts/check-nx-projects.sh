@@ -111,10 +111,11 @@ read_reactor() {
   done <<<"$out"
 }
 
-# Prints "src <package>" for every workspace package that has a directory src/, and "<target> <package>" for every workspace package, except the workspace root, whose
-# package.json declares a script named like one of the targets given as arguments. Returns non-zero
-# when the listing fails or its JSON is not the expected array of {name, path}: the caller runs it in
-# a command substitution, where errexit does not apply, so every step checks its own status.
+# Prints "src <package>" for every workspace package that has a directory src/, and "<target> <package>" for
+# every script in its package.json that is named like one of the targets given as arguments. The workspace
+# root is left out. Returns non-zero when the listing fails or its JSON is not the expected array of
+# {name, path}: the caller runs it in a command substitution, where errexit does not apply, so every step
+# checks its own status.
 packages_with_scripts() {
   local packages
   packages="$(mise exec -- pnpm -r ls --depth -1 --json)" || {

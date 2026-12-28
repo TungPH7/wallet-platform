@@ -10,6 +10,7 @@ title: "Đơn vị 13: service thông báo, nghe sự kiện và lưu"
 - Commit:
   - `feat: add notification service consuming transfer events`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 13`: liên kết pull request và kết quả CI.
+  - Vòng sửa 1: `fix: retry when the schema registry gives no usable answer`, `fix: count a skipped message after its commit`, `build: clear old compiler output of the notification service`, `docs: record the fix round of stage 1 unit 13`.
 
 ## Pull request
 
@@ -239,6 +240,67 @@ $ bash scripts/check.sh     # thoát 0
 ```
 
 Lần chạy trước đó thoát 1 ở bước cuối, `source: no hard-coded tenant or image`, vì các lệnh nạp module ở trên; đó là lý do có quyết định của phiên điều phối.
+
+### Vòng sửa 1
+
+Vòng soát độc lập tìm ra một lỗi quan trọng và sáu lỗi nhỏ.
+
+**Lỗi quan trọng: sự kiện hợp lệ bị bỏ qua khi registry trả lời 200 bằng thứ không phải lược đồ.** Mã cũ liệt kê các lỗi của registry mà nó biết, và coi mọi lỗi khác là message hỏng. Một trang bảo trì đủ để mất thông báo. Client còn giữ câu trả lời xấu, nên message sau cũng mất dù registry đã chạy lại. Điều này trái 0025 điểm 12.
+
+Quy tắc nay đảo lại: message chỉ bị coi là hỏng khi biết chắc; mọi lỗi khác được thử lại. Câu trả lời xấu bị xoá khỏi bộ nhớ đệm. Bảng phân loại ở [0033](../../../docs/architecture/09-decisions/0033-node-kafka-client.md).
+
+| Lỗi nhỏ | Đã làm |
+| --- | --- |
+| `dist/` giữ file cũ, và file cũ vào image | Script `build` xoá `dist/` trước |
+| Message bị bỏ qua có thể được đếm nhiều lần | Ghi log và đếm sau khi commit |
+| Sai số issue của KafkaJS | Sửa ở 0033 và ở trang `kafkajs` |
+| Cái giá của mã 40403 chưa được nêu | Thêm vào Consequences của 0033 |
+| Lỗi không cứu được của client Kafka không làm tiến trình thoát | Nêu trong README của service; chưa đổi mã |
+| Chú thích khó đọc trong `check-nx-projects.sh` | Viết lại |
+
+Test viết trước, chạy trên mã cũ:
+
+```text
+      Tests  18 failed | 64 passed (82)
+   × 200 with a web page is a failure of the registry, and is forgotten
+   × a redirect to a login page is a failure of the registry, and is forgotten
+   × unusableRegistryAnswerIsRetriedNotSkipped
+   × counts and logs a malformed message once when its commit fails at first
+```
+
+(bốn trong 18 dòng). Sau khi sửa:
+
+```text
+$ bash scripts/nx-maven.sh run-many -t lint typecheck test -p notification      # thoát 0
+      Tests  83 passed (83)
+All files          |   96.98 |    93.97 |   93.75 |   97.98 |
+```
+
+`unusableRegistryAnswerIsRetriedNotSkipped` chạy với container thật: registry trả trang bảo trì, hai sự kiện tới, không sự kiện nào bị bỏ qua và metric giữ 0. Khi registry chạy lại, mỗi sự kiện được lưu đúng một lần.
+
+Phá mã để kiểm test, mỗi lần một chỗ, rồi hoàn nguyên:
+
+| Sửa sai | Số test hỏng |
+| --- | --- |
+| Coi mọi lỗi khác là message hỏng, như cũ | 15 |
+| Không xoá câu trả lời xấu khỏi bộ nhớ đệm | 13 |
+| Coi mọi mã lỗi của registry là message hỏng | 5 |
+| Đếm trước khi commit | 3 |
+
+Lát dựng lại từ đầu với image mới (`down --volumes`, `up --all` thoát 0, `notification` khoẻ và giữ cả ba partition). Một lệnh chuyển qua cổng API:
+
+```text
+POST /v1/transfers 201 {"transferId":"9301263b-...","amount":1000,...,"toWalletNumber":"0000000002","createdAt":"2026-12-28T10:39:06.544327Z"}
+```
+
+thành đúng một thông báo cho `binh` (`_id` là `166f08a2-b4d0-4934-8972-794aff792f3c`, `amount: Long('1000')`), `LAG` là 0. Log của service không có cảnh báo hay lỗi nào. Liệt kê `dist` trong container: không còn `untested.js`, file có trong image trước. Sau đó lát được gỡ cùng dữ liệu.
+
+```text
+$ bash scripts/check.sh     # thoát 0
+== all checks passed
+```
+
+Kết quả CI của các commit sửa: xem ở pull request #35.
 
 ## Docs touched
 

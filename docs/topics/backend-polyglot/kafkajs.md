@@ -23,7 +23,7 @@ source_item: "KafkaJS: Kafka client"
 
 Dự án **không dùng** KafkaJS. Yêu cầu gốc nêu nó, nên trang này ghi lý do và phần so sánh. Client đang dùng là `@confluentinc/kafka-javascript`; lựa chọn ở [0033](../../architecture/09-decisions/0033-node-kafka-client.md).
 
-Lý do chính: bản phát hành gần nhất của KafkaJS là 2.2.4, ngày 2023-02-27. Commit cuối ở năm 2024, và hơn 400 issue đang mở. Dự án không bị đóng, nhưng không còn ai phát hành bản vá.
+Lý do chính: bản phát hành gần nhất của KafkaJS là 2.2.4, ngày 2023-02-27. Commit cuối ở năm 2024, và ngày 2026-12-28 có 358 issue và 66 pull request đang mở. Dự án không bị đóng, nhưng không còn ai phát hành bản vá.
 
 ## So sánh
 
