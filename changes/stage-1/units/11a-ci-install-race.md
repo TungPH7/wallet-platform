@@ -10,6 +10,7 @@ title: "Đơn vị 11a: CI hỏng ngẫu nhiên ở install"
 - Commit:
   - `fix: run the maven batch runner of nx with one worker`: toàn bộ thay đổi.
   - `docs: record the ci runs of stage 1 unit 11a`: liên kết pull request và các lần chạy CI.
+  - `fix: keep the output of nx visible when task arguments follow`: sửa theo vòng soát độc lập.
 
 ## Pull request
 
@@ -26,7 +27,7 @@ Kiểm tra bắt buộc `check` hỏng lúc có lúc không, kể cả trên `ma
 
 **Thay đổi.**
 
-- `scripts/nx-maven.sh`: chạy Nx với bộ chạy Maven một luồng, và làm bước hỏng khi có kết quả bị mất hoặc khi tiến trình test nhận giới hạn một bộ xử lý. `check.sh` gọi script này ở bước `nx` và bước `coverage`.
+- `scripts/nx-maven.sh`: chạy Nx với bộ chạy Maven một luồng, và làm bước hỏng khi có kết quả bị mất hoặc khi một tiến trình `java` như tiến trình test báo đã đọc giới hạn một bộ xử lý. `check.sh` gọi script này ở bước `nx` và bước `coverage`.
 - POM cha: Surefire giấu `JDK_JAVA_OPTIONS` khỏi tiến trình test.
 - `nx.json`: `JDK_JAVA_OPTIONS` là đầu vào của mọi task Maven.
 - `scripts/test/nx-maven.test.sh`: test của script.
@@ -65,15 +66,29 @@ Bản sao riêng của repo, `run-many -t install -p contracts-events,platform-s
 
 Trong 14 lần một luồng, hai lần chạy chồng với lần chạy khác. Ba trong 14 lần dùng đúng thay đổi của đơn vị này; các lần còn lại đặt biến bằng tay.
 
-Phần kiểm của `nx-maven.sh` trên Windows:
+Phần kiểm của `nx-maven.sh` trên Windows, cùng nhóm 88 task, chạy lại với bản cuối của script (bản ở commit sửa theo vòng soát):
 
-| Biến thể | Mã thoát | Thông báo |
+| Biến thể | Mã thoát | Log |
 | --- | --- | --- |
-| Bỏ giới hạn một luồng, 3 lần | 1, 1, 1 | `lost the results of these tasks`; một trong ba lần Nx tự báo xanh |
-| Bỏ phần giấu biến trong POM | 1 | `a test JVM ran with -XX:ActiveProcessorCount=1` |
-| Đúng như thay đổi, 3 lần | 0, 0, 0 | không có |
+| Bỏ giới hạn một luồng, 3 lần | 1, 1, 1 | `lost the results of these tasks`; lượt đầu mất 42, 47, 42 kết quả. Lần 1 và 3 Nx tự báo xanh, chỉ phần kiểm làm đỏ; lần 2 hỏng thật ở `install` |
+| Bỏ phần giấu biến trong POM | 1 | `a java process reported that it read -XX:ActiveProcessorCount=1`, 6 dòng `Picked up JDK_JAVA_OPTIONS` |
+| Đúng như thay đổi, 3 lần | 0, 0, 0 | một lượt, 0 kết quả mất, 0 dòng `Picked up` |
 
-Cả bộ kiểm tra, hai lần, không chạy gì song song:
+Bản đầu của script được chạy với cùng ba biến thể và cũng đỏ, đỏ, xanh. Trên Windows đó là bản trước khi sửa dòng ShellCheck báo ở dưới; trên CI là bản ở `c8bf2b2`.
+
+Lời gọi có `--`, `run dev.walletplatform:contracts-events:test --skip-nx-cache -- -Dx=1`:
+
+| Script | POM | Mã thoát | Log |
+| --- | --- | --- | --- |
+| Bản ở `e3ce8b2` | bỏ phần giấu biến | **0** | không có đầu ra của task, nên phần kiểm không thấy gì |
+| Bản cuối | bỏ phần giấu biến | 1 | 2 dòng `Picked up JDK_JAVA_OPTIONS` |
+| Bản cuối | đúng như thay đổi | 0 | 37 task, 0 dòng `Picked up` |
+
+`check.sh` không gọi script với `--`, nên các lần chạy CI không bị ảnh hưởng.
+
+Phần kiểm giới hạn cũng làm đỏ một lời gọi không có test, `run dev.walletplatform:platform-parent:validate`, khi đặt `NX_VERBOSE_LOGGING=true` hoặc `NX_BATCH_MODE=false`: dòng nhắc khi đó là của chính bộ chạy hoặc của Maven. Thông báo nay nói đúng điều thấy được, và 0009 ghi việc phải làm nếu chuyển sang `NX_BATCH_MODE=false`.
+
+Cả bộ kiểm tra với bản đầu, hai lần, không chạy gì song song:
 
 ```text
 $ bash scripts/check.sh   # lần 1, không có cache của task Maven
@@ -87,11 +102,26 @@ $ bash scripts/check.sh   # lần 2, sau khi sửa dòng đó; test Java lấy t
 (mã thoát 0)
 ```
 
+Sau khi sửa theo vòng soát:
+
+```text
+$ bash scripts/test/nx-maven.test.sh   # mới thêm ba ca `--`, script chưa sửa
+FAIL a lost result with arguments for the task: exit code 0, expected 1
+(7 dòng FAIL, đều ở ba ca có `--`; mã thoát 1)
+
+$ bash scripts/test/nx-maven.test.sh   # bản cuối
+nx-maven.test.sh: ok
+
+$ bash scripts/check.sh   # bản cuối; test của ledger lấy từ cache vì không đầu vào Java nào đổi
+== all checks passed
+(mã thoát 0; 0 kết quả mất)
+```
+
 Test của ledger không nhận giới hạn: log lần 1 có 0 dòng `Picked up JDK_JAVA_OPTIONS`. Dòng này sẽ hiện nếu có, vì cùng log có dòng `Picked up JAVA_TOOL_OPTIONS` do chính các tiến trình test in ra cho một biến khác đang đặt trên máy.
 
 ### Trên CI
 
-Ba lần chạy `check` trên cùng commit `c8bf2b2` (lần đầu và hai lần chạy lại để đo), đọc từ log đầy đủ của job. Lần chạy 52201778721:
+Ba lần chạy `check` trên cùng commit `c8bf2b2`, tức bản đầu của script (lần đầu và hai lần chạy lại để đo), đọc từ log đầy đủ của job. Lần chạy 52201778721:
 
 | Lần | Lượt ở bước `nx` | Kết quả mất | `Picked up JDK_JAVA_OPTIONS` | Ledger | Job `check` |
 | --- | --- | --- | --- | --- | --- |
@@ -118,9 +148,9 @@ Tìm trong mọi `pom.xml` và script: dưới hai bước dùng `nx-maven.sh`, 
 ### Chưa chứng minh
 
 - Ba lần xanh trên CI là ít so với một lỗi ngẫu nhiên. Bằng chứng chính là số kết quả mất bằng 0 và cách bộ chạy một luồng làm việc, không phải số lần xanh.
-- Lỗi 2 còn đó. Đồ thị khuyết do cache trúng một phần vẫn có thể gây lỗi; 4 lần cache ấm chưa gặp.
+- Lỗi 2 còn đó, và không thuộc nrwl/nx#38232. Đồ thị khuyết do cache trúng một phần vẫn có thể gây lỗi; 4 lần cache ấm chưa gặp.
 - Phần kiểm dựa vào dạng dòng `NX_RESULT:` của `@nx/maven` 24.1.1. Bản mới đổi dạng dòng thì phần kiểm im lặng; 0009 ghi cách thử khi nâng.
-- Chưa chạy Nx 24.2.1. Hai file gây lỗi trên nhánh `master` giống bản đang dùng (so ngày 2026-12-28).
+- Chưa chạy Nx 24.2.1. Hai file gây lỗi trên nhánh `master` giống bản đang dùng: agent làm đơn vị so ngày 2026-12-28, vòng soát độc lập không kiểm lại. Nguồn `InstallMojo.java` nêu ở 0009 cũng vậy.
 
 ## Docs touched
 

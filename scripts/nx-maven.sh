@@ -14,16 +14,19 @@ one_worker='-XX:ActiveProcessorCount=1'
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
-# static: the output of every task is printed, which the two checks below read.
+# static: the output of every task is printed, which the two checks below read. The option stands right
+# after the Nx command, because Nx hands everything after a "--" of the caller to the tasks.
 code=0
 JDK_JAVA_OPTIONS="${JDK_JAVA_OPTIONS:+$JDK_JAVA_OPTIONS }$one_worker" \
-  mise exec -- pnpm nx "$@" --output-style=static 2>&1 | tee "$log" || code=$?
+  mise exec -- pnpm nx "$1" --output-style=static "${@:2}" 2>&1 | tee "$log" || code=$?
 
 # Surefire must hide the option from the test JVMs, or concurrency tests run on one processor. The java
-# launcher prints this note whenever it reads the variable. In a failed run the note can also be the one
-# of the batch runner itself, whose stderr is printed then.
+# launcher prints this note whenever it reads the variable, but the note does not name the process. In a
+# failed run it can be the one of the batch runner itself, whose stderr is printed then. In a green run
+# it can be the one of Maven (NX_BATCH_MODE=false) or of the batch runner (NX_VERBOSE_LOGGING=true).
 if [ "$code" -eq 0 ] && grep -q -- "Picked up JDK_JAVA_OPTIONS:.*$one_worker" "$log"; then
-  printf 'nx-maven.sh: a test JVM ran with %s. Keep JDK_JAVA_OPTIONS in excludedEnvironmentVariables of Surefire (libs/java/platform-parent/pom.xml).\n' "$one_worker" >&2
+  printf 'nx-maven.sh: a java process reported that it read %s from JDK_JAVA_OPTIONS. Test JVMs must not: keep the variable in excludedEnvironmentVariables of Surefire (libs/java/platform-parent/pom.xml).\n' "$one_worker" >&2
+  printf 'nx-maven.sh: with NX_BATCH_MODE=false or NX_VERBOSE_LOGGING=true it can be Maven or the batch runner instead (decision 0009).\n' >&2
   code=1
 fi
 

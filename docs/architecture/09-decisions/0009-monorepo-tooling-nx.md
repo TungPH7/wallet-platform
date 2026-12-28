@@ -53,7 +53,7 @@ Tài liệu của Nx ghi: "The `@nx/maven` plugin is currently experimental. Fea
 - **Lần chạy thứ hai trên bản sao mới không lấy được test từ cache.** Mọi pha của một module vừa đọc vừa ghi `target/nx-build-state.json`, mỗi pha một nội dung, nên khoá cache tính ở lần đầu không khớp ở lần sau. Khoá ổn định sau vài lần chạy: người soát đo được tỉ lệ lấy từ cache 42%, 53%, 58%, 97%, 97% ở lần thứ hai tới thứ sáu. Bằng chứng ở bản ghi `changes/stage-1/units/06b-quality-gates-and-ledger-container.md`.
 - **Phụ thuộc vào `install`.** Target `test` của một module phụ thuộc target `install` của các module nó cần, nên chạy test qua Nx ghi bản SNAPSHOT của module đó vào kho Maven cục bộ. Task `install` không được cache (`cache: false`).
 
-Đường lui, theo đúng thứ tự đã định: (1) ghim lại `@nx/maven` ở bản cuối còn chạy, (2) chuyển sang `@nx/gradle` (Nx không ghi plugin này là thử nghiệm), (3) bỏ plugin, viết `project.json` cho từng module với target gọi `mvn -pl <module>` qua `nx:run-commands`, khai phụ thuộc bằng `implicitDependencies`, tự khai `inputs` và `outputs`. Gỡ `@nx/maven` gồm: bỏ mục `plugins` trong `nx.json`, bỏ khối `nx-maven-plugin` trong `pom.xml` gốc, bỏ `@nx/maven` khỏi `package.json`, bỏ dòng `MAVEN_HOME` trong `check.sh`, và cho `scripts/check-nx-projects.sh` biết tên dự án Maven mới (phương án `project.json` vẫn phải có target `test` cho mỗi module). POM cha và mã Java không đổi.
+Đường lui, theo đúng thứ tự đã định: (1) ghim lại `@nx/maven` ở bản cuối còn chạy, (2) chuyển sang `@nx/gradle` (Nx không ghi plugin này là thử nghiệm), (3) bỏ plugin, viết `project.json` cho từng module với target gọi `mvn -pl <module>` qua `nx:run-commands`, khai phụ thuộc bằng `implicitDependencies`, tự khai `inputs` và `outputs`. Gỡ `@nx/maven` gồm: bỏ mục `plugins` trong `nx.json`, bỏ khối `nx-maven-plugin` trong `pom.xml` gốc, bỏ `@nx/maven` khỏi `package.json`, bỏ dòng `MAVEN_HOME` trong `check.sh`, bỏ `scripts/nx-maven.sh` cùng test của nó và cho bước `nx`, bước `coverage` của `check.sh` gọi thẳng Nx, bỏ named input `batchRunner` trong `nx.json`, bỏ `JDK_JAVA_OPTIONS` khỏi `excludedEnvironmentVariables` của Surefire trong POM cha, và cho `scripts/check-nx-projects.sh` biết tên dự án Maven mới (phương án `project.json` vẫn phải có target `test` cho mỗi module). Mã Java không đổi.
 
 ### Ba thiết lập của `nx.json` ngoài đồ thị dự án
 
@@ -95,20 +95,22 @@ Việc chạy lại đã có trong nhiều lần CI xanh trước đó, chỉ l�
 | C. Thêm goal `compile` và `jar` vào trước `install` | Không thử: che lỗi, còn task và test vẫn chạy hai lần | |
 | D. Chờ Nx sửa | Kiểm tra bắt buộc tiếp tục hỏng ngẫu nhiên | |
 
-Trên CI, ba lần chạy `check` với phương án A đều có một lượt và không mất kết quả; job mất 456 đến 576 giây, so với 604 đến 800 giây ở năm lần xanh ngay trước đó. B là đường lui nếu A không giữ được.
+Trên CI, ba lần chạy `check` với phương án A đều có một lượt và không mất kết quả; job mất 456 đến 576 giây, so với 604 đến 800 giây ở năm lần xanh ngay trước đó. B là đường lui nếu A không giữ được. Chuyển sang B thì phải bỏ giới hạn một bộ xử lý và phần kiểm giới hạn đó khỏi `nx-maven.sh`: ở B mỗi task là một lệnh `mvn` riêng, chính lệnh đó đọc `JDK_JAVA_OPTIONS`, in dòng nhắc, và phần kiểm làm bước hỏng dù không test nào nhận giới hạn.
 
 **Test không được thấy giới hạn này.** `JDK_JAVA_OPTIONS` được mọi tiến trình `java` con thừa kế, và test đồng thời của ledger trên một bộ xử lý sẽ yếu đi mà không ai biết. Surefire là plugin duy nhất mở tiến trình `java` riêng trong các bước này; POM cha giấu biến bằng `excludedEnvironmentVariables`. Plugin mới có mở `java` riêng (ví dụ Failsafe) thì phải giấu biến như vậy.
 
 **`nx-maven.sh` làm bước hỏng khi:**
 
 - log có dòng kết quả `NX_RESULT:` của một task. Bình thường `@nx/maven` đọc các dòng này từ stderr của bộ chạy và không in chúng, nên dòng nào hiện ra là một kết quả đã mất. Số lượt không dùng làm dấu hiệu, vì khi cache trúng một phần, Nx chạy nhiều lượt mà không mất gì.
-- một tiến trình test in `NOTE: Picked up JDK_JAVA_OPTIONS` với giới hạn trên. Trình khởi động `java` luôn in dòng này khi đọc biến.
+- lệnh Nx thoát 0 mà log có dòng `NOTE: Picked up JDK_JAVA_OPTIONS` với giới hạn trên. Trình khởi động `java` luôn in dòng này khi đọc biến. Dòng này không nói là tiến trình nào: ở cách chạy của `check.sh` đó là một tiến trình test, còn với `NX_BATCH_MODE=false` hoặc `NX_VERBOSE_LOGGING=true` thì có thể là Maven hoặc chính bộ chạy theo lô.
+
+Cả hai phần kiểm cần `--output-style=static`. Script đặt cờ này ngay sau tên lệnh của Nx, vì mọi thứ sau `--` của người gọi được chuyển cho task: cờ nằm sau đó thì Nx không in đầu ra và phần kiểm không thấy gì.
 
 `JDK_JAVA_OPTIONS` là đầu vào của mọi task Maven trong `nx.json` (named input `batchRunner`), để kết quả ghi khi chạy tay không có giới hạn không được phát lại trong `check.sh`.
 
-**Chưa sửa được:** lỗi 2. Ép `compile` và `install` của một module vào một lô không có thứ tự thì vẫn hỏng 5 trên 5 lần dù một luồng. Cache trúng một phần cũng tạo ra đồ thị khuyết; 4 lần chạy với cache ấm chưa gặp lỗi.
+**Chưa sửa được:** lỗi 2. Lỗi này không thuộc nrwl/nx#38232, nên issue đó đóng thì lỗi 2 vẫn có thể còn. Nó đọc được từ mã của gói `nx` (hàm `removeTasksFromTaskGraph`) và dựng lại được trên máy; tìm issue của Nx theo tên hàm đó ngày 2026-12-28 thì không thấy issue còn mở nào. Ép `compile` và `install` của một module vào một lô không có thứ tự thì vẫn hỏng 5 trên 5 lần dù một luồng. Cache trúng một phần cũng tạo ra đồ thị khuyết; 4 lần chạy với cache ấm chưa gặp lỗi.
 
-**Khi nào gỡ:** khi nrwl/nx#38232 được sửa và bản có sửa đã cài. Bỏ giới hạn trong `nx-maven.sh`, giữ phần kiểm log, chạy vài lần không cache: log không có `NX_RESULT:` thì gỡ được. Mỗi lần nâng `@nx/maven` cũng phải thử bỏ giới hạn: nếu lỗi còn mà phần kiểm không đỏ thì dạng dòng kết quả đã đổi và phần kiểm phải sửa theo.
+**Khi nào gỡ:** khi phần mất kết quả (lỗi 1) của nrwl/nx#38232 được sửa và bản có sửa đã cài. Bỏ giới hạn trong `nx-maven.sh`, giữ phần kiểm log, chạy vài lần không cache: log không có `NX_RESULT:` thì gỡ được. Mỗi lần nâng `@nx/maven` cũng phải thử bỏ giới hạn: nếu lỗi còn mà phần kiểm không đỏ thì dạng dòng kết quả đã đổi và phần kiểm phải sửa theo.
 
 ### Consequences
 
