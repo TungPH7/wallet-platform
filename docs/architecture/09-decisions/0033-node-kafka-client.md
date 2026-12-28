@@ -46,14 +46,17 @@ Chọn "`@confluentinc/kafka-javascript`, với `@confluentinc/schemaregistry`",
 - **`fromBeginning: true`** là tên của `auto.offset.reset=earliest` trong client này. **`autoCommit: false`**, và commit offset cộng một sau khi lưu. **`allowAutoTopicCreation: false`**, vì mặc định của client là bật.
 - **Subject đặt là `TopicNameStrategy`**, như sổ cái. Mặc định của `@confluentinc/schemaregistry` 1.11.0 là chiến lược `ASSOCIATED`: hỏi registry xem topic gắn với subject nào, không có thì mới dùng tên topic. Nó thêm một lời gọi có thể hỏng, và hai bên có thể chọn hai subject khác nhau.
 - **Message được giải mã bằng lược đồ của bên ghi**, lấy từ registry. Kết quả được đưa về kiểu `TransferCompleted` của `@wallet-platform/contracts-events`: trường mà bên ghi không có nhận giá trị mặc định. Không có bản chép nào của lược đồ.
-- **Phân loại lỗi:**
+- **Phân loại lỗi:** chỉ bỏ qua message khi biết chắc chính nó hỏng. Bộ giải mã vì vậy tách ba việc: đọc khung, lấy lược đồ, giải mã byte.
 
-| Lỗi | Nghĩa | Bên nghe làm |
-| --- | --- | --- |
-| `RestError` mang mã 40401, 40402, 40403 | registry trả lời: không có subject, phiên bản hay lược đồ này | bỏ qua, đếm `undecodable` |
-| `RestError` khác, kể cả 5xx, 401, 429 | registry trả lời nhưng không phục vụ được | thử lại |
-| lỗi của axios, hoặc hết giờ | registry không trả lời | thử lại |
-| mọi lỗi khác | khung hoặc nội dung sai | bỏ qua, đếm `undecodable` |
+| Chuyện xảy ra | Bên nghe làm |
+| --- | --- |
+| Khung sai, biết được mà không cần hỏi registry | bỏ qua, đếm `undecodable` |
+| Registry trả lời bằng mã 40401, 40402, 40403: không có subject, phiên bản hay lược đồ này | như trên |
+| Lấy được lược đồ hợp lệ, nhưng byte không khớp, hoặc đó là lược đồ Avro hay JSON | như trên |
+| **Mọi lỗi khác**: không nối được, hết giờ, 5xx, 401, 429, và cả câu trả lời 200 không phải lược đồ (trang bảo trì, trang đăng nhập, sai địa chỉ, JSON bị cắt) | thử lại; hết số lần thì tiến trình thoát, không commit |
+
+- **Câu trả lời xấu không ở lại trong bộ nhớ đệm.** `getBySubjectAndId` và `getByGuid` của client giữ mọi câu trả lời không rỗng mà không xem nội dung. Client không có cách công khai để xoá riêng một mục theo `id`, nên bộ giải mã gọi `clearCaches()`. Giá phải trả là hỏi lại các lược đồ tốt, mỗi lược đồ một lần.
+- **Không dùng `deserialize()` của thư viện**, vì nó làm cả ba việc trong một lời gọi và lỗi của chúng trông giống nhau. Bộ giải mã gọi từng phần công khai của thư viện: `SchemaId`, `SchemaRegistryClient`, `toFileDesc`, `toMessageDescFromIndexes`. Lược đồ có luật dành cho bên đọc (ví dụ mã hoá) bị coi là không dùng được, vì service không có luật nào.
 
 - **Nạp `@confluentinc/schemaregistry/dist/...`, không nạp lối vào chính.** Lối vào chính nạp cả driver mã hoá của AWS, Azure, Google Cloud: 1464 module và 79 MiB, so với 307 module và 25 MiB khi chỉ nạp phần Protobuf. Đường dẫn này không phải API công bố, nên phiên bản ghim chính xác và test dùng registry thật.
 
@@ -76,13 +79,14 @@ Chọn "`@confluentinc/kafka-javascript`, với `@confluentinc/schemaregistry`",
 - Good, because API gần giống KafkaJS, nên kiến thức về KafkaJS dùng lại được.
 - Bad, because đây là module native. Lúc cài, nó tải một file nhị phân mà không có gì kiểm mã băm; ai thay được file trên trang phát hành thì chạy được mã của mình trên máy cài và trong service. Đổi phiên bản Node lớn thì phải chờ có file cho phiên bản đó.
 - Bad, because file nhị phân của máy dựng không chạy trong container. Dockerfile tải file cho Linux, nên dựng image cần mạng, và image dựng lại không chắc giống hệt.
+- Bad, because registry mất dữ liệu, hoặc địa chỉ trỏ nhầm sang một registry khác, cũng trả lời 40403. Message hợp lệ khi đó bị bỏ qua, và chỉ còn dấu vết trong log và metric. Thử lại thì không phân biệt được với message mang `id` bịa, và một message như vậy sẽ chặn cả partition.
 - Bad, because README của client ghi việc hỗ trợ pnpm là "experimental". Cài và chạy bằng pnpm 11.8.0 đạt trên Windows và trong image Debian.
 - Bad, because `pnpm deploy` với `--legacy` không theo `pnpm-lock.yaml`: lần thử cho ba gói khác phiên bản. `slice.sh` vì vậy dùng cách mới, với `inject-workspace-packages` đặt riêng cho lệnh đó.
 - Bad, because chưa có gói instrumentation nào của OpenTelemetry cho client này (`@opentelemetry/instrumentation-confluent-kafka-javascript` không tồn tại trên npm; `instrumentation-kafkajs` chỉ dành cho `kafkajs`). Task 20 phải tự đọc `traceparent` từ header và tự tạo span.
 
 ### Confirmation
 
-`services/notification/test/notification-service.spec.ts` chạy với Kafka, schema registry và MongoDB thật. `newConsumerGroupStartsFromEarliest_IT22`, `offsetIsCommittedOnlyAfterStore`, `slowSchemaRegistryIsRetriedNotSkipped` và `malformedMessageDoesNotBlockThePartition` kiểm từng yếu tố ở trên. Kết quả ở `changes/stage-1/units/13-notification-consumer.md`.
+`services/notification/test/notification-service.spec.ts` chạy với Kafka, schema registry và MongoDB thật. `newConsumerGroupStartsFromEarliest_IT22`, `offsetIsCommittedOnlyAfterStore`, `slowSchemaRegistryIsRetriedNotSkipped`, `unusableRegistryAnswerIsRetriedNotSkipped` và `malformedMessageDoesNotBlockThePartition` kiểm từng yếu tố ở trên. Kết quả ở `changes/stage-1/units/13-notification-consumer.md`.
 
 ## Pros and Cons of the Options
 
@@ -90,7 +94,7 @@ Chọn "`@confluentinc/kafka-javascript`, với `@confluentinc/schemaregistry`",
 
 - Good, because thuần JavaScript: không file nhị phân, chạy được trên mọi hệ điều hành.
 - Good, because NestJS có sẵn transporter, và OpenTelemetry có sẵn instrumentation.
-- Bad, because không có bản phát hành từ 2023-02-27, commit cuối ở năm 2024, và hơn 400 issue đang mở. Một lỗi bảo mật hay một thay đổi giao thức của broker sẽ không có ai sửa.
+- Bad, because không có bản phát hành từ 2023-02-27, commit cuối ở năm 2024, và ngày 2026-12-28 có 358 issue và 66 pull request đang mở. Một lỗi bảo mật hay một thay đổi giao thức của broker sẽ không có ai sửa.
 
 ### `@platformatic/kafka`
 
@@ -104,7 +108,7 @@ Chọn "`@confluentinc/kafka-javascript`, với `@confluentinc/schemaregistry`",
 
 - Ngày phát hành: trang npm của từng gói; hoạt động của KafkaJS: <https://github.com/tulios/kafkajs>.
 - Client của Confluent: <https://github.com/confluentinc/confluent-kafka-javascript>, các file `README.md`, `INTRODUCTION.md`, `MIGRATION.md` của bản 1.11.1.
-- Chiến lược subject mặc định: hàm `configureSubjectNameStrategy` trong `dist/serde/serde.js` của `@confluentinc/schemaregistry` 1.11.0. Phân loại lỗi: `handleRequest` trong `dist/rest-service.js` và `dist/rest-error.js` của cùng gói.
+- Chiến lược subject mặc định: hàm `configureSubjectNameStrategy` trong `dist/serde/serde.js` của `@confluentinc/schemaregistry` 1.11.0. Phân loại lỗi: `handleRequest` trong `dist/rest-service.js` và `dist/rest-error.js` của cùng gói. Bộ nhớ đệm: `getBySubjectAndId`, `getByGuid`, `clearCaches` trong `dist/schemaregistry-client.js`; README của gói không nói tới nó.
 - Mã lỗi của registry: <https://docs.confluent.io/platform/current/schema-registry/develop/api.html>.
 - Kafka trong NestJS: <https://docs.nestjs.com/microservices/kafka>, đọc bản nguồn `content/microservices/kafka.md` trong <https://github.com/nestjs/docs.nestjs.com>.
 - `@platformatic/kafka`: <https://github.com/platformatic/kafka>.

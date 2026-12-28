@@ -215,13 +215,29 @@ export class Environment {
   /** The id of the event schema under the subject of the topic, which is registered when it is not there. */
   private async schemaId(topic: string): Promise<number> {
     const file = 'contracts/events/walletplatform/wallet/v1/transfer_completed.proto';
+    const id = await this.register(topic, 'PROTOBUF', await readFile(repositoryPath(file), 'utf8'));
+    this.topics.add(topic);
+    return id;
+  }
+
+  /** Registers an Avro schema under the subject of a topic, beside the event schema. Gives its id. */
+  async registerAvroSchema(topic: string): Promise<number> {
+    const response = await fetch(`${this.registryUrl}/config/${topic}-value`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/vnd.schemaregistry.v1+json' },
+      body: JSON.stringify({ compatibility: 'NONE' }),
+    });
+    if (!response.ok) throw new Error(`schema registry: ${await response.text()}`);
+    return this.register(topic, 'AVRO', '"string"');
+  }
+
+  private async register(topic: string, schemaType: string, schema: string): Promise<number> {
     const response = await fetch(`${this.registryUrl}/subjects/${topic}-value/versions?normalize=true`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/vnd.schemaregistry.v1+json' },
-      body: JSON.stringify({ schemaType: 'PROTOBUF', schema: await readFile(repositoryPath(file), 'utf8') }),
+      body: JSON.stringify({ schemaType, schema }),
     });
     if (!response.ok) throw new Error(`schema registry: ${await response.text()}`);
-    this.topics.add(topic);
     return ((await response.json()) as { id: number }).id;
   }
 

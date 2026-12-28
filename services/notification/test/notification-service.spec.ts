@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import type { Server } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import type { INestApplication } from '@nestjs/common';
@@ -310,10 +310,68 @@ test('slowSchemaRegistryIsRetriedNotSkipped', { timeout: TEST_MS }, async () => 
   expect(await skipped()).toEqual({ undecodable: 0, invalid_content: 0 });
 });
 
+test('unusableRegistryAnswerIsRetriedNotSkipped', { timeout: TEST_MS }, async () => {
+  // In front of the real registry, like a proxy that shows a maintenance page for a while.
+  let maintenance = true;
+  let pagesShown = 0;
+  const front = createServer((request, response) => {
+    if (maintenance) {
+      pagesShown++;
+      response.writeHead(200, { 'content-type': 'text/html' }).end('<html>maintenance</html>');
+      return;
+    }
+    fetch(`http://127.0.0.1:${environment.registryProxy.port}${request.url}`)
+      .then(async (answer) => response.writeHead(answer.status).end(await answer.text()))
+      .catch(() => response.destroy());
+  });
+  const port = await freePort();
+  await new Promise<void>((resolve) => front.listen(port, '127.0.0.1', resolve));
+  cleanups.push(() => new Promise((resolve) => front.close(resolve).closeAllConnections()));
+  const skipped = recordSkipped();
+  const service = await startService({
+    SCHEMA_REGISTRY_URL: `http://127.0.0.1:${port}`,
+    NOTIFICATION_CONSUMER_MAX_ATTEMPTS: MANY_ATTEMPTS,
+  });
+  const first = await environment.publish(topic);
+  const second = await environment.publish(topic);
+
+  await vi.waitFor(() => expect(service.logger.warnings.join()).toContain('attempt 3 of'), EVENTUALLY);
+  expect(pagesShown).toBeGreaterThan(1); // the page was not kept as the schema
+  expect(await environment.committedOffset(groupId, topic)).toBeUndefined();
+  expect(await skipped()).toEqual({ undecodable: 0, invalid_content: 0 });
+
+  maintenance = false;
+  await committed(2);
+  expect(await environment.storedNotifications({ _id: first.eventId })).toHaveLength(1);
+  expect(await environment.storedNotifications({ _id: second.eventId })).toHaveLength(1);
+  expect(await skipped()).toEqual({ undecodable: 0, invalid_content: 0 });
+  expect(service.logger.errors).toEqual([]);
+});
+
+test('messageWithAnAvroSchemaDoesNotBlockThePartition', { timeout: TEST_MS }, async () => {
+  const skipped = recordSkipped();
+  const service = await startService();
+  const frame = Buffer.alloc(6);
+  frame.writeInt32BE(await environment.registerAvroSchema(topic), 1);
+
+  await environment.publishBytes(topic, frame);
+  const next = await environment.publish(topic);
+
+  await stored({ _id: next.eventId });
+  await committed(2);
+  expect(service.logger.errors).toEqual([expect.stringContaining('the schema is not a Protobuf one')]);
+  expect(await skipped()).toEqual({ undecodable: 1, invalid_content: 0 });
+});
+
 test.each([
   ['no frame', Buffer.from('not a message')],
   ['an empty value', Buffer.alloc(0)],
   ['a schema id that the registry does not have', Buffer.from([0, 0x7f, 0xff, 0xff, 0xff, 0])],
+  ['a negative schema id', Buffer.from([0, 0xff, 0xff, 0xff, 0xff, 0])],
+  [
+    'a schema GUID that the registry does not have',
+    Buffer.concat([Buffer.from([1]), Buffer.alloc(16, 7), Buffer.from([0])]),
+  ],
 ])('malformedMessageDoesNotBlockThePartition: %s', { timeout: TEST_MS }, async (_, value) => {
   const skipped = recordSkipped();
   const service = await startService();

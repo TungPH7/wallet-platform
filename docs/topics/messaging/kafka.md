@@ -136,7 +136,7 @@ Bên nghe nhớ chỗ đã đọc bằng **offset** mà nhóm của nó commit. 
 | --- | --- |
 | Lưu được, hoặc đã có từ trước | Commit |
 | Message không giải mã được, hoặc nội dung sai | Ghi log lỗi kèm topic, partition, offset; tăng `notification.events.skipped`; commit |
-| MongoDB hay schema registry không trả lời | Thử lại; hết số lần thì thoát với mã 1, **không commit** |
+| MongoDB hay schema registry không trả lời, hoặc registry trả lời thứ không phải lược đồ | Thử lại; hết số lần thì thoát với mã 1, **không commit** |
 
 Hai trường hợp sau khác nhau ở chỗ thử lại có ích không. Message hỏng thì lần nào cũng hỏng, nên giữ nó lại là chặn cả partition. Phụ thuộc hỏng thì sẽ có lúc chạy lại, nên bỏ qua là mất thông báo.
 
