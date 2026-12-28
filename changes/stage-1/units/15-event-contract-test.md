@@ -13,6 +13,7 @@ title: "Đơn vị 15: contract test cho sự kiện chuyển tiền"
   - `docs: record the pull request of stage 1 unit 15`: liên kết pull request và kết quả CI.
   - `fix: fail when the consumer contract would not be regenerated`: vòng sửa 1, xem mục [Vòng sửa 1](#vòng-sửa-1).
   - `ci: restore an older pact plugin cache when the exact key misses`: xem mục [Cache plugin của Pact trên CI](#cache-plugin-của-pact-trên-ci).
+  - `docs: correct the log lines of a failed pact plugin download`: vòng sửa 2, cùng mục.
 
 ## Pull request
 
@@ -238,6 +239,8 @@ Trên commit `943ac98`, `check` hỏng ở lần chạy thứ nhất và đạt 
 2. Pact phải tải plugin lúc test chạy, và GitHub trả 503. Test hỏng sau nửa giây với `Unexpected end of JSON input`.
 
 Sửa: bước cache có thêm `restore-keys` với phần đầu `${{ runner.os }}-pact-plugins-`. Không thêm chạy lại tự động vào test, vì nó che một test không ổn định. Một bước cài riêng có giới hạn số lần thử để lại cho Task 25. Dấu hiệu nhận ra lỗi tải nằm ở `docs/how-to/run-checks.md`.
+
+Vòng sửa 2 chỉ sửa chữ của dấu hiệu đó. Dòng `will try auto install it: ...` có hai phần cuối, lấy từ log thật: `Plugin directory "..." does not exist` (lần chạy hỏng ở trên, chưa có thư mục) và `Plugin protobuf:0.8.1 was not found (in $HOME/.pact/plugins or $PACT_PLUGIN_DIR)` (lần thử nâng phiên bản dưới đây, thư mục chỉ có bản 0.8.0).
 
 Đã tra ngày 2026-12-29:
 
