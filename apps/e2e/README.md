@@ -35,8 +35,9 @@ mise exec -- pnpm --filter e2e exec playwright show-report .playwright/report
 
 ## Khi viết thêm kịch bản
 
-- **Import `test` và `expect` từ `fixtures/test.ts`**, không từ `playwright/test`. Thiếu nó thì nhãn không có tác dụng và trace không bị chặn.
-- **Đăng nhập bằng `signIn`.** Đừng đưa kết quả của `passwordOf` cho `fill`, `expect` hay tên của một bước (mục dưới).
+- **Import `test` và `expect` từ `fixtures/test.ts`**, không từ `playwright/test`. Thiếu nó thì nhãn không có tác dụng và trace không bị chặn. `lint` bắt lỗi này trong `tests/`; `import type` từ `playwright/test` thì được.
+- **Đăng nhập bằng `signIn`.** Nó chỉ trả về khi ứng dụng đã hiện nút "Đăng xuất", nên ngay sau đó mở trang nào cũng được. Không đăng nhập được thì nó làm hỏng kịch bản sau giới hạn chờ của `expect`, 5 giây.
+- **Đừng đưa kết quả của `passwordOf`** cho `fill`, `expect` hay tên của một bước (mục dưới).
 - **Tenant lấy từ `settings.tenantId`**, số ví và tên hiển thị lấy từ `sampleUser`. Không viết cứng chúng.
 - **Kịch bản cần bộ quan sát** mang nhãn `@observability`:
 
@@ -53,18 +54,27 @@ mise exec -- pnpm --filter e2e exec playwright show-report .playwright/report
 
 Playwright không che giá trị bí mật. Đã thử với một mật khẩu bịa, phiên bản 1.66.1:
 
-| Nơi ghi                                                                                | Có mật khẩu khi                                                                      |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Báo cáo HTML                                                                           | dùng `fill`: tên của bước chứa giá trị                                               |
-| `error-context.md`, bản chụp nội dung trang khi kịch bản hỏng (cũng nằm trong báo cáo) | kịch bản hỏng lúc ô mật khẩu còn giá trị                                             |
-| Trace                                                                                  | mọi lần đăng nhập: nội dung yêu cầu gửi đi chứa mật khẩu. Trace cũng ghi mọi cookie  |
-| Log và báo cáo, khi `request` hay `page.request` không nối được tới máy chủ            | header gửi đi có bí mật: Playwright in mọi header, kể cả `Cookie` và `Authorization` |
+| Nơi ghi                                                                     | Có mật khẩu khi                                                                      |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Báo cáo HTML                                                                | dùng `fill`: tên của bước chứa giá trị                                               |
+| `error-context.md`, ghi khi kịch bản hỏng (cũng nằm trong báo cáo)          | ô mật khẩu còn giá trị và nằm trong phần được chụp (bảng dưới)                       |
+| Trace                                                                       | mọi lần đăng nhập: nội dung yêu cầu gửi đi chứa mật khẩu. Trace cũng ghi mọi cookie  |
+| Log và báo cáo, khi `request` hay `page.request` không nối được tới máy chủ | header gửi đi có bí mật: Playwright in mọi header, kể cả `Cookie` và `Authorization` |
+
+`error-context.md` chụp nội dung trang dưới dạng chữ. Chụp bao nhiêu thì tuỳ kịch bản hỏng ở đâu:
+
+| Hỏng ở                                                               | Phần được chụp                             |
+| -------------------------------------------------------------------- | ------------------------------------------ |
+| `expect(locator)`, phần tử có trên trang nhưng sai                   | chỉ phần tử đó                             |
+| `expect(locator)` mà không tìm thấy phần tử, và `expect(page)`       | cả trang                                   |
+| Thao tác quá giờ, kịch bản quá giờ, `expect` trên một giá trị thường | cả trang                                   |
+| Trang đang chờ máy chủ trả lời                                       | không có gì, và cũng không có ảnh màn hình |
 
 Vì vậy:
 
 - `signIn` điền, gửi rồi xoá ô mật khẩu trong một bước. Mật khẩu không vào tên bước, và không còn trên trang khi kịch bản hỏng.
 - Trace tắt, và `fixtures/test.ts` làm hỏng lần chạy có `--trace`.
-- Video tắt. Ảnh màn hình chỉ chụp khi hỏng.
+- Video tắt. Ảnh màn hình chỉ chụp khi hỏng. `signIn` hỏng vì sai mật khẩu thì có cả ảnh lẫn nội dung cả trang; hỏng vì máy chủ không trả lời thì chỉ có thông báo lỗi, và phải đọc log của lát.
 
 Mọi thứ Playwright ghi ra nằm trong `.playwright/`, git bỏ qua. Khi tải báo cáo của CI lên:
 
@@ -76,7 +86,7 @@ Kịch bản gọi thẳng một địa chỉ với cookie hay `Authorization` t
 
 ## Gói npm
 
-Project khai `playwright` và import từ `playwright/test`, không dùng `@playwright/test`. Hai gói chạy cùng một mã. Next.js nhận `@playwright/test` làm phụ thuộc tuỳ chọn, nên khi gói đó có trong workspace thì pnpm đưa cả Playwright vào image của `wallet-web`.
+Project khai `playwright` và import từ `playwright/test`, không dùng `@playwright/test`. Hai gói chạy cùng một mã. Next.js nhận `@playwright/test` làm phụ thuộc tuỳ chọn, nên khi gói đó có trong workspace thì pnpm đưa cả Playwright vào image của `wallet-web`. `lint` từ chối mọi `import` từ `@playwright/test`.
 
 ## Biến
 
@@ -89,4 +99,7 @@ Project khai `playwright` và import từ `playwright/test`, không dùng `@play
 | `E2E_CREDENTIALS_FILE` | `deploy/compose/.env.local`                       | File mật khẩu. Đường dẫn tương đối tính từ thư mục gốc của repo         |
 | `E2E_OBSERVABILITY`    | `on`                                              | `off` khi môi trường không có bộ quan sát                               |
 
-Giá trị sai thì lần chạy dừng trước kịch bản đầu tiên và nêu tên biến.
+Giá trị sai khuôn dạng, hoặc file mật khẩu không đọc được, thì lần chạy dừng trước kịch bản đầu tiên và nêu tên biến. Hai trường hợp chỉ lộ ra trong kịch bản:
+
+- giá trị đúng khuôn dạng nhưng không có gì ở địa chỉ đó: lỗi nối mạng, nêu địa chỉ;
+- file mật khẩu đọc được nhưng thiếu mật khẩu của người dùng: lỗi nêu tên file và tên mật khẩu còn thiếu.

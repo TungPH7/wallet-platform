@@ -1,13 +1,21 @@
-import type { Locator, Page } from 'playwright/test';
+import { expect, type Locator, type Page } from 'playwright/test';
 import { passwordOf } from './credentials';
 
-/** Signs in from the home page, through the login page of the tenant's realm. Returns once the form is sent. */
+/**
+ * Signs in from the home page, through the login page of the tenant's realm. Returns when the application shows
+ * the user as signed in, so the scenario can open any page next.
+ */
 export async function signIn(page: Page, tenantId: string, username: string): Promise<void> {
   await page.goto('/');
   await page.getByRole('link', { name: 'Đăng nhập' }).click();
   // By field name: the labels follow the language of the login page.
   await page.locator('input[name="username"]').fill(username);
   await sendPassword(page.locator('input[name="password"]'), passwordOf(tenantId, username));
+  // Only a signed-in page of the application has this button; the login page and /sign-in-failed do not.
+  await expect(
+    page.getByRole('button', { name: 'Đăng xuất' }),
+    `${username} of ${tenantId} must be signed in after the login form was sent`,
+  ).toBeVisible();
 }
 
 /**

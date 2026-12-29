@@ -10,6 +10,7 @@ title: "Đơn vị 16b: Bộ E2E và kịch bản đăng nhập"
 - Commit:
   - `test: add playwright project with the login scenario`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 16b`: liên kết pull request.
+  - `fix: check every e2e setting and wait for the end of the sign-in`: năm điểm của vòng soát.
 
 ## Pull request
 
@@ -27,7 +28,7 @@ Một lệnh nay mở trình duyệt thật, đăng nhập vào lát như ngư�
 
 1. **Không có trace, và không thử lại.** Playwright ghi mật khẩu vào trace và báo cáo mà không che. Lý do, phép thử và cái giá ở [0035](../../../docs/architecture/09-decisions/0035-e2e-runs-and-artifacts.md), trạng thái `proposed`.
 2. **`signIn` không gõ mật khẩu như người dùng.** Nó điền, gửi và xoá ô trong một bước, nên không bấm nút của trang đăng nhập. Nút đó hỏng thì kịch bản không thấy.
-3. **Lần đăng nhập đầu tiên sau khi bật lát không bị quá giờ** trong hai lần thử trên lát mới. Nguyên nhân của lần quá giờ trước đây vẫn chưa biết. Kịch bản không làm nóng trước và không thử lại, nên nếu gặp lại thì nó hỏng.
+3. **Lần đăng nhập đầu tiên sau khi bật lát không bị quá giờ** trong ba lần thử trên lát mới. Nguyên nhân của lần quá giờ trước đây vẫn chưa biết. Kịch bản không làm nóng trước và không thử lại, nên nếu gặp lại thì nó hỏng.
 
 ### Khác với kế hoạch
 
@@ -44,18 +45,18 @@ Một lệnh nay mở trình duyệt thật, đăng nhập vào lát như ngư�
 
 ## Evidence
 
-Chạy ngày 2026-12-29 với mã của commit đầu tiên, trên lát mới, dữ liệu trống. Đường dẫn tuyệt đối đã bỏ.
+Chạy ngày 2026-12-29 với mã sau vòng soát, trên lát mới, dữ liệu trống. Mục nào chạy với mã của commit đầu tiên (`224aaee`) thì ghi rõ. Đường dẫn tuyệt đối đã bỏ.
 
 ### Proof IT-02
 
 ```text
 $ bash scripts/slice.sh up --all                                  # thoát 0
 $ mise exec -- pnpm nx e2e e2e --output-style=static              # thoát 0, lần đăng nhập đầu tiên của lát
-  ✓  1 tests\login.spec.ts:6:1 › seededUserLogsInAndSeesDisplayName_IT02 (2.3s)
-  1 passed (3.3s)
+  ✓  1 tests\login.spec.ts:6:1 › seededUserLogsInAndSeesDisplayName_IT02 (1.8s)
+  1 passed (2.8s)
 ```
 
-Hai lần chạy tiếp theo cũng đạt, mỗi lần dưới một giây. Trên một lát mới khác, trước đó cùng ngày, lần đầu tiên mất 4,0 giây và cũng đạt.
+Hai lần chạy tiếp theo cũng đạt, mỗi lần dưới một giây. Trên hai lát mới trước đó cùng ngày, với mã cũ hơn, lần đầu tiên mất 4,0 và 2,3 giây và cũng đạt.
 
 Kết quả: đạt
 
@@ -72,6 +73,22 @@ without the session cookie: Chào mừng bạn đến với ví
 
 Trình duyệt của Playwright lưu cookie `Secure` và gửi nó lại. Xoá cookie thì trang trở lại chưa đăng nhập, nên kịch bản đăng nhập chỉ đạt khi cookie dùng được.
 
+### Mở trang khác ngay sau `signIn`
+
+Trước vòng soát, `signIn` trả về khi phiên chưa có, và `page.goto('/')` ngay sau đó cho trang chưa đăng nhập (vòng soát gặp 3 trên 3 lần). Kịch bản thử, đã xoá, trên lát thật:
+
+```text
+await signIn(page, settings.tenantId, 'an');
+await page.goto('/');
+
+Xin chào, Nguyễn An
+  ✓  gotoRightAfterSignIn-1 (646ms)
+Xin chào, Nguyễn An
+  ✓  gotoRightAfterSignIn-2 (571ms)
+Xin chào, Nguyễn An
+  ✓  gotoRightAfterSignIn-3 (530ms)
+```
+
 ### Nhãn `@observability`
 
 Kịch bản thử, đã xoá, gọi một cổng không có ai nghe:
@@ -84,21 +101,21 @@ test('trialNeedsObservability', { tag: '@observability' }, async ({ request }) =
 
 ```text
 $ E2E_OBSERVABILITY=off mise exec -- pnpm nx e2e e2e --output-style=static
-  ✓  1 tests\login.spec.ts:6:1 › seededUserLogsInAndSeesDisplayName_IT02 (636ms)
+  ✓  1 tests\login.spec.ts:6:1 › seededUserLogsInAndSeesDisplayName_IT02 (755ms)
   -  2 tests\zz-trial.spec.ts:3:1 › trialNeedsObservability @observability
   1 skipped
-  1 passed (1.4s)
+  1 passed (1.5s)
 thoát 0
 
 Trong báo cáo HTML, mục "Skipped", trang của kịch bản:
   skip: observability is off in this run (E2E_OBSERVABILITY=off)
 
 $ E2E_OBSERVABILITY=on mise exec -- pnpm nx e2e e2e --output-style=static
-  ✓  1 tests\login.spec.ts:6:1 › seededUserLogsInAndSeesDisplayName_IT02 (653ms)
-  ✘  2 tests\zz-trial.spec.ts:3:1 › trialNeedsObservability @observability (18ms)
+  ✓  1 tests\login.spec.ts:6:1 › seededUserLogsInAndSeesDisplayName_IT02 (601ms)
+  ✘  2 tests\zz-trial.spec.ts:3:1 › trialNeedsObservability @observability (15ms)
     Error: apiRequestContext.get: connect ECONNREFUSED 127.0.0.1:9
   1 failed
-  1 passed (1.4s)
+  1 passed (1.3s)
 thoát 1
 ```
 
@@ -109,24 +126,66 @@ Lý do bỏ qua chỉ nằm trong báo cáo HTML; cửa sổ dòng lệnh ghi s�
 | Tình huống | Kết quả |
 | --- | --- |
 | Chưa có `fixtures/` | hỏng, thiếu module |
-| Sai mật khẩu, lát thật | hỏng: tiêu đề là "Đăng nhập vào tài khoản của bạn", không có tên hiển thị |
-| `E2E_OBSERVABILITY=maybe` | dừng trước kịch bản đầu tiên: `E2E_OBSERVABILITY must be one of: on, off; got "maybe"` |
-| `--trace on` | hỏng: `Tracing is not allowed here: ...` |
+| Sai mật khẩu, lát thật | hỏng sau 5 giây: `an of alpha must be signed in after the login form was sent`; `error-context.md` có dòng "Tên người dùng hoặc mật khẩu không hợp lệ" của Keycloak, và ô mật khẩu trống |
+| `--trace on` (commit `224aaee`) | hỏng: `Tracing is not allowed here: ...` |
+
+### Giá trị sai dừng trước kịch bản đầu tiên
+
+Mỗi dòng là một lần chạy `playwright test` với một biến sai. Lần nào cũng thoát 1, và không in dòng `Running ... tests`:
+
+```text
+E2E_SCHEME=ftp                              Error: E2E_SCHEME must be one of: http, https; got "ftp"
+E2E_BASE_HOST='alpha localhost'             Error: E2E_BASE_HOST must be a host name, got "alpha localhost"
+E2E_BASE_HOST=alpha:80                      Error: E2E_BASE_HOST must be a host name, got "alpha:80"
+E2E_PORT=99999                              Error: E2E_PORT must be a port number or empty, got "99999"
+E2E_GATEWAY_URL=nonsense                    Error: E2E_GATEWAY_URL must be http(s)://<host>[:<port>], got "nonsense"
+E2E_CREDENTIALS_FILE=does/not/exist.env     Error: E2E_CREDENTIALS_FILE: cannot read the file "does/not/exist.env"; "slice.sh up" writes the one of the local slice
+E2E_OBSERVABILITY=maybe                     Error: E2E_OBSERVABILITY must be one of: on, off; got "maybe"
+```
+
+`lint` và `typecheck` không đọc các biến này: cả hai thoát 0 với `E2E_CREDENTIALS_FILE=does/not/exist.env`.
+
+### Luật import
+
+Hai file thử, đã xoá, một trong `tests/` và một trong `fixtures/`. `lint` thoát 1:
+
+```text
+fixtures/zz-lint-trial.ts
+  1:1  error  '@playwright/test' import is restricted from being used. Use playwright/test: ...
+tests/zz-lint-trial.spec.ts
+  1:1  error  'playwright/test' import is restricted from being used. Import test and expect from ../fixtures/test: ...
+  2:1  error  '@playwright/test' import is restricted from being used. Use playwright/test: ...
+```
+
+Dòng `import type { Page } from 'playwright/test'` trong cùng file không bị báo.
 
 ### Mật khẩu có vào file nào không
 
-Một script tìm mật khẩu trong mọi file dưới `.playwright/` và trong log, kể cả bên trong file nén. Trang đăng nhập giả, mật khẩu bịa:
+Một script tìm mật khẩu trong mọi file dưới `.playwright/` và trong log, kể cả bên trong file nén. Trang đăng nhập giả, mật khẩu bịa. Bảng này chạy với commit `224aaee`:
 
 | Lần chạy | Nơi có mật khẩu |
 | --- | --- |
 | Đăng nhập đạt | không |
 | `signIn`: sai mật khẩu, máy chủ không trả lời, thiếu ô mật khẩu | không |
-| Để so: dùng `fill` rồi kịch bản hỏng | báo cáo HTML, `error-context.md` |
+| Để so: dùng `fill` rồi kịch bản hỏng, 4 kịch bản | báo cáo HTML ở cả bốn; `error-context.md` ở một, kịch bản kiểm `body` |
 | Để so: dùng `fill` với trace, không qua `test` dùng chung | thêm file trace, 4 mục bên trong |
+
+Bảng trên chưa chứng minh việc xoá ô mật khẩu có tác dụng: bỏ dòng `input.value = ''` thì `signIn` vẫn không để lại gì ở các trường hợp đó. Trường hợp phân biệt được là máy chủ trả 204, khi trang đăng nhập còn nguyên. Chạy với mã sau vòng soát và một bản chép của `sign-in.ts` bỏ dòng đó:
+
+| Đăng nhập | `signIn` như đã viết | Bỏ dòng xoá ô |
+| --- | --- | --- |
+| Máy chủ trả 204, `signIn` hỏng | không có | **có** trong `error-context.md` |
+| Máy chủ trả 204, rồi một phép kiểm trên `body` hỏng | không có | **có** trong `error-context.md` |
+| Máy chủ không trả lời | không có | không có |
+| Sai mật khẩu | không có | không có |
+
+Cùng lần chạy đó cho biết `error-context.md` chụp phần nào của trang trong từng trường hợp; bảng ở [0035](../../../docs/architecture/09-decisions/0035-e2e-runs-and-artifacts.md).
 
 Với lát thật, sau ba lần chạy đạt: không file nào có mật khẩu của `an`.
 
 ### Playwright trong image của `wallet-web`
+
+Xem image dựng trước và sau khi đổi gói, trước commit `224aaee`. Vòng soát không đổi `pnpm-lock.yaml`.
 
 | Gói mà `apps/e2e` khai | Trong image |
 | --- | --- |
@@ -150,6 +209,16 @@ $ bash scripts/check.sh        # thoát 0
 
 - Linux: lệnh cài trình duyệt và kịch bản chưa chạy ở đó. CI chạy kịch bản từ Task 25.
 - `https`, `E2E_PORT` rỗng và lát trên K8s: chưa có môi trường để chạy.
+
+## Sửa sau vòng soát
+
+| Vòng soát thấy | Đã sửa |
+| --- | --- |
+| README nói giá trị sai nào cũng dừng trước kịch bản đầu tiên, nhưng `E2E_GATEWAY_URL` và `E2E_CREDENTIALS_FILE` không được kiểm | `settings.ts` kiểm cả hai; README nêu điều gì chỉ lộ ra trong kịch bản |
+| README và 0035 nói `error-context.md` luôn có cả trang | Ghi rõ từng trường hợp; viết lại lý do không quay video |
+| Phép thử không chứng minh việc xoá ô mật khẩu | Thêm trường hợp máy chủ trả 204 |
+| `signIn` trả về trước khi có phiên | `signIn` chờ ứng dụng hiện nút "Đăng xuất" |
+| Không gì chặn kịch bản import `test` gốc, hay `@playwright/test` quay lại | Luật ESLint; 0035 nêu điều luật không thấy |
 
 ## Docs touched
 

@@ -27,9 +27,34 @@ function oneOf<T extends string>(name: string, value: string, allowed: readonly 
 
 /** `http` and an empty port give http://<host>: the browser uses the default port of the scheme. */
 function originOf(scheme: string, host: string, port: string): string {
-  if (!/^[A-Za-z0-9.-]+$/.test(host)) throw new Error(`E2E_BASE_HOST must be a host name, got "${host}"`);
-  if (!/^\d{0,5}$/.test(port)) throw new Error(`E2E_PORT must be a port number or empty, got "${port}"`);
-  return `${scheme}://${host}${port === '' ? '' : `:${port}`}`;
+  if (host.includes(':') || !isOrigin(`${scheme}://${host}`))
+    throw new Error(`E2E_BASE_HOST must be a host name, got "${host}"`);
+  if (port === '') return `${scheme}://${host}`;
+  const origin = `${scheme}://${host}:${port}`;
+  if (!isOrigin(origin)) throw new Error(`E2E_PORT must be a port number or empty, got "${port}"`);
+  return origin;
+}
+
+/** Whether the text is http(s)://<host>[:<port>] and nothing more. */
+function isOrigin(text: string): boolean {
+  return /^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(:\d+)?$/i.test(text) && URL.canParse(text);
+}
+
+function originIn(name: string, value: string): string {
+  if (!isOrigin(value)) throw new Error(`${name} must be http(s)://<host>[:<port>], got "${value}"`);
+  return value;
+}
+
+/** Fails when the file cannot be read. What is in it is read by `passwordOf`. */
+function readableFile(name: string, path: string): string {
+  try {
+    readRepositoryFile(path);
+  } catch (cause) {
+    throw new Error(`${name}: cannot read the file "${path}"; "slice.sh up" writes the one of the local slice`, {
+      cause,
+    });
+  }
+  return path;
 }
 
 const VERSIONS_FILE = 'deploy/versions.env';
@@ -45,11 +70,11 @@ function localHost(): string {
 
 const { env } = process;
 // `??` and not `||`: an empty E2E_PORT is a choice, the default port of the scheme.
-const host = env.E2E_BASE_HOST ?? localHost();
+const host = (env.E2E_BASE_HOST ?? localHost()).toLowerCase();
 
 /**
  * Where the scenarios run and with what. Every value comes from an E2E_* variable; the default is the local slice.
- * The variables are described in README.md.
+ * The variables are described in README.md. A value of the wrong form throws here, so before the first scenario.
  */
 export const settings = {
   /** The origin of the wallet application. */
@@ -61,9 +86,12 @@ export const settings = {
   /** The tenant under test. Its id is the first label of its host in every environment (decision 0016). */
   tenantId: host.split('.')[0]!,
   /** The public address of the API gateway. */
-  gatewayUrl: env.E2E_GATEWAY_URL ?? `http://${localHost()}:${variableIn(VERSIONS_FILE, 'API_GATEWAY_PORT')}`,
+  gatewayUrl: originIn(
+    'E2E_GATEWAY_URL',
+    env.E2E_GATEWAY_URL ?? `http://${localHost()}:${variableIn(VERSIONS_FILE, 'API_GATEWAY_PORT')}`,
+  ),
   /** The file with the generated passwords. */
-  credentialsFile: env.E2E_CREDENTIALS_FILE ?? 'deploy/compose/.env.local',
+  credentialsFile: readableFile('E2E_CREDENTIALS_FILE', env.E2E_CREDENTIALS_FILE ?? 'deploy/compose/.env.local'),
   /** Whether the environment runs the observability stack that the @observability scenarios need. */
   observability: oneOf('E2E_OBSERVABILITY', env.E2E_OBSERVABILITY ?? 'on', ['on', 'off']),
 };
