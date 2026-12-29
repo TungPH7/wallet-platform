@@ -9,11 +9,29 @@ export interface GatewayRequest {
   body: string;
 }
 
-/** Records every request and answers 200 with a small JSON document. */
+const DEFAULT_ANSWER = { status: 200, body: { answer: 'gateway' } };
+
+export interface GatewayAnswer {
+  status: number;
+  /** Sent as JSON; a string is sent as it is. */
+  body?: unknown;
+  headers?: Record<string, string>;
+}
+
+/** What an error answer of the platform looks like. */
+export const problem = (status: number, code: string): GatewayAnswer => ({
+  status,
+  body: { type: 'about:blank', title: 'raw title', status, detail: 'raw detail', code },
+  headers: { 'Content-Type': 'application/problem+json' },
+});
+
+/** Records every request and answers 200 with a small JSON document, unless a test says otherwise. */
 export class FakeGateway {
   readonly requests: GatewayRequest[] = [];
   /** How long it waits before it answers. */
   delayMs = 0;
+  /** Chooses the answer to a request; 'hang up' closes the connection without one. */
+  answer: (request: GatewayRequest) => GatewayAnswer | 'hang up' = () => DEFAULT_ANSWER;
 
   private constructor(
     private readonly server: Server,
@@ -23,9 +41,13 @@ export class FakeGateway {
   static async start(): Promise<FakeGateway> {
     const server = createServer(async (request, response) => {
       const { method = '', url: path = '', headers } = request;
-      gateway.requests.push({ method, path, headers, body: await text(request) });
+      const received = { method, path, headers, body: await text(request) };
+      gateway.requests.push(received);
+      const answer = gateway.answer(received);
+      if (answer === 'hang up') return void request.socket.destroy();
+      const body = typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body);
       setTimeout(
-        () => response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"answer":"gateway"}'),
+        () => response.writeHead(answer.status, { 'Content-Type': 'application/json', ...answer.headers }).end(body),
         gateway.delayMs,
       );
     });

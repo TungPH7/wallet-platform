@@ -53,11 +53,16 @@ async function callGateway(path: string, init: ApiInit & { headers: Headers }, l
   const url = new URL(path, gatewayUrl);
   if (url.origin !== new URL(gatewayUrl).origin) throw new TypeError('the path leads away from the gateway');
 
+  const method = init.method ?? 'GET';
+  const start = performance.now();
+  // Neither the message of an error nor the query: nobody checks what they hold.
+  const log = (what: string): void =>
+    console.warn(`gateway: ${what}: ${method} ${url.pathname} after ${Math.round(performance.now() - start)} ms`);
   const signal = AbortSignal.timeout(gatewayTimeoutMs);
   try {
     return await new Promise<Response>((resolve, reject) => {
       const send = url.protocol === 'https:' ? httpsRequest : httpRequest;
-      const options = { method: init.method ?? 'GET', headers: Object.fromEntries(init.headers), signal };
+      const options = { method, headers: Object.fromEntries(init.headers), signal };
       send(url, options, (incoming) => {
         const headers = new Headers();
         for (const [name, values = []] of Object.entries(incoming.headersDistinct)) {
@@ -73,8 +78,11 @@ async function callGateway(path: string, init: ApiInit & { headers: Headers }, l
         .end(init.body);
     });
   } catch (error) {
-    if (signal.aborted) return problemResponse('UPSTREAM_TIMEOUT', locale);
-    console.warn(`gateway: ${error instanceof Error ? error.message : String(error)}`);
+    if (signal.aborted) {
+      log('UPSTREAM_TIMEOUT');
+      return problemResponse('UPSTREAM_TIMEOUT', locale);
+    }
+    log(`UPSTREAM_UNAVAILABLE (${(error as NodeJS.ErrnoException).code ?? 'no code'})`);
     return problemResponse('UPSTREAM_UNAVAILABLE', locale);
   }
 }

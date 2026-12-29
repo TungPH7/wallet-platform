@@ -2,7 +2,13 @@
 title: "Chuyển tiền nội bộ"
 ---
 
-Chuyển tiền nội bộ giữa hai ví trong cùng một tenant. Đây là năng lực số 4 trong danh sách năng lực nghiệp vụ của thiết kế tổng (mục 5.2). Các service tham gia: `api-gateway`, `wallet-ledger`, `notification`. Tính năng được xây từ chặng 1.
+Chuyển tiền nội bộ giữa hai ví trong cùng một tenant. Đây là năng lực số 4 trong danh sách năng lực nghiệp vụ của thiết kế tổng (mục 5.2). Các service tham gia: `api-gateway`, `wallet-ledger`, `notification`, cùng ứng dụng ví `wallet-web`. Tính năng được xây từ chặng 1.
+
+## Đã xây
+
+Người dùng ví đăng nhập vào [ứng dụng ví](../../../apps/wallet-web/README.md), điền số ví nhận, số tiền và ghi chú ở trang `/transfer`. Cổng API kiểm token và tenant rồi chuyển lệnh tới [wallet-ledger](../../../services/wallet-ledger/README.md), nơi ghi bút toán và phát sự kiện. Sau khi thành công, ứng dụng mở trang số dư kèm câu báo; người nhận thấy một [thông báo](../notifications/README.md).
+
+Mỗi biểu mẫu mang một khoá chống trùng, nên gửi lại không chuyển tiền lần nữa. Ứng dụng làm gì khi chưa rõ kết quả: [0036](../../architecture/09-decisions/0036-transfer-form-and-unknown-outcomes.md).
 
 ## Tiêu chí hoàn thành
 

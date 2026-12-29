@@ -13,6 +13,53 @@
     "signedOutHint": "Đăng nhập bằng một tài khoản thử nghiệm có sẵn để tiếp tục.",
     "signOutIncomplete": "Bạn đã đăng xuất khỏi ứng dụng này, nhưng hệ thống đăng nhập không trả lời. Lần đăng nhập tới có thể không hỏi mật khẩu. Để kết thúc hẳn, hãy đăng nhập rồi đăng xuất lại."
   },
+  "pages": {
+    "label": "Các trang",
+    "wallet": "Số dư",
+    "transfer": "Chuyển tiền",
+    "notifications": "Thông báo"
+  },
+  "wallet": {
+    "title": "Số dư của bạn",
+    "number": "Số ví của bạn: {wallet}",
+    "transfer": "Chuyển tiền",
+    "transferred": "Đã chuyển {amount} tới ví {wallet} lúc {time}.",
+    "madeOnce": "Biểu mẫu đã được gửi nhiều lần, nhưng tiền chỉ được chuyển một lần."
+  },
+  "transfer": {
+    "title": "Chuyển tiền",
+    "balance": "Số dư hiện tại: {balance}",
+    "fields": {
+      "toWalletNumber": {
+        "label": "Số ví nhận",
+        "hint": "10 chữ số."
+      },
+      "amount": {
+        "label": "Số tiền (đồng)",
+        "hint": "Chỉ gồm chữ số, không có dấu chấm hay dấu phẩy."
+      },
+      "note": {
+        "label": "Ghi chú",
+        "hint": "Không bắt buộc, tối đa 140 ký tự."
+      }
+    },
+    "send": "Chuyển tiền",
+    "sending": "Đang gửi…",
+    "sendAgain": "Gửi lại",
+    "unresolved": "Chưa rõ lệnh chuyển đã được thực hiện hay chưa. Hãy bấm “Gửi lại” ở chính biểu mẫu này: nếu lệnh đã được thực hiện, tiền không bị trừ lần nữa.",
+    "unresolvedEarlier": "Lần gửi vừa rồi không được thực hiện. Nhưng vẫn chưa rõ một lần gửi trước từ biểu mẫu này đã chuyển tiền hay chưa. Hãy xem số dư. Muốn chuyển tiếp thì sửa và gửi ở chính biểu mẫu này: nó chỉ chuyển tiền một lần. Đừng mở biểu mẫu mới khi chưa xem số dư.",
+    "keyUsed": "Một lệnh chuyển trước đó từ biểu mẫu này đã được thực hiện với nội dung khác. Lệnh vừa gửi không được thực hiện. Hãy xem số dư trước khi chuyển tiếp.",
+    "seeBalance": "Xem số dư",
+    "newForm": "Mở biểu mẫu mới",
+    "interrupted": "Kết nối bị gián đoạn. Nếu bạn vừa gửi lệnh chuyển, chưa rõ lệnh đã được thực hiện hay chưa. Hãy xem số dư trước khi gửi lại.",
+    "backToForm": "Quay lại biểu mẫu"
+  },
+  "notifications": {
+    "title": "Thông báo",
+    "empty": "Bạn chưa có thông báo nào.",
+    "transferReceived": "Bạn đã nhận {amount} từ ví {wallet}.",
+    "other": "Bạn có một thông báo mới."
+  },
   "signInFailed": {
     "title": "Chưa đăng nhập được",
     "retry": "Đăng nhập lại"
@@ -22,6 +69,7 @@
   },
   "failure": {
     "title": "Trang này gặp lỗi",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "signIn": "Đăng nhập lại"
   }
 }

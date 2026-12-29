@@ -127,7 +127,8 @@ test-fixtures/two-tenants/          dữ liệu hai tenant alpha, beta; mọi te
 tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh mục lục và STATUS.md; lối vào src/main.ts
 apps/docs-site/                     trang web tài liệu (Docusaurus) dựng từ docs/; build/ và .docusaurus/ do git bỏ qua
 apps/wallet-web/                    ứng dụng ví (Next.js): tenant từ Host, hai ngôn ngữ, đăng nhập và đăng xuất ở phía server,
-                                    apiFetch gọi cổng API; README.md ghi biến cấu hình, luật khi viết thêm trang, cách chạy
+                                    số dư, chuyển tiền, thông báo; apiFetch gọi cổng API; src/api/generated/ là kiểu sinh từ
+                                    contracts/openapi, git bỏ qua; README.md ghi biến cấu hình, luật khi viết thêm trang, cách chạy
 apps/e2e/                           kịch bản đầu cuối (Playwright): fixtures/ (test dùng chung, signIn, người dùng mẫu, biến E2E_*),
                                     tests/; .playwright/ là báo cáo, git bỏ qua; README.md ghi biến, luật khi viết kịch bản
 libs/java/platform-parent/          POM cha cho mọi service Java; ghi phiên bản Spring Cloud

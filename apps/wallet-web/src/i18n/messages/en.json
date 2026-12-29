@@ -13,6 +13,53 @@
     "signedOutHint": "Sign in with one of the prepared test accounts to continue.",
     "signOutIncomplete": "You are signed out of this application, but the sign-in system did not answer. The next sign-in may not ask for your password. To end it completely, sign in and sign out again."
   },
+  "pages": {
+    "label": "Pages",
+    "wallet": "Balance",
+    "transfer": "Transfer",
+    "notifications": "Notifications"
+  },
+  "wallet": {
+    "title": "Your balance",
+    "number": "Your wallet number: {wallet}",
+    "transfer": "Transfer money",
+    "transferred": "You transferred {amount} to wallet {wallet} at {time}.",
+    "madeOnce": "The form was sent more than once, but the money was transferred only once."
+  },
+  "transfer": {
+    "title": "Transfer money",
+    "balance": "Current balance: {balance}",
+    "fields": {
+      "toWalletNumber": {
+        "label": "Recipient wallet number",
+        "hint": "10 digits."
+      },
+      "amount": {
+        "label": "Amount (VND)",
+        "hint": "Digits only, without dots or commas."
+      },
+      "note": {
+        "label": "Note",
+        "hint": "Optional, at most 140 characters."
+      }
+    },
+    "send": "Transfer",
+    "sending": "Sending…",
+    "sendAgain": "Send again",
+    "unresolved": "It is not known yet whether the transfer was made. Press “Send again” in this same form: if the transfer was made, no money is taken a second time.",
+    "unresolvedEarlier": "The transfer you just sent was not made. But it is still not known whether an earlier one from this form was made. Check your balance. To go on, correct this same form and send it: it transfers money only once. Do not open a new form before you have checked your balance.",
+    "keyUsed": "An earlier transfer from this form was made with different content. The one you just sent was not made. Check your balance before you transfer again.",
+    "seeBalance": "See your balance",
+    "newForm": "Open a new form",
+    "interrupted": "The connection was interrupted. If you had just sent a transfer, it is not known whether it was made. Check your balance before you send it again.",
+    "backToForm": "Back to the form"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "You have no notifications yet.",
+    "transferReceived": "You received {amount} from wallet {wallet}.",
+    "other": "You have a new notification."
+  },
   "signInFailed": {
     "title": "You are not signed in",
     "retry": "Sign in again"
@@ -22,6 +69,7 @@
   },
   "failure": {
     "title": "Something went wrong on this page",
-    "retry": "Try again"
+    "retry": "Try again",
+    "signIn": "Sign in again"
   }
 }

@@ -108,6 +108,8 @@ Trước lời gọi đầu tiên, script kiểm mọi đầu vào theo khuôn d
 
 Sau `up --all`, mở `http://alpha.localhost:<WALLET_WEB_PORT>` và đăng nhập bằng một người dùng mẫu, ví dụ `an`, với mật khẩu ở dòng `SAMPLE_PASSWORD_ALPHA_AN` của `deploy/compose/.env.local`. Mở bằng `127.0.0.1` hay `localhost` thì nhận trang 404, vì ứng dụng chọn tenant theo tên máy.
 
+Để thử trọn luồng, chuyển tiền tới số ví của người dùng mẫu kia (số ví ở `deploy/tenants/sample-data.yaml`), rồi đăng nhập người đó trong một cửa sổ ẩn danh và mở trang thông báo.
+
 Phiên đăng nhập nằm trong bộ nhớ của container: container được tạo lại thì phải đăng nhập lại. Trình duyệt dùng cookie `Secure` trên `http`; Chromium chấp nhận điều đó ở tên `*.localhost`, còn Firefox và Safari chưa thử ([0034](../architecture/09-decisions/0034-wallet-web-auth-and-i18n-libraries.md)).
 
 ## Chạy kịch bản đầu cuối

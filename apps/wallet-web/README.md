@@ -1,19 +1,22 @@
 # wallet-web
 
-Ứng dụng ví trên web, viết bằng Next.js. Hiện có khung: thương hiệu của tenant, hai ngôn ngữ, đăng nhập và đăng xuất qua Keycloak. Số dư, chuyển tiền và thông báo thuộc task sau.
+Ứng dụng ví trên web, viết bằng Next.js. Người dùng đăng nhập qua Keycloak, xem số dư, chuyển tiền cho một ví khác cùng tenant và đọc thông báo, bằng tiếng Việt hoặc tiếng Anh.
 
 Đây là môi trường thử nghiệm: không có tiền thật và không có dữ liệu cá nhân thật. Mọi trang ghi rõ điều đó.
 
 ## Đường dẫn
 
-| Đường dẫn                          | Việc                                                                                |
-| ---------------------------------- | ----------------------------------------------------------------------------------- |
-| `/`, `/en`                         | Trang chủ, tiếng Việt và tiếng Anh. Mọi trang đều có bản `/en/...`                  |
-| `/auth/login?returnTo=<đường dẫn>` | Chuyển trình duyệt tới trang đăng nhập của tenant                                   |
-| `/auth/callback`                   | Keycloak trả trình duyệt về đúng địa chỉ này; `scripts/seed-identity.sh` đăng ký nó |
-| `/sign-in-failed?code=<mã lỗi>`    | Đăng nhập không xong, kèm lý do                                                     |
-| `/health/live`                     | 200 khi tiến trình chạy                                                             |
-| `/health/ready`                    | 200 khi đọc được file tenant; không thì 503                                         |
+| Đường dẫn                          | Việc                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `/`, `/en`                         | Trang chủ, tiếng Việt và tiếng Anh. Mọi trang đều có bản `/en/...`                               |
+| `/wallet`                          | Số dư và số ví. `?transfer=<mã lệnh>` thêm câu báo của một lệnh vừa chuyển trong chính phiên này |
+| `/transfer`                        | Biểu mẫu chuyển tiền                                                                             |
+| `/notifications`                   | 20 thông báo mới nhất                                                                            |
+| `/auth/login?returnTo=<đường dẫn>` | Chuyển trình duyệt tới trang đăng nhập của tenant                                                |
+| `/auth/callback`                   | Keycloak trả trình duyệt về đúng địa chỉ này; `scripts/seed-identity.sh` đăng ký nó              |
+| `/sign-in-failed?code=<mã lỗi>`    | Đăng nhập không xong, kèm lý do                                                                  |
+| `/health/live`                     | 200 khi tiến trình chạy                                                                          |
+| `/health/ready`                    | 200 khi đọc được file tenant; không thì 503                                                      |
 
 Tenant chọn theo header `Host`. Tên máy lạ nhận trang 404, không có tenant mặc định.
 
@@ -24,6 +27,8 @@ Tenant chọn theo header `Host`. Tên máy lạ nhận trang 404, không có te
 | `src/proxy.ts`  | Chạy trước mọi yêu cầu: kiểm `Origin` khi không phải `GET` hay `HEAD`, tìm tenant, chọn ngôn ngữ. Không có `matcher`, và không được thêm |
 | `src/app/`      | Trang, bố cục và Route Handler                                                                                                           |
 | `src/auth/`     | Đăng nhập, phiên, đăng xuất. `getSession()` cho biết ai đang đăng nhập                                                                   |
+| `src/api/`      | `callApi()` gọi `apiFetch` rồi kiểm câu trả lời; `errorText()` đổi mã lỗi thành câu chữ. `generated/` là kiểu sinh từ hợp đồng           |
+| `src/ui/`       | Thành phần dùng ở nhiều trang                                                                                                            |
 | `src/gateway/`  | `apiFetch()` gọi cổng API thay cho người dùng                                                                                            |
 | `src/security/` | `assertSameOrigin()`                                                                                                                     |
 | `src/i18n/`     | Ngôn ngữ theo đường dẫn, và câu chữ ở `messages/vi.json`, `messages/en.json`                                                             |
@@ -31,9 +36,23 @@ Tenant chọn theo header `Host`. Tên máy lạ nhận trang 404, không có te
 
 Câu chữ của mã lỗi đến từ `@wallet-platform/platform-support`, không ghi trong `messages/`.
 
+Kiểu của API sinh từ `contracts/openapi/` vào `src/api/generated/`, git bỏ qua. Nx tự sinh trước khi build, kiểm hay test. Chạy tay (sau khi sửa hợp đồng, hoặc khi editor báo thiếu file): `mise exec -- pnpm --filter wallet-web run generate`. Công cụ: [0037](../../docs/architecture/09-decisions/0037-typescript-types-from-openapi.md).
+
+## Chuyển tiền
+
+Khoá chống trùng sinh khi mở biểu mẫu và ở nguyên trong biểu mẫu đó, nên gửi lại bao nhiêu lần tiền cũng chỉ đi một lần. Hết giờ hoặc mất kết nối thì trang nói rằng chưa rõ kết quả, không nói là thất bại. Bảng đầy đủ các trường hợp: [0036](../../docs/architecture/09-decisions/0036-transfer-form-and-unknown-outcomes.md).
+
+Một khi đã chưa rõ, trang giữ lời cảnh báo cho tới khi lệnh thành công hoặc sổ cái báo khoá đã dùng. Một lần gửi sau bị từ chối không chứng minh rằng lần trước chưa đi. Câu trả lời trước quyết định điều này, không phải ô ẩn của biểu mẫu.
+
+Tải lại trang hoặc đổi ngôn ngữ thì mở một biểu mẫu mới, với khoá mới. Sau khi đổi ngôn ngữ, nút quay lại của trình duyệt đưa về biểu mẫu cũ với khoá cũ. Nó chỉ mang theo nội dung và cảnh báo khi trang chưa nhận được câu trả lời chắc chắn (`sent-forms.ts`).
+
 ## Khi viết thêm trang
 
-- **Gọi API bằng `apiFetch(path, init)`.** Nó tự thêm tenant, token và ngôn ngữ, và làm mới token. Lỗi trên đường đi cũng là một câu trả lời có `code`, như lỗi của API: `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`, `DEPENDENCY_TIMEOUT`.
+- **Đọc dữ liệu bằng `callApi(path, isExpected)`.** Kiểu sinh ra chỉ có lúc biên dịch, nên `isExpected` phải tự kiểm những gì trang sẽ dùng. Câu trả lời không đọc được thành lỗi chung.
+- **Hiện lỗi bằng `errorText(code, locale)`**, không hiện `title`, `detail` hay mã thô. Mã lạ, hoặc thân không theo khuôn dạng lỗi, ra câu của `INTERNAL_ERROR`.
+- **Số tiền viết bằng `formatMoney`.**
+- **Dẫn giữa các trang có dữ liệu của người dùng bằng thẻ `<a>`.** `Link` có thể hiện lại số dư cũ từ bộ nhớ trình duyệt.
+- **`apiFetch(path, init)` là đường duy nhất tới API**, và `callApi` dùng nó. Nó tự thêm tenant, token và ngôn ngữ, và làm mới token. Lỗi trên đường đi cũng là một câu trả lời có `code`, như lỗi của API: `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`, `DEPENDENCY_TIMEOUT`.
 - **Đừng bắt lỗi quanh `apiFetch`.** Không có phiên thì nó gọi `redirect()` của Next.js, và hàm này hoạt động bằng cách ném lỗi.
 - **Không dùng `fetch` để gọi cổng:** `fetch` của Node bỏ qua header `Host`.
 - **Không `GET` nào được đổi trạng thái:** cookie phiên đi kèm khi một site khác dẫn trình duyệt tới đây. Chỉ có hai ngoại lệ, là hai bước đăng nhập: `/auth/login` ghi cookie của lần đăng nhập, `/auth/callback` mở phiên. `state` canh bước mở phiên: chỉ nhận câu trả lời cho lần đăng nhập mà chính trình duyệt đó đã bắt đầu.
@@ -52,6 +71,19 @@ Mỗi trình duyệt giữ được năm lần đăng nhập đang mở, ví d�
 ### Khi Keycloak vừa khởi động
 
 `WALLET_WEB_IDENTITY_TIMEOUT_MS` tính chung cho **mọi** lời gọi tới Keycloak của một lần đăng nhập: đổi mã lấy token, và tải khoá nếu chưa có. Keycloak vừa khởi động có thể trả lời chậm hơn thế. Khi đó người dùng điền đúng mật khẩu mà vẫn thấy trang "Chưa đăng nhập được" với lời báo rằng hệ thống trả lời quá chậm (`DEPENDENCY_TIMEOUT`). Bấm "Đăng nhập lại" là xong, thường không phải điền lại mật khẩu, vì Keycloak đã có phiên.
+
+## Log
+
+Ứng dụng tự ghi các dòng sau. Không dòng nào có token, cookie, nội dung yêu cầu hay tên máy mà trình duyệt gửi lên.
+
+| Dòng                                                                                    | Khi nào                                                                        |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `gateway: UPSTREAM_TIMEOUT: <phương thức> <đường dẫn> after <n> ms`                     | Hết `WALLET_WEB_GATEWAY_TIMEOUT_MS` mà chưa nhận xong câu trả lời của cổng API |
+| `gateway: UPSTREAM_UNAVAILABLE (<mã của Node>): <phương thức> <đường dẫn> after <n> ms` | Không nối được tới cổng, hoặc mất kết nối giữa chừng                           |
+| `Keycloak: <mã lỗi>`                                                                    | Đăng nhập, làm mới token hoặc đăng xuất không xong                             |
+| thông báo lỗi về cấu hình hoặc file tenant                                              | Không khởi động được, hoặc `/health/ready` trả 503                             |
+
+Đường dẫn được ghi không kèm phần sau dấu `?`. Người dùng thấy "Dịch vụ không phản hồi kịp" mà log không có dòng `gateway:` nào thì chính cổng API đã trả 504: chậm ở phía sau cổng.
 
 ## Biến cấu hình
 

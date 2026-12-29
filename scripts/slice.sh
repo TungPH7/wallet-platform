@@ -132,15 +132,17 @@ build_services() {
   done
 }
 
-# build_package <directory>: compiles the workspace package in it and the packages it uses (that is what the
-# three dots mean), then puts its production dependencies into <directory>/image, in the versions of
-# pnpm-lock.yaml. pnpm wants that directory empty. Two settings are for this command only: hoisted makes plain
-# files, which a Dockerfile can copy, instead of links; injecting the workspace packages is what makes pnpm follow the
-# lock file here (decision 0033). Install scripts do not run: the Dockerfile fetches native binaries for its own system.
+# build_package <directory>: runs the script "generate" of the workspace package in it, if it has one, compiles
+# it and the packages it uses (that is what the three dots mean), then puts its production dependencies into
+# <directory>/image, in the versions of pnpm-lock.yaml. pnpm wants that directory empty. Two settings are
+# for this command only: hoisted makes plain files, which a Dockerfile can copy, instead of links; injecting the
+# workspace packages is what makes pnpm follow the lock file here (decision 0033). Install scripts do not run: the
+# Dockerfile fetches native binaries for its own system.
 # `pnpm deploy` also notes for the whole workspace that only production dependencies are wanted, and the next pnpm
 # command would act on that; the install after it sets this right, and the one before it does after an interrupted run.
 build_package() {
   mise exec -- pnpm install --frozen-lockfile &&
+    mise exec -- pnpm --filter "./$1" run --if-present generate &&
     mise exec -- pnpm --filter "./$1..." run build &&
     rm -rf "$1/image" &&
     mise exec -- pnpm --config.node-linker=hoisted --config.inject-workspace-packages=true \

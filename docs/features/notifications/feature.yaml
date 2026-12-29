@@ -4,9 +4,11 @@ status: in-progress
 stage: 1
 services:
   - notification
+  - wallet-web
 topics:
   - push-notification
   - nestjs
+  - nextjs
   - kafkajs
   - rabbitmq
   - mongodb
