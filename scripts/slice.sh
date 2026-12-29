@@ -304,8 +304,9 @@ superseded_cache_records() {
     }' | LC_ALL=C sort -k1,1nr -k2 | cut -d' ' -f2
 }
 
-# Removes the old builds of this project: its images without a tag, then its build cache that no image uses. The images alone free nothing, their layers stay as build cache (decision 0038). Each image and
-# each record is named by its id. Never a prune without an id: other projects have images and cache here too.
+# Removes the old builds of this project: its images without a tag, then its build cache that no image uses. The images
+# alone free nothing, their layers stay as build cache (decision 0038). Each image and each record is named by its id.
+# Never a prune without an id: other projects have images and cache here too.
 # A failure is told and does not stop `up`; the next run tries again.
 remove_superseded_builds() {
   local list ids=() id facts output images=0 records=0

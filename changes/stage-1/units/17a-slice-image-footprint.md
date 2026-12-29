@@ -73,7 +73,7 @@ Chạy ngày 2026-12-29 trên commit `1c7f164`, không phải do người viết
 - `down` sau đó thoát 0 và không xoá image, bản ghi hay volume nào.
 - Chỗ trống trên ổ đĩa hệ thống: trên ngưỡng dừng của lần chạy đó.
 
-Lần chạy này không lặp lại sau vòng sửa. Từ `1c7f164`, `slice.sh` đổi hai điều: `docker rmi` có thêm `--no-prune`, và có cảnh báo khi danh sách bộ đệm không rỗng mà không nhận ra bước nào của dự án. Hai điều này mới chỉ chạy với `docker` giả.
+Lần chạy này không lặp lại sau vòng sửa. Từ `1c7f164`, cách chạy của `slice.sh` đổi hai điều, còn lại chỉ là chú thích: `docker rmi` có thêm `--no-prune`, và có cảnh báo khi danh sách bộ đệm không rỗng mà không nhận ra bước nào của dự án. Hai điều này mới chỉ chạy với `docker` giả.
 
 ### Chưa chạy
 
