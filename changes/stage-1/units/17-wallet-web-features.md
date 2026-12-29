@@ -13,7 +13,7 @@ title: "Đơn vị 17: Ứng dụng ví: số dư, chuyển tiền, thông báo"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/41>. Kết quả CI của commit cuối xem ở pull request #41.
 
 ## What changed and why
 
