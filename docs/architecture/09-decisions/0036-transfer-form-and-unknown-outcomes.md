@@ -48,7 +48,7 @@ Khoá là một UUID ngẫu nhiên, sinh khi trang `/transfer` được dựng. 
 | Việc xảy ra | Khoá | Trang hiện gì |
 | --- | --- | --- |
 | Nhập sai khuôn dạng | giữ, chưa gửi gì tới sổ cái | lỗi cạnh từng ô, giữ nguyên điều đã nhập |
-| Sổ cái từ chối (4xx) | giữ | câu của mã lỗi; sửa rồi gửi tiếp được |
+| Sổ cái từ chối (4xx) | giữ | câu của mã lỗi; sửa rồi gửi tiếp được. Đang "chưa rõ" thì cảnh báo ở lại (mục dưới) |
 | Hết giờ, mất kết nối, 5xx, hoặc 2xx không đọc được | giữ | "Chưa rõ lệnh chuyển đã được thực hiện hay chưa", nút "Gửi lại" |
 | `IDEMPOTENCY_KEY_REUSED` | bỏ, cùng biểu mẫu | lệnh trước đã đi, lệnh vừa gửi thì không; liên kết tới số dư và biểu mẫu mới |
 | Thành công (201, hoặc 200 khi sổ cái đã ghi từ trước) | bỏ, cùng biểu mẫu | chuyển tới trang số dư kèm câu báo |
@@ -57,9 +57,33 @@ Giữ khoá sau khi bị từ chối là an toàn, vì lệnh bị từ chối k
 
 ### Khi nào hết "chưa rõ"
 
-Biểu mẫu mang theo một ô ẩn `unresolved` sau một lần chưa rõ. Câu cảnh báo chỉ mất khi sổ cái đã tra khoá và không thấy: `INSUFFICIENT_FUNDS`, `SAME_WALLET`, `BALANCE_LIMIT_EXCEEDED`, `WALLET_NOT_FOUND`. Sổ cái tra khoá trước rồi mới trả bốn mã này.
+Chỉ hai câu trả lời kết thúc nó: thành công, và `IDEMPOTENCY_KEY_REUSED`. Cả hai nghĩa là khoá đã có một lệnh được ghi, nên không lần gửi nào khác của biểu mẫu ghi thêm được nữa.
 
-Lỗi 400, 401, 403 và lỗi nhập liệu thì không nói gì về lần gửi trước, nên câu cảnh báo ở lại. Ô ẩn này do trình duyệt gửi lên. Sửa nó chỉ đổi câu chữ người dùng tự thấy, không đổi việc tiền đi mấy lần.
+Một lần gửi sau bị từ chối thì chưa chứng minh gì về lần trước. Sổ cái tra khoá không kèm khoá dòng, và chỉ thấy lệnh đã commit. Lần gửi trước có thể còn nằm ở cổng API, trước sổ cái, hoặc đang chờ khoá số dư, rồi được ghi sau đó. Vòng soát của đơn vị 17 đã gặp điều này hai lần với sổ cái thật.
+
+Mọi câu trả lời có thể gặp khi biểu mẫu đang "chưa rõ":
+
+| Câu trả lời cho lần gửi này | Trang hiện | Cảnh báo | Người dùng làm gì tiếp |
+| --- | --- | --- | --- |
+| Thành công, 201 hoặc 200 | trang số dư, kèm câu báo; với 200 thì thêm rằng tiền chỉ được chuyển một lần | hết | xong |
+| `IDEMPOTENCY_KEY_REUSED` | lệnh trước đã đi, lệnh vừa gửi thì không; biểu mẫu đóng | hết | xem số dư, mở biểu mẫu mới nếu còn muốn chuyển |
+| `WALLET_NOT_FOUND`, `SAME_WALLET`, `INSUFFICIENT_FUNDS`, `BALANCE_LIMIT_EXCEEDED` | câu của mã, rồi cảnh báo về lần gửi trước | còn | xem số dư; sửa rồi gửi ở chính biểu mẫu này |
+| Lỗi nhập liệu, dù do ứng dụng chặn hay sổ cái trả (`INVALID_*`, `UNSUPPORTED_CURRENCY`) | lỗi cạnh ô, hoặc câu của mã, rồi cảnh báo như trên | còn | như trên |
+| `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_INVALID`, `MALFORMED_BODY`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `NOT_FOUND`, `METHOD_NOT_ALLOWED` | như trên; chỉ gặp khi biểu mẫu bị sửa tay hoặc các service lệch nhau | còn | xem số dư |
+| `UNAUTHENTICATED`, `TENANT_MISMATCH`, `UNKNOWN_TENANT_HOST` | câu của mã, rồi cảnh báo như trên | còn | xem số dư ở thẻ mới, đăng nhập lại ở đó nếu được hỏi |
+| 4xx không có thân đọc được, hoặc mã lạ | câu lỗi chung, rồi cảnh báo như trên | còn | xem số dư, gửi lại ở biểu mẫu này |
+| `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`, `DEPENDENCY_TIMEOUT`, `INTERNAL_ERROR`, 5xx khác, 2xx không đọc được | "Chưa rõ lệnh chuyển đã được thực hiện hay chưa", kèm câu của mã | còn | bấm "Gửi lại" |
+| Không có: trình duyệt mất kết nối với ứng dụng | trang "Kết nối bị gián đoạn" | còn | "Quay lại biểu mẫu": cùng khoá, cùng nội dung, có cảnh báo |
+| Phiên của ứng dụng đã hết | trang đăng nhập | mất cùng biểu mẫu | xem số dư trước khi mở biểu mẫu mới |
+
+Khi lần này bị từ chối mà lần trước còn chưa rõ, trang dùng một câu riêng. Nó nói lần vừa rồi không được thực hiện, rồi mới nói về lần trước. Ghép câu lỗi với cảnh báo thường ("hãy bấm Gửi lại") thì khó hiểu: nó bảo gửi lại đúng thứ vừa bị từ chối.
+
+**Trường hợp kẹt.** Người dùng sửa biểu mẫu và cứ bị từ chối thì cảnh báo ở lại mãi. Có hai lối ra:
+
+- sửa cho hợp lệ rồi gửi ở chính biểu mẫu này: kết quả là thành công hoặc `IDEMPOTENCY_KEY_REUSED`, tức có câu trả lời chắc chắn, và tiền không đi quá một lần;
+- bỏ ý định chuyển, và xem số dư. Tiền chưa bị trừ thì có thể là lần trước chưa tới nơi. Không có mốc thời gian nào được hứa, nên trang không nói "chưa đi".
+
+Ô ẩn `unresolved` do trình duyệt gửi lên. Sửa nó chỉ đổi câu chữ người dùng tự thấy, không đổi việc tiền đi mấy lần.
 
 ### Câu báo thành công nằm trong phiên
 
@@ -79,7 +103,8 @@ Ba trang đọc `headers()` và cookie của yêu cầu, nên Next.js dựng ch�
 - Good, because biểu mẫu gửi được cả khi không có JavaScript, với cùng một khoá.
 - Bad, because tải lại trang hoặc đổi ngôn ngữ trong lúc chưa rõ thì mất biểu mẫu, và biểu mẫu mới có khoá mới. Người dùng phải xem số dư trước khi chuyển lại; câu cảnh báo mở số dư ở thẻ khác vì lý do này.
 - Bad, because phiên hết hạn trong lúc chưa rõ thì ứng dụng chuyển tới trang đăng nhập, và biểu mẫu cùng khoá cũng mất.
-- Bad, because trình duyệt mất kết nối khi đang gửi thì trang chỉ biết là "bị gián đoạn". Nút "Quay lại biểu mẫu" đưa về đúng khoá cũ, nhưng các ô trống lại.
+- Neutral, because trình duyệt mất kết nối khi đang gửi thì trang chỉ biết là "bị gián đoạn". Nút "Quay lại biểu mẫu" đưa về khoá, nội dung và cảnh báo của lần gửi đó, lấy từ bộ nhớ của thẻ trình duyệt. Tải lại trang thì mất.
+- Bad, because cảnh báo có thể ở lại dù lần trước thật ra không tới nơi. Ứng dụng chấp nhận báo thừa để không bao giờ báo thiếu.
 - Neutral, because `DEPENDENCY_TIMEOUT` cũng có thể xảy ra trước khi lệnh rời ứng dụng, lúc làm mới token. Nó vẫn bị coi là chưa rõ, vì gửi lại cùng khoá không gây hại.
 - Bad, because câu báo thành công mất khi ứng dụng khởi động lại, như mọi thứ trong phiên ([0034](0034-wallet-web-auth-and-i18n-libraries.md)).
 
@@ -111,5 +136,5 @@ Ba trang đọc `headers()` và cookie của yêu cầu, nên Next.js dựng ch�
 
 ## More Information
 
-- Thứ tự tra khoá và kiểm lệnh: `services/wallet-ledger`, và [0025](0025-transfer-rules-stage-1.md) điểm 7.
+- Thứ tự tra khoá và kiểm lệnh: `replayOrWrite` trong `TransferService.java` của `services/wallet-ledger`, và [0025](0025-transfer-rules-stage-1.md) điểm 7.
 - Đọc ngày 2026-12-29, bản tài liệu đi kèm gói `next` 16.5.3: hướng dẫn lưu đệm khi không bật Cache Components (`caching-without-cache-components`), biểu mẫu (`forms`), Server Actions (`server-actions`).

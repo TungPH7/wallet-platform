@@ -14,9 +14,6 @@ import type { TransferFormState, TransferFormValues } from './state';
 const LARGEST_AMOUNT = BigInt(Number.MAX_SAFE_INTEGER);
 const LONGEST_NOTE = 140;
 
-/** The ledger looks for the key before it can answer with one of these. So no earlier attempt was written. */
-const SETTLED = ['INSUFFICIENT_FUNDS', 'SAME_WALLET', 'BALANCE_LIMIT_EXCEEDED', 'WALLET_NOT_FOUND'];
-
 /**
  * Sends the transfer of the form, once for each idempotency key however often it is called (decision 0036). Ends with
  * a redirect to the balance after a success; otherwise returns what the form shows next.
@@ -30,12 +27,12 @@ export async function submitTransfer(formData: FormData): Promise<TransferFormSt
   const wrong = Object.entries(wrongFields(values));
   if (wrong.length > 0) {
     const errors = Object.fromEntries(wrong.map(([field, code]) => [field, errorText(code, locale)]));
-    return { values, errors, unresolved: earlierAttempt };
+    return { values, errors, unresolved: earlierAttempt, refused: true };
   }
   // The page always sends a good key. Another one could not even be put into a header.
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(values.idempotencyKey)) {
     const code = values.idempotencyKey === '' ? 'IDEMPOTENCY_KEY_REQUIRED' : 'IDEMPOTENCY_KEY_INVALID';
-    return { values, message: errorText(code, locale), unresolved: earlierAttempt };
+    return { values, message: errorText(code, locale), unresolved: earlierAttempt, refused: true };
   }
 
   const answer = await callApi('/v1/transfers', isTransfer, {
@@ -51,11 +48,14 @@ export async function submitTransfer(formData: FormData): Promise<TransferFormSt
   const { status, code = '' } = answer;
   // Only a 4xx says that this attempt was refused. After any other answer it may have been written.
   const refused = status >= 400 && status < 500;
+  // The key is taken, so what became of the attempts of this form is known. No other refusal tells that: the ledger
+  // finds a key only once its transfer is committed, and an attempt before this one can still be at work.
   const keyUsed = code === 'IDEMPOTENCY_KEY_REUSED';
   return {
     values,
     message: errorText(code, locale),
-    unresolved: !refused || (earlierAttempt && !keyUsed && !SETTLED.includes(code)),
+    unresolved: !keyUsed && (!refused || earlierAttempt),
+    refused,
     keyUsed,
   };
 }

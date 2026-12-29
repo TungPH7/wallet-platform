@@ -40,7 +40,8 @@ function form(fields: Record<string, string> = {}): FormData {
 }
 
 /** The form as the page shows it after an answer. */
-const shown = (state: TransferFormState): string => render(createElement(TransferForm, { initial: state }));
+const shown = (state: TransferFormState): string =>
+  render(createElement(TransferForm, { initial: state })).replaceAll('&#x27;', "'");
 
 /** What the browser would send from this form. */
 const hidden = (html: string, name: string): string | undefined =>
@@ -210,26 +211,90 @@ test('everyAnswerThatLeavesTheOutcomeOpenSaysSo_IT16', async () => {
   }
 });
 
+/** Refusals that the ledger gives after it has looked for the key. */
+const LEDGER_REFUSALS = [
+  ['WALLET_NOT_FOUND', 404],
+  ['SAME_WALLET', 422],
+  ['INSUFFICIENT_FUNDS', 422],
+  ['BALANCE_LIMIT_EXCEEDED', 422],
+] as const;
+
 test('aRefusalKeepsTheFormAndItsKey', async () => {
-  for (const code of ['INSUFFICIENT_FUNDS', 'SAME_WALLET', 'BALANCE_LIMIT_EXCEEDED', 'WALLET_NOT_FOUND']) {
-    user.gateway.answer = () => problem(422, code);
-    const state = await submitTransfer(form({ amount: '999', unresolved: 'true' }));
+  for (const [code, status] of LEDGER_REFUSALS) {
+    user.gateway.answer = () => problem(status, code);
+    const state = await submitTransfer(form({ amount: '999' }));
     const html = shown(state);
     expect(state, code).toMatchObject({ unresolved: false, values: { idempotencyKey: 'key-1', amount: '999' } });
     expect(html).toContain(messageFor(code, 'vi'));
     expect(html).not.toContain(messages.vi.transfer.unresolved);
+    expect(html).not.toContain(messages.vi.transfer.unresolvedEarlier);
     expect(hidden(html, 'idempotencyKey')).toBe('key-1');
   }
 });
 
-test('onlyTheLedgerSettlesAnEarlierAttempt_IT16', async () => {
-  // None of these says anything about the attempt before.
-  for (const answer of [problem(401, 'UNAUTHENTICATED'), problem(400, 'INVALID_NOTE'), { status: 400, body: '' }]) {
-    user.gateway.answer = () => answer;
-    expect((await submitTransfer(form())).unresolved).toBe(false);
-    expect((await submitTransfer(form({ unresolved: 'true' }))).unresolved).toBe(true);
+/** Sends what the page shows, with another recipient. */
+const edited = (html: string): FormData =>
+  form({
+    toWalletNumber: '9999999999',
+    idempotencyKey: hidden(html, 'idempotencyKey')!,
+    unresolved: hidden(html, 'unresolved')!,
+  });
+
+test.each(LEDGER_REFUSALS)('aRefusalWithCode%sSaysNothingAboutTheAttemptBefore_IT16', async (code, status) => {
+  vi.spyOn(console, 'warn').mockReturnValue();
+  for (const locale of LOCALES) {
+    request.locale = locale;
+    const text = messages[locale].transfer;
+    // The first attempt may still be on its way to the ledger, or at work there. Then the ledger does not see its key.
+    user.gateway.answer = () => 'hang up';
+    let html = shown(await submitTransfer(form()));
+
+    user.gateway.answer = () => problem(status, code);
+    for (let time = 0; time < 2; time++) {
+      const state = await submitTransfer(edited(html));
+      html = shown(state);
+      expect(state.unresolved).toBe(true);
+      expect(hidden(html, 'idempotencyKey')).toBe('key-1');
+      expect(html).toContain(messageFor(code, locale));
+      expect(html).toContain(text.unresolvedEarlier);
+      expect(html).toContain(text.seeBalance);
+      // That text is about the attempt just made, and this one was refused.
+      expect(html).not.toContain(text.unresolved);
+    }
+
+    // Only these two answers end it.
+    user.gateway.answer = () => problem(422, 'IDEMPOTENCY_KEY_REUSED');
+    const closed = await submitTransfer(edited(html));
+    expect(closed.unresolved).toBe(false);
+    expect(shown(closed)).toContain(text.keyUsed);
+    expect(shown(closed)).not.toContain(text.unresolvedEarlier);
+    user.gateway.answer = ({ body }) => written(body);
+    await expect(submitTransfer(edited(html))).rejects.toMatchObject({
+      digest: expect.stringContaining('/wallet?transfer='),
+    });
   }
-  expect((await submitTransfer(form({ unresolved: 'true', amount: 'x' }))).unresolved).toBe(true);
+});
+
+test('noOtherAnswerEndsAnOpenOutcome_IT16', async () => {
+  const { errors } = parse(readFileSync(ERROR_CODES, 'utf8')) as { errors: { code: string; status: number }[] };
+  const answers = [
+    ...errors.filter(({ code }) => code !== 'IDEMPOTENCY_KEY_REUSED').map(({ code, status }) => problem(status, code)),
+    { status: 400, body: '' },
+    { status: 201, body: '' },
+    { status: 502, body: '<h1>Bad Gateway</h1>' },
+  ];
+  for (const answer of answers) {
+    user.gateway.answer = () => answer;
+    const refused = answer.status >= 400 && answer.status < 500;
+    expect((await submitTransfer(form())).unresolved, JSON.stringify(answer)).toBe(!refused);
+    expect((await submitTransfer(form({ unresolved: 'true' }))).unresolved, JSON.stringify(answer)).toBe(true);
+  }
+  // Nor does a form that was not even sent.
+  for (const wrong of [{ amount: 'x' }, { idempotencyKey: '' }] as Record<string, string>[]) {
+    const state = await submitTransfer(form({ unresolved: 'true', ...wrong }));
+    expect(state.unresolved).toBe(true);
+    expect(shown(state)).toContain(messages.vi.transfer.unresolvedEarlier);
+  }
 });
 
 test('aKeyOfAnotherTransferClosesTheForm', async () => {

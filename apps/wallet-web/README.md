@@ -42,6 +42,8 @@ Kiểu của API sinh từ `contracts/openapi/` vào `src/api/generated/`, git b
 
 Khoá chống trùng sinh khi mở biểu mẫu và ở nguyên trong biểu mẫu đó, nên gửi lại bao nhiêu lần tiền cũng chỉ đi một lần. Hết giờ hoặc mất kết nối thì trang nói rằng chưa rõ kết quả, không nói là thất bại. Bảng đầy đủ các trường hợp: [0036](../../docs/architecture/09-decisions/0036-transfer-form-and-unknown-outcomes.md).
 
+Một khi đã chưa rõ, trang giữ lời cảnh báo cho tới khi lệnh thành công hoặc sổ cái báo khoá đã dùng. Một lần gửi sau bị từ chối không chứng minh rằng lần trước chưa đi.
+
 Tải lại trang hoặc đổi ngôn ngữ thì mở một biểu mẫu mới, với khoá mới.
 
 ## Khi viết thêm trang
@@ -50,7 +52,6 @@ Tải lại trang hoặc đổi ngôn ngữ thì mở một biểu mẫu mới, 
 - **Hiện lỗi bằng `errorText(code, locale)`**, không hiện `title`, `detail` hay mã thô. Mã lạ, hoặc thân không theo khuôn dạng lỗi, ra câu của `INTERNAL_ERROR`.
 - **Số tiền viết bằng `formatMoney`.**
 - **Dẫn giữa các trang có dữ liệu của người dùng bằng thẻ `<a>`.** `Link` có thể hiện lại số dư cũ từ bộ nhớ trình duyệt.
-
 - **`apiFetch(path, init)` là đường duy nhất tới API**, và `callApi` dùng nó. Nó tự thêm tenant, token và ngôn ngữ, và làm mới token. Lỗi trên đường đi cũng là một câu trả lời có `code`, như lỗi của API: `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`, `DEPENDENCY_TIMEOUT`.
 - **Đừng bắt lỗi quanh `apiFetch`.** Không có phiên thì nó gọi `redirect()` của Next.js, và hàm này hoạt động bằng cách ném lỗi.
 - **Không dùng `fetch` để gọi cổng:** `fetch` của Node bỏ qua header `Host`.
@@ -70,6 +71,19 @@ Mỗi trình duyệt giữ được năm lần đăng nhập đang mở, ví d�
 ### Khi Keycloak vừa khởi động
 
 `WALLET_WEB_IDENTITY_TIMEOUT_MS` tính chung cho **mọi** lời gọi tới Keycloak của một lần đăng nhập: đổi mã lấy token, và tải khoá nếu chưa có. Keycloak vừa khởi động có thể trả lời chậm hơn thế. Khi đó người dùng điền đúng mật khẩu mà vẫn thấy trang "Chưa đăng nhập được" với lời báo rằng hệ thống trả lời quá chậm (`DEPENDENCY_TIMEOUT`). Bấm "Đăng nhập lại" là xong, thường không phải điền lại mật khẩu, vì Keycloak đã có phiên.
+
+## Log
+
+Ứng dụng tự ghi các dòng sau. Không dòng nào có token, cookie, nội dung yêu cầu hay tên máy mà trình duyệt gửi lên.
+
+| Dòng                                                                                    | Khi nào                                                                        |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `gateway: UPSTREAM_TIMEOUT: <phương thức> <đường dẫn> after <n> ms`                     | Hết `WALLET_WEB_GATEWAY_TIMEOUT_MS` mà chưa nhận xong câu trả lời của cổng API |
+| `gateway: UPSTREAM_UNAVAILABLE (<mã của Node>): <phương thức> <đường dẫn> after <n> ms` | Không nối được tới cổng, hoặc mất kết nối giữa chừng                           |
+| `Keycloak: <mã lỗi>`                                                                    | Đăng nhập, làm mới token hoặc đăng xuất không xong                             |
+| thông báo lỗi về cấu hình hoặc file tenant                                              | Không khởi động được, hoặc `/health/ready` trả 503                             |
+
+Đường dẫn được ghi không kèm phần sau dấu `?`. Người dùng thấy "Dịch vụ không phản hồi kịp" mà log không có dòng `gateway:` nào thì chính cổng API đã trả 504: chậm ở phía sau cổng.
 
 ## Biến cấu hình
 

@@ -1,9 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { localePath } from '../../../i18n/routing';
 import { submitTransferForm } from './actions';
+import { rememberSent, reopened } from './sent-forms';
 import type { TransferFormState } from './state';
 
 const FIELDS = [
@@ -17,14 +18,17 @@ const FIELDS = [
  * in its own language.
  */
 export function TransferForm({ initial }: { initial: TransferFormState }) {
-  const [{ values, errors, message, unresolved, keyUsed }, send, pending] = useActionState(submitTransferForm, initial);
+  const [opened] = useState(() => reopened(initial));
+  const [state, send, pending] = useActionState(submitTransferForm, opened);
+  const { values, errors, message, unresolved, refused, keyUsed } = state;
   const t = useTranslations('transfer');
   const locale = useLocale();
 
   const notice = (message || unresolved) && (
     <div role="alert" className="alert">
-      {unresolved && <p>{t('unresolved')}</p>}
+      {unresolved && !refused && <p>{t('unresolved')}</p>}
       {message && <p>{message}</p>}
+      {unresolved && refused && <p>{t('unresolvedEarlier')}</p>}
       {keyUsed && <p>{t('keyUsed')}</p>}
       {(unresolved || keyUsed) && (
         // In a tab of its own while the outcome is open: the form with its key must stay.
@@ -48,7 +52,12 @@ export function TransferForm({ initial }: { initial: TransferFormState }) {
   }
 
   return (
-    <form action={send} noValidate className="transfer">
+    <form
+      action={send}
+      onSubmit={(event) => rememberSent(new FormData(event.currentTarget))}
+      noValidate
+      className="transfer"
+    >
       {notice}
       <input type="hidden" name="idempotencyKey" value={values.idempotencyKey} />
       <input type="hidden" name="currency" value={values.currency} />

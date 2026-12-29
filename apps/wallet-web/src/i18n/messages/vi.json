@@ -47,6 +47,7 @@
     "sending": "Đang gửi…",
     "sendAgain": "Gửi lại",
     "unresolved": "Chưa rõ lệnh chuyển đã được thực hiện hay chưa. Hãy bấm “Gửi lại” ở chính biểu mẫu này: nếu lệnh đã được thực hiện, tiền không bị trừ lần nữa.",
+    "unresolvedEarlier": "Lần gửi vừa rồi không được thực hiện. Nhưng vẫn chưa rõ một lần gửi trước từ biểu mẫu này đã chuyển tiền hay chưa. Hãy xem số dư. Muốn chuyển tiếp thì sửa và gửi ở chính biểu mẫu này: nó chỉ chuyển tiền một lần. Đừng mở biểu mẫu mới khi chưa xem số dư.",
     "keyUsed": "Một lệnh chuyển trước đó từ biểu mẫu này đã được thực hiện với nội dung khác. Lệnh vừa gửi không được thực hiện. Hãy xem số dư trước khi chuyển tiếp.",
     "seeBalance": "Xem số dư",
     "newForm": "Mở biểu mẫu mới",

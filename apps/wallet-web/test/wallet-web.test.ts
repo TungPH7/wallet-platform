@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import en from '../src/i18n/messages/en.json';
 import vi from '../src/i18n/messages/vi.json';
 import { fixtureTenants, type TestEnvironment, testEnvironment } from './environment';
-import { FakeGateway, type GatewayRequest } from './fake-gateway';
+import { FakeGateway, type GatewayRequest, problem } from './fake-gateway';
 import { FakeKeycloak } from './fake-keycloak';
 import { type Answer, cookieHeader, runToExit, WebApp } from './web-app';
 
@@ -449,8 +449,16 @@ describe('wallet, transfer and notifications', () => {
     for (const name of ['idempotencyKey', 'toWalletNumber', 'amount', 'note']) {
       expect(again.get(name), name).toBe(fields.get(name));
     }
+    // Another recipient, whom the ledger refuses while the first attempt can still be at work.
+    gateway.answer = (request) => (request.method === 'POST' ? problem(404, 'WALLET_NOT_FOUND') : ledger(request));
+    const refused = await submit(cookies, new Map(again).set('toWalletNumber', '9999999999'));
+    const open = transferFields(refused.body);
+    expect(refused.body).toContain(vi.transfer.unresolvedEarlier);
+    expect(open.get('unresolved')).toBe('true');
+    expect(open.get('idempotencyKey')).toBe(fields.get('idempotencyKey'));
+
     gateway.answer = ledger;
-    expect((await submit(cookies, again)).status).toBe(303);
+    expect((await submit(cookies, open.set('toWalletNumber', RECIPIENT))).status).toBe(303);
     expect(new Set(transfers().map(({ headers }) => headers['idempotency-key'])).size).toBe(1);
   });
 

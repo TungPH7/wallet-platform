@@ -10,6 +10,7 @@ title: "Đơn vị 17: Ứng dụng ví: số dư, chuyển tiền, thông báo"
 - Commit:
   - `feat: add balance, transfer and notification pages`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 17`: liên kết pull request.
+  - `fix: keep the warning about an open transfer until its key is settled`: sửa sau vòng soát.
 
 ## Pull request
 
@@ -28,7 +29,7 @@ Hai trang quyết định mới, trạng thái `proposed`: [0036](../../../docs/
 
 ### Chủ dự án nên xem trước
 
-1. **Hết giờ hay mất kết nối thì trang không nói "thất bại".** Nó nói chưa rõ kết quả và cho gửi lại cùng biểu mẫu; khoá không đổi nên tiền không đi lần hai.
+1. **Hết giờ hay mất kết nối thì trang không nói "thất bại".** Nó nói chưa rõ kết quả và cho gửi lại cùng biểu mẫu; khoá không đổi nên tiền không đi lần hai. Lời cảnh báo ở lại cho tới khi thành công hoặc sổ cái báo khoá đã dùng, kể cả khi lần gửi sau bị từ chối.
 2. **Tải lại trang hoặc đổi ngôn ngữ trong lúc chưa rõ thì mất khoá đó.** Biểu mẫu mới có khoá mới, nên người dùng phải xem số dư trước khi chuyển lại. Phiên hết hạn đúng lúc ấy cũng vậy.
 3. **Câu báo thành công nằm trong phiên ở server**, không nằm trong địa chỉ, để không ai tạo được câu "đã chuyển tiền" giả bằng một liên kết.
 
@@ -59,7 +60,7 @@ Successfully ran target typecheck for project wallet-web and 3 tasks it depends 
 
 ```text
 $ mise exec -- pnpm nx run-many -t lint typecheck test build -p wallet-web      # thoát 0
-Tests  103 passed (103)     dòng 98,8%, nhánh 92,01%
+Tests  111 passed (111)     dòng 98,61%, nhánh 91,87%
 $ mise exec -- pnpm nx coverage-check wallet-web --excludeTaskDependencies      # thoát 0
 ```
 
@@ -68,19 +69,22 @@ $ mise exec -- pnpm nx coverage-check wallet-web --excludeTaskDependencies      
 
 ### Test có bắt được lỗi không
 
-Năm lần, mỗi lần bỏ một luật trong `actions.ts`, chạy `transfer.test.ts` rồi hoàn nguyên. Cả năm đều bị bắt:
+Tám lần, mỗi lần bỏ một luật, chạy test của biểu mẫu và của `apiFetch` rồi hoàn nguyên. Chạy trên mã cuối, sau vòng soát. Cả tám đều bị bắt:
 
 | Luật bị bỏ | Test hỏng |
 | --- | --- |
 | `assertSameOrigin` trong action (proxy vẫn kiểm) | `submitTransferFromForeignOriginIsRejected` |
 | 5xx và câu trả lời hỏng là "chưa rõ" | `everyAnswerThatLeavesTheOutcomeOpenSaysSo_IT16`, `retryAfterNetworkErrorReusesTheKey_IT16` |
-| Chỉ sổ cái mới xoá được trạng thái "chưa rõ" | `onlyTheLedgerSettlesAnEarlierAttempt_IT16` |
-| Giữ nguyên khoá sau mỗi câu trả lời | năm test, có `retryAfterNetworkErrorReusesTheKey_IT16` |
+| Một lần gửi bị từ chối không xoá trạng thái "chưa rõ" | `aRefusalWithCode...SaysNothingAboutTheAttemptBefore_IT16`, `noOtherAnswerEndsAnOpenOutcome_IT16` |
+| Như trên, nhưng chỉ bỏ cho bốn mã của sổ cái (đúng lỗi mà vòng soát thấy) | như trên |
+| Biểu mẫu quay lại sau khi mất kết nối có cảnh báo | `aFormThatWasSentComesBackAsUnresolvedWithItsFields_IT16` |
+| `apiFetch` ghi một dòng khi hết giờ | `aCallWithoutAnAnswerLeavesOneLineInTheLog` |
+| Giữ nguyên khoá sau mỗi câu trả lời | nhiều test, có `retryAfterNetworkErrorReusesTheKey_IT16` |
 | Đếm ghi chú theo ký tự Unicode | `noteIsSentAndLimitedTo140Characters` |
 
 ### Trình duyệt với cổng API giả
 
-Chromium, bản build thật. Cổng giả ghi lại từng lệnh nó nhận:
+Chromium, bản build của mã cuối, sau vòng soát. Cổng giả ghi lại từng lệnh nó nhận:
 
 | Tình huống | Kết quả |
 | --- | --- |
@@ -89,7 +93,8 @@ Chromium, bản build thật. Cổng giả ghi lại từng lệnh nó nhận:
 | Sổ cái đã ghi nhưng câu trả lời mất, bấm "Gửi lại" | cùng khoá; số dư giảm một lần; trang nói tiền chỉ được chuyển một lần |
 | Như trên nhưng sửa số tiền trước khi gửi lại | `IDEMPOTENCY_KEY_REUSED`; biểu mẫu đóng, có liên kết tới số dư và biểu mẫu mới |
 | Tải lại trang số dư, bấm nút quay lại sau khi thành công | không lệnh nào được gửi; biểu mẫu trống, khoá mới |
-| Trình duyệt mất kết nối khi đang gửi | trang nói chưa rõ kết quả; "Quay lại biểu mẫu" giữ khoá cũ, các ô trống |
+| Trình duyệt mất kết nối khi đang gửi | trang nói chưa rõ kết quả; "Quay lại biểu mẫu" giữ khoá, nội dung và cảnh báo; gửi lại thì xong |
+| Câu trả lời mất, sửa số ví, sổ cái từ chối | câu của mã lỗi, kèm cảnh báo về lần gửi trước; cùng khoá |
 | Mất cookie phiên khi biểu mẫu đang mở | tới trang đăng nhập; không lệnh nào được gửi |
 
 ### Lưu đệm
@@ -98,7 +103,9 @@ Chromium, bản build thật. Cổng giả ghi lại từng lệnh nó nhận:
 
 ### Trên lát
 
-Lát mới, dữ liệu trống, chạy đúng mã của commit này (sau đó chỉ một chú thích trong `slice.sh` được xuống dòng lại). Kiểu sinh bị xoá trước khi bật, như trên bản chép sạch. Chromium, mỗi người dùng một ngữ cảnh trình duyệt riêng, điều khiển bằng một script Playwright.
+**Mọi kết quả trên lát dưới đây, kể cả các mục Proof, là của mã ở commit `52cbd0e`.** Sau đó vòng soát làm đổi ba chỗ trong ứng dụng: trạng thái "chưa rõ" của biểu mẫu chuyển tiền, việc quay lại biểu mẫu từ trang báo mất kết nối, và dòng log của `apiFetch`. Luồng trên lát **chưa được chạy lại** với mã cuối: mỗi lần `up --all` để lại các image cũ trên ổ hệ thống, và phiên điều phối quyết không bật lát ở vòng sửa này. Phần đã đổi được chứng minh bằng test và bằng trình duyệt với cổng API giả ở trên.
+
+Lát mới, dữ liệu trống. Kiểu sinh bị xoá trước khi bật, như trên bản chép sạch. Chromium, mỗi người dùng một ngữ cảnh trình duyệt riêng, điều khiển bằng một script Playwright.
 
 ```text
 $ bash scripts/slice.sh up --all                     # thoát 0
@@ -178,6 +185,25 @@ Kết quả: đạt
 
 Sau đó lát được gỡ cùng dữ liệu.
 
+## Sửa sau vòng soát
+
+| Vòng soát thấy | Đã sửa |
+| --- | --- |
+| Trang bỏ cảnh báo "chưa rõ" khi lần gửi sau bị từ chối, trong lúc lần trước còn có thể được ghi. Người soát gặp hai lần trên lát: sổ cái thật bị giữ khoá số dư, lần gửi sau nhận "Không tìm thấy ví.", rồi 5.000 của lần đầu vẫn đi | Cảnh báo ở lại cho tới khi thành công hoặc `IDEMPOTENCY_KEY_REUSED`; có câu riêng cho trường hợp lần này bị từ chối; bảng đầy đủ ở 0036 |
+| "Quay lại biểu mẫu" sau khi mất kết nối đưa về biểu mẫu không có cảnh báo | Biểu mẫu trở lại với cảnh báo, và cả nội dung đã gửi |
+| Một dòng chú thích trong `slice.sh` chưa được xuống dòng | Đã xuống dòng |
+| Hai trang đầu trên lát mới bị quá giờ mà log không có dòng nào (người soát lặp lại được) | `apiFetch` ghi một dòng khi hết giờ hoặc mất kết nối. Nguyên nhân chậm vẫn chưa rõ; không đổi giới hạn, không tự thử lại |
+
+Test được viết trước, chạy hỏng trên mã cũ (7 test và một file chưa có mã), rồi mới sửa:
+
+- `aRefusalWithCode...SaysNothingAboutTheAttemptBefore_IT16`, cho từng mã trong bốn mã;
+- `noOtherAnswerEndsAnOpenOutcome_IT16`: mọi mã của danh mục;
+- `aFormThatWasSentComesBackAsUnresolvedWithItsFields_IT16`;
+- `aFormThatComesBackKeepsItsKeyAndFields_IT16` trên bản build thật;
+- `aCallWithoutAnAnswerLeavesOneLineInTheLog`.
+
+Việc biểu mẫu ghi nhớ nội dung lúc bấm gửi cần trình duyệt thật, nên chỉ lần thử với Chromium ở trên kiểm nó; không test nào trong `check.sh` kiểm chỗ nối đó.
+
 ### `check.sh`
 
 ```text
@@ -199,7 +225,7 @@ $ bash scripts/check.sh        # thoát 0
 
 1. Vì sao khoá chống trùng sinh khi mở biểu mẫu, không phải khi bấm gửi? Đổi lại thì mất gì?
 2. Sổ cái trả 504. Tiền đã đi hay chưa? Trang nên nói gì, và vì sao gửi lại là an toàn?
-3. Sau một lần 504, người dùng gửi lại và nhận `INSUFFICIENT_FUNDS`. Vì sao lúc này biết chắc lần đầu chưa đi, còn nhận 401 thì chưa biết?
+3. Sau một lần 504, người dùng gửi lại và nhận `INSUFFICIENT_FUNDS`. Vì sao vẫn chưa biết lần đầu đã đi hay chưa? Hai câu trả lời nào cho biết chắc?
 4. Hai lần gửi cùng khoá nhưng khác số tiền. Lệnh nào được thực hiện?
 5. Vì sao câu "đã chuyển tiền" không lấy số tiền từ địa chỉ của trang?
 6. `9007199254740993` đi qua `JSON.parse` thành số nào? Ứng dụng chặn điều đó ở những chỗ nào?

@@ -15,8 +15,10 @@ export interface TransferFormState {
   errors?: Partial<Record<'toWalletNumber' | 'amount' | 'note', string>>;
   /** Why the transfer was not confirmed. */
   message?: string;
-  /** An attempt with this key may have been written by the ledger. */
+  /** An attempt with this key may have been written by the ledger, or may still be. */
   unresolved: boolean;
+  /** The last attempt was certainly not made. With `unresolved`, the open one is an attempt before it. */
+  refused?: boolean;
   /** Another transfer holds the key, so this form can never succeed. */
   keyUsed?: boolean;
 }

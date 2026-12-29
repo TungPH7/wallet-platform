@@ -39,6 +39,7 @@ beforeEach(() => {
   request.cookies.clear();
   gateway.requests.length = 0;
   gateway.delayMs = 0;
+  gateway.answer = () => ({ status: 200, body: { answer: 'gateway' } });
   keycloak.tokenRequests.length = 0;
   keycloak.delayMs = 0;
   keycloak.refusesRefresh = false;
@@ -105,6 +106,7 @@ test('apiFetchReachesNothingButTheGateway', async () => {
 });
 
 test('slowGatewayReturnsUpstreamTimeoutWithinConfiguredTime', async () => {
+  vi.spyOn(console, 'warn').mockReturnValue();
   vi.stubEnv('WALLET_WEB_GATEWAY_TIMEOUT_MS', '1000');
   await signedIn(IN_FIVE_MINUTES);
   gateway.delayMs = 3000;
@@ -126,6 +128,43 @@ test('aGatewayThatIsGoneIsReportedAsUnavailable', async () => {
   const answer = await apiFetch('/any');
 
   expect(await answer.json()).toMatchObject({ code: 'UPSTREAM_UNAVAILABLE', status: 503 });
+});
+
+test('aCallWithoutAnAnswerLeavesOneLineInTheLog', async () => {
+  const log = vi.spyOn(console, 'warn').mockReturnValue();
+  await signedIn(IN_FIVE_MINUTES);
+  const call = () =>
+    apiFetch('/v1/transfers?secret=in-the-query', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': 'some-key' },
+      body: '{"note":"in-the-body"}',
+    });
+
+  gateway.answer = () => 'hang up';
+  await call();
+  vi.stubEnv('WALLET_WEB_GATEWAY_TIMEOUT_MS', '200');
+  gateway.answer = () => ({ status: 200, body: {} });
+  gateway.delayMs = 1000;
+  await call();
+
+  const lines = log.mock.calls.map((line) => line.join(' '));
+  expect(lines).toEqual([
+    expect.stringMatching(/^gateway: UPSTREAM_UNAVAILABLE \(ECONNRESET\): POST \/v1\/transfers after \d+ ms$/),
+    expect.stringMatching(/^gateway: UPSTREAM_TIMEOUT: POST \/v1\/transfers after \d+ ms$/),
+  ]);
+  expect(Number(/(\d+) ms/.exec(lines[1]!)![1])).toBeGreaterThanOrEqual(190);
+  // Not the token, a cookie, the query, a header, the body or the name of the host.
+  expect(lines.join()).not.toMatch(new RegExp(`first-access|refresh|secret|some-key|in-the|${tenant.host}`));
+});
+
+test('anAnswerOfTheGatewayLeavesNoLine', async () => {
+  const log = vi.spyOn(console, 'warn').mockReturnValue();
+  await signedIn(IN_FIVE_MINUTES);
+  gateway.answer = () => ({ status: 504, body: { code: 'UPSTREAM_TIMEOUT' } });
+
+  expect((await apiFetch('/any')).status).toBe(504);
+
+  expect(log).not.toHaveBeenCalled();
 });
 
 test('slowTokenRefreshEndsWithCodedErrorWithinConfiguredTime', async () => {

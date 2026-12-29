@@ -47,6 +47,7 @@
     "sending": "Sending…",
     "sendAgain": "Send again",
     "unresolved": "It is not known yet whether the transfer was made. Press “Send again” in this same form: if the transfer was made, no money is taken a second time.",
+    "unresolvedEarlier": "The transfer you just sent was not made. But it is still not known whether an earlier one from this form was made. Check your balance. To go on, correct this same form and send it: it transfers money only once. Do not open a new form before you have checked your balance.",
     "keyUsed": "An earlier transfer from this form was made with different content. The one you just sent was not made. Check your balance before you transfer again.",
     "seeBalance": "See your balance",
     "newForm": "Open a new form",
