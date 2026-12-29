@@ -3,7 +3,8 @@
 #
 # Usage: bash scripts/slice.sh up                start the infrastructure, wait until every container of it
 #                                                is ready, seed Keycloak
-#        bash scripts/slice.sh up --all          build the services, then the same with the services too
+#        bash scripts/slice.sh up --all          build the services, then the same with the services too; removes
+#                                                the images and build cache that these builds have replaced
 #        bash scripts/slice.sh status            one line per container: service, state, health
 #                                                (for a container that does one job: its result)
 #        bash scripts/slice.sh logs [<service>]  logs of every container, or of one
@@ -264,6 +265,83 @@ wait_until_ready() {
   done
 }
 
+warn() { printf 'slice.sh: %s\n' "$1" >&2; }
+
+# Prints the ids of this project's build cache records that no image uses, those built on others first. Reads
+# `docker buildx du --verbose`. A record is ours when it is, or is built on, the step "WORKDIR /opt/<project>/<name>"
+# that every Dockerfile here starts with, and on nothing else: BuildKit puts no label on a record. The base image
+# below that step is not ours, nor is the copy of a build context, which cannot be told from that of another project.
+superseded_cache_records() {
+  awk -v step="WORKDIR /opt/$PROJECT/" '
+    function depth(id) { # steps from the WORKDIR step, which is 1; 0 for a record that is not ours
+      if (id in ours) return 1
+      if (parents[id] != 1 || !(parent[id] in seen)) return 0
+      return depth(parent[id]) ? depth(parent[id]) + 1 : 0
+    }
+    function add_parent(name) { parents[id]++; parent[id] = name }
+    { sub(/\r$/, "") }
+    /^ID:/ { id = $2; seen[id] = 1; in_parents = 0; next }
+    # One line with commas between them, or in newer versions of buildx a list below the word.
+    /^Parents?:/ { count = split($2, names, ","); for (i = 1; i <= count; i++) add_parent(names[i]); in_parents = 1; next }
+    in_parents && /^ - / { add_parent($2); next }
+    { in_parents = 0 }
+    # The first value counts: the totals at the end repeat two of the words.
+    /^Reclaimable:/ && !(id in reclaimable) { reclaimable[id] = $2 }
+    /^Shared:/ && !(id in shared) { shared[id] = $2 }
+    /^Description:/ && !(id in described) {
+      described[id] = 1
+      sub(/^Description:[ \t]*/, "")
+      sub(/^\[[^]]*\] /, "")
+      if (index($0, step) == 1) ours[id] = 1
+    }
+    END {
+      for (id in seen)
+        if (reclaimable[id] == "true" && shared[id] == "false" && depth(id)) print depth(id), id
+    }' | LC_ALL=C sort -k1,1nr -k2 | cut -d' ' -f2
+}
+
+# Removes what the builds of this project have replaced: its images without a tag, then the build cache that only
+# those images used. The images alone free nothing, their layers stay as build cache (decision 0038). Each image and
+# each record is named by its id. Never a prune without an id: other projects have images and cache here too.
+# A failure is told and does not stop `up`; the next run tries again.
+remove_superseded_builds() {
+  local list ids=() id facts output images=0 records=0
+  if list="$(docker image ls --quiet --no-trunc --filter dangling=true --filter "label=$PROJECT_LABEL")"; then
+    mapfile -t ids <<<"${list//$'\r'/}"
+  else
+    warn 'could not list the old images'
+  fi
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    facts="$(docker image inspect --format '{{len .RepoTags}}|{{index .Config.Labels "com.docker.compose.project"}}' "$id")" || facts=''
+    if [ "${facts%$'\r'}" != "0|$PROJECT" ]; then continue; fi
+    # Without --force Docker keeps an image that a container uses, a stopped one too.
+    if output="$(docker rmi "$id" 2>&1)"; then
+      images=$((images + 1))
+    else
+      warn "left the old image $id: $output"
+    fi
+  done
+
+  ids=()
+  if list="$(docker buildx du --verbose)" && list="$(superseded_cache_records <<<"$list")"; then
+    mapfile -t ids <<<"$list"
+  else
+    warn 'could not list the build cache'
+  fi
+  for id in "${ids[@]}"; do
+    # The filter takes the id as a pattern, and one that is empty would match every record.
+    if [[ ! "$id" =~ ^[a-z0-9]{25}$ ]]; then continue; fi
+    # Without --all BuildKit itself keeps a record that an image uses.
+    if output="$(docker buildx prune --force --filter "id=$id" 2>&1)" && [[ "$output" == *"$id"* ]]; then
+      records=$((records + 1))
+    else
+      warn "could not remove the build cache record $id: $output"
+    fi
+  done
+  printf 'slice.sh: removed %d old images and %d build cache records of %s\n' "$images" "$records" "$PROJECT"
+}
+
 up() { # up [--all]
   local wait_seconds="${SLICE_WAIT_SECONDS:-300}" names services what=()
   [[ "$wait_seconds" =~ ^[1-9][0-9]*$ ]] || fail "SLICE_WAIT_SECONDS must be a whole number of seconds, got \"$wait_seconds\""
@@ -288,6 +366,8 @@ up() { # up [--all]
     fail_for_one_shot
     fail 'not every container could be started; see "bash scripts/slice.sh logs <service>"'
   fi
+  # Here the containers run on the new images, so nothing holds the old ones. Before the wait, which can fail.
+  if [ "${1:-}" = '--all' ]; then remove_superseded_builds; fi
   wait_until_ready "$wait_seconds" "${services[@]}"
   SEED_KEYCLOAK_URL="http://127.0.0.1:$KEYCLOAK_PORT" SEED_SECRETS_FILE="$SECRETS_FILE" \
     SEED_TENANTS_FILE=deploy/tenants/tenants.local.yaml SEED_PUBLIC_SCHEME=http SEED_PUBLIC_PORT="$WALLET_WEB_PORT" \

@@ -3,8 +3,9 @@
 ARG JAVA_BASE_IMAGE
 FROM ${JAVA_BASE_IMAGE}
 
-# Outside every home directory: the account below has none.
-WORKDIR /opt/wallet-ledger
+# Outside every home directory: the account below has none. scripts/slice.sh knows the old builds of this project by
+# this path (decision 0038), so it stays the first step.
+WORKDIR /opt/wallet-platform/wallet-ledger
 COPY target/wallet-ledger-*.jar app.jar
 
 # An account that is not root and needs no entry in the image. It can read the jar and not change it.

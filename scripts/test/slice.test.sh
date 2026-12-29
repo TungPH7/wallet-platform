@@ -121,12 +121,55 @@ case " $* " in
     printf '%s\n' $states
     ;;
   *' logs '*) printf 'the log of %s\n' "${@: -1}" ;;
+  # The listing ignores its filters on purpose: slice.sh has to check each image itself.
+  ' image ls '*) printf '%s\n' ${FAKE_IMAGES:-}; exit "${FAKE_IMAGE_LS_CODE:-0}" ;;
+  ' image inspect '*)
+    case "${@: -1}" in
+      own-*) printf '0|wallet-platform\n' ;;
+      tagged-*) printf '1|wallet-platform\n' ;;
+      foreign-*) printf '0|another-project\n' ;;
+      *) printf '0|\n' ;;
+    esac
+    ;;
+  ' rmi '*) if [[ "$*" == *in-use* ]]; then printf 'image is being used by a container\n' >&2; exit 1; fi ;;
+  ' buildx du '*) cat "$FAKE_CACHE"; exit "${FAKE_DU_CODE:-0}" ;;
+  # Prints the record it has removed, as the real command does.
+  ' buildx prune '*) printf '%s true 1B\n' "${*##*id=}"; exit "${FAKE_PRUNE_CODE:-0}" ;;
   *' up '*) exit "${FAKE_UP_CODE:-0}" ;;
 esac
 FAKE
 chmod +x "$work/bin/docker"
 
-export FAKE_DOCKER_LOG="$work/calls" FAKE_SEED_LOG="$work/seed-calls" FAKE_STATES="$work/states"
+export FAKE_DOCKER_LOG="$work/calls" FAKE_SEED_LOG="$work/seed-calls" FAKE_STATES="$work/states" FAKE_CACHE="$work/cache"
+
+# The build cache as `docker buildx du --verbose` prints it. An id has 25 characters.
+cache_id() { printf '%-25s' "$1" | tr ' ' 0; }
+record() { # record <id> <parent, or -> <shared> <reclaimable> <description>
+  printf 'ID:\t\t%s\n' "$(cache_id "$1")"
+  if [ "$2" != - ]; then printf 'Parent:\t\t%s\n' "$(cache_id "$2")"; fi
+  printf 'Created at:\t2026-12-29 00:00:00 +0000 UTC\nMutable:\tfalse\nReclaimable:\t%s\nShared:\t\t%s\nSize:\t\t1MB\n' "$4" "$3"
+  printf 'Description:\t%s\nUsage count:\t1\nLast used:\t3 hours ago\nType:\t\tregular\n\n' "$5"
+}
+# Children stand before their parents, as they do when the list is sorted by size.
+{
+  record oldrun oldcopy false true 'mount / from exec /bin/sh -c node -e "1"'
+  record oldcopy ourroot false true '[3/3] COPY target/x.jar app.jar'
+  record current ourroot true true '[3/3] COPY target/x.jar app.jar'
+  record building ourroot false false '[3/3] COPY target/x.jar app.jar'
+  record ourroot base true true '[2/3] WORKDIR /opt/wallet-platform/ledger-of-test'
+  record base - false true 'pulled from docker.io/library/base:1'
+  record theircopy theirroot false true '[3/3] COPY target/x.jar app.jar'
+  record theirroot base false true '[2/3] WORKDIR /opt/ledger-of-test'
+  record nearcopy nearroot false true '[3/3] COPY . .'
+  record nearroot base false true '[2/3] WORKDIR /opt/wallet-platform-two/app'
+  record mention base false true 'mount / from exec /bin/sh -c echo WORKDIR /opt/wallet-platform/x'
+  record orphan gone false true '[3/3] COPY target/x.jar app.jar'
+  record context - false true 'local source for context'
+  # Without a check of its form, an id like this one would select every record.
+  printf 'ID:\t\t.*\nParent:\t\t%s\nReclaimable:\ttrue\nShared:\t\tfalse\n\n' "$(cache_id ourroot)"
+  printf 'Shared:\t\t1MB\nPrivate:\t9MB\nReclaimable:\t10MB\nTotal:\t\t10MB\n'
+} >"$FAKE_CACHE"
+export FAKE_IMAGES='own-1 own-in-use tagged-1 foreign-1 unlabelled-1 own-2'
 # As the script asks for them: service|state|health|exit code|label of a one-shot container.
 all_ready='infra-of-test|running|healthy|0| job-of-test|exited||0|true ledger-of-test|running|healthy|0|'
 printf '%s\n' "$all_ready" >"$FAKE_STATES"
@@ -155,6 +198,10 @@ for arguments in up 'up --all' status logs 'logs kafka' down 'down --volumes'; d
       'ps '* | 'volume ls '*)
         [[ "$call " == *" --filter label=com.docker.compose.project=$PROJECT "* ]] ||
           fail "slice.sh $arguments: lists objects of every project: docker $call"
+        ;;
+      "image ls --quiet --no-trunc --filter dangling=true --filter label=com.docker.compose.project=$PROJECT" | \
+        'image inspect --format '* | 'rmi own-'* | 'buildx du --verbose' | 'buildx prune --force --filter id='*)
+        [ "$arguments" = 'up --all' ] || fail "slice.sh $arguments: must not look for old builds: docker $call"
         ;;
       *) fail "slice.sh $arguments: not limited to the project: docker $call" ;;
     esac
@@ -309,6 +356,67 @@ grep -qE '^job-of-test +exited +đã xong$' "$work/output" || fail 'slice.sh sta
 printf '%s\n' "job-of-test|running||0|true" >"$FAKE_STATES"
 run status >/dev/null
 grep -qE '^job-of-test +running +-$' "$work/output" || fail 'slice.sh status: a running one-shot container is neither done nor broken'
+
+# 5. "up --all" removes what its builds have replaced, and nothing else (decision 0038). The list of allowed calls in
+# part 2 already refuses every other form of removal, and any removal by another command.
+removals() { grep -E '^(rmi|buildx prune|image rm|image prune|builder|system)( |$)' "$FAKE_DOCKER_LOG" || true; }
+expected_images=$'rmi own-1\nrmi own-in-use\nrmi own-2'
+# A record can go only after the records that are built on it.
+expected_cache="buildx prune --force --filter id=$(cache_id oldrun)
+buildx prune --force --filter id=$(cache_id oldcopy)"
+
+[ "$(up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when an old image cannot be removed'
+[ "$(removals)" = "$expected_images"$'\n'"$expected_cache" ] || {
+  fail 'slice.sh up --all: must remove its own old images, then its own old cache records, and nothing else; it ran:'
+  removals
+}
+grep -q 'own-in-use' "$work/output" || fail 'slice.sh up --all: does not name the old image that it could not remove'
+grep -qx 'slice.sh: removed 2 old images and 2 build cache records of wallet-platform' "$work/output" ||
+  fail 'slice.sh up --all: does not tell what it removed'
+first_removal="$(grep -nE '^(image ls|rmi|buildx) ' "$FAKE_DOCKER_LOG" | sed -n '1s/:.*//p' || true)"
+last_up="$(grep -nE ' up --detach --build$' "$FAKE_DOCKER_LOG" | sed -n '$s/:.*//p' || true)"
+[ "${first_removal:-0}" -gt "$last_up" ] || fail 'slice.sh up --all: must remove old builds only after the new ones run'
+
+# Newer versions of buildx print the parents as a list below the word.
+cp "$FAKE_CACHE" "$work/cache-of-old-buildx"
+sed -E $'s/^Parent:\t+(.*)$/Parents:\\\n - \\1/' "$work/cache-of-old-buildx" >"$FAKE_CACHE"
+grep -q '^ - ' "$FAKE_CACHE" || fail 'the test did not rewrite the list of cache records'
+up_with 'up --all' "$all_ready" >/dev/null
+[ "$(removals | grep '^buildx')" = "$expected_cache" ] || fail 'slice.sh up --all: does not read the list of a newer buildx'
+# A record that is built on two others belongs to nobody for certain.
+sed "s/^ - $(cache_id oldcopy)\$/ - $(cache_id theircopy)\\n&/" "$FAKE_CACHE" >"$work/cache-two-parents"
+cp "$work/cache-two-parents" "$FAKE_CACHE"
+up_with 'up --all' "$all_ready" >/dev/null
+if grep -q "$(cache_id oldrun)" <<<"$(removals)"; then fail 'slice.sh up --all: removes a cache record that has a foreign parent'; fi
+cp "$work/cache-of-old-buildx" "$FAKE_CACHE"
+
+[ "$(FAKE_PRUNE_CODE=1 up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when a cache record cannot be removed'
+grep -q "could not remove the build cache record $(cache_id oldcopy)" "$work/output" ||
+  fail 'slice.sh up --all: does not name the cache record that it could not remove'
+[ "$(FAKE_DU_CODE=1 up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when the cache cannot be listed'
+if grep -q '^buildx' <<<"$(removals)"; then fail 'slice.sh up --all: trusts a list of cache records that broke off'; fi
+[ "$(FAKE_IMAGE_LS_CODE=1 up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when the images cannot be listed'
+if grep -q '^rmi' <<<"$(removals)"; then fail 'slice.sh up --all: trusts a list of images that broke off'; fi
+[ "$(FAKE_IMAGES='' up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails without an old image'
+
+FAKE_UP_CODE=1 up_with 'up --all' "$all_ready" >/dev/null
+[ -z "$(removals)" ] || fail 'slice.sh up --all: removes something although the build or the start failed'
+FAKE_BUILD_CODE=1 up_with 'up --all' "$all_ready" >/dev/null
+[ -z "$(removals)" ] || fail 'slice.sh up --all: removes something after a failed build of the services'
+for command in up status logs down 'down --volumes'; do
+  up_with "$command" "$all_ready" >/dev/null
+  [ -z "$(removals)" ] || fail "slice.sh $command: removes an image or a cache record"
+done
+
+# slice.sh knows its cache records by this directory. It must come before everything that takes space, and be the
+# only stage: records of another stage would not be found.
+while IFS= read -r dockerfile; do
+  name="$(basename "$(dirname "$dockerfile")")"
+  steps="$(grep -E '^(FROM|WORKDIR|COPY|ADD|RUN) ' "$dockerfile")"
+  [ "$(sed -n 2p <<<"$steps")" = "WORKDIR /opt/$PROJECT/$name" ] ||
+    fail "$dockerfile: the first step after FROM must be \"WORKDIR /opt/$PROJECT/$name\""
+  [ "$(grep -c '^FROM ' <<<"$steps")" -eq 1 ] || fail "$dockerfile: must have one stage"
+done < <(git ls-files 'services/*/Dockerfile' 'apps/*/Dockerfile')
 
 port_of() { sed -n "s/^$1=//p" deploy/versions.env; }
 cat >"$work/seed-expected" <<EXPECTED

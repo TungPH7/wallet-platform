@@ -4,8 +4,9 @@
 ARG NODE_BASE_IMAGE
 FROM ${NODE_BASE_IMAGE}
 
-# Outside every home directory: the account below has none.
-WORKDIR /opt/wallet-web
+# Outside every home directory: the account below has none. scripts/slice.sh knows the old builds of this project by
+# this path (decision 0038), so it stays the first step.
+WORKDIR /opt/wallet-platform/wallet-web
 COPY image/node_modules node_modules
 COPY package.json next.config.mjs ./
 COPY .next .next
