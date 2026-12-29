@@ -11,6 +11,7 @@ title: "Đơn vị 16b: Bộ E2E và kịch bản đăng nhập"
   - `test: add playwright project with the login scenario`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 16b`: liên kết pull request.
   - `fix: check every e2e setting and wait for the end of the sign-in`: năm điểm của vòng soát.
+  - `fix: keep refused setting values out of the error messages`: hai điểm của vòng soát lại.
 
 ## Pull request
 
@@ -45,7 +46,9 @@ Một lệnh nay mở trình duyệt thật, đăng nhập vào lát như ngư�
 
 ## Evidence
 
-Chạy ngày 2026-12-29 với mã sau vòng soát, trên lát mới, dữ liệu trống. Mục nào chạy với mã của commit đầu tiên (`224aaee`) thì ghi rõ. Đường dẫn tuyệt đối đã bỏ.
+Mọi lần chạy đều vào ngày 2026-12-29. Đường dẫn tuyệt đối đã bỏ.
+
+Mục không ghi gì thêm thì chạy trên cùng một lát, bật mới với dữ liệu trống, và với mã kịch bản (`fixtures/`, `tests/`, `playwright.config.ts`) của commit `4926565`. Mục dùng mã khác hoặc không dùng lát thì ghi rõ. Sau `4926565`, mã chỉ đổi câu chữ của thông báo lỗi trong `settings.ts`, nên các lần chạy trên lát không làm lại.
 
 ### Proof IT-02
 
@@ -56,7 +59,7 @@ $ mise exec -- pnpm nx e2e e2e --output-style=static              # thoát 0, l�
   1 passed (2.8s)
 ```
 
-Hai lần chạy tiếp theo cũng đạt, mỗi lần dưới một giây. Trên hai lát mới trước đó cùng ngày, với mã cũ hơn, lần đầu tiên mất 4,0 và 2,3 giây và cũng đạt.
+Hai lần chạy tiếp theo cũng đạt, mỗi lần dưới một giây. Trên hai lát mới trước đó, với mã trước commit `224aaee`, lần đầu tiên mất 4,0 và 2,3 giây và cũng đạt.
 
 Kết quả: đạt
 
@@ -75,7 +78,7 @@ Trình duyệt của Playwright lưu cookie `Secure` và gửi nó lại. Xoá c
 
 ### Mở trang khác ngay sau `signIn`
 
-Trước vòng soát, `signIn` trả về khi phiên chưa có, và `page.goto('/')` ngay sau đó cho trang chưa đăng nhập (vòng soát gặp 3 trên 3 lần). Kịch bản thử, đã xoá, trên lát thật:
+Trước vòng soát, `signIn` trả về khi phiên chưa có, và `page.goto('/')` ngay sau đó cho trang chưa đăng nhập (vòng soát gặp 3 trên 3 lần, với mã của `224aaee`). Kịch bản thử, đã xoá, với mã đã sửa:
 
 ```text
 await signIn(page, settings.tenantId, 'an');
@@ -125,29 +128,35 @@ Lý do bỏ qua chỉ nằm trong báo cáo HTML; cửa sổ dòng lệnh ghi s�
 
 | Tình huống | Kết quả |
 | --- | --- |
-| Chưa có `fixtures/` | hỏng, thiếu module |
-| Sai mật khẩu, lát thật | hỏng sau 5 giây: `an of alpha must be signed in after the login form was sent`; `error-context.md` có dòng "Tên người dùng hoặc mật khẩu không hợp lệ" của Keycloak, và ô mật khẩu trống |
-| `--trace on` (commit `224aaee`) | hỏng: `Tracing is not allowed here: ...` |
+| Chưa có `fixtures/` (trước commit `224aaee`, không dùng lát) | hỏng, thiếu module |
+| Sai mật khẩu | hỏng sau 5 giây: `an of alpha must be signed in after the login form was sent`; `error-context.md` có dòng "Tên người dùng hoặc mật khẩu không hợp lệ" của Keycloak, và ô mật khẩu trống |
+| `--trace on` (mã của `224aaee`, trang đăng nhập giả, không dùng lát) | hỏng: `Tracing is not allowed here: ...` |
 
 ### Giá trị sai dừng trước kịch bản đầu tiên
 
-Mỗi dòng là một lần chạy `playwright test` với một biến sai. Lần nào cũng thoát 1, và không in dòng `Running ... tests`:
+Chạy với mã sau vòng soát lại, không dùng lát. Mỗi dòng là một lần chạy `playwright test` với một biến sai. Lần nào cũng thoát 1, và không in dòng `Running ... tests`. Mật khẩu trong hai dòng đầu là bịa:
 
 ```text
-E2E_SCHEME=ftp                              Error: E2E_SCHEME must be one of: http, https; got "ftp"
-E2E_BASE_HOST='alpha localhost'             Error: E2E_BASE_HOST must be a host name, got "alpha localhost"
-E2E_BASE_HOST=alpha:80                      Error: E2E_BASE_HOST must be a host name, got "alpha:80"
-E2E_PORT=99999                              Error: E2E_PORT must be a port number or empty, got "99999"
-E2E_GATEWAY_URL=nonsense                    Error: E2E_GATEWAY_URL must be http(s)://<host>[:<port>], got "nonsense"
+E2E_GATEWAY_URL=http://user:invented-pw-7391@gateway.example
+                                            Error: E2E_GATEWAY_URL must be http(s)://<host>[:<port>]
+E2E_BASE_HOST=user:invented-pw-7391@alpha.example
+                                            Error: E2E_BASE_HOST must be a host name
+E2E_SCHEME=ftp-7391                         Error: E2E_SCHEME must be one of: http, https
+E2E_BASE_HOST='alpha localhost'             Error: E2E_BASE_HOST must be a host name
+E2E_BASE_HOST=alpha:80                      Error: E2E_BASE_HOST must be a host name
+E2E_PORT=99999                              Error: E2E_PORT must be a port number or empty
+E2E_GATEWAY_URL=nonsense                    Error: E2E_GATEWAY_URL must be http(s)://<host>[:<port>]
 E2E_CREDENTIALS_FILE=does/not/exist.env     Error: E2E_CREDENTIALS_FILE: cannot read the file "does/not/exist.env"; "slice.sh up" writes the one of the local slice
-E2E_OBSERVABILITY=maybe                     Error: E2E_OBSERVABILITY must be one of: on, off; got "maybe"
+E2E_OBSERVABILITY=maybe                     Error: E2E_OBSERVABILITY must be one of: on, off
 ```
 
-`lint` và `typecheck` không đọc các biến này: cả hai thoát 0 với `E2E_CREDENTIALS_FILE=does/not/exist.env`.
+Đã tìm giá trị sai trong toàn bộ đầu ra và trong `.playwright/` của từng lần chạy: chỉ đường dẫn của file mật khẩu được in, và chỉ trong dòng lỗi ở trên.
+
+`lint` và `typecheck` không đọc các biến này: cả hai thoát 0 với `E2E_CREDENTIALS_FILE=does/not/exist.env`, cũng với mã này.
 
 ### Luật import
 
-Hai file thử, đã xoá, một trong `tests/` và một trong `fixtures/`. `lint` thoát 1:
+Chạy với `eslint.config.mjs` của commit `4926565`, không dùng lát. Hai file thử, đã xoá, một trong `tests/` và một trong `fixtures/`. `lint` thoát 1:
 
 ```text
 fixtures/zz-lint-trial.ts
@@ -161,7 +170,7 @@ Dòng `import type { Page } from 'playwright/test'` trong cùng file không bị
 
 ### Mật khẩu có vào file nào không
 
-Một script tìm mật khẩu trong mọi file dưới `.playwright/` và trong log, kể cả bên trong file nén. Trang đăng nhập giả, mật khẩu bịa. Bảng này chạy với commit `224aaee`:
+Một script tìm mật khẩu trong mọi file dưới `.playwright/` và trong log, kể cả bên trong file nén. Hai bảng dưới dùng trang đăng nhập giả và mật khẩu bịa, không dùng lát. Bảng này chạy với mã của `224aaee`:
 
 | Lần chạy | Nơi có mật khẩu |
 | --- | --- |
@@ -170,7 +179,7 @@ Một script tìm mật khẩu trong mọi file dưới `.playwright/` và trong
 | Để so: dùng `fill` rồi kịch bản hỏng, 4 kịch bản | báo cáo HTML ở cả bốn; `error-context.md` ở một, kịch bản kiểm `body` |
 | Để so: dùng `fill` với trace, không qua `test` dùng chung | thêm file trace, 4 mục bên trong |
 
-Bảng trên chưa chứng minh việc xoá ô mật khẩu có tác dụng: bỏ dòng `input.value = ''` thì `signIn` vẫn không để lại gì ở các trường hợp đó. Trường hợp phân biệt được là máy chủ trả 204, khi trang đăng nhập còn nguyên. Chạy với mã sau vòng soát và một bản chép của `sign-in.ts` bỏ dòng đó:
+Bảng trên chưa chứng minh việc xoá ô mật khẩu có tác dụng: bỏ dòng `input.value = ''` thì `signIn` vẫn không để lại gì ở các trường hợp đó. Trường hợp phân biệt được là máy chủ trả 204, khi trang đăng nhập còn nguyên. Chạy với mã của `4926565` và một bản chép của `sign-in.ts` bỏ dòng đó:
 
 | Đăng nhập | `signIn` như đã viết | Bỏ dòng xoá ô |
 | --- | --- | --- |
@@ -181,11 +190,11 @@ Bảng trên chưa chứng minh việc xoá ô mật khẩu có tác dụng: b�
 
 Cùng lần chạy đó cho biết `error-context.md` chụp phần nào của trang trong từng trường hợp; bảng ở [0035](../../../docs/architecture/09-decisions/0035-e2e-runs-and-artifacts.md).
 
-Với lát thật, sau ba lần chạy đạt: không file nào có mật khẩu của `an`.
+Trên lát, sau ba lần chạy đạt với mã của `4926565`: không file nào có mật khẩu của `an`.
 
 ### Playwright trong image của `wallet-web`
 
-Xem image dựng trước và sau khi đổi gói, trước commit `224aaee`. Vòng soát không đổi `pnpm-lock.yaml`.
+Trước commit `224aaee`: xem hai image mà `slice.sh up --all` dựng trước và sau khi đổi gói. Từ `224aaee` tới nay `pnpm-lock.yaml` không đổi.
 
 | Gói mà `apps/e2e` khai | Trong image |
 | --- | --- |
@@ -194,11 +203,15 @@ Xem image dựng trước và sau khi đổi gói, trước commit `224aaee`. V�
 
 ### Trình duyệt và ổ đĩa
 
+Hai mục đầu làm trước commit `224aaee`, không dùng lát, khi project còn khai `@playwright/test`. Mục cuối tính cho mọi lần chạy.
+
 - `pnpm install` không tải trình duyệt nào: không gói nào của Playwright có script cài, và thư mục trình duyệt chưa có sau khi cài gói.
 - `playwright install chromium --only-shell` tải khoảng 330 MB vào thư mục trong `<tools-dir>`.
 - Không tải image container mới. Ổ hệ thống luôn trên mức dừng đặt cho task này, nhưng dưới 35 GB mà thiết kế đòi khi tải image.
 
 ### `check.sh`
+
+Từ `4926565`, chạy trước mỗi commit, trên đúng nội dung của commit đó; không dùng lát.
 
 ```text
 $ bash scripts/check.sh        # thoát 0
@@ -219,6 +232,13 @@ $ bash scripts/check.sh        # thoát 0
 | Phép thử không chứng minh việc xoá ô mật khẩu | Thêm trường hợp máy chủ trả 204 |
 | `signIn` trả về trước khi có phiên | `signIn` chờ ứng dụng hiện nút "Đăng xuất" |
 | Không gì chặn kịch bản import `test` gốc, hay `@playwright/test` quay lại | Luật ESLint; 0035 nêu điều luật không thấy |
+
+Vòng soát lại thấy thêm hai điểm:
+
+| Vòng soát lại thấy | Đã sửa |
+| --- | --- |
+| Bản ghi nói mọi bằng chứng không đánh dấu đều chạy trên lát, với mã sau vòng soát; vài mục không như vậy | Mỗi mục có câu chung đúng với nó, hoặc ghi riêng mã đã dùng và có dùng lát không |
+| `E2E_GATEWAY_URL` kèm mật khẩu bị từ chối, nhưng lỗi in cả địa chỉ, nên mật khẩu vào log của CI | Lỗi của `settings.ts` không in giá trị bị từ chối, trừ đường dẫn của file mật khẩu |
 
 ## Docs touched
 

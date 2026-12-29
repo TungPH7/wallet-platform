@@ -99,7 +99,7 @@ Project khai `playwright` và import từ `playwright/test`, không dùng `@play
 | `E2E_CREDENTIALS_FILE` | `deploy/compose/.env.local`                       | File mật khẩu. Đường dẫn tương đối tính từ thư mục gốc của repo         |
 | `E2E_OBSERVABILITY`    | `on`                                              | `off` khi môi trường không có bộ quan sát                               |
 
-Giá trị sai khuôn dạng, hoặc file mật khẩu không đọc được, thì lần chạy dừng trước kịch bản đầu tiên và nêu tên biến. Hai trường hợp chỉ lộ ra trong kịch bản:
+Giá trị sai khuôn dạng, hoặc file mật khẩu không đọc được, thì lần chạy dừng trước kịch bản đầu tiên. Thông báo lỗi nêu tên biến và khuôn dạng đúng, không in giá trị đã đặt, vì một địa chỉ có thể kèm mật khẩu. Riêng đường dẫn của file mật khẩu được in. Hai trường hợp chỉ lộ ra trong kịch bản:
 
 - giá trị đúng khuôn dạng nhưng không có gì ở địa chỉ đó: lỗi nối mạng, nêu địa chỉ;
 - file mật khẩu đọc được nhưng thiếu mật khẩu của người dùng: lỗi nêu tên file và tên mật khẩu còn thiếu.
