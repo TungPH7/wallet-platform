@@ -91,7 +91,7 @@ Khi lần này bị từ chối mà lần trước còn chưa rõ, trang dùng m
 
 Khoá đã dùng mà biểu mẫu trở lại trống thì vẫn an toàn: gửi nội dung khác lại nhận `IDEMPOTENCY_KEY_REUSED`.
 
-Ô ẩn `unresolved` do trình duyệt gửi lên. Sửa nó chỉ đổi câu chữ người dùng tự thấy, không đổi việc tiền đi mấy lần.
+**Action tin điều gì.** Câu trả lời trước (trạng thái mà `useActionState` đưa lại) thắng các ô của biểu mẫu: nó nói còn chưa rõ thì cảnh báo và khoá của lần gửi đó được giữ, dù ô ẩn ghi gì. Cần vậy vì hai lần gửi cùng một lúc mang cùng các ô, nên lần thứ hai không biết lần đầu đã mất câu trả lời; ô ẩn `unresolved` chỉ thêm được cảnh báo, không bỏ được. Cả câu trả lời trước lẫn các ô đều do trình duyệt gửi lên, nên người tự soạn yêu cầu giả cả hai thì bỏ được cảnh báo hoặc đổi khoá, nhưng chỉ trên màn hình và ví của chính mình: người gửi lấy từ phiên, và sổ cái mới là nơi giữ mỗi khoá một lệnh.
 
 ### Câu báo thành công nằm trong phiên
 

@@ -8,7 +8,7 @@ import { messages, request } from '../../../../test/next-request';
 import { LOCALES, render, signedInUser, textOf, WALLET } from '../../../../test/signed-in-user';
 import NotificationsPage from '../notifications/page';
 import WalletPage from '../wallet/page';
-import { submitTransfer } from './actions';
+import { submitTransfer, submitTransferForm } from './actions';
 import TransferError from './error';
 import TransferPage from './page';
 import type { TransferFormState } from './state';
@@ -295,6 +295,58 @@ test('noOtherAnswerEndsAnOpenOutcome_IT16', async () => {
     expect(state.unresolved).toBe(true);
     expect(shown(state)).toContain(messages.vi.transfer.unresolvedEarlier);
   }
+});
+
+/** The page as the server made it, and then the answer to an attempt that was lost. */
+const openAttempt = async (): Promise<TransferFormState> => {
+  vi.spyOn(console, 'warn').mockReturnValue();
+  user.gateway.answer = () => 'hang up';
+  const { idempotencyKey, currency } = Object.fromEntries(form()) as Record<string, string>;
+  const values = { idempotencyKey: idempotencyKey!, currency: currency!, toWalletNumber: '', amount: '', note: '' };
+  return submitTransferForm({ values, unresolved: false }, form({ unresolved: 'false' }));
+};
+
+test('aFormThatClaimsNothingIsOpenKeepsTheWarning_IT16', async () => {
+  // Two submits at one instant: the second carries the fields from before the answer to the first.
+  const lost = await openAttempt();
+  expect(lost.unresolved).toBe(true);
+
+  for (const unresolved of ['false', '', 'x']) {
+    let state = lost;
+    for (const [code, status] of LEDGER_REFUSALS) {
+      user.gateway.answer = () => problem(status, code);
+      state = await submitTransferForm(state, form({ unresolved }));
+      expect(state, code).toMatchObject({ unresolved: true, refused: true });
+      expect(shown(state)).toContain(messages.vi.transfer.unresolvedEarlier);
+    }
+    // Not sent at all.
+    state = await submitTransferForm(state, form({ unresolved, amount: 'x' }));
+    expect(state).toMatchObject({ unresolved: true, refused: true });
+  }
+
+  // The two answers that end it.
+  user.gateway.answer = () => problem(422, 'IDEMPOTENCY_KEY_REUSED');
+  expect(await submitTransferForm(lost, form({ unresolved: 'false' }))).toMatchObject({
+    unresolved: false,
+    keyUsed: true,
+  });
+  user.gateway.answer = ({ body }) => written(body, 200);
+  await expect(submitTransferForm(lost, form({ unresolved: 'false' }))).rejects.toMatchObject(succeeds);
+});
+
+test('anOpenAttemptKeepsItsKeyWhateverTheFormSends_IT15', async () => {
+  const lost = await openAttempt();
+  user.gateway.answer = () => problem(404, 'WALLET_NOT_FOUND');
+  for (const idempotencyKey of ['another', '', 'a\nb']) {
+    const state = await submitTransferForm(lost, form({ idempotencyKey }));
+    expect(state).toMatchObject({ unresolved: true, values: { idempotencyKey: 'key-1' } });
+  }
+  expect(keysSent()).toEqual(['key-1', 'key-1', 'key-1', 'key-1']);
+
+  // With nothing open, the key is the one of the form.
+  const { values } = lost;
+  await submitTransferForm({ values, unresolved: false }, form({ idempotencyKey: 'another' }));
+  expect(keysSent().at(-1)).toBe('another');
 });
 
 test('aKeyOfAnotherTransferClosesTheForm', async () => {

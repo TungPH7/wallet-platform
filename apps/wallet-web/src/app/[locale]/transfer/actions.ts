@@ -17,12 +17,16 @@ const LONGEST_NOTE = 140;
 /**
  * Sends the transfer of the form, once for each idempotency key however often it is called (decision 0036). Ends with
  * a redirect to the balance after a success; otherwise returns what the form shows next.
+ *
+ * `previous` is the answer before this one. The fields can be older than it: two submits at one instant send the same
+ * fields. So an attempt that it calls open stays open, with its key, whatever the fields say.
  */
-export async function submitTransfer(formData: FormData): Promise<TransferFormState> {
+export async function submitTransfer(formData: FormData, previous?: TransferFormState): Promise<TransferFormState> {
   assertSameOrigin({ headers: await headers() });
   const locale = await getLocale();
-  const values = valuesOf(formData);
-  const earlierAttempt = formData.get('unresolved') === 'true';
+  const open = previous?.unresolved ? previous.values : undefined;
+  const values = { ...valuesOf(formData), ...(open && { idempotencyKey: String(open.idempotencyKey) }) };
+  const earlierAttempt = open !== undefined || formData.get('unresolved') === 'true';
 
   const wrong = Object.entries(wrongFields(values));
   if (wrong.length > 0) {
@@ -60,9 +64,12 @@ export async function submitTransfer(formData: FormData): Promise<TransferFormSt
   };
 }
 
-/** submitTransfer in the form that useActionState wants. The state in between comes from the browser: do not trust it. */
-export async function submitTransferForm(_previous: TransferFormState, formData: FormData): Promise<TransferFormState> {
-  return submitTransfer(formData);
+/**
+ * submitTransfer in the form that useActionState wants. The previous state comes from the browser, as the fields do. It
+ * can only add a warning or name the key, and the ledger is the one that keeps a key to one transfer.
+ */
+export async function submitTransferForm(previous: TransferFormState, formData: FormData): Promise<TransferFormState> {
+  return submitTransfer(formData, previous);
 }
 
 function valuesOf(formData: FormData): TransferFormValues {

@@ -42,7 +42,7 @@ Kiểu của API sinh từ `contracts/openapi/` vào `src/api/generated/`, git b
 
 Khoá chống trùng sinh khi mở biểu mẫu và ở nguyên trong biểu mẫu đó, nên gửi lại bao nhiêu lần tiền cũng chỉ đi một lần. Hết giờ hoặc mất kết nối thì trang nói rằng chưa rõ kết quả, không nói là thất bại. Bảng đầy đủ các trường hợp: [0036](../../docs/architecture/09-decisions/0036-transfer-form-and-unknown-outcomes.md).
 
-Một khi đã chưa rõ, trang giữ lời cảnh báo cho tới khi lệnh thành công hoặc sổ cái báo khoá đã dùng. Một lần gửi sau bị từ chối không chứng minh rằng lần trước chưa đi.
+Một khi đã chưa rõ, trang giữ lời cảnh báo cho tới khi lệnh thành công hoặc sổ cái báo khoá đã dùng. Một lần gửi sau bị từ chối không chứng minh rằng lần trước chưa đi. Câu trả lời trước quyết định điều này, không phải ô ẩn của biểu mẫu.
 
 Tải lại trang hoặc đổi ngôn ngữ thì mở một biểu mẫu mới, với khoá mới. Sau khi đổi ngôn ngữ, nút quay lại của trình duyệt đưa về biểu mẫu cũ với khoá cũ. Nó chỉ mang theo nội dung và cảnh báo khi kết quả còn chưa rõ (`sent-forms.ts`).
 

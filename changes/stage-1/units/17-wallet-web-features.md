@@ -12,6 +12,7 @@ title: "Đơn vị 17: Ứng dụng ví: số dư, chuyển tiền, thông báo"
   - `docs: record the pull request of stage 1 unit 17`: liên kết pull request.
   - `fix: keep the warning about an open transfer until its key is settled`: sửa sau vòng soát.
   - `fix: forget a sent transfer form once its outcome is known`: sửa sau vòng soát lại.
+  - `fix: let no form field end an open transfer attempt`: sửa tiếp cùng loại lỗi đó.
 
 ## Pull request
 
@@ -61,7 +62,7 @@ Successfully ran target typecheck for project wallet-web and 3 tasks it depends 
 
 ```text
 $ mise exec -- pnpm nx run-many -t lint typecheck test build -p wallet-web      # thoát 0
-Tests  113 passed (113)     dòng 98,39%, nhánh 91,35%
+Tests  115 passed (115)     dòng 98,62%, nhánh 91,51%
 $ mise exec -- pnpm nx coverage-check wallet-web --excludeTaskDependencies      # thoát 0
 ```
 
@@ -70,7 +71,7 @@ $ mise exec -- pnpm nx coverage-check wallet-web --excludeTaskDependencies      
 
 ### Test có bắt được lỗi không
 
-Mười lần, mỗi lần bỏ một luật, chạy test của biểu mẫu và của `apiFetch` rồi hoàn nguyên. Chạy trên mã cuối, sau vòng soát lại. Cả mười đều bị bắt:
+Mười hai lần, mỗi lần bỏ một luật, chạy test của biểu mẫu và của `apiFetch` rồi hoàn nguyên. Chạy trên mã cuối. Cả mười hai đều bị bắt:
 
 | Luật bị bỏ | Test hỏng |
 | --- | --- |
@@ -79,6 +80,8 @@ Mười lần, mỗi lần bỏ một luật, chạy test của biểu mẫu và
 | Một lần gửi bị từ chối không xoá trạng thái "chưa rõ" | `aRefusalWithCode...SaysNothingAboutTheAttemptBefore_IT16`, `noOtherAnswerEndsAnOpenOutcome_IT16` |
 | Như trên, nhưng chỉ bỏ cho bốn mã của sổ cái (đúng lỗi mà vòng soát thấy) | như trên |
 | Biểu mẫu quay lại sau khi mất kết nối có cảnh báo | `aFormThatWasSentComesBackAsUnresolvedWithItsFields_IT16`, `aFormIsRememberedWhileItsOutcomeIsOpen_IT16` |
+| Câu trả lời trước nói còn chưa rõ thì ô của biểu mẫu không bỏ được cảnh báo | `aFormThatClaimsNothingIsOpenKeepsTheWarning_IT16` |
+| Như trên, với khoá | `anOpenAttemptKeepsItsKeyWhateverTheFormSends_IT15` |
 | Biểu mẫu đã có kết quả chắc chắn thì được quên | `aFormIsForgottenOnceItsOutcomeIsKnown_IT16` |
 | Biểu mẫu còn chưa rõ thì không bị quên | `aFormIsRememberedWhileItsOutcomeIsOpen_IT16` |
 | `apiFetch` ghi một dòng khi hết giờ | `aCallWithoutAnAnswerLeavesOneLineInTheLog` |
@@ -87,7 +90,7 @@ Mười lần, mỗi lần bỏ một luật, chạy test của biểu mẫu và
 
 ### Trình duyệt với cổng API giả
 
-Chromium, bản build của mã cuối, sau vòng soát lại. Cổng giả ghi lại từng lệnh nó nhận:
+Chromium, bản build của mã cuối. Cổng giả ghi lại từng lệnh nó nhận:
 
 | Tình huống | Kết quả |
 | --- | --- |
@@ -115,6 +118,19 @@ refused, then sent again and the connection lost   | warning true  | button Gử
 
 Trên mã trước lần sửa này, ba dòng đầu có cảnh báo và nút "Gửi lại". Dòng cuối là báo thừa được chấp nhận: người dùng rời trang trước khi câu trả lời về, nên trang chưa thấy nó (0036). Sau khi chuyển thành công, nút quay lại đưa về biểu mẫu trống với khoá mới.
 
+Hai lần gửi trong cùng một lúc (script bấm nút hai lần trước khi nút bị khoá), lần đầu mất câu trả lời, lần sau bị từ chối. Và một biểu mẫu "chưa rõ" bị sửa hai ô ẩn (`unresolved` thành `false`, khoá thành khoá khác) rồi gửi:
+
+```text
+trước khi sửa
+  two submits at one instant   sent 2                | refusal true | warning false | button Chuyển tiền | same key true
+  hidden fields changed        keys sent equal false | refusal true | warning false | button Chuyển tiền | same key false
+sau khi sửa
+  two submits at one instant   sent 2                | refusal true | warning true  | button Gửi lại     | same key true
+  hidden fields changed        keys sent equal true  | refusal true | warning true  | button Gửi lại     | same key true
+```
+
+Bấm đúp chuột thật thì chỉ gửi một lần, nên người dùng khó gặp trường hợp đầu.
+
 Khi trình duyệt nhận 403 `ORIGIN_NOT_ALLOWED` thay cho câu trả lời của action, trang hiện "Kết nối bị gián đoạn". Câu trả lời đó do script đặt vào, vì biểu mẫu của chính trang không nhận được nó.
 
 ### Lưu đệm
@@ -123,7 +139,7 @@ Khi trình duyệt nhận 403 `ORIGIN_NOT_ALLOWED` thay cho câu trả lời c�
 
 ### Trên lát
 
-**Mọi kết quả trên lát dưới đây, kể cả các mục Proof, là của mã ở commit `52cbd0e`.** Sau đó hai lần sửa theo vòng soát làm đổi ba chỗ trong ứng dụng: trạng thái "chưa rõ" của biểu mẫu chuyển tiền, việc biểu mẫu đã gửi trở lại với hay không với cảnh báo, và dòng log của `apiFetch`. Luồng trên lát **chưa được chạy lại** với mã cuối: mỗi lần `up --all` để lại các image cũ trên ổ hệ thống, và phiên điều phối quyết không bật lát ở cả hai lần sửa. Phần đã đổi được chứng minh bằng test và bằng trình duyệt với cổng API giả ở trên.
+**Mọi kết quả trên lát dưới đây, kể cả các mục Proof, là của mã ở commit `52cbd0e`.** Sau đó ba lần sửa theo vòng soát làm đổi ba chỗ trong ứng dụng: trạng thái "chưa rõ" của biểu mẫu chuyển tiền, việc biểu mẫu đã gửi trở lại với hay không với cảnh báo, và dòng log của `apiFetch`. Luồng trên lát **chưa được chạy lại** với mã cuối: mỗi lần `up --all` để lại các image cũ trên ổ hệ thống, và phiên điều phối quyết không bật lát ở cả ba lần sửa. Phần đã đổi được chứng minh bằng test và bằng trình duyệt với cổng API giả ở trên.
 
 Lát mới, dữ liệu trống. Kiểu sinh bị xoá trước khi bật, như trên bản chép sạch. Chromium, mỗi người dùng một ngữ cảnh trình duyệt riêng, điều khiển bằng một script Playwright.
 
@@ -214,6 +230,7 @@ Sau đó lát được gỡ cùng dữ liệu.
 | Một dòng chú thích trong `slice.sh` chưa được xuống dòng | Đã xuống dòng |
 | Hai trang đầu trên lát mới bị quá giờ mà log không có dòng nào (người soát lặp lại được) | `apiFetch` ghi một dòng khi hết giờ hoặc mất kết nối. Nguyên nhân chậm vẫn chưa rõ; không đổi giới hạn, không tự thử lại |
 | Vòng soát lại: biểu mẫu chắc chắn chưa chuyển tiền (nhập `1.5`) lại hiện "chưa rõ" sau khi đổi ngôn ngữ và bấm quay lại | Biểu mẫu chỉ được nhớ khi kết quả của khoá còn chưa rõ; 0036 ghi luật này, giới hạn khi đổi ngôn ngữ, và `ORIGIN_NOT_ALLOWED` |
+| Tự tìm ra khi sửa điểm trên: hai lần gửi cùng một lúc, lần đầu mất câu trả lời, lần sau bị từ chối thì mất cảnh báo; sửa ô ẩn cũng bỏ được cảnh báo và đổi được khoá | Action xét cả câu trả lời trước, và nó thắng các ô của biểu mẫu |
 
 Test được viết trước, chạy hỏng trên mã cũ (7 test và một file chưa có mã), rồi mới sửa:
 
@@ -223,7 +240,7 @@ Test được viết trước, chạy hỏng trên mã cũ (7 test và một fil
 - `aFormThatComesBackKeepsItsKeyAndFields_IT16` trên bản build thật;
 - `aCallWithoutAnAnswerLeavesOneLineInTheLog`.
 
-Ở lần sửa sau vòng soát lại, hai test cũng hỏng trước: `aFormIsForgottenOnceItsOutcomeIsKnown_IT16`, `aFormIsRememberedWhileItsOutcomeIsOpen_IT16`.
+Ở lần sửa sau vòng soát lại, hai test cũng hỏng trước: `aFormIsForgottenOnceItsOutcomeIsKnown_IT16`, `aFormIsRememberedWhileItsOutcomeIsOpen_IT16`. Lần sửa tiếp theo cũng vậy: `aFormThatClaimsNothingIsOpenKeepsTheWarning_IT16`, `anOpenAttemptKeepsItsKeyWhateverTheFormSends_IT15`.
 
 **Phần không có test tự động.** Test kiểm luật nhớ và quên trong `sent-forms.ts`, và biểu mẫu mở ra thế nào theo luật đó. Hai chỗ nối trong `transfer-form.tsx` thì cần trình duyệt thật: ghi nhớ lúc bấm gửi, và quên khi câu trả lời đã về mà không còn lần gửi nào đang chạy. Chỉ lần thử với Chromium ở trên kiểm chúng; hỏng ở đó thì `check.sh` không báo.
 
