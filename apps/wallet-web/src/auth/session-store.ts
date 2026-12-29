@@ -1,5 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
+import type { Receipt } from './receipts';
 
 /** What the server keeps for one signed-in browser. Times are in milliseconds since 1970. */
 export interface StoredSession {
@@ -12,6 +13,8 @@ export interface StoredSession {
   refreshToken: string;
   /** When Keycloak stops taking the refresh token. */
   endsAt: number;
+  /** The last transfers made in this session, for the page that follows each of them. */
+  receipts?: Receipt[];
   /** Set while a new access token is being fetched, so that all who need it wait for the same one. */
   refreshing?: Promise<string>;
 }

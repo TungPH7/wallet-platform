@@ -46,3 +46,5 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0033. Client Kafka cho Node: @confluentinc/kafka-javascript, bên nghe tự viết trong NestJS](0033-node-kafka-client.md) | `proposed` |
 | [0034. Ứng dụng ví: openid-client, phiên ở phía server, cookie mã hoá bằng iron-session, next-intl](0034-wallet-web-auth-and-i18n-libraries.md) | `proposed` |
 | [0035. Kịch bản đầu cuối: không thử lại, không ghi trace, mật khẩu không vào báo cáo](0035-e2e-runs-and-artifacts.md) | `proposed` |
+| [0036. Biểu mẫu chuyển tiền: khoá chống trùng sống cùng biểu mẫu, kết quả chưa rõ không bị gọi là thất bại](0036-transfer-form-and-unknown-outcomes.md) | `proposed` |
+| [0037. Kiểu TypeScript từ OpenAPI: @hey-api/openapi-ts, chỉ sinh kiểu](0037-typescript-types-from-openapi.md) | `proposed` |

@@ -189,9 +189,9 @@ Tổng cộng 122 trang: 111 trang kiến thức và 11 lab.
 | Id | Tiêu đề | Chặng | Trạng thái | Service | Kiến thức liên quan |
 | --- | --- | --- | --- | --- | --- |
 | `interbank-transfer` | [Chuyển tiền liên ngân hàng](features/interbank-transfer/) | 3 | `planned` | `payment-orchestration`, `bank-connector`, `wallet-ledger` | `interbank-transfer-napas`, `saga`, `event-sourcing-cqrs`, `axon-framework`, `grpc`, `tcp`, `circuit-breaker-retry-timeout` |
-| `internal-transfer` | [Chuyển tiền nội bộ](features/internal-transfer/) | 1 | `planned` | `api-gateway`, `wallet-ledger`, `notification` | `rest-api`, `api-gateway`, `keycloak`, `acid-transactions`, `kafka`, `event-driven-design` |
+| `internal-transfer` | [Chuyển tiền nội bộ](features/internal-transfer/) | 1 | `in-progress` | `api-gateway`, `wallet-ledger`, `notification`, `wallet-web` | `rest-api`, `api-gateway`, `keycloak`, `nextjs`, `acid-transactions`, `kafka`, `event-driven-design` |
 | `lending` | [Cho vay](features/lending/) | 7 | `planned` | `lending` | `digital-lending`, `java-spring-boot`, `oracle`, `acid-transactions` |
-| `notifications` | [Thông báo](features/notifications/) | 1 | `in-progress` | `notification` | `push-notification`, `nestjs`, `kafkajs`, `rabbitmq`, `mongodb`, `aws-ses` |
+| `notifications` | [Thông báo](features/notifications/) | 1 | `in-progress` | `notification`, `wallet-web` | `push-notification`, `nestjs`, `nextjs`, `kafkajs`, `rabbitmq`, `mongodb`, `aws-ses` |
 | `open-api` | [API mở cho bên thứ ba](features/open-api/) | 7 | `planned` | `api-gateway` | `open-banking`, `rest-api`, `api-gateway`, `oauth2-oidc`, `apisix` |
 | `qr-payment` | [Thanh toán QR cho merchant](features/qr-payment/) | 6 | `planned` | `payment-orchestration`, `tenant-admin` | `qr-payment`, `payment-platform`, `saga`, `axon-framework`, `dotnet` |
 | `reconciliation` | [Đối soát cuối ngày và báo cáo](features/reconciliation/) | 3 | `planned` | `tenant-admin`, `payment-orchestration` | `payment-platform`, `interbank-transfer-napas`, `event-sourcing-cqrs`, `eventual-consistency`, `kafka` |

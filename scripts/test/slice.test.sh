@@ -240,6 +240,10 @@ mkdir -p "$work/repo/apps/app-of-test/image"
 [ "$(FAKE_SERVICES=app-of-test run 'up --all')" -eq 0 ] || fail 'slice.sh up --all: fails with an application of apps/'
 grep -qE '^build .*pnpm --filter \./apps/app-of-test\.\.\. run build$' "$FAKE_DOCKER_LOG" ||
   fail 'slice.sh up --all: does not build the application and the packages it uses'
+# Generated code is not in the repository, and this build does not go through Nx, which would make it first.
+before_build="$(sed '/ run build$/q' "$FAKE_DOCKER_LOG")"
+grep -qE '^build .*pnpm --filter \./apps/app-of-test run --if-present generate$' <<<"$before_build" ||
+  fail 'slice.sh up --all: does not generate the code of the application before it builds it'
 grep -qE '^build .* deploy .* apps/app-of-test/image$' "$FAKE_DOCKER_LOG" ||
   fail 'slice.sh up --all: does not collect the dependencies of the application'
 [ ! -e "$work/repo/apps/app-of-test/image" ] || fail 'slice.sh up --all: leaves the old dependencies of the application in place'

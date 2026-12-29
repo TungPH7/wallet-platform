@@ -1,4 +1,4 @@
-import { createTranslator } from 'next-intl';
+import { createFormatter, createTranslator } from 'next-intl';
 import type { Locale } from '@wallet-platform/platform-support';
 import en from '../src/i18n/messages/en.json';
 import vi from '../src/i18n/messages/vi.json';
@@ -38,6 +38,7 @@ export const cookies = async () => ({
 });
 
 export const getLocale = async (): Promise<Locale> => request.locale;
+export const getFormatter = async () => createFormatter({ locale: request.locale, timeZone: 'Asia/Ho_Chi_Minh' });
 export const setRequestLocale = (locale: Locale): void => void (request.locale = locale);
 export const getRequestConfig = <T>(create: T): T => create;
 export const getTranslations = async (namespace: keyof typeof vi) =>

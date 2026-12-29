@@ -1,9 +1,9 @@
 import { messageFor, type TenantConfig } from '@wallet-platform/platform-support';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import en from '../src/i18n/messages/en.json';
 import vi from '../src/i18n/messages/vi.json';
 import { fixtureTenants, type TestEnvironment, testEnvironment } from './environment';
-import { FakeGateway } from './fake-gateway';
+import { FakeGateway, type GatewayRequest } from './fake-gateway';
 import { FakeKeycloak } from './fake-keycloak';
 import { type Answer, cookieHeader, runToExit, WebApp } from './web-app';
 
@@ -322,6 +322,183 @@ describe('requests that change state', () => {
     const after = await app.request(host, '/en', { headers: { Cookie: cookies } });
     expect(after.body).toContain(en.home.signedOut);
     expectNoToken(login, signedIn, answer, after);
+  });
+});
+
+/** The fields of the transfer form that a page shows, hidden ones included, with their values. */
+function transferFields(html: string): Map<string, string> {
+  const form = /<main>.*?(<form.*?<\/form>)/s.exec(html)?.[1] ?? '';
+  const fields = new Map<string, string>();
+  for (const [input] of form.matchAll(/<input[^>]*>/g)) {
+    const attribute = (name: string): string =>
+      (new RegExp(` ${name.replace('$', '\\$')}="([^"]*)"`).exec(input)?.[1] ?? '')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&amp;', '&');
+    fields.set(attribute('name'), attribute('value'));
+  }
+  return fields;
+}
+
+const spaces = (html: string): string => html.replaceAll(/[\u00a0\u202f]/g, ' ');
+
+describe('wallet, transfer and notifications', () => {
+  const RECIPIENT = '0123456789';
+  let balances: Map<string | undefined, number>;
+
+  /** A ledger with a balance for each access token, and one transfer for each key. */
+  function ledger({ method, path, headers, body }: GatewayRequest) {
+    const balance = balances.get(headers.authorization) ?? 1_000_000;
+    if (path === '/v1/notifications') {
+      const received = { id: 'n', type: 'TRANSFER_RECEIVED', currency: 'VND', fromWalletNumber: RECIPIENT };
+      return { status: 200, body: { items: [{ ...received, amount: balance, createdAt: '2026-12-29T03:04:05Z' }] } };
+    }
+    if (method === 'GET') return { status: 200, body: { walletNumber: '0987654321', currency: 'VND', balance } };
+    const order = JSON.parse(body) as { amount: number };
+    const key = String(headers['idempotency-key']);
+    const replayed = balances.has(key);
+    if (!replayed) balances.set(headers.authorization, balance - order.amount).set(key, 0);
+    const transfer = { ...order, transferId: key, fromWalletNumber: '0987654321', createdAt: '2026-12-29T03:04:05Z' };
+    return { status: replayed ? 200 : 201, body: transfer };
+  }
+
+  beforeEach(() => {
+    balances = new Map();
+    gateway.answer = ledger;
+    gateway.requests.length = 0;
+  });
+
+  const open = (path: string, cookies: string, at = host): Promise<Answer> =>
+    app.request(at, path, { headers: { Cookie: cookies } });
+
+  /** Sends the form the way a browser without JavaScript does. */
+  function submit(cookies: string, fields: Map<string, string>, headers = { Origin: origin }, path = '/transfer') {
+    const boundary = 'form-boundary';
+    const parts = [...fields].map(
+      ([name, value]) => `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+    );
+    return app.request(host, path, {
+      method: 'POST',
+      headers: { Cookie: cookies, 'Content-Type': `multipart/form-data; boundary=${boundary}`, ...headers },
+      body: `${parts.join('')}--${boundary}--\r\n`,
+    });
+  }
+
+  const filled = async (cookies: string, amount = '150000', path = '/transfer'): Promise<Map<string, string>> =>
+    transferFields((await open(path, cookies)).body)
+      .set('toWalletNumber', RECIPIENT)
+      .set('amount', amount);
+
+  const transfers = (): GatewayRequest[] => gateway.requests.filter(({ method }) => method === 'POST');
+
+  test('transferFormShowsNewBalanceAfterSuccess_IT04', async () => {
+    const { cookies } = await signIn();
+    for (const [prefix, before, after, amount] of [
+      ['', '1.000.000 ₫', '850.000 ₫', '150.000 ₫'],
+      ['/en', '₫850,000', '₫700,000', '₫150,000'],
+    ] as const) {
+      expect(spaces((await open(`${prefix}/wallet`, cookies)).body)).toContain(before);
+
+      const answer = await submit(
+        cookies,
+        await filled(cookies, '150000', `${prefix}/transfer`),
+        undefined,
+        `${prefix}/transfer`,
+      );
+
+      expect(answer.status).toBe(303);
+      expect(answer.location).toMatch(new RegExp(`^${prefix}/wallet\\?transfer=`));
+      const page = await open(answer.location!, cookies);
+      expect(spaces(page.body)).toContain(after);
+      const receipt = /<p[^>]*role="status"[^>]*>(.*?)<\/p>/s.exec(spaces(page.body))?.[1];
+      expect(receipt).toContain(amount);
+      expect(receipt).toContain(RECIPIENT);
+      expectNoToken(answer, page);
+
+      // Reading the page again, as after a reload or a step back, sends nothing.
+      const sent = transfers().length;
+      await open(answer.location!, cookies);
+      await open(`${prefix}/transfer`, cookies);
+      expect(transfers()).toHaveLength(sent);
+    }
+  });
+
+  test('transferFormCreatesOneIdempotencyKeyPerSubmission_IT15', async () => {
+    const { cookies } = await signIn();
+    const fields = await filled(cookies);
+    const key = fields.get('idempotencyKey');
+    expect(key).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+
+    const answers = await Promise.all([submit(cookies, fields), submit(cookies, fields)]);
+
+    expect(answers.map(({ status }) => status)).toEqual([303, 303]);
+    expect(transfers().map(({ headers }) => headers['idempotency-key'])).toEqual([key, key]);
+    expect(spaces((await open('/wallet', cookies)).body)).toContain('850.000 ₫');
+    expect((await filled(cookies)).get('idempotencyKey')).not.toBe(key);
+  });
+
+  test('aFormThatComesBackKeepsItsKeyAndFields_IT16', async () => {
+    const { cookies } = await signIn();
+    const fields = await filled(cookies);
+    const outage = (request: GatewayRequest) => (request.method === 'POST' ? ('hang up' as const) : ledger(request));
+    gateway.answer = outage;
+
+    const answer = await submit(cookies, fields.set('note', 'Cà phê'));
+    const again = transferFields(answer.body);
+
+    expect(answer.body).toContain(vi.transfer.unresolved);
+    for (const name of ['idempotencyKey', 'toWalletNumber', 'amount', 'note']) {
+      expect(again.get(name), name).toBe(fields.get(name));
+    }
+    gateway.answer = ledger;
+    expect((await submit(cookies, again)).status).toBe(303);
+    expect(new Set(transfers().map(({ headers }) => headers['idempotency-key'])).size).toBe(1);
+  });
+
+  test('aTransferFromAForeignOriginIsForbidden', async () => {
+    const { cookies } = await signIn();
+    const refused = await submit(cookies, await filled(cookies), { Origin: FOREIGN_ORIGIN });
+
+    expect(refused.status).toBe(403);
+    expect(JSON.parse(refused.body)).toMatchObject({ code: 'ORIGIN_NOT_ALLOWED' });
+    expect(transfers()).toHaveLength(0);
+  });
+
+  test('pagesAreNotCachedAcrossUsers', async () => {
+    const first = await signIn();
+    const firstToken = `Bearer ${keycloak.issued.at(-3)}`;
+    const second = await signIn();
+    const secondToken = `Bearer ${keycloak.issued.at(-3)}`;
+    expect(secondToken).not.toBe(firstToken);
+    balances.set(firstToken, 111_111).set(secondToken, 222_222);
+
+    for (const path of ['/wallet', '/transfer', '/notifications']) {
+      for (const [cookies, own, foreign] of [
+        [first.cookies, '111.111 ₫', '222.222 ₫'],
+        [second.cookies, '222.222 ₫', '111.111 ₫'],
+        [first.cookies, '111.111 ₫', '222.222 ₫'],
+      ] as const) {
+        const answer = await open(path, cookies);
+        expect(spaces(answer.body), path).toContain(own);
+        expect(spaces(answer.body), path).not.toContain(foreign);
+        // No cache on the way keeps it either.
+        expect(answer.raw, path).toMatch(/cache-control\n[^\n]*no-store/i);
+        expectNoToken(answer);
+      }
+      const { status, location } = await open(path, '');
+      expect(status, path).toBe(307);
+      expect(location, path).toContain('/auth/login');
+      expect((await open(path, first.cookies, otherHost)).location, path).toContain('/auth/login');
+    }
+  });
+
+  test('onlyASignedInUserSeesTheLinksToThePages', async () => {
+    const { cookies } = await signIn();
+    const signedIn = (await open('/en', cookies)).body;
+    const signedOut = (await open('/en', '')).body;
+    for (const path of ['/en/wallet', '/en/transfer', '/en/notifications']) {
+      expect(signedIn).toContain(`href="${path}"`);
+      expect(signedOut).not.toContain(`href="${path}"`);
+    }
   });
 });
 

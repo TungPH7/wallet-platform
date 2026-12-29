@@ -10,6 +10,7 @@ import { getSession } from '../../auth/session';
 import { localePath, routing } from '../../i18n/routing';
 import { tenantOf } from '../../tenant/tenants';
 import { LanguageSwitch } from '../../ui/language-switch';
+import { PageLinks } from '../../ui/page-links';
 import './globals.css';
 
 interface Props {
@@ -56,6 +57,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               </form>
             )}
           </header>
+          {session && <PageLinks />}
           <main>{children}</main>
         </NextIntlClientProvider>
       </body>

@@ -1,5 +1,6 @@
 # Everything that a build or a test run writes here. Prettier reads this file too.
 .next/
+src/api/generated/
 image/
 coverage/
 .vitest/
