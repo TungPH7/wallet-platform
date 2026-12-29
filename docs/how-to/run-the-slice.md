@@ -29,7 +29,7 @@ Lệnh này dựng mã của mỗi service (Maven cho service có `pom.xml`, pnp
 | Lệnh | Làm gì |
 | --- | --- |
 | `bash scripts/slice.sh up` | Bật hạ tầng, tạo topic của Kafka, đăng ký lược đồ sự kiện, chờ mọi container sẵn sàng, nạp người dùng mẫu vào Keycloak |
-| `bash scripts/slice.sh up --all` | Dựng các service, rồi như trên với cả hạ tầng lẫn service |
+| `bash scripts/slice.sh up --all` | Dựng các service, rồi như trên với cả hạ tầng lẫn service; xoá [bản dựng cũ](#bản-dựng-cũ-của-service) của chính lát |
 | `bash scripts/slice.sh status` | Mỗi container một dòng: tên, trạng thái, khoẻ hay không; container chạy một lần thì "đã xong" hoặc "hỏng (mã N)" |
 | `bash scripts/slice.sh logs [<tên>]` | Log của mọi container, hoặc của một container, ví dụ `logs keycloak` |
 | `bash scripts/slice.sh down` | Dừng và gỡ container, giữ dữ liệu |
@@ -236,15 +236,24 @@ Container của lần `up` hỏng vẫn còn đó để đọc log; `down` gỡ 
 
 Khi đã có image, `up` vì vậy kết thúc sau nhiều nhất khoảng 10 phút cộng `SLICE_WAIT_SECONDS`. Khi không có gì hỏng, nó xong trong một hai phút.
 
-## Image cũ của service
+## Bản dựng cũ của service
 
-Mỗi lần mã đổi, `up --all` dựng một image mới và image trước đó còn lại, không tên. Liệt kê riêng image của lát này:
+Mỗi lần mã đổi, `up --all` dựng image mới và image trước đó mất tên. Khi container đã chạy bằng image mới, lệnh này xoá hai thứ, rồi in số lượng ở dòng `slice.sh: removed ...`:
+
+- image không còn tên và mang nhãn `com.docker.compose.project=wallet-platform`;
+- bản ghi bộ đệm build dựng trên bước `WORKDIR /opt/wallet-platform/<tên>` của Dockerfile mà không image nào còn dùng. Xoá riêng image thì không được thêm chỗ trống nào, vì các lớp của nó ở lại làm bộ đệm build.
+
+Mỗi thứ được xoá theo đúng mã của nó. Lệnh không chạm tới: image còn tên, image mà một container (kể cả đã dừng) còn dùng, image nền, bản sao thư mục build, volume, và mọi thứ của dự án khác, với một điều kiện: không dự án nào khác dựng image dưới `/opt/wallet-platform/`. Bộ đệm build được nhận ra chỉ nhờ đường dẫn đó. Dự án khác dùng nó, hoặc một bản sao của repo này chạy dưới tên project Compose khác, thì mất phần bộ đệm mà không image nào dùng; phần này dựng lại được, còn image và volume của họ không bị ảnh hưởng. Xoá không được thì `up` báo rồi chạy tiếp, và lần `up --all` sau thử lại. Dòng `found no build step of wallet-platform ...` nghĩa là script không đọc được danh sách bộ đệm, thường vì buildx đổi cách in: bộ đệm cũ ở lại và tăng dần tới khi script được sửa. Build hỏng, hoặc Compose không bật được container, thì chưa xoá gì. `up`, `status`, `logs` và `down` không xoá image hay bộ đệm nào.
+
+Xem image cũ của lát còn lại, và xoá tay từng cái bằng `docker rmi <mã>`:
 
 ```bash
 docker image ls --filter dangling=true --filter label=com.docker.compose.project=wallet-platform
 ```
 
-Xoá bằng `docker image rm <mã>` theo đúng danh sách đó. Không dùng `docker image prune`: nó xoá cả image của dự án khác.
+Không dùng `docker image prune`, `docker builder prune` hay `docker system prune` cho việc này: chúng xoá cả thứ của dự án khác. Dockerfile của service mới phải bắt đầu bằng bước `WORKDIR` nói trên và chỉ có một `FROM`; `scripts/test/slice.test.sh` kiểm điều này.
+
+Trên Docker Desktop, file dữ liệu của Docker không tự nhỏ lại khi có chỗ trống bên trong; bản dựng sau dùng lại chỗ đó. Thu nhỏ file, dọn bộ đệm chung và đổi giới hạn bộ đệm là việc của chủ máy, vì chúng chạm tới mọi dự án. Lý do của cách làm: [0038](../architecture/09-decisions/0038-remove-superseded-builds.md).
 
 ## Lần chạy thành công gần nhất
 

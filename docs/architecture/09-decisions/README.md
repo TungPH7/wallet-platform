@@ -48,3 +48,4 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0035. Kịch bản đầu cuối: không thử lại, không ghi trace, mật khẩu không vào báo cáo](0035-e2e-runs-and-artifacts.md) | `proposed` |
 | [0036. Biểu mẫu chuyển tiền: khoá chống trùng sống cùng biểu mẫu, kết quả chưa rõ không bị gọi là thất bại](0036-transfer-form-and-unknown-outcomes.md) | `proposed` |
 | [0037. Kiểu TypeScript từ OpenAPI: @hey-api/openapi-ts, chỉ sinh kiểu](0037-typescript-types-from-openapi.md) | `proposed` |
+| [0038. Bản dựng cũ của lát: xoá theo mã image và mã bản ghi bộ đệm](0038-remove-superseded-builds.md) | `proposed` |

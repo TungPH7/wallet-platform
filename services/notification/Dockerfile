@@ -4,8 +4,9 @@
 ARG NODE_BASE_IMAGE
 FROM ${NODE_BASE_IMAGE}
 
-# Outside every home directory: the account below has none.
-WORKDIR /opt/notification
+# Outside every home directory: the account below has none. scripts/slice.sh knows the old builds of this project by
+# this path (decision 0038), so it stays the first step.
+WORKDIR /opt/wallet-platform/notification
 COPY image/node_modules node_modules
 # The Kafka client is a native module, and the machine that built image/ can run another system. This downloads the
 # binary for this one from the release of the client (decision 0033). The build fails when there is none.
