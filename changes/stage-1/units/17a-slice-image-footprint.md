@@ -11,7 +11,7 @@ title: "Đơn vị 17a: bản dựng cũ của lát"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/42>
 
 ## What changed and why
 
@@ -75,7 +75,7 @@ $ bash scripts/check.sh        # thoát 0
 == all checks passed
 ```
 
-Kết quả CI của commit cuối xem ở pull request.
+Kết quả CI của commit cuối xem ở pull request #42.
 
 ### Còn lại
 
