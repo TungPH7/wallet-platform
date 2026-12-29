@@ -44,7 +44,7 @@ Khoá chống trùng sinh khi mở biểu mẫu và ở nguyên trong biểu m�
 
 Một khi đã chưa rõ, trang giữ lời cảnh báo cho tới khi lệnh thành công hoặc sổ cái báo khoá đã dùng. Một lần gửi sau bị từ chối không chứng minh rằng lần trước chưa đi. Câu trả lời trước quyết định điều này, không phải ô ẩn của biểu mẫu.
 
-Tải lại trang hoặc đổi ngôn ngữ thì mở một biểu mẫu mới, với khoá mới. Sau khi đổi ngôn ngữ, nút quay lại của trình duyệt đưa về biểu mẫu cũ với khoá cũ. Nó chỉ mang theo nội dung và cảnh báo khi kết quả còn chưa rõ (`sent-forms.ts`).
+Tải lại trang hoặc đổi ngôn ngữ thì mở một biểu mẫu mới, với khoá mới. Sau khi đổi ngôn ngữ, nút quay lại của trình duyệt đưa về biểu mẫu cũ với khoá cũ. Nó chỉ mang theo nội dung và cảnh báo khi trang chưa nhận được câu trả lời chắc chắn (`sent-forms.ts`).
 
 ## Khi viết thêm trang
 

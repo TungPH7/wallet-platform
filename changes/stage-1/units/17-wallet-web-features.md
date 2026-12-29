@@ -13,6 +13,7 @@ title: "Đơn vị 17: Ứng dụng ví: số dư, chuyển tiền, thông báo"
   - `fix: keep the warning about an open transfer until its key is settled`: sửa sau vòng soát.
   - `fix: forget a sent transfer form once its outcome is known`: sửa sau vòng soát lại.
   - `fix: let no form field end an open transfer attempt`: sửa tiếp cùng loại lỗi đó.
+  - `docs: correct when a sent transfer form comes back`: sửa câu chữ của bản ghi này và README.
 
 ## Pull request
 
@@ -32,7 +33,7 @@ Hai trang quyết định mới, trạng thái `proposed`: [0036](../../../docs/
 ### Chủ dự án nên xem trước
 
 1. **Hết giờ hay mất kết nối thì trang không nói "thất bại".** Nó nói chưa rõ kết quả và cho gửi lại cùng biểu mẫu; khoá không đổi nên tiền không đi lần hai. Lời cảnh báo ở lại cho tới khi thành công hoặc sổ cái báo khoá đã dùng, kể cả khi lần gửi sau bị từ chối.
-2. **Tải lại trang hoặc đổi ngôn ngữ trong lúc chưa rõ thì mở biểu mẫu mới, với khoá mới.** Người dùng phải xem số dư trước khi chuyển lại. Riêng khi đổi ngôn ngữ, nút quay lại của trình duyệt đưa biểu mẫu cũ trở lại, cùng khoá và cảnh báo. Phiên hết hạn đúng lúc ấy cũng vậy.
+2. **Tải lại trang hoặc đổi ngôn ngữ trong lúc chưa rõ thì mở biểu mẫu mới, với khoá mới.** Phiên hết hạn đúng lúc ấy thì cũng mất biểu mẫu và khoá đó. Người dùng phải xem số dư trước khi chuyển lại. Riêng khi đổi ngôn ngữ, nút quay lại của trình duyệt đưa biểu mẫu cũ trở lại, cùng khoá và cảnh báo.
 3. **Câu báo thành công nằm trong phiên ở server**, không nằm trong địa chỉ, để không ai tạo được câu "đã chuyển tiền" giả bằng một liên kết.
 
 ### Khác với kế hoạch
@@ -229,7 +230,7 @@ Sau đó lát được gỡ cùng dữ liệu.
 | "Quay lại biểu mẫu" sau khi mất kết nối đưa về biểu mẫu không có cảnh báo | Biểu mẫu trở lại với cảnh báo, và cả nội dung đã gửi |
 | Một dòng chú thích trong `slice.sh` chưa được xuống dòng | Đã xuống dòng |
 | Hai trang đầu trên lát mới bị quá giờ mà log không có dòng nào (người soát lặp lại được) | `apiFetch` ghi một dòng khi hết giờ hoặc mất kết nối. Nguyên nhân chậm vẫn chưa rõ; không đổi giới hạn, không tự thử lại |
-| Vòng soát lại: biểu mẫu chắc chắn chưa chuyển tiền (nhập `1.5`) lại hiện "chưa rõ" sau khi đổi ngôn ngữ và bấm quay lại | Biểu mẫu chỉ được nhớ khi kết quả của khoá còn chưa rõ; 0036 ghi luật này, giới hạn khi đổi ngôn ngữ, và `ORIGIN_NOT_ALLOWED` |
+| Vòng soát lại: biểu mẫu chắc chắn chưa chuyển tiền (nhập `1.5`) lại hiện "chưa rõ" sau khi đổi ngôn ngữ và bấm quay lại | Biểu mẫu chỉ được nhớ khi trang chưa nhận được câu trả lời chắc chắn; 0036 ghi luật này, giới hạn khi đổi ngôn ngữ, và `ORIGIN_NOT_ALLOWED` |
 | Tự tìm ra khi sửa điểm trên: hai lần gửi cùng một lúc, lần đầu mất câu trả lời, lần sau bị từ chối thì mất cảnh báo; sửa ô ẩn cũng bỏ được cảnh báo và đổi được khoá | Action xét cả câu trả lời trước, và nó thắng các ô của biểu mẫu |
 
 Test được viết trước, chạy hỏng trên mã cũ (7 test và một file chưa có mã), rồi mới sửa:
