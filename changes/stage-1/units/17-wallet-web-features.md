@@ -11,6 +11,7 @@ title: "Đơn vị 17: Ứng dụng ví: số dư, chuyển tiền, thông báo"
   - `feat: add balance, transfer and notification pages`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 17`: liên kết pull request.
   - `fix: keep the warning about an open transfer until its key is settled`: sửa sau vòng soát.
+  - `fix: forget a sent transfer form once its outcome is known`: sửa sau vòng soát lại.
 
 ## Pull request
 
@@ -30,7 +31,7 @@ Hai trang quyết định mới, trạng thái `proposed`: [0036](../../../docs/
 ### Chủ dự án nên xem trước
 
 1. **Hết giờ hay mất kết nối thì trang không nói "thất bại".** Nó nói chưa rõ kết quả và cho gửi lại cùng biểu mẫu; khoá không đổi nên tiền không đi lần hai. Lời cảnh báo ở lại cho tới khi thành công hoặc sổ cái báo khoá đã dùng, kể cả khi lần gửi sau bị từ chối.
-2. **Tải lại trang hoặc đổi ngôn ngữ trong lúc chưa rõ thì mất khoá đó.** Biểu mẫu mới có khoá mới, nên người dùng phải xem số dư trước khi chuyển lại. Phiên hết hạn đúng lúc ấy cũng vậy.
+2. **Tải lại trang hoặc đổi ngôn ngữ trong lúc chưa rõ thì mở biểu mẫu mới, với khoá mới.** Người dùng phải xem số dư trước khi chuyển lại. Riêng khi đổi ngôn ngữ, nút quay lại của trình duyệt đưa biểu mẫu cũ trở lại, cùng khoá và cảnh báo. Phiên hết hạn đúng lúc ấy cũng vậy.
 3. **Câu báo thành công nằm trong phiên ở server**, không nằm trong địa chỉ, để không ai tạo được câu "đã chuyển tiền" giả bằng một liên kết.
 
 ### Khác với kế hoạch
@@ -60,7 +61,7 @@ Successfully ran target typecheck for project wallet-web and 3 tasks it depends 
 
 ```text
 $ mise exec -- pnpm nx run-many -t lint typecheck test build -p wallet-web      # thoát 0
-Tests  111 passed (111)     dòng 98,61%, nhánh 91,87%
+Tests  113 passed (113)     dòng 98,39%, nhánh 91,35%
 $ mise exec -- pnpm nx coverage-check wallet-web --excludeTaskDependencies      # thoát 0
 ```
 
@@ -69,7 +70,7 @@ $ mise exec -- pnpm nx coverage-check wallet-web --excludeTaskDependencies      
 
 ### Test có bắt được lỗi không
 
-Tám lần, mỗi lần bỏ một luật, chạy test của biểu mẫu và của `apiFetch` rồi hoàn nguyên. Chạy trên mã cuối, sau vòng soát. Cả tám đều bị bắt:
+Mười lần, mỗi lần bỏ một luật, chạy test của biểu mẫu và của `apiFetch` rồi hoàn nguyên. Chạy trên mã cuối, sau vòng soát lại. Cả mười đều bị bắt:
 
 | Luật bị bỏ | Test hỏng |
 | --- | --- |
@@ -77,14 +78,16 @@ Tám lần, mỗi lần bỏ một luật, chạy test của biểu mẫu và c�
 | 5xx và câu trả lời hỏng là "chưa rõ" | `everyAnswerThatLeavesTheOutcomeOpenSaysSo_IT16`, `retryAfterNetworkErrorReusesTheKey_IT16` |
 | Một lần gửi bị từ chối không xoá trạng thái "chưa rõ" | `aRefusalWithCode...SaysNothingAboutTheAttemptBefore_IT16`, `noOtherAnswerEndsAnOpenOutcome_IT16` |
 | Như trên, nhưng chỉ bỏ cho bốn mã của sổ cái (đúng lỗi mà vòng soát thấy) | như trên |
-| Biểu mẫu quay lại sau khi mất kết nối có cảnh báo | `aFormThatWasSentComesBackAsUnresolvedWithItsFields_IT16` |
+| Biểu mẫu quay lại sau khi mất kết nối có cảnh báo | `aFormThatWasSentComesBackAsUnresolvedWithItsFields_IT16`, `aFormIsRememberedWhileItsOutcomeIsOpen_IT16` |
+| Biểu mẫu đã có kết quả chắc chắn thì được quên | `aFormIsForgottenOnceItsOutcomeIsKnown_IT16` |
+| Biểu mẫu còn chưa rõ thì không bị quên | `aFormIsRememberedWhileItsOutcomeIsOpen_IT16` |
 | `apiFetch` ghi một dòng khi hết giờ | `aCallWithoutAnAnswerLeavesOneLineInTheLog` |
 | Giữ nguyên khoá sau mỗi câu trả lời | nhiều test, có `retryAfterNetworkErrorReusesTheKey_IT16` |
 | Đếm ghi chú theo ký tự Unicode | `noteIsSentAndLimitedTo140Characters` |
 
 ### Trình duyệt với cổng API giả
 
-Chromium, bản build của mã cuối, sau vòng soát. Cổng giả ghi lại từng lệnh nó nhận:
+Chromium, bản build của mã cuối, sau vòng soát lại. Cổng giả ghi lại từng lệnh nó nhận:
 
 | Tình huống | Kết quả |
 | --- | --- |
@@ -97,13 +100,30 @@ Chromium, bản build của mã cuối, sau vòng soát. Cổng giả ghi lại 
 | Câu trả lời mất, sửa số ví, sổ cái từ chối | câu của mã lỗi, kèm cảnh báo về lần gửi trước; cùng khoá |
 | Mất cookie phiên khi biểu mẫu đang mở | tới trang đăng nhập; không lệnh nào được gửi |
 
+Gửi, đổi sang tiếng Anh, rồi bấm nút quay lại. Mỗi dòng là một biểu mẫu mới; "same key" so với khoá trước khi rời trang:
+
+```text
+1.5 refused, nothing sent                          | warning false | button Chuyển tiền | same key true  | amount ""
+refused by the ledger, nothing open                | warning false | button Chuyển tiền | same key true  | amount ""
+key reused                                         | warning false | button Chuyển tiền | same key true  | amount ""
+answer lost behind the application                 | warning true  | button Gửi lại     | same key true  | amount "1000"
+answer lost, then a refusal                        | warning true  | button Gửi lại     | same key true  | amount "1000"
+connection of the browser lost                     | warning true  | button Gửi lại     | same key true  | amount "1000"
+refused, then sent again and the connection lost   | warning true  | button Gửi lại     | same key true  | amount "700"
+1.5, left before the answer came                   | warning true  | button Gửi lại     | same key true  | amount "1.5"
+```
+
+Trên mã trước lần sửa này, ba dòng đầu có cảnh báo và nút "Gửi lại". Dòng cuối là báo thừa được chấp nhận: người dùng rời trang trước khi câu trả lời về, nên trang chưa thấy nó (0036). Sau khi chuyển thành công, nút quay lại đưa về biểu mẫu trống với khoá mới.
+
+Khi trình duyệt nhận 403 `ORIGIN_NOT_ALLOWED` thay cho câu trả lời của action, trang hiện "Kết nối bị gián đoạn". Câu trả lời đó do script đặt vào, vì biểu mẫu của chính trang không nhận được nó.
+
 ### Lưu đệm
 
 `pagesAreNotCachedAcrossUsers`: hai phiên mở xen kẽ ba trang, mỗi phiên chỉ thấy số liệu của mình, và mọi câu trả lời có `Cache-Control: no-store`. Không có cấu hình nào được bật thêm: ba trang đọc `headers()` và cookie nên Next.js dựng chúng cho từng yêu cầu; `cacheComponents` tắt, không có `use cache`, và cổng được gọi bằng `node:http` nên không qua lớp đệm của `fetch`.
 
 ### Trên lát
 
-**Mọi kết quả trên lát dưới đây, kể cả các mục Proof, là của mã ở commit `52cbd0e`.** Sau đó vòng soát làm đổi ba chỗ trong ứng dụng: trạng thái "chưa rõ" của biểu mẫu chuyển tiền, việc quay lại biểu mẫu từ trang báo mất kết nối, và dòng log của `apiFetch`. Luồng trên lát **chưa được chạy lại** với mã cuối: mỗi lần `up --all` để lại các image cũ trên ổ hệ thống, và phiên điều phối quyết không bật lát ở vòng sửa này. Phần đã đổi được chứng minh bằng test và bằng trình duyệt với cổng API giả ở trên.
+**Mọi kết quả trên lát dưới đây, kể cả các mục Proof, là của mã ở commit `52cbd0e`.** Sau đó hai lần sửa theo vòng soát làm đổi ba chỗ trong ứng dụng: trạng thái "chưa rõ" của biểu mẫu chuyển tiền, việc biểu mẫu đã gửi trở lại với hay không với cảnh báo, và dòng log của `apiFetch`. Luồng trên lát **chưa được chạy lại** với mã cuối: mỗi lần `up --all` để lại các image cũ trên ổ hệ thống, và phiên điều phối quyết không bật lát ở cả hai lần sửa. Phần đã đổi được chứng minh bằng test và bằng trình duyệt với cổng API giả ở trên.
 
 Lát mới, dữ liệu trống. Kiểu sinh bị xoá trước khi bật, như trên bản chép sạch. Chromium, mỗi người dùng một ngữ cảnh trình duyệt riêng, điều khiển bằng một script Playwright.
 
@@ -193,6 +213,7 @@ Sau đó lát được gỡ cùng dữ liệu.
 | "Quay lại biểu mẫu" sau khi mất kết nối đưa về biểu mẫu không có cảnh báo | Biểu mẫu trở lại với cảnh báo, và cả nội dung đã gửi |
 | Một dòng chú thích trong `slice.sh` chưa được xuống dòng | Đã xuống dòng |
 | Hai trang đầu trên lát mới bị quá giờ mà log không có dòng nào (người soát lặp lại được) | `apiFetch` ghi một dòng khi hết giờ hoặc mất kết nối. Nguyên nhân chậm vẫn chưa rõ; không đổi giới hạn, không tự thử lại |
+| Vòng soát lại: biểu mẫu chắc chắn chưa chuyển tiền (nhập `1.5`) lại hiện "chưa rõ" sau khi đổi ngôn ngữ và bấm quay lại | Biểu mẫu chỉ được nhớ khi kết quả của khoá còn chưa rõ; 0036 ghi luật này, giới hạn khi đổi ngôn ngữ, và `ORIGIN_NOT_ALLOWED` |
 
 Test được viết trước, chạy hỏng trên mã cũ (7 test và một file chưa có mã), rồi mới sửa:
 
@@ -202,7 +223,9 @@ Test được viết trước, chạy hỏng trên mã cũ (7 test và một fil
 - `aFormThatComesBackKeepsItsKeyAndFields_IT16` trên bản build thật;
 - `aCallWithoutAnAnswerLeavesOneLineInTheLog`.
 
-Việc biểu mẫu ghi nhớ nội dung lúc bấm gửi cần trình duyệt thật, nên chỉ lần thử với Chromium ở trên kiểm nó; không test nào trong `check.sh` kiểm chỗ nối đó.
+Ở lần sửa sau vòng soát lại, hai test cũng hỏng trước: `aFormIsForgottenOnceItsOutcomeIsKnown_IT16`, `aFormIsRememberedWhileItsOutcomeIsOpen_IT16`.
+
+**Phần không có test tự động.** Test kiểm luật nhớ và quên trong `sent-forms.ts`, và biểu mẫu mở ra thế nào theo luật đó. Hai chỗ nối trong `transfer-form.tsx` thì cần trình duyệt thật: ghi nhớ lúc bấm gửi, và quên khi câu trả lời đã về mà không còn lần gửi nào đang chạy. Chỉ lần thử với Chromium ở trên kiểm chúng; hỏng ở đó thì `check.sh` không báo.
 
 ### `check.sh`
 

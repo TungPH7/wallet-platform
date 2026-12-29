@@ -43,7 +43,7 @@ Chọn phương án đầu của mỗi nhóm.
 
 ### Vòng đời của khoá
 
-Khoá là một UUID ngẫu nhiên, sinh khi trang `/transfer` được dựng. Mỗi lần mở trang là một khoá mới. Trong cùng một biểu mẫu, khoá không bao giờ đổi:
+Khoá là một UUID ngẫu nhiên, sinh khi trang `/transfer` được dựng. Mỗi lần mở trang là một khoá mới; riêng nút quay lại của trình duyệt có thể đưa về biểu mẫu cũ với khoá cũ (mục dưới). Trong cùng một biểu mẫu, khoá không bao giờ đổi:
 
 | Việc xảy ra | Khoá | Trang hiện gì |
 | --- | --- | --- |
@@ -73,6 +73,7 @@ Mọi câu trả lời có thể gặp khi biểu mẫu đang "chưa rõ":
 | `UNAUTHENTICATED`, `TENANT_MISMATCH`, `UNKNOWN_TENANT_HOST` | câu của mã, rồi cảnh báo như trên | còn | xem số dư ở thẻ mới, đăng nhập lại ở đó nếu được hỏi |
 | 4xx không có thân đọc được, hoặc mã lạ | câu lỗi chung, rồi cảnh báo như trên | còn | xem số dư, gửi lại ở biểu mẫu này |
 | `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`, `DEPENDENCY_TIMEOUT`, `INTERNAL_ERROR`, 5xx khác, 2xx không đọc được | "Chưa rõ lệnh chuyển đã được thực hiện hay chưa", kèm câu của mã | còn | bấm "Gửi lại" |
+| `ORIGIN_NOT_ALLOWED`: ứng dụng chặn yêu cầu trước khi gửi tới cổng. Biểu mẫu của chính trang không gặp mã này, vì nó gửi về đúng nơi đã mở nó; chỉ trang ở nơi khác mới gặp | nơi khác nhận 403 dạng JSON. Nếu biểu mẫu của trang vẫn nhận câu trả lời đó thì hiện trang "Kết nối bị gián đoạn" | còn | như dòng dưới |
 | Không có: trình duyệt mất kết nối với ứng dụng | trang "Kết nối bị gián đoạn" | còn | "Quay lại biểu mẫu": cùng khoá, cùng nội dung, có cảnh báo |
 | Phiên của ứng dụng đã hết | trang đăng nhập | mất cùng biểu mẫu | xem số dư trước khi mở biểu mẫu mới |
 
@@ -82,6 +83,13 @@ Khi lần này bị từ chối mà lần trước còn chưa rõ, trang dùng m
 
 - sửa cho hợp lệ rồi gửi ở chính biểu mẫu này: kết quả là thành công hoặc `IDEMPOTENCY_KEY_REUSED`, tức có câu trả lời chắc chắn, và tiền không đi quá một lần;
 - bỏ ý định chuyển, và xem số dư. Tiền chưa bị trừ thì có thể là lần trước chưa tới nơi. Không có mốc thời gian nào được hứa, nên trang không nói "chưa đi".
+
+**Quay lại biểu mẫu đã gửi.** Nút "Quay lại biểu mẫu" và nút quay lại của trình duyệt đưa về biểu mẫu trống mà server dựng lúc đầu, với khoá cũ. Vì vậy thẻ trình duyệt nhớ điều đã gửi theo khoá, nhưng chỉ khi kết quả của khoá đó còn chưa rõ:
+
+- ghi nhớ lúc bấm gửi, nên câu trả lời không bao giờ về thì vẫn còn nhớ: biểu mẫu trở lại với nội dung và cảnh báo;
+- quên khi có câu trả lời không để lại điều gì chưa rõ (nhập sai, sổ cái từ chối khi không có lần gửi nào còn mở, `IDEMPOTENCY_KEY_REUSED`): biểu mẫu trở lại trống, không cảnh báo. Khi còn một lần gửi đang chạy thì chưa quên.
+
+Khoá đã dùng mà biểu mẫu trở lại trống thì vẫn an toàn: gửi nội dung khác lại nhận `IDEMPOTENCY_KEY_REUSED`.
 
 Ô ẩn `unresolved` do trình duyệt gửi lên. Sửa nó chỉ đổi câu chữ người dùng tự thấy, không đổi việc tiền đi mấy lần.
 
@@ -101,10 +109,10 @@ Ba trang đọc `headers()` và cookie của yêu cầu, nên Next.js dựng ch�
 
 - Good, because sổ cái là nơi duy nhất quyết định một lệnh đã đi hay chưa; ứng dụng không đoán.
 - Good, because biểu mẫu gửi được cả khi không có JavaScript, với cùng một khoá.
-- Bad, because tải lại trang hoặc đổi ngôn ngữ trong lúc chưa rõ thì mất biểu mẫu, và biểu mẫu mới có khoá mới. Người dùng phải xem số dư trước khi chuyển lại; câu cảnh báo mở số dư ở thẻ khác vì lý do này.
+- Bad, because tải lại trang trong lúc chưa rõ thì mất biểu mẫu, và biểu mẫu mới có khoá mới. Đổi ngôn ngữ cũng mở biểu mẫu mới với khoá mới, nhưng bấm nút quay lại ngay sau đó thì biểu mẫu cũ trở lại, cùng khoá, nội dung và cảnh báo. Người dùng phải xem số dư trước khi chuyển lại; câu cảnh báo mở số dư ở thẻ khác vì lý do này.
 - Bad, because phiên hết hạn trong lúc chưa rõ thì ứng dụng chuyển tới trang đăng nhập, và biểu mẫu cùng khoá cũng mất.
 - Neutral, because trình duyệt mất kết nối khi đang gửi thì trang chỉ biết là "bị gián đoạn". Nút "Quay lại biểu mẫu" đưa về khoá, nội dung và cảnh báo của lần gửi đó, lấy từ bộ nhớ của thẻ trình duyệt. Tải lại trang thì mất.
-- Bad, because cảnh báo có thể ở lại dù lần trước thật ra không tới nơi. Ứng dụng chấp nhận báo thừa để không bao giờ báo thiếu.
+- Bad, because cảnh báo có thể ở lại dù lần trước thật ra không tới nơi. Rời trang trước khi câu trả lời về rồi bấm quay lại cũng vậy: trang chưa thấy câu trả lời, nên vẫn cảnh báo dù lần gửi đó đã bị từ chối. Ứng dụng chấp nhận báo thừa để không báo thiếu.
 - Neutral, because `DEPENDENCY_TIMEOUT` cũng có thể xảy ra trước khi lệnh rời ứng dụng, lúc làm mới token. Nó vẫn bị coi là chưa rõ, vì gửi lại cùng khoá không gây hại.
 - Bad, because câu báo thành công mất khi ứng dụng khởi động lại, như mọi thứ trong phiên ([0034](0034-wallet-web-auth-and-i18n-libraries.md)).
 

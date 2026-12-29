@@ -1,10 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { localePath } from '../../../i18n/routing';
 import { submitTransferForm } from './actions';
-import { rememberSent, reopened } from './sent-forms';
+import { forgetSettled, rememberSent, reopened } from './sent-forms';
 import type { TransferFormState } from './state';
 
 const FIELDS = [
@@ -21,6 +21,11 @@ export function TransferForm({ initial }: { initial: TransferFormState }) {
   const [opened] = useState(() => reopened(initial));
   const [state, send, pending] = useActionState(submitTransferForm, opened);
   const { values, errors, message, unresolved, refused, keyUsed } = state;
+  useEffect(() => {
+    // While an attempt is on its way, the state is still the answer to the one before. When the answer is lost,
+    // error.tsx takes over and this does not run.
+    if (!pending) forgetSettled(state);
+  }, [state, pending]);
   const t = useTranslations('transfer');
   const locale = useLocale();
 
