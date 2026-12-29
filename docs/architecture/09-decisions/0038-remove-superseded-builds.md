@@ -36,7 +36,7 @@ Chọn cách 2. Đây là cách duy nhất vừa trả lại chỗ, vừa chỉ 
 
 Sau khi `compose up --build` thành công, `slice.sh up --all`:
 
-1. Liệt kê image không tên có nhãn của dự án, kiểm lại từng cái bằng `docker image inspect` (không tên, đúng nhãn), rồi `docker rmi <mã>`, không `--force`. Image mà container còn dùng thì Docker từ chối xoá; script nêu tên nó rồi đi tiếp.
+1. Liệt kê image không tên có nhãn của dự án, kiểm lại từng cái bằng `docker image inspect` (không tên, đúng nhãn), rồi `docker rmi --no-prune <mã>`, không `--force`. Thiếu `--no-prune` thì Docker xoá luôn image cha không tên, thứ script chưa kiểm; chỉ trình dựng cũ, không phải BuildKit, tạo ra image cha như vậy. Image mà container còn dùng thì Docker từ chối xoá; script nêu tên nó rồi đi tiếp.
 2. Đọc `docker buildx du --verbose` và chọn bản ghi thoả cả ba điều: là bước `WORKDIR /opt/wallet-platform/<tên>` hoặc dựng trên bước đó qua chuỗi cha duy nhất; không image nào dùng (`Shared: false`); đang không bận (`Reclaimable: true`).
 3. Xoá từng bản ghi bằng `docker buildx prune --force --filter id=<mã>`, bản ghi con trước bản ghi cha. Mã phải đúng 25 ký tự chữ thường hoặc số, vì bộ lọc hiểu giá trị là biểu thức chính quy và giá trị rỗng sẽ khớp mọi bản ghi.
 
@@ -48,8 +48,9 @@ Các bản ghi sau đứng ngoài: image nền (dự án khác có thể dùng c
 
 - Good, because sau mỗi lần dựng chỉ còn bản dựng đang dùng. Số chỗ tối đa là hai bản dựng cùng lúc, bản mới và bản sắp xoá, cộng một bản sao thư mục build cho mỗi service.
 - Good, because phần bộ đệm mà image hiện tại dùng còn nguyên, nên lần dựng không đổi mã vẫn nhanh.
+- Bad, because bản ghi bộ đệm chỉ được nhận ra nhờ chữ `WORKDIR /opt/wallet-platform/<tên>`. Dự án khác, hoặc một bản sao của repo này dưới tên project Compose khác, mà dùng thư mục đó thì mất các bản ghi không image nào dùng. Chỉ mất bộ đệm dựng lại được, không mất image, volume hay bản ghi đang dùng. Khi viết trang này không có bản ghi nào như vậy.
 - Bad, because quay lại mã cũ thì phải dựng lại từ đầu.
-- Bad, because script đọc đầu ra dạng chữ của `docker buildx du --verbose`. Nó hiểu dạng cũ (cha trên một dòng) và dạng mới (cha thành danh sách); dạng mới chỉ được thử bằng dữ liệu viết theo mã nguồn của buildx. Dạng lạ thì không bản ghi nào được chọn, và bộ đệm lại tăng.
+- Bad, because script đọc đầu ra dạng chữ của `docker buildx du --verbose`. Nó hiểu dạng cũ (cha trên một dòng) và dạng mới (cha thành danh sách); dạng mới chỉ được thử bằng dữ liệu viết theo mã nguồn của buildx. Dạng lạ thì không bản ghi nào được chọn và bộ đệm lại tăng; script cảnh báo khi danh sách không rỗng mà nó không nhận ra bước `WORKDIR` nào của dự án.
 - Bad, because bản ghi tạo trước thay đổi này không mang tên dự án, nên script không xoá chúng. Chúng ở lại tới khi BuildKit tự thu gom hoặc chủ máy dọn.
 - Bad, because `up --all` hỏng ở bước dựng hay bước bật thì chưa xoá gì; bản dựng cũ dồn lại tới lần thành công kế tiếp.
 - Neutral, because file dữ liệu của Docker Desktop không nhỏ lại; chỗ trống bên trong được bản dựng sau dùng lại.
@@ -74,7 +75,7 @@ Các bản ghi sau đứng ngoài: image nền (dự án khác có thể dùng c
 ### 3. Bộ lọc khác của `docker buildx prune`
 
 - Bad, because `until`, `type` và giới hạn dung lượng áp dụng cho bản ghi của mọi dự án.
-- Bad, because `description` và `parents` có trong tài liệu, nhưng ở BuildKit 0.11 lệnh xoá chỉ so mã, loại, `mutable` và `shared`; hai bộ lọc kia chỉ có tác dụng trong `du` (đọc mã nguồn, chưa chạy thử lệnh xoá).
+- Bad, because `description` và `parents` có trong tài liệu, nhưng trong mã nguồn BuildKit đã đọc (cuối trang) lệnh xoá chỉ so mã, loại, `mutable` và `shared`; hai bộ lọc kia chỉ có tác dụng trong `du` (chưa chạy thử lệnh xoá với hai bộ lọc đó).
 
 ### 4. Trình dựng riêng
 
@@ -93,13 +94,13 @@ Các bản ghi sau đứng ngoài: image nền (dự án khác có thể dùng c
 
 ## More Information
 
-Đọc ngày 2026-12-29:
+Đọc ngày 2026-12-29. Số phiên bản trong liên kết là bản tài liệu hay mã nguồn đã đọc, ghi để tìm lại được. Hành vi mô tả ở trang này đọc từ các bản đó; bản khác có thể khác, và đó cũng là lý do có cảnh báo khi danh sách bộ đệm không đọc được.
 
 - Bộ lọc của `docker buildx prune` và nghĩa của `Shared`, `Reclaimable`: <https://docs.docker.com/reference/cli/docker/buildx/prune/>, <https://docs.docker.com/reference/cli/docker/buildx/du/>. `ID` là "Unique ID of the build cache record": <https://docs.docker.com/reference/api/engine/version/v1.43/>.
 - `id` được so bằng `~=`: `commands/prune.go` của <https://github.com/docker/buildx>. Bản ghi có image dùng bị bỏ qua khi không có `--all`, và bản ghi còn con thì không xoá được: `cache/manager.go` của <https://github.com/moby/buildkit/tree/v0.11.6>.
 - Thu gom rác và nơi đặt giới hạn: <https://docs.docker.com/build/cache/garbage-collection/>.
 - Các driver: <https://docs.docker.com/build/builders/drivers/>, <https://docs.docker.com/build/builders/drivers/docker-container/>.
-- Image không tên: <https://docs.docker.com/engine/manage-resources/pruning/>. Xoá image: <https://docs.docker.com/reference/cli/docker/image/rm/>.
+- Image không tên: <https://docs.docker.com/engine/manage-resources/pruning/>. Xoá image, và `--no-prune` ("Do not delete untagged parents"): <https://docs.docker.com/reference/cli/docker/image/rm/>.
 - Compose gắn nhãn tên dự án vào image nó dựng: hàm `getImageBuildLabels` trong `pkg/compose/build.go` của <https://github.com/docker/compose/tree/v2.23.3>.
 
 Không tìm thấy tài liệu nào nói lớp của image đã xoá ở lại làm bộ đệm build, hay file dữ liệu của Docker Desktop không tự nhỏ lại: hai điều này dựa vào phép đo.

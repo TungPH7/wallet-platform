@@ -133,8 +133,12 @@ case " $* " in
     ;;
   ' rmi '*) if [[ "$*" == *in-use* ]]; then printf 'image is being used by a container\n' >&2; exit 1; fi ;;
   ' buildx du '*) cat "$FAKE_CACHE"; exit "${FAKE_DU_CODE:-0}" ;;
-  # Prints the record it has removed, as the real command does.
-  ' buildx prune '*) printf '%s true 1B\n' "${*##*id=}"; exit "${FAKE_PRUNE_CODE:-0}" ;;
+  # Prints the record it has removed, as the real command does. That one also ends with code 0 when it removed none.
+  ' buildx prune '*)
+    if [ -z "${FAKE_PRUNE_NOTHING:-}" ]; then printf '%s true 1B\n' "${*##*id=}"; fi
+    printf 'Total: 1B\n'
+    exit "${FAKE_PRUNE_CODE:-0}"
+    ;;
   *' up '*) exit "${FAKE_UP_CODE:-0}" ;;
 esac
 FAKE
@@ -165,8 +169,13 @@ record() { # record <id> <parent, or -> <shared> <reclaimable> <description>
   record mention base false true 'mount / from exec /bin/sh -c echo WORKDIR /opt/wallet-platform/x'
   record orphan gone false true '[3/3] COPY target/x.jar app.jar'
   record context - false true 'local source for context'
-  # Without a check of its form, an id like this one would select every record.
-  printf 'ID:\t\t.*\nParent:\t\t%s\nReclaimable:\ttrue\nShared:\t\tfalse\n\n' "$(cache_id ourroot)"
+  # Nothing says that no image uses this one.
+  record unknown ourroot false true '[3/3] COPY target/x.jar app.jar' | sed '/^Shared:/d'
+  # The filter of prune takes an id as a pattern: the first would select every record, the second every record that has
+  # these letters in its id. An id of another length is no id as we know it.
+  for id in '.*' short "$(cache_id long)0"; do
+    printf 'ID:\t\t%s\nParent:\t\t%s\nReclaimable:\ttrue\nShared:\t\tfalse\n\n' "$id" "$(cache_id ourroot)"
+  done
   printf 'Shared:\t\t1MB\nPrivate:\t9MB\nReclaimable:\t10MB\nTotal:\t\t10MB\n'
 } >"$FAKE_CACHE"
 export FAKE_IMAGES='own-1 own-in-use tagged-1 foreign-1 unlabelled-1 own-2'
@@ -200,7 +209,7 @@ for arguments in up 'up --all' status logs 'logs kafka' down 'down --volumes'; d
           fail "slice.sh $arguments: lists objects of every project: docker $call"
         ;;
       "image ls --quiet --no-trunc --filter dangling=true --filter label=com.docker.compose.project=$PROJECT" | \
-        'image inspect --format '* | 'rmi own-'* | 'buildx du --verbose' | 'buildx prune --force --filter id='*)
+        'image inspect --format '* | 'rmi --no-prune own-'* | 'buildx du --verbose' | 'buildx prune --force --filter id='*)
         [ "$arguments" = 'up --all' ] || fail "slice.sh $arguments: must not look for old builds: docker $call"
         ;;
       *) fail "slice.sh $arguments: not limited to the project: docker $call" ;;
@@ -357,10 +366,11 @@ printf '%s\n' "job-of-test|running||0|true" >"$FAKE_STATES"
 run status >/dev/null
 grep -qE '^job-of-test +running +-$' "$work/output" || fail 'slice.sh status: a running one-shot container is neither done nor broken'
 
-# 5. "up --all" removes what its builds have replaced, and nothing else (decision 0038). The list of allowed calls in
+# 5. "up --all" removes the old builds of this project, and nothing else (decision 0038). The list of allowed calls in
 # part 2 already refuses every other form of removal, and any removal by another command.
 removals() { grep -E '^(rmi|buildx prune|image rm|image prune|builder|system)( |$)' "$FAKE_DOCKER_LOG" || true; }
-expected_images=$'rmi own-1\nrmi own-in-use\nrmi own-2'
+# --no-prune: without it Docker also deletes untagged parents of the image, which slice.sh has not looked at.
+expected_images=$'rmi --no-prune own-1\nrmi --no-prune own-in-use\nrmi --no-prune own-2'
 # A record can go only after the records that are built on it.
 expected_cache="buildx prune --force --filter id=$(cache_id oldrun)
 buildx prune --force --filter id=$(cache_id oldcopy)"
@@ -393,6 +403,21 @@ cp "$work/cache-of-old-buildx" "$FAKE_CACHE"
 [ "$(FAKE_PRUNE_CODE=1 up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when a cache record cannot be removed'
 grep -q "could not remove the build cache record $(cache_id oldcopy)" "$work/output" ||
   fail 'slice.sh up --all: does not name the cache record that it could not remove'
+[ "$(FAKE_PRUNE_NOTHING=1 up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when prune removes nothing'
+grep -q "could not remove the build cache record $(cache_id oldcopy)" "$work/output" ||
+  fail 'slice.sh up --all: does not notice that prune removed nothing'
+grep -q ' and 0 build cache records ' "$work/output" || fail 'slice.sh up --all: counts a cache record that is still there'
+
+# A list that slice.sh cannot read must not pass for an empty one: the cache would grow again and nobody would know.
+unreadable='found no build step of wallet-platform in the list of the build cache'
+if grep -q "$unreadable" "$work/output"; then fail 'slice.sh up --all: warns about a list of cache records that it can read'; fi
+for list in '{"ID":"x","Description":"[2/3] WORKDIR /opt/wallet-platform/ledger-of-test"}' 'RECORD x: 1MB'; do
+  printf '%s\n' "$list" >"$FAKE_CACHE"
+  [ "$(up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when it cannot read the list of cache records'
+  grep -q "$unreadable" "$work/output" || fail "slice.sh up --all: does not warn about a list that it cannot read: $list"
+done
+cp "$work/cache-of-old-buildx" "$FAKE_CACHE"
+
 [ "$(FAKE_DU_CODE=1 up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when the cache cannot be listed'
 if grep -q '^buildx' <<<"$(removals)"; then fail 'slice.sh up --all: trusts a list of cache records that broke off'; fi
 [ "$(FAKE_IMAGE_LS_CODE=1 up_with 'up --all' "$all_ready")" -eq 0 ] || fail 'slice.sh up --all: fails when the images cannot be listed'

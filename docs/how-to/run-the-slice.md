@@ -243,7 +243,7 @@ Mỗi lần mã đổi, `up --all` dựng image mới và image trước đó m�
 - image không còn tên và mang nhãn `com.docker.compose.project=wallet-platform`;
 - bản ghi bộ đệm build dựng trên bước `WORKDIR /opt/wallet-platform/<tên>` của Dockerfile mà không image nào còn dùng. Xoá riêng image thì không được thêm chỗ trống nào, vì các lớp của nó ở lại làm bộ đệm build.
 
-Mỗi thứ được xoá theo đúng mã của nó. Lệnh không chạm tới: image còn tên, image mà một container (kể cả đã dừng) còn dùng, image nền, bản sao thư mục build, volume, và mọi thứ của dự án khác. Xoá không được thì `up` báo rồi chạy tiếp, và lần `up --all` sau thử lại. Build hỏng, hoặc Compose không bật được container, thì chưa xoá gì. `up`, `status`, `logs` và `down` không xoá image hay bộ đệm nào.
+Mỗi thứ được xoá theo đúng mã của nó. Lệnh không chạm tới: image còn tên, image mà một container (kể cả đã dừng) còn dùng, image nền, bản sao thư mục build, volume, và mọi thứ của dự án khác, với một điều kiện: không dự án nào khác dựng image dưới `/opt/wallet-platform/`. Bộ đệm build được nhận ra chỉ nhờ đường dẫn đó. Dự án khác dùng nó, hoặc một bản sao của repo này chạy dưới tên project Compose khác, thì mất phần bộ đệm mà không image nào dùng; phần này dựng lại được, còn image và volume của họ không bị ảnh hưởng. Xoá không được thì `up` báo rồi chạy tiếp, và lần `up --all` sau thử lại. Dòng `found no build step of wallet-platform ...` nghĩa là script không đọc được danh sách bộ đệm, thường vì buildx đổi cách in: bộ đệm cũ ở lại và tăng dần tới khi script được sửa. Build hỏng, hoặc Compose không bật được container, thì chưa xoá gì. `up`, `status`, `logs` và `down` không xoá image hay bộ đệm nào.
 
 Xem image cũ của lát còn lại, và xoá tay từng cái bằng `docker rmi <mã>`:
 

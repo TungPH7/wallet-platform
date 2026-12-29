@@ -25,13 +25,13 @@ Chủ dự án quyết ngày 2026-12-29:
 
 Thay đổi:
 
-- **`scripts/slice.sh`**: sau khi `compose up --build` thành công, `up --all` xoá image cũ của dự án, rồi xoá các bản ghi bộ đệm build của dự án mà không image nào còn dùng. Mỗi thứ được kiểm rồi xoá theo mã. Xoá không được thì báo và chạy tiếp.
+- **`scripts/slice.sh`**: sau khi `compose up --build` thành công, `up --all` xoá image cũ của dự án, rồi xoá các bản ghi bộ đệm build của dự án mà không image nào còn dùng. Danh sách bộ đệm không đọc được thì cảnh báo. Mỗi thứ được kiểm rồi xoá theo mã. Xoá không được thì báo và chạy tiếp.
 - **Bốn Dockerfile**: thư mục làm việc đổi từ `/opt/<tên>` thành `/opt/wallet-platform/<tên>`. BuildKit không gắn nhãn cho bản ghi bộ đệm, nên bước này là chỗ mang tên dự án.
 - **`CLAUDE.md`**: ngoại lệ hẹp cho dòng cấm dọn Docker.
 
 Lý do và các cách khác: [0038](../../../docs/architecture/09-decisions/0038-remove-superseded-builds.md), trạng thái `proposed`.
 
-**Chủ dự án cần xem trước:** quyết định của chủ dự án nói về image. Phần xoá bản ghi bộ đệm của chính dự án là đề xuất của đơn vị này, dựa trên điều "không chạm tới dự án khác". Lệnh dùng là `docker buildx prune` kèm mã của đúng một bản ghi mỗi lần.
+**Chủ dự án cần xem trước:** quyết định của chủ dự án nói về image. Phần xoá bản ghi bộ đệm của chính dự án là đề xuất của đơn vị này, dựa trên điều "không chạm tới dự án khác". Lệnh dùng là `docker buildx prune` kèm mã của đúng một bản ghi mỗi lần. Bản ghi được nhận ra nhờ đường dẫn `/opt/wallet-platform/`: dự án khác, hoặc một bản sao của repo này dưới tên project khác, mà dùng đường dẫn đó thì mất phần bộ đệm không image nào dùng.
 
 ## Evidence
 
@@ -44,7 +44,7 @@ $ bash scripts/test/slice.test.sh
 slice.test.sh: ok, every Docker call is limited to the project wallet-platform and the seeding to its own inputs
 ```
 
-Các phép kiểm "không xoá gì" đạt cả khi chưa có mã, nên chúng được chứng minh bằng cách phá từng lớp bảo vệ trong `slice.sh` rồi chạy lại test. Cả 15 lần phá đều bị test bắt: bỏ kiểm tên và nhãn của image, thêm `--force`, bỏ kiểm dạng của mã, lấy cả bản ghi còn image dùng hoặc đang bận, nhận bản ghi có hai cha, nới đường dẫn hoặc vị trí của bước `WORKDIR`, xoá cha trước con, thêm `--all`, bỏ bộ lọc, xoá khi chạy `up` hoặc `down`, xoá trước khi bật, và không xoá.
+Các phép kiểm "không xoá gì" đạt cả khi chưa có mã, nên chúng được chứng minh bằng cách phá từng lớp bảo vệ trong `slice.sh` rồi chạy lại test. Cả 22 lần phá đều bị test bắt, chạy trên bản cuối của test. Mười lăm lần đầu: bỏ kiểm tên và nhãn của image, thêm `--force`, bỏ kiểm dạng của mã, lấy cả bản ghi còn image dùng hoặc đang bận, nhận bản ghi có hai cha, nới đường dẫn hoặc vị trí của bước `WORKDIR`, xoá cha trước con, thêm `--all`, bỏ bộ lọc, xoá khi chạy `up` hoặc `down`, xoá trước khi bật, và không xoá. Bảy lần thêm sau vòng soát: nhận mã ngắn hơn hoặc dài hơn 25 ký tự, không kiểm rằng lệnh xoá đã nêu tên bản ghi, coi bản ghi thiếu trường `Shared` là không ai dùng, bỏ cảnh báo, chỉ tìm chữ `WORKDIR` trong danh sách thay vì đọc nó, và bỏ `--no-prune`.
 
 ### Trên Docker thật
 
@@ -63,9 +63,21 @@ Trước lần xoá bộ đệm đầu tiên, lệnh xoá được thay bằng `
 - So mã trước lần dựng đầu tiên với sau lần cuối: không thiếu bản ghi bộ đệm nào có từ trước, không thiếu image nào của dự án khác, container, volume và mạng không đổi.
 - Chỗ trống trên hai ổ đĩa: trên ngưỡng dừng của đơn vị ở mọi lần đo.
 
+### `up --all` thật, do người soát độc lập chạy
+
+Chạy ngày 2026-12-29 trên commit `1c7f164`, không phải do người viết đơn vị này chạy:
+
+- `bash scripts/slice.sh up --all` thoát 0. Chín container `healthy`, `create-topics` và `register-schemas` "đã xong". Cả bốn service chạy từ image có thư mục làm việc mới.
+- Script in `removed 4 old images and 9 build cache records of wallet-platform`. Bốn image đó mang nhãn của dự án; cả chín bản ghi dựng trên `WORKDIR /opt/wallet-platform/<tên>`. Tổng số chỗ của image và của bộ đệm trước và sau bằng nhau.
+- Bốn image bị xoá sau khi container cuối cùng đã bật. Không mất image, bản ghi, container, volume hay mạng nào của dự án khác.
+- `down` sau đó thoát 0 và không xoá image, bản ghi hay volume nào.
+- Chỗ trống trên ổ đĩa hệ thống: trên ngưỡng dừng của lần chạy đó.
+
+Lần chạy này không lặp lại sau vòng sửa. Từ `1c7f164`, `slice.sh` đổi hai điều: `docker rmi` có thêm `--no-prune`, và có cảnh báo khi danh sách bộ đệm không rỗng mà không nhận ra bước nào của dự án. Hai điều này mới chỉ chạy với `docker` giả.
+
 ### Chưa chạy
 
-- `bash scripts/slice.sh up --all` thật: đơn vị này không bật container. Chưa có container nào chạy từ image có thư mục làm việc mới, và chưa thấy trên Docker thật rằng image cũ được xoá ngay sau khi container của nó bị thay. Lần `up --all` kế tiếp kiểm hai điều này.
+- Thay một container **đang chạy** bằng image mới rồi xoá image cũ của nó: trước lần chạy trên, lát không có container nào. Chạy `up --all` lần hai trên lát đang chạy, sau khi đổi mã, sẽ cho thấy điều này.
 - Bản buildx mới hơn: test dùng dạng chữ lấy từ mã nguồn của nó, chưa chạy với bản thật.
 
 ### Kiểm tra của repo

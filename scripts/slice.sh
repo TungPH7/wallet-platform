@@ -4,7 +4,8 @@
 # Usage: bash scripts/slice.sh up                start the infrastructure, wait until every container of it
 #                                                is ready, seed Keycloak
 #        bash scripts/slice.sh up --all          build the services, then the same with the services too; removes
-#                                                the images and build cache that these builds have replaced
+#                                                every image of this project that has lost its tag and that no
+#                                                container uses, and its build cache that no image uses
 #        bash scripts/slice.sh status            one line per container: service, state, health
 #                                                (for a container that does one job: its result)
 #        bash scripts/slice.sh logs [<service>]  logs of every container, or of one
@@ -271,6 +272,7 @@ warn() { printf 'slice.sh: %s\n' "$1" >&2; }
 # `docker buildx du --verbose`. A record is ours when it is, or is built on, the step "WORKDIR /opt/<project>/<name>"
 # that every Dockerfile here starts with, and on nothing else: BuildKit puts no label on a record. The base image
 # below that step is not ours, nor is the copy of a build context, which cannot be told from that of another project.
+# Fails when the list has no such step: right after a build there is one, so the list is not in a form we can read.
 superseded_cache_records() {
   awk -v step="WORKDIR /opt/$PROJECT/" '
     function depth(id) { # steps from the WORKDIR step, which is 1; 0 for a record that is not ours
@@ -297,11 +299,12 @@ superseded_cache_records() {
     END {
       for (id in seen)
         if (reclaimable[id] == "true" && shared[id] == "false" && depth(id)) print depth(id), id
+      for (id in ours) exit 0
+      exit 3
     }' | LC_ALL=C sort -k1,1nr -k2 | cut -d' ' -f2
 }
 
-# Removes what the builds of this project have replaced: its images without a tag, then the build cache that only
-# those images used. The images alone free nothing, their layers stay as build cache (decision 0038). Each image and
+# Removes the old builds of this project: its images without a tag, then its build cache that no image uses. The images alone free nothing, their layers stay as build cache (decision 0038). Each image and
 # each record is named by its id. Never a prune without an id: other projects have images and cache here too.
 # A failure is told and does not stop `up`; the next run tries again.
 remove_superseded_builds() {
@@ -315,8 +318,9 @@ remove_superseded_builds() {
     [ -n "$id" ] || continue
     facts="$(docker image inspect --format '{{len .RepoTags}}|{{index .Config.Labels "com.docker.compose.project"}}' "$id")" || facts=''
     if [ "${facts%$'\r'}" != "0|$PROJECT" ]; then continue; fi
-    # Without --force Docker keeps an image that a container uses, a stopped one too.
-    if output="$(docker rmi "$id" 2>&1)"; then
+    # Without --force Docker keeps an image that a container uses, a stopped one too. With --no-prune it does not
+    # also delete untagged parents, which nobody has looked at here.
+    if output="$(docker rmi --no-prune "$id" 2>&1)"; then
       images=$((images + 1))
     else
       warn "left the old image $id: $output"
@@ -324,10 +328,14 @@ remove_superseded_builds() {
   done
 
   ids=()
-  if list="$(docker buildx du --verbose)" && list="$(superseded_cache_records <<<"$list")"; then
-    mapfile -t ids <<<"$list"
-  else
+  if ! list="$(docker buildx du --verbose)"; then
     warn 'could not list the build cache'
+  elif [ -n "$list" ]; then
+    if list="$(superseded_cache_records <<<"$list")"; then
+      mapfile -t ids <<<"$list"
+    else
+      warn "found no build step of $PROJECT in the list of the build cache, so its old cache stays; the output of \"docker buildx du --verbose\" may have changed (decision 0038)"
+    fi
   fi
   for id in "${ids[@]}"; do
     # The filter takes the id as a pattern, and one that is empty would match every record.
