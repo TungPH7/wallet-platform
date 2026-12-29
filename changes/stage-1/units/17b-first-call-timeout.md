@@ -11,7 +11,7 @@ title: "Đơn vị 17b: lời gọi đầu tiên trên lát mới quá giờ"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/43>
 
 ## What changed and why
 
@@ -122,14 +122,14 @@ Chỗ trống trên ổ hệ thống xuống dưới ngưỡng dừng sau khi `u
 
 ### Kiểm tra của repo
 
-Lần đầu thoát 1: `twoTenantKeycloakIssuesTokens` của `@wallet-platform/test-support` quá giới hạn 5 giây của Vitest, trên máy còn ít bộ nhớ trống ngay sau các lần đo. Đơn vị này không đổi mã nào mà test đó dùng. Không giới hạn nào được nới; mọi kiểm tra được chạy lại nguyên vẹn khi máy rảnh:
+Hai lần thoát 1, mỗi lần một test khác quá giới hạn 5 giây của Vitest: `twoTenantKeycloakIssuesTokens` của `@wallet-platform/test-support`, rồi `apiErrorCodeIsShownInActiveLanguage_IT06` của `wallet-web`. Mỗi test đó đạt ở các lần khác; riêng test của `wallet-web` mất hơn 4 giây cả khi đạt, nên luôn sát giới hạn khi chạy cùng mọi kiểm tra khác. Đơn vị này không đổi mã nào; máy bận là lời giải thích có khả năng nhất, chưa được chứng minh. Không giới hạn nào được nới; mọi kiểm tra được chạy lại nguyên vẹn khi máy rảnh hơn:
 
 ```text
 $ bash scripts/check.sh        # thoát 0
 == all checks passed
 ```
 
-Kết quả CI của commit cuối xem ở pull request.
+Kết quả CI của commit cuối xem ở pull request #43.
 
 ## Docs touched
 
