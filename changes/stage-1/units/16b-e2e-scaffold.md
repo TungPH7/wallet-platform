@@ -13,7 +13,7 @@ title: "Đơn vị 16b: Bộ E2E và kịch bản đăng nhập"
 
 ## Pull request
 
-Chưa có.
+<https://github.com/TungPH7/wallet-platform/pull/40>. Kết quả CI của commit cuối xem ở pull request #40.
 
 ## What changed and why
 
