@@ -79,6 +79,7 @@ Không bao giờ dùng `git commit --no-verify`, không tắt một kiểm tra �
 | `bash scripts/seed-identity.sh local` | Nạp người dùng mẫu, mật khẩu, bí mật và địa chỉ quay lại của `wallet-web` vào Keycloak đang chạy; `slice.sh up` tự gọi, chạy lại không đổi gì |
 | `bash scripts/slice.sh status` | Mỗi container của lát một dòng kèm trạng thái khoẻ, hoặc kết quả của container chạy một lần; `logs [<tên>]` xem log |
 | `bash scripts/slice.sh down` | Dừng lát, giữ dữ liệu; `down --volumes` xoá cả dữ liệu của lát |
+| `mise exec -- pnpm nx e2e e2e` | Chạy kịch bản đầu cuối (Playwright) trên lát đang chạy; cần `slice.sh up --all` và trình duyệt đã cài (`docs/how-to/setup-machine.md`). `check.sh` không chạy nó |
 | `mise exec -- mvn -q spotless:apply` | Sửa định dạng mã Java |
 | `gh pr checks <số> --watch` | Chờ và xem kết quả CI của pull request |
 
@@ -127,6 +128,8 @@ tools/docs-tools/                   TypeScript: kiểm phần khai báo, sinh m�
 apps/docs-site/                     trang web tài liệu (Docusaurus) dựng từ docs/; build/ và .docusaurus/ do git bỏ qua
 apps/wallet-web/                    ứng dụng ví (Next.js): tenant từ Host, hai ngôn ngữ, đăng nhập và đăng xuất ở phía server,
                                     apiFetch gọi cổng API; README.md ghi biến cấu hình, luật khi viết thêm trang, cách chạy
+apps/e2e/                           kịch bản đầu cuối (Playwright): fixtures/ (test dùng chung, signIn, người dùng mẫu, biến E2E_*),
+                                    tests/; .playwright/ là báo cáo, git bỏ qua; README.md ghi biến, luật khi viết kịch bản
 libs/java/platform-parent/          POM cha cho mọi service Java; ghi phiên bản Spring Cloud
 libs/java/contracts-events/         lớp Java sinh từ contracts/events lúc build; mã sinh không commit
 libs/ts/contracts-events/           TypeScript sinh từ contracts/events bằng script build; mã sinh không commit
