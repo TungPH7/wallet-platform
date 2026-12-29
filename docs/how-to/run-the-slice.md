@@ -110,6 +110,25 @@ Sau `up --all`, mở `http://alpha.localhost:<WALLET_WEB_PORT>` và đăng nhậ
 
 Phiên đăng nhập nằm trong bộ nhớ của container: container được tạo lại thì phải đăng nhập lại. Trình duyệt dùng cookie `Secure` trên `http`; Chromium chấp nhận điều đó ở tên `*.localhost`, còn Firefox và Safari chưa thử ([0034](../architecture/09-decisions/0034-wallet-web-auth-and-i18n-libraries.md)).
 
+## Chạy kịch bản đầu cuối
+
+Kịch bản đầu cuối mở trình duyệt thật và dùng lát như một người dùng. Cài trình duyệt một lần theo [Cài máy](setup-machine.md#5-cài-trình-duyệt-cho-kịch-bản-đầu-cuối), rồi:
+
+```bash
+bash scripts/slice.sh up --all
+E2E_OBSERVABILITY=off mise exec -- pnpm nx e2e e2e --output-style=static
+```
+
+`E2E_OBSERVABILITY=off` vì lát chưa có bộ quan sát: kịch bản cần nó được bỏ qua kèm lý do, không bị tính là hỏng. Hiện chưa có kịch bản nào như vậy.
+
+Kịch bản hỏng thì mở báo cáo; lý do bỏ qua cũng nằm trong đó, ở mục "Skipped":
+
+```bash
+mise exec -- pnpm --filter e2e exec playwright show-report .playwright/report
+```
+
+Các biến `E2E_*`, cách viết thêm kịch bản và cách giữ mật khẩu ngoài báo cáo: [apps/e2e](../../apps/e2e/README.md).
+
 ## Cơ sở dữ liệu của sổ cái
 
 Ở lần bật đầu tiên, `deploy/postgres/init/02-ledger.sh` tạo database `ledger` và hai role: `ledger_migration` (chủ của database, chỉ Flyway trong service dùng, mật khẩu `LEDGER_DB_MIGRATION_PASSWORD`) và `ledger_app` (tài khoản chạy của service, mật khẩu `LEDGER_DB_APP_PASSWORD`). Bảng do service `wallet-ledger` tạo khi nó khởi động; `up --all` chạy nó trong lát, chạy riêng ngoài lát thì xem [README của nó](../../services/wallet-ledger/README.md).
@@ -234,3 +253,4 @@ Xoá bằng `docker image rm <mã>` theo đúng danh sách đó. Không dùng `d
 | 2026-12-28 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới, rồi `up` thoát 0; `status` in năm dòng `healthy` và `create-topics` là "đã xong" |
 | 2026-12-28 | Windows 10 với Git Bash | `down --volumes` rồi `up --all` thoát 0 với schema registry, rồi `up` thoát 0; `status` in sáu dòng `healthy`, `create-topics` và `register-schemas` là "đã xong" |
 | 2026-12-29 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới, có `wallet-web`; đăng nhập và đăng xuất được bằng Chromium với người dùng mẫu |
+| 2026-12-29 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới; kịch bản đầu cuối đăng nhập đạt ngay ở lần đăng nhập đầu tiên |

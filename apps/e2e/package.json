@@ -1,0 +1,25 @@
+{
+  "name": "e2e",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . --ignore-pattern .playwright/ && prettier --check .",
+    "typecheck": "tsc",
+    "e2e": "playwright test"
+  },
+  "nx": {
+    "targets": {
+      "e2e": {
+        "cache": false
+      }
+    }
+  },
+  "devDependencies": {
+    "eslint": "catalog:",
+    "playwright": "1.66.1",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "yaml": "catalog:"
+  }
+}

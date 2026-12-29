@@ -69,11 +69,34 @@ Móc `commit-msg` chạy commitlint để buộc tiêu đề commit theo Convent
 
 File móc do lefthook sinh ra gọi chương trình `lefthook` đầu tiên tìm thấy trên PATH, và chỉ dùng bản trong `node_modules` khi PATH không có. Kiểm tra bằng `command -v lefthook`. Nếu lệnh in ra một đường dẫn ngoài repo, móc đang chạy bản lefthook đó chứ không phải bản ghim trong `package.json`. Khi đó gỡ bản ngoài, hoặc đặt biến `LEFTHOOK_BIN` trỏ tới bản trong `node_modules`, vì file móc kiểm tra biến này trước tiên.
 
-## 5. Lần chạy thành công gần nhất
+## 5. Cài trình duyệt cho kịch bản đầu cuối
+
+Chỉ cần khi chạy [kịch bản đầu cuối](run-the-slice.md#chạy-kịch-bản-đầu-cuối). `check.sh` không dùng trình duyệt, và `pnpm install` không tải trình duyệt nào.
+
+Mặc định trên Windows, Playwright để trình duyệt trong thư mục người dùng, tức trên ổ hệ thống. Biến `PLAYWRIGHT_BROWSERS_PATH` chuyển chúng sang ổ khác. Với `<tools-dir>` như ở mục 2, chạy một lần trong PowerShell hoặc cmd:
+
+```text
+setx PLAYWRIGHT_BROWSERS_PATH "<tools-dir>\playwright-browsers"
+```
+
+Mở lại cửa sổ dòng lệnh, rồi ở thư mục gốc của repo:
+
+```bash
+mise exec -- pnpm --filter e2e exec playwright install chromium --only-shell
+```
+
+Lệnh in thư mục đã tải vào; thư mục đó phải nằm trong `<tools-dir>`. Trình duyệt chiếm khoảng 330 MB. Biến này phải có cả khi chạy kịch bản: thiếu nó thì Playwright tìm ở nơi mặc định và báo chưa có trình duyệt.
+
+Mỗi phiên bản Playwright cần đúng bản trình duyệt của nó. Phiên bản trong `apps/e2e/package.json` đổi thì chạy lại lệnh cài.
+
+Trên Linux, thêm `--with-deps` để cài cả thư viện hệ thống mà trình duyệt cần. Chưa thử trên Linux.
+
+## 6. Lần chạy thành công gần nhất
 
 | Ngày | Máy | Kết quả |
 | --- | --- | --- |
 | 2026-12-11 | Windows 10 với Git Bash | `bash scripts/check.sh` thoát mã 0 |
+| 2026-12-29 | Windows 10 với Git Bash | Cài trình duyệt của Playwright 1.66.1 vào `<tools-dir>`, rồi chạy được kịch bản đăng nhập |
 
 ## Nguồn
 
@@ -82,4 +105,5 @@ File móc do lefthook sinh ra gọi chương trình `lefthook` đầu tiên tìm
 - `setx` chỉ có tác dụng với cửa sổ mở sau: <https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/setx>, mục Remarks.
 - mise tự tin cậy cấu hình khi chạy `mise install` và `mise exec`: `mise trust --help`, đọc ngày 2026-12-11.
 - `cacheDirectory` của `nx.json` và vị trí mặc định của cache: <https://nx.dev/docs/reference/nx-json>, đọc ngày 2026-12-12.
+- Nơi lưu trình duyệt, `PLAYWRIGHT_BROWSERS_PATH`, `--only-shell`, `--with-deps`: <https://playwright.dev/docs/browsers> và `playwright install --help`, đọc ngày 2026-12-29.
 - Thứ tự tìm lefthook và biến `LEFTHOOK_BIN`: file `.git/hooks/pre-commit` do lefthook 2.3.2 sinh ra.
