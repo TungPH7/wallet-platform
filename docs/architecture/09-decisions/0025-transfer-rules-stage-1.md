@@ -275,13 +275,13 @@ Thử lại chỉ có ở hai nơi:
 
 ### Điểm 20: cookie phiên và chống CSRF
 
-**Quyết định.** Cookie phiên của ứng dụng ví có `HttpOnly`, `Secure`, `SameSite=Lax`. Mọi Server Action và Route Handler đổi trạng thái chỉ nhận yêu cầu có `Origin` bằng đúng gốc của tenant (scheme, `host`, cổng); khác thì trả 403 và không gọi cổng.
+**Quyết định.** Cookie phiên của ứng dụng ví có `HttpOnly`, `Secure`, `SameSite=Lax`. Mọi Server Action và Route Handler đổi trạng thái, trừ hai bước đăng nhập, chỉ nhận yêu cầu có `Origin` bằng đúng gốc của tenant (scheme, `host`, cổng); khác thì trả 403 và không gọi cổng. `src/proxy.ts` so `Origin` cho mọi yêu cầu không phải `GET` hay `HEAD`, và Server Action so lại. Hai bước đăng nhập là `GET` nên không được so; `state` canh bước mở phiên.
 
 Task 16a đã thử cả hai giá trị trên Chromium 159 và giữ `Lax`. `Strict` giữ được phiên trong lần đăng nhập thường, vì ứng dụng và Keycloak cùng site. Nó mất cookie khi người dùng tới từ một site khác: bấm một liên kết dẫn vào ứng dụng, hoặc bắt đầu đăng nhập từ đó trong lúc Keycloak còn phiên. Bảng kết quả ở [0034](0034-wallet-web-auth-and-i18n-libraries.md).
 
 Giữ `Lax` là lựa chọn của phiên điều phối, theo [0027](0027-build-all-stages-before-owner-review.md):
 
-- *Lý do:* hai trường hợp trên, và yêu cầu đổi trạng thái từ site khác đã bị phép so `Origin` từ chối.
+- *Lý do:* hai trường hợp trên, và yêu cầu đổi trạng thái từ site khác, trừ hai bước đăng nhập, đã bị phép so `Origin` từ chối.
 - *Cái giá:* cookie đi kèm khi một site khác đưa trình duyệt tới ứng dụng bằng `GET`. Vì vậy **không `GET` nào được đổi trạng thái, trừ hai bước đăng nhập**: `GET /auth/login` ghi cookie của lần đăng nhập, `GET /auth/callback` mở phiên mới và kết thúc phiên cũ. `state` canh bước mở phiên: chỉ nhận câu trả lời cho lần đăng nhập mà chính trình duyệt đó đã bắt đầu.
 
 Gốc của tenant ghép từ ba phần: `host` lấy từ file tenant, scheme từ `WALLET_WEB_PUBLIC_SCHEME`, cổng từ `WALLET_WEB_PUBLIC_PORT` (trống nghĩa là cổng mặc định của scheme). Hai biến là cấu hình của ứng dụng ví:

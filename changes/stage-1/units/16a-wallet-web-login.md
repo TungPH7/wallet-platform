@@ -11,6 +11,7 @@ title: "Đơn vị 16a: Ứng dụng ví, hai ngôn ngữ và đăng nhập"
   - `feat: add wallet web app with server-side login and two languages`: toàn bộ thay đổi và bản ghi này.
   - `docs: record the pull request of stage 1 unit 16a`: liên kết pull request.
   - `fix: register no after-logout address for the wallet web client`: địa chỉ sau đăng xuất, và câu chữ mà vòng soát lại nêu.
+  - `docs: say which requests the origin check covers`: câu chữ về phép kiểm `Origin`, gồm một chú thích trong mã.
 
 ## Pull request
 
@@ -30,7 +31,7 @@ Lựa chọn thư viện, nơi giữ phiên và cookie nằm ở [0034](../../..
 ### Chủ dự án nên xem trước
 
 1. **`SameSite` là `Lax`: lựa chọn của phiên điều phối theo [0027](../../../docs/architecture/09-decisions/0027-build-all-stages-before-owner-review.md), trái với lời khuyên `Strict` của RFC 10017.**
-   - Lý do: `Strict` làm mất cookie khi đăng nhập bắt đầu từ một site khác trong lúc Keycloak còn phiên, và khi bấm một liên kết thường từ site khác. Yêu cầu đổi trạng thái từ site khác đã bị phép kiểm `Origin` từ chối.
+   - Lý do: `Strict` làm mất cookie khi đăng nhập bắt đầu từ một site khác trong lúc Keycloak còn phiên, và khi bấm một liên kết thường từ site khác. Yêu cầu đổi trạng thái từ site khác, trừ hai bước đăng nhập, đã bị phép kiểm `Origin` từ chối.
    - Cái giá: cookie đi kèm khi site khác dẫn trình duyệt tới đây bằng `GET`, nên không `GET` nào được đổi trạng thái, trừ hai bước đăng nhập (`/auth/login` ghi cookie của lần đăng nhập, `/auth/callback` mở phiên). `state` canh bước mở phiên.
 2. **Phiên nằm trong bộ nhớ của server.** Khởi động lại thì mọi người phải đăng nhập lại, và ứng dụng chạy một bản sao cho tới khi có kho chung (Redis, chặng 2).
 3. **Đăng xuất dựa vào một hành vi của Keycloak.** Server thu hồi refresh token, và Keycloak kết thúc phiên khi không còn client nào dùng nó. RFC 7009 không đòi điều này. Realm có thêm ứng dụng dùng chung phiên thì phải xét lại cách đăng xuất.
@@ -87,7 +88,7 @@ Tests  30 passed (30)
 
 ### Trên lát
 
-Lát mới, dữ liệu trống, chạy với mã của commit `3e56408`. Sau đó chỉ một giá trị mà `seed-identity.sh` đặt là đổi (địa chỉ sau đăng xuất); ứng dụng không dùng nó, và test với Keycloak thật ở trên kiểm nó. Riêng các lời gọi `curl` dưới đây là của lần chạy trước vòng soát; các phần sau là của lần chạy cuối.
+Lát mới, dữ liệu trống, chạy với mã của commit `3e56408`. Sau đó chỉ một giá trị mà `seed-identity.sh` đặt là đổi (địa chỉ sau đăng xuất), cùng chú thích và tài liệu; ứng dụng không dùng giá trị đó, và test với Keycloak thật ở trên kiểm nó. Riêng các lời gọi `curl` dưới đây là của lần chạy trước vòng soát; các phần sau là của lần chạy cuối.
 
 ```text
 $ bash scripts/slice.sh up --all        # thoát 0

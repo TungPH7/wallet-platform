@@ -19,15 +19,15 @@ Tenant chọn theo header `Host`. Tên máy lạ nhận trang 404, không có te
 
 ## Mã nằm ở đâu
 
-| Thư mục, file   | Việc                                                                                                     |
-| --------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/proxy.ts`  | Chạy trước mọi yêu cầu: kiểm `Origin`, tìm tenant, chọn ngôn ngữ. Không có `matcher`, và không được thêm |
-| `src/app/`      | Trang, bố cục và Route Handler                                                                           |
-| `src/auth/`     | Đăng nhập, phiên, đăng xuất. `getSession()` cho biết ai đang đăng nhập                                   |
-| `src/gateway/`  | `apiFetch()` gọi cổng API thay cho người dùng                                                            |
-| `src/security/` | `assertSameOrigin()`                                                                                     |
-| `src/i18n/`     | Ngôn ngữ theo đường dẫn, và câu chữ ở `messages/vi.json`, `messages/en.json`                             |
-| `src/tenant/`   | Đọc file tenant                                                                                          |
+| Thư mục, file   | Việc                                                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/proxy.ts`  | Chạy trước mọi yêu cầu: kiểm `Origin` khi không phải `GET` hay `HEAD`, tìm tenant, chọn ngôn ngữ. Không có `matcher`, và không được thêm |
+| `src/app/`      | Trang, bố cục và Route Handler                                                                                                           |
+| `src/auth/`     | Đăng nhập, phiên, đăng xuất. `getSession()` cho biết ai đang đăng nhập                                                                   |
+| `src/gateway/`  | `apiFetch()` gọi cổng API thay cho người dùng                                                                                            |
+| `src/security/` | `assertSameOrigin()`                                                                                                                     |
+| `src/i18n/`     | Ngôn ngữ theo đường dẫn, và câu chữ ở `messages/vi.json`, `messages/en.json`                                                             |
+| `src/tenant/`   | Đọc file tenant                                                                                                                          |
 
 Câu chữ của mã lỗi đến từ `@wallet-platform/platform-support`, không ghi trong `messages/`.
 
@@ -37,7 +37,7 @@ Câu chữ của mã lỗi đến từ `@wallet-platform/platform-support`, khô
 - **Đừng bắt lỗi quanh `apiFetch`.** Không có phiên thì nó gọi `redirect()` của Next.js, và hàm này hoạt động bằng cách ném lỗi.
 - **Không dùng `fetch` để gọi cổng:** `fetch` của Node bỏ qua header `Host`.
 - **Không `GET` nào được đổi trạng thái:** cookie phiên đi kèm khi một site khác dẫn trình duyệt tới đây. Chỉ có hai ngoại lệ, là hai bước đăng nhập: `/auth/login` ghi cookie của lần đăng nhập, `/auth/callback` mở phiên. `state` canh bước mở phiên: chỉ nhận câu trả lời cho lần đăng nhập mà chính trình duyệt đó đã bắt đầu.
-- **Server Action hoặc Route Handler nào đổi trạng thái thì gọi `assertSameOrigin()` ở dòng đầu**, dù `proxy.ts` đã kiểm.
+- **Server Action hoặc Route Handler nào đổi trạng thái thì gọi `assertSameOrigin()` ở dòng đầu**, dù `proxy.ts` đã kiểm mọi yêu cầu không phải `GET` hay `HEAD`. Hai bước đăng nhập là `GET` nên không gọi nó; `state` canh như nêu ở trên.
 - **Route Handler nằm ngoài `src/app/[locale]/`** không có ngôn ngữ đang chọn; ở đó `apiFetch` dùng tiếng Việt.
 - **Dẫn tới `/auth/login` bằng thẻ `<a>`, không bằng `Link`:** `Link` tải trước địa chỉ đó và bắt đầu một lần đăng nhập.
 

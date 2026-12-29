@@ -10,9 +10,10 @@ export class OriginNotAllowedError extends Error {
 }
 
 /**
- * Refuses a request that a page of another origin has sent (decision 0025, point 20). Every Server Action and every
- * Route Handler that changes state calls it. A request without an Origin header is refused too: browsers send the
- * header with every request that is neither GET nor HEAD.
+ * Refuses a request that a page of another origin has sent (decision 0025, point 20). The proxy calls it for every
+ * request that is neither GET nor HEAD, and every Server Action and Route Handler that changes state calls it again.
+ * The two steps of the login do not: they are GET, and the state parameter guards the one that opens a session.
+ * A request without an Origin header is refused too: browsers send it with every request that is neither GET nor HEAD.
  */
 export function assertSameOrigin(request: { headers: Headers }): void {
   const tenant = tenantOf(request.headers);
