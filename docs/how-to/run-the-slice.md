@@ -112,6 +112,21 @@ Sau `up --all`, mở `http://alpha.localhost:<WALLET_WEB_PORT>` và đăng nhậ
 
 Phiên đăng nhập nằm trong bộ nhớ của container: container được tạo lại thì phải đăng nhập lại. Trình duyệt dùng cookie `Secure` trên `http`; Chromium chấp nhận điều đó ở tên `*.localhost`, còn Firefox và Safari chưa thử ([0034](../architecture/09-decisions/0034-wallet-web-auth-and-i18n-libraries.md)).
 
+### Khi trang đầu tiên báo quá giờ
+
+Ngay sau `up --all`, trang số dư có thể hiện "Dịch vụ không phản hồi kịp", và log của `wallet-web` có dòng `gateway: UPSTREAM_TIMEOUT: GET /v1/wallets/me after ... ms`. Hai điều xảy ra cùng lúc:
+
+- `up` kết thúc khi mọi điểm kiểm khoẻ đạt, nhưng `api-gateway` và `wallet-ledger` chỉ tải khoá của Keycloak và chuẩn bị kết nối HTTP ở yêu cầu đầu tiên. Máy rảnh thì yêu cầu đầu tiên vẫn xong trong khoảng một giây.
+- Docker Desktop có thể đang phân tích các image vừa dựng, nếu mục "Enable background SBOM indexing" trong Settings, thẻ General, đang bật ([tài liệu của Docker](https://docs.docker.com/desktop/settings-and-maintenance/settings/), tra ngày 2026-12-29). Trong hai lần đo, việc này kéo dài khoảng ba phút sau khi `up` trả về. Mọi lần gọi quá 5 giây đều rơi vào lúc vừa dựng image mới xong. Việc phân tích là nguyên nhân có khả năng nhất làm máy bận, chưa được chứng minh riêng.
+
+Cách nhận ra trên Windows: còn tiến trình `docker-scout.exe` nghĩa là việc phân tích chưa xong.
+
+```powershell
+Get-Process docker-scout -ErrorAction SilentlyContinue
+```
+
+Image được phân tích lần lượt, nên chờ tới khi lệnh này không in gì ở vài lần chạy liền, rồi tải lại trang. Mục cài đặt nói trên là của cả máy, nên tắt hay không do chủ máy quyết. Số đo và phần chưa chứng minh được: [bản ghi đơn vị 17b](../../changes/stage-1/units/17b-first-call-timeout.md).
+
 ## Chạy kịch bản đầu cuối
 
 Kịch bản đầu cuối mở trình duyệt thật và dùng lát như một người dùng. Cài trình duyệt một lần theo [Cài máy](setup-machine.md#5-cài-trình-duyệt-cho-kịch-bản-đầu-cuối), rồi:
@@ -265,3 +280,5 @@ Trên Docker Desktop, file dữ liệu của Docker không tự nhỏ lại khi 
 | 2026-12-28 | Windows 10 với Git Bash | `down --volumes` rồi `up --all` thoát 0 với schema registry, rồi `up` thoát 0; `status` in sáu dòng `healthy`, `create-topics` và `register-schemas` là "đã xong" |
 | 2026-12-29 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới, có `wallet-web`; đăng nhập và đăng xuất được bằng Chromium với người dùng mẫu |
 | 2026-12-29 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát mới; kịch bản đầu cuối đăng nhập đạt ngay ở lần đăng nhập đầu tiên |
+| 2026-12-29 | Windows 10 với Git Bash | `up --all` thoát 0 năm lần trên lát mới; ở hai lần, trang số dư mở ngay sau đó báo quá giờ |
+| 2026-12-29 | Windows 10 với Git Bash | `up --all` thoát 0 trên lát đang chạy, sau khi đổi mã một service; container được thay, bốn image cũ được xoá |
