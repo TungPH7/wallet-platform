@@ -3,7 +3,7 @@
 Phần chung của các service và ứng dụng TypeScript:
 
 - `loadTenants`, `tenantByHost`, `tenantByIssuer`: đọc file tenant và tìm một tenant.
-- `statusOf`, `messageFor`: mã trạng thái và câu chữ của một mã lỗi, lấy từ `contracts/errors/error-codes.yaml`. Script `build` chép file đó vào `dist/`.
+- `statusOf`, `messageFor`: mã trạng thái và câu chữ của một mã lỗi, lấy từ `contracts/errors/error-codes.yaml`. Script `build` đổi file đó thành JSON trong `dist/`, và thư viện nhập nó như một module để công cụ đóng gói (Next.js) mang nó theo.
 - `preferredLocale`: chọn `vi` hoặc `en` theo header `Accept-Language`.
 
 Thư viện Java tương ứng là `libs/java/platform-support`.

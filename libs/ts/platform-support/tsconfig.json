@@ -1,7 +1,9 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // src/error-codes.d.ts gives the type of the one JSON file, which is there only after a build.
+    "resolveJsonModule": false
   },
   "include": ["src", "test", "vitest.config.ts"]
 }

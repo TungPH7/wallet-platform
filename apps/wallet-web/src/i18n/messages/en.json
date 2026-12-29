@@ -1,0 +1,27 @@
+{
+  "frame": {
+    "testEnvironment": "This is a test environment: no real money, not a licensed wallet service.",
+    "unknownTenant": "E-wallet",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "language": "Language"
+  },
+  "home": {
+    "signedIn": "Hello, {name}",
+    "signedInHint": "You are signed in.",
+    "signedOut": "Welcome to your wallet",
+    "signedOutHint": "Sign in with one of the prepared test accounts to continue.",
+    "signOutIncomplete": "You are signed out of this application, but the sign-in system did not answer. The next sign-in may not ask for your password. To end it completely, sign in and sign out again."
+  },
+  "signInFailed": {
+    "title": "You are not signed in",
+    "retry": "Sign in again"
+  },
+  "notFound": {
+    "home": "Go to the home page"
+  },
+  "failure": {
+    "title": "Something went wrong on this page",
+    "retry": "Try again"
+  }
+}

@@ -26,6 +26,11 @@ allowBuilds:
   # The Kafka client of services/notification is a native module: its install script downloads the binary for
   # this system and this version of Node from the GitHub release of the client (decision 0033).
   '@confluentinc/kafka-javascript': true
+  # The next two are pulled in by next-intl (apps/wallet-web). @swc/core: its postinstall only fetches a WebAssembly
+  # build when the native one of this system is missing. @parcel/watcher: its script does nothing unless a build from
+  # source is asked for.
+  '@swc/core': false
+  '@parcel/watcher': false
 
 # Versions of the npm tools that the root and a workspace package both run, and of the libraries that
 # two or more workspace packages use. Each package.json says
@@ -37,7 +42,10 @@ catalog:
   "@vitest/coverage-v8": 5.1.2
   ajv: 8.20.0
   eslint: 10.16.0
+  jose: 6.3.1
   prettier: 3.10.2
+  react: 19.3.1
+  react-dom: 19.3.1
   testcontainers: 12.2.3
   typescript: 6.0.3
   vitest: 5.1.2

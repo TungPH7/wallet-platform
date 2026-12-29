@@ -1,0 +1,8 @@
+# Only the built program and its dependencies go to the image build.
+*
+!package.json
+!next.config.mjs
+!.next
+.next/cache
+.next/types
+!image/node_modules

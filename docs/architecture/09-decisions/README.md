@@ -44,3 +44,4 @@ Cột trạng thái lấy từ trường `status` trong phần khai báo đầu 
 | [0031. Service kiểm access token và tải khoá của Keycloak thế nào](0031-access-token-checks.md) | `proposed` |
 | [0032. Tiến trình chuyển tiếp outbox: mỗi hàng một giao dịch, khoá tư vấn theo giao dịch](0032-outbox-relay-lock-and-order.md) | `proposed` |
 | [0033. Client Kafka cho Node: @confluentinc/kafka-javascript, bên nghe tự viết trong NestJS](0033-node-kafka-client.md) | `proposed` |
+| [0034. Ứng dụng ví: openid-client, phiên ở phía server, cookie mã hoá bằng iron-session, next-intl](0034-wallet-web-auth-and-i18n-libraries.md) | `proposed` |

@@ -10,7 +10,7 @@
     }
   },
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc --project tsconfig.build.json && node -e \"require('node:fs').copyFileSync('../../../contracts/errors/error-codes.yaml', 'dist/error-codes.yaml')\"",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc --project tsconfig.build.json && node -e \"const fs = require('node:fs'); fs.writeFileSync('dist/error-codes.json', JSON.stringify(require('yaml').parse(fs.readFileSync('../../../contracts/errors/error-codes.yaml', 'utf8'))))\"",
     "lint": "eslint src test && prettier --check . \"!dist\"",
     "typecheck": "tsc",
     "test": "vitest run --coverage --reporter=default --reporter=blob",

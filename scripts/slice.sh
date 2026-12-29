@@ -19,7 +19,8 @@
 # or Kafka is healthy, then the schema registry. Their health checks end that last wait, see
 # docs/how-to/run-the-slice.md.
 # Images and ports come from deploy/versions.env, passwords from deploy/compose/.env.local, which `up`
-# generates.
+# generates. NEXT_TELEMETRY_DISABLED keeps the build of the web application from reporting its use
+# (https://nextjs.org/telemetry).
 #
 # Other projects share the Docker daemon. Every call here is limited to the Compose project of this
 # repository; scripts/test/slice.test.sh checks that.
@@ -36,6 +37,7 @@ unset "${!COMPOSE_@}"
 # slice. `up` sets every one of them. ensure_secrets reads the sample data file too.
 unset "${!SEED_@}"
 export SEED_SAMPLE_DATA_FILE=deploy/tenants/sample-data.yaml
+export NEXT_TELEMETRY_DISABLED=1
 
 # shellcheck source=lib/secrets.sh
 . scripts/lib/secrets.sh
@@ -102,8 +104,8 @@ infra_services() (
   compose config --services
 )
 
-# Builds what the Dockerfiles copy: a service of services.yaml is the directory services/<name>, and its
-# build file says which tool builds it.
+# Builds what the Dockerfiles copy: a service of services.yaml is the directory services/<name> or apps/<name>,
+# and its build file says which tool builds it.
 build_services() {
   local names name modules=() packages=()
   names="$(mise exec -- yq '.services | keys | .[]' "$SERVICES_FILE")" || fail "could not read $SERVICES_FILE"
@@ -112,9 +114,11 @@ build_services() {
     if [ -f "services/$name/pom.xml" ]; then
       modules+=("services/$name")
     elif [ -f "services/$name/package.json" ]; then
-      packages+=("$name")
+      packages+=("services/$name")
+    elif [ -f "apps/$name/package.json" ]; then
+      packages+=("apps/$name")
     else
-      fail "do not know how to build \"$name\" of $SERVICES_FILE: there is no pom.xml and no package.json in services/$name"
+      fail "do not know how to build \"$name\" of $SERVICES_FILE: there is no pom.xml or package.json in services/$name, and no package.json in apps/$name"
     fi
   done <<<"$names"
   if [ "${#modules[@]}" -gt 0 ]; then
@@ -123,13 +127,13 @@ build_services() {
       fail 'the build of the services failed; nothing was started'
   fi
   for name in "${packages[@]}"; do
-    printf 'slice.sh: building services/%s\n' "$name"
+    printf 'slice.sh: building %s\n' "$name"
     build_package "$name" || fail 'the build of the services failed; nothing was started'
   done
 }
 
-# build_package <name>: compiles the workspace package services/<name> and the packages it uses (that is what the
-# three dots mean), then puts its production dependencies into services/<name>/image, in the versions of
+# build_package <directory>: compiles the workspace package in it and the packages it uses (that is what the
+# three dots mean), then puts its production dependencies into <directory>/image, in the versions of
 # pnpm-lock.yaml. pnpm wants that directory empty. Two settings are for this command only: hoisted makes plain
 # files, which a Dockerfile can copy, instead of links; injecting the workspace packages is what makes pnpm follow the
 # lock file here (decision 0033). Install scripts do not run: the Dockerfile fetches native binaries for its own system.
@@ -137,10 +141,10 @@ build_services() {
 # command would act on that; the install after it sets this right, and the one before it does after an interrupted run.
 build_package() {
   mise exec -- pnpm install --frozen-lockfile &&
-    mise exec -- pnpm --filter "./services/$1..." run build &&
-    rm -rf "services/$1/image" &&
+    mise exec -- pnpm --filter "./$1..." run build &&
+    rm -rf "$1/image" &&
     mise exec -- pnpm --config.node-linker=hoisted --config.inject-workspace-packages=true \
-      --filter "./services/$1" deploy --prod --ignore-scripts "services/$1/image" &&
+      --filter "./$1" deploy --prod --ignore-scripts "$1/image" &&
     mise exec -- pnpm install --frozen-lockfile
 }
 

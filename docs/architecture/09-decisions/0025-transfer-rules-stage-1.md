@@ -15,7 +15,7 @@ Chủ dự án nên xem trước:
 
 - **Điểm 12**: hai chỗ khác thiết kế mục 6.6.
 - **Điểm 7**: lệnh bị từ chối không giữ khoá chống trùng, và rủi ro đi kèm; ba chỗ khác bản nháp của IETF.
-- **Điểm 20**: ba chỗ khác RFC 10017 và OWASP.
+- **Điểm 20**: hai chỗ khác RFC 10017 và OWASP.
 
 ## Decision Drivers
 
@@ -271,13 +271,18 @@ Thử lại chỉ có ở hai nơi:
 
 **Lý do.** Phương án kia cần mọi container phân giải được tên máy công khai, điều khác nhau giữa Compose, k3d và AWS. Trong container, tên dưới `.localhost` trỏ về địa chỉ loopback của chính container đó [S4], không về máy chủ. Cái giá: cổng phải tin `Host` do phía server của ứng dụng ví đặt, nên việc đối chiếu tenant với token vẫn là lớp chặn thật.
 
-**Nguồn.** Thiết kế mục 6.4 "Tenant được xác định từ tên miền của yêu cầu và phải khớp với thông tin tenant trong token". Việc `fetch` phía server của Next.js đặt được `Host` **chưa xác nhận** (Task 16a).
+**Nguồn.** Thiết kế mục 6.4 "Tenant được xác định từ tên miền của yêu cầu và phải khớp với thông tin tenant trong token". Đặt `Host` từ Node: `fetch` của Node 24.17.0 bỏ qua header này mà không báo, còn `node:http` gửi đúng (chạy thử ngày 2026-12-29). Ứng dụng ví vì vậy gọi cổng bằng `node:http` ([0034](0034-wallet-web-auth-and-i18n-libraries.md)).
 
 ### Điểm 20: cookie phiên và chống CSRF
 
-**Quyết định.** Cookie phiên của ứng dụng ví có `HttpOnly`, `Secure`, `SameSite=Lax`. Mọi Server Action và Route Handler đổi trạng thái chỉ nhận yêu cầu có `Origin` bằng đúng gốc của tenant (scheme, `host`, cổng); khác thì trả 403 và không gọi cổng.
+**Quyết định.** Cookie phiên của ứng dụng ví có `HttpOnly`, `Secure`, `SameSite=Lax`. Mọi Server Action và Route Handler đổi trạng thái, trừ hai bước đăng nhập, chỉ nhận yêu cầu có `Origin` bằng đúng gốc của tenant (scheme, `host`, cổng); khác thì trả 403 và không gọi cổng. `src/proxy.ts` so `Origin` cho mọi yêu cầu không phải `GET` hay `HEAD`, và Server Action so lại. Hai bước đăng nhập là `GET` nên không được so; `state` canh bước mở phiên.
 
-`Lax` là giá trị khởi đầu, chưa phải kết luận. Lần quay lại từ trang đăng nhập của Keycloak là một điều hướng từ gốc khác; Task 16a Step 1 tra xem `Lax` hay `Strict` giữ được phiên trong lần quay lại đó rồi quyết. Kết quả khác thì sửa điểm này và test của nó.
+Task 16a đã thử cả hai giá trị trên Chromium 159 và giữ `Lax`. `Strict` giữ được phiên trong lần đăng nhập thường, vì ứng dụng và Keycloak cùng site. Nó mất cookie khi người dùng tới từ một site khác: bấm một liên kết dẫn vào ứng dụng, hoặc bắt đầu đăng nhập từ đó trong lúc Keycloak còn phiên. Bảng kết quả ở [0034](0034-wallet-web-auth-and-i18n-libraries.md).
+
+Giữ `Lax` là lựa chọn của phiên điều phối, theo [0027](0027-build-all-stages-before-owner-review.md):
+
+- *Lý do:* hai trường hợp trên, và yêu cầu đổi trạng thái từ site khác, trừ hai bước đăng nhập, đã bị phép so `Origin` từ chối.
+- *Cái giá:* cookie đi kèm khi một site khác đưa trình duyệt tới ứng dụng bằng `GET`. Vì vậy **không `GET` nào được đổi trạng thái, trừ hai bước đăng nhập**: `GET /auth/login` ghi cookie của lần đăng nhập, `GET /auth/callback` mở phiên mới và kết thúc phiên cũ. `state` canh bước mở phiên: chỉ nhận câu trả lời cho lần đăng nhập mà chính trình duyệt đó đã bắt đầu.
 
 Gốc của tenant ghép từ ba phần: `host` lấy từ file tenant, scheme từ `WALLET_WEB_PUBLIC_SCHEME`, cổng từ `WALLET_WEB_PUBLIC_PORT` (trống nghĩa là cổng mặc định của scheme). Hai biến là cấu hình của ứng dụng ví:
 
@@ -293,13 +298,13 @@ Lát Compose không có lớp biên: mỗi thành phần mở cổng riêng trê
 
 **Lý do.** RFC 10017 nói `SameSite` không đủ khi các ứng dụng nằm chung một site [S5], và các tenant ở đây là tên miền con của cùng một tên miền. So `Origin` phân biệt được hai tenant và không cần giữ thêm trạng thái; OWASP nêu nó ở nhóm phòng thủ theo chiều sâu, không phải biện pháp chính [S6].
 
-**So với tài liệu chuẩn, ba chỗ khác:**
+**So với tài liệu chuẩn, hai chỗ khác và một chỗ theo:**
 
-- *Giá trị `SameSite`.* RFC 10017 mục 6.1.3.2 khuyên `Strict`; điểm này khởi đầu bằng `Lax` [S5].
+- *Giá trị `SameSite`.* RFC 10017 mục 6.1.3.2 khuyên `Strict`; điểm này dùng `Lax`, vì hai trường hợp nêu trên [S5].
 - *Cách chống CSRF.* Kiểm `Origin` cùng `Lax` là toàn bộ lớp chống CSRF ở đây. Mục 6.1.3.3 của RFC không liệt kê việc so `Origin` trong các cách nó mô tả (`SameSite`, CORS, anti-forgery) [S5]. OWASP xếp cả hai vào phòng thủ theo chiều sâu; biện pháp chính mà OWASP nêu là cơ chế có sẵn của framework, token chống CSRF hoặc Fetch Metadata [S6].
-- *Tên cookie.* Mục 6.1.3.2 của RFC khuyên đặt tên cookie bắt đầu bằng một tiền tố như `__Host-Http-`, để cookie không dùng chung với tên miền con và tránh bị gán phiên (session fixation) [S5]. Điều này đáng kể ở đây vì các tenant là tên miền con ngang hàng. Điểm này chưa chọn tiền tố; Task 16a tra rồi quyết.
+- *Tên cookie.* Mục 6.1.3.2 của RFC khuyên đặt tên cookie bắt đầu bằng một tiền tố như `__Host-Http-`, để cookie không dùng chung với tên miền con và tránh bị gán phiên (session fixation) [S5]. Điều này đáng kể ở đây vì các tenant là tên miền con ngang hàng. Cookie của ứng dụng ví dùng đúng tiền tố đó.
 
-**Nguồn.** [0019](0019-ui-login-through-nextjs-server.md) để lại việc chống CSRF cho phía server của Next.js; thiết kế mục 6.4 về tên miền con của tenant. Cookie `Secure` dùng được ở `http://alpha.localhost` hay không **chưa xác nhận** (Task 16b).
+**Nguồn.** [0019](0019-ui-login-through-nextjs-server.md) để lại việc chống CSRF cho phía server của Next.js; thiết kế mục 6.4 về tên miền con của tenant. Cookie `Secure` ở `http://alpha.localhost`: Chromium 159 lưu và gửi lại (chạy thử ngày 2026-12-29). Firefox và Safari **chưa thử**.
 
 ### Điểm 21: cấu hình tenant và dữ liệu mẫu, mỗi thứ một nguồn
 

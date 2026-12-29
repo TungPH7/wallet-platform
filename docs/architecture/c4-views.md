@@ -90,6 +90,7 @@ graph LR
     1-. "<div>Dùng</div><div style='font-size: 70%'></div>" .->15
     5-. "<div>Truy cập dữ liệu qua API mở</div><div style='font-size: 70%'>[REST]</div>" .->16
     12-. "<div>Gọi API</div><div style='font-size: 70%'>[REST, GraphQL]</div>" .->16
+    12-. "<div>Đăng nhập, lấy và làm mới<br />token</div><div style='font-size: 70%'>[OIDC]</div>" .->25
     13-. "<div>Gọi API</div><div style='font-size: 70%'>[REST, GraphQL]</div>" .->16
     14-. "<div>Gọi API</div><div style='font-size: 70%'>[REST, GraphQL]</div>" .->16
     15-. "<div>Gọi API</div><div style='font-size: 70%'>[REST, GraphQL]</div>" .->16

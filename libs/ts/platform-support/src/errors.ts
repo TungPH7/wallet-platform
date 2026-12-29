@@ -1,5 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { parse } from 'yaml';
+// The build makes this file from contracts/errors/error-codes.yaml. The path is the same seen from src and from dist,
+// so tests that run the sources read the file of the build too. It is imported, not read from the disk, so that a
+// bundler takes it along (decision 0034).
+import catalog from '../dist/error-codes.json' with { type: 'json' };
 
 /** The languages of the error texts. */
 export type Locale = 'vi' | 'en';
@@ -10,13 +12,7 @@ interface ErrorEntry {
   messages: Record<Locale, string>;
 }
 
-// The build copies contracts/errors/error-codes.yaml into dist. The path is the same seen from src and from
-// dist, so tests that run the sources read the file of the build too.
-const CATALOG = new URL('../dist/error-codes.yaml', import.meta.url);
-
-const entries = new Map(
-  (parse(readFileSync(CATALOG, 'utf8')) as { errors: ErrorEntry[] }).errors.map((entry) => [entry.code, entry]),
-);
+const entries = new Map((catalog as { errors: ErrorEntry[] }).errors.map((entry) => [entry.code, entry]));
 
 function entry(code: string): ErrorEntry {
   const found = entries.get(code);
